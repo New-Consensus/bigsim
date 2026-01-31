@@ -1,71 +1,94 @@
-# BeforeIT Economy Simulator
+# EconSim
 
-An economy simulator built on [BeforeIT.jl](https://github.com/bancaditalia/BeforeIT.jl) (Bank of Italy) with LLM-powered policy agents for stabilization.
+Agent-based macroeconomic simulation for modeling AI-driven economic transitions.
 
 ## Goal
 
-1. Build a stable baseline economy simulation
-2. Add LLM "policymaker" agents that intervene to maintain stability
-3. Introduce AI-driven mass layoffs
-4. Test whether UBI and other policies can stabilize the economy
+Simulate what happens when AI causes mass layoffs:
+1. The demand spiral when workers lose income
+2. Why "tax workerless companies for UBI" may not work mathematically  
+3. Policy interventions (UBI, job guarantee, public AI services)
+4. Path to a post-scarcity economy
 
 ## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     BeforeIT.jl Core                        │
-│  (Firms, Households, Banks, Government, Labor Market)       │
+│                      EconSim Core                           │
+│  Households · Firms · Government · Central Bank · Comm Bank │
 └─────────────────────────────────────────────────────────────┘
+                              │
+              ┌───────────────┼───────────────┐
+              ▼               ▼               ▼
+         Labor Market    Goods Market    Credit Market
+              │               │               │
+              └───────────────┼───────────────┘
+                              ▼
+                    Monthly Step Function
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                    Policy Agent Layer                        │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐                   │
-│  │   Fed    │  │ Treasury │  │ Business │                   │
-│  │   LLM    │  │   LLM    │  │   LLM    │                   │
-│  └──────────┘  └──────────┘  └──────────┘                   │
+│                     Dashboard + API                         │
+│              crashlab.newconsensus.ai/econsim               │
 └─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│               Scenario Knowledge Base                        │
-│  (Markdown + YAML docs of past interventions)               │
-└─────────────────────────────────────────────────────────────┘
+```
+
+## Current Status
+
+**Phase 2 Complete:**
+- ✅ Multi-agent simulation (households, firms, government, banks)
+- ✅ Labor market with wage dynamics and smoothing
+- ✅ Investment system with capacity triggers
+- ✅ Commercial bank lending
+- ✅ 50+ year stable simulations
+- ✅ Live dashboard with policy controls
+
+**Metrics (typical run):**
+- Unemployment: 2-6%
+- GDP growth: 1-3% annual
+- Stable price levels
+
+## Quick Start
+
+```bash
+# Run simulation
+julia --project=. -e 'include("test_stability.jl")'
+
+# Start API server (port 8181)
+julia --project=. src/econsim_server.jl
+
+# Start dashboard
+cd dashboard && npm run dev
 ```
 
 ## Project Structure
 
 ```
-beforeit-sim/
-├── src/
-│   ├── baseline.jl       # Basic simulation setup
-│   ├── policy_agent.jl   # LLM policy agent interface
-│   └── scenarios.jl      # Scenario loading/saving
-├── scenarios/            # Knowledge base of interventions
-├── data/                 # Calibration data
-├── notebooks/            # Jupyter notebooks for exploration
-└── test/                 # Tests
+src/
+  econsim/
+    EconSim.jl          # Main module
+    types/              # Agent definitions
+    dynamics/           # Wage, inventory, investment
+    markets/            # Labor, goods, credit
+    step.jl             # Monthly simulation step
+    initialize.jl       # Economy initialization
+  econsim_server.jl     # HTTP API server
+
+dashboard/              # Next.js visualization
+test/                   # Unit + validation tests
+docs/                   # Diagrams and analysis
+
+.archive/               # Old BeforeIT-based experiments
 ```
 
-## Setup
+## Next Steps
 
-```bash
-# Requires Julia 1.9+
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
-```
+- [ ] Phase 3: AI shocks (productivity jumps, mass layoffs)
+- [ ] Phase 4: Policy interventions (UBI, job guarantee)
+- [ ] LLM policy agents for autonomous stabilization
 
-## Usage
+## See Also
 
-```julia
-using BeforeIT
-include("src/baseline.jl")
-
-# Run basic simulation
-results = run_baseline(periods=100)
-```
-
-## References
-
-- [BeforeIT.jl Documentation](https://bancaditalia.github.io/BeforeIT.jl/)
-- [BeforeIT Paper](https://arxiv.org/abs/2406.06042)
-- New Consensus Mission for America
+- [SIMULATION_SPEC.md](SIMULATION_SPEC.md) — Full design specification
+- [STABILIZATION_PLAN.md](STABILIZATION_PLAN.md) — Current tuning work
+- [docs/](docs/) — Flow diagrams and analysis
