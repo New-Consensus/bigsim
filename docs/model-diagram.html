@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EconSim Model Diagram</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      padding: 40px;
+      color: #fff;
+    }
+    h1 { 
+      text-align: center; 
+      margin-bottom: 10px;
+      font-size: 2.5rem;
+      background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      text-align: center;
+      color: #888;
+      margin-bottom: 40px;
+      font-size: 1.1rem;
+    }
+    .diagram-container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    svg { width: 100%; height: auto; }
+    
+    /* Animations */
+    @keyframes flow {
+      0% { stroke-dashoffset: 20; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .flow-arrow {
+      stroke-dasharray: 10, 10;
+      animation: flow 1s linear infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+    .entity { animation: pulse 3s ease-in-out infinite; }
+    
+    .legend {
+      margin-top: 40px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .legend-item {
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .legend-item h3 {
+      color: #00d4ff;
+      margin-bottom: 10px;
+      font-size: 1.1rem;
+    }
+    .legend-item p {
+      color: #aaa;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .phase-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-left: 10px;
+    }
+    .phase-1 { background: #22c55e; color: #000; }
+    .phase-2 { background: #f59e0b; color: #000; }
+    .phase-3 { background: #ef4444; color: #fff; }
+    
+    .equilibrium-note {
+      text-align: center;
+      margin-top: 30px;
+      padding: 20px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 12px;
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .equilibrium-note h3 {
+      color: #ef4444;
+      margin-bottom: 10px;
+    }
+    .equilibrium-note p {
+      color: #ccc;
+    }
+    .stat { 
+      font-size: 2rem; 
+      font-weight: bold;
+      color: #ef4444;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌀 EconSim: Circular Flow Economy</h1>
+  <p class="subtitle">Agent-Based Macroeconomic Simulation — Phase 1 Complete</p>
+  
+  <div class="diagram-container">
+    <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="householdGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#22c55e"/>
+          <stop offset="100%" style="stop-color:#16a34a"/>
+        </linearGradient>
+        <linearGradient id="firmGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#3b82f6"/>
+          <stop offset="100%" style="stop-color:#2563eb"/>
+        </linearGradient>
+        <linearGradient id="bankGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#f59e0b"/>
+          <stop offset="100%" style="stop-color:#d97706"/>
+        </linearGradient>
+        <linearGradient id="govtGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#ef4444"/>
+          <stop offset="100%" style="stop-color:#dc2626"/>
+        </linearGradient>
+        <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L9,3 z" fill="#22c55e"/>
+        </marker>
+        <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L9,3 z" fill="#3b82f6"/>
+        </marker>
+        <marker id="arrowYellow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L9,3 z" fill="#f59e0b"/>
+        </marker>
+        <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L9,3 z" fill="#ef4444"/>
+        </marker>
+      </defs>
+      
+      <!-- Background circles for visual interest -->
+      <circle cx="400" cy="250" r="180" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="2"/>
+      <circle cx="400" cy="250" r="220" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+      
+      <!-- HOUSEHOLDS (left) -->
+      <g class="entity" transform="translate(80, 180)">
+        <rect x="0" y="0" width="160" height="100" rx="16" fill="url(#householdGrad)" filter="drop-shadow(0 4px 20px rgba(34,197,94,0.3))"/>
+        <text x="80" y="40" text-anchor="middle" fill="white" font-size="18" font-weight="bold">🏠 Households</text>
+        <text x="80" y="60" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="12">1,000 agents</text>
+        <text x="80" y="78" text-anchor="middle" fill="rgba(255,255,255,0.6)" font-size="10">wealth, MPC, labor</text>
+      </g>
+      
+      <!-- FIRMS (right) -->
+      <g class="entity" transform="translate(560, 180)">
+        <rect x="0" y="0" width="160" height="100" rx="16" fill="url(#firmGrad)" filter="drop-shadow(0 4px 20px rgba(59,130,246,0.3))"/>
+        <text x="80" y="40" text-anchor="middle" fill="white" font-size="18" font-weight="bold">🏭 Firms</text>
+        <text x="80" y="60" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="12">100 agents</text>
+        <text x="80" y="78" text-anchor="middle" fill="rgba(255,255,255,0.6)" font-size="10">productivity, inventory</text>
+      </g>
+      
+      <!-- BANKS (top) - Phase 2 -->
+      <g class="entity" transform="translate(320, 40)" opacity="0.4">
+        <rect x="0" y="0" width="160" height="80" rx="16" fill="url(#bankGrad)" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,5"/>
+        <text x="80" y="35" text-anchor="middle" fill="white" font-size="16" font-weight="bold">🏦 Banks</text>
+        <text x="80" y="55" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="11">Phase 2</text>
+      </g>
+      
+      <!-- GOVERNMENT (bottom) - Phase 3 -->
+      <g class="entity" transform="translate(320, 380)" opacity="0.4">
+        <rect x="0" y="0" width="160" height="80" rx="16" fill="url(#govtGrad)" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,5"/>
+        <text x="80" y="35" text-anchor="middle" fill="white" font-size="16" font-weight="bold">🏛️ Government</text>
+        <text x="80" y="55" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="11">Phase 3 + LLM Policy</text>
+      </g>
+      
+      <!-- LABOR MARKET (top flow) -->
+      <path d="M 240 200 Q 400 120 560 200" fill="none" stroke="#22c55e" stroke-width="3" marker-end="url(#arrowGreen)" class="flow-arrow"/>
+      <text x="400" y="145" text-anchor="middle" fill="#22c55e" font-size="12" font-weight="bold">LABOR →</text>
+      <text x="400" y="160" text-anchor="middle" fill="#22c55e" font-size="10">workers seek jobs</text>
+      
+      <!-- WAGES (bottom flow, firms to households) -->
+      <path d="M 560 260 Q 400 340 240 260" fill="none" stroke="#3b82f6" stroke-width="3" marker-end="url(#arrowBlue)" class="flow-arrow"/>
+      <text x="400" y="315" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="bold">← WAGES</text>
+      <text x="400" y="330" text-anchor="middle" fill="#3b82f6" font-size="10">firms pay workers</text>
+      
+      <!-- GOODS MARKET labels -->
+      <text x="400" y="230" text-anchor="middle" fill="white" font-size="14" font-weight="bold">⚡ MARKETS</text>
+      <text x="400" y="248" text-anchor="middle" fill="#888" font-size="11">goods + labor</text>
+      
+      <!-- Consumption arrow (households to firms, going down-right) -->
+      <path d="M 240 250 L 350 250" fill="none" stroke="#22c55e" stroke-width="2" marker-end="url(#arrowGreen)"/>
+      <text x="295" y="268" text-anchor="middle" fill="#22c55e" font-size="9">spend $</text>
+      
+      <!-- Goods arrow (firms to households, going up-left) -->  
+      <path d="M 450 250 L 560 250" fill="none" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowBlue)"/>
+      <text x="505" y="268" text-anchor="middle" fill="#3b82f6" font-size="9">sell goods</text>
+      
+      <!-- Phase indicators -->
+      <g transform="translate(680, 400)">
+        <rect x="0" y="0" width="100" height="80" rx="8" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.1)"/>
+        <text x="50" y="20" text-anchor="middle" fill="#22c55e" font-size="10" font-weight="bold">● Phase 1</text>
+        <text x="50" y="35" text-anchor="middle" fill="#22c55e" font-size="8">Complete ✓</text>
+        <text x="50" y="52" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="bold">○ Phase 2</text>
+        <text x="50" y="72" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="bold">○ Phase 3</text>
+      </g>
+    </svg>
+  </div>
+  
+  <div class="equilibrium-note">
+    <h3>⚠️ Current Equilibrium: ~56% Unemployment</h3>
+    <p>Without government intervention (Phase 3), the economy naturally settles at high unemployment.<br/>
+    This demonstrates <strong>why fiscal policy matters</strong> — the market alone doesn't guarantee full employment.</p>
+    <p style="margin-top: 15px;">
+      <span class="stat">56%</span> unemployment after 50 years
+    </p>
+  </div>
+  
+  <div class="legend">
+    <div class="legend-item">
+      <h3>🏠 Households <span class="phase-badge phase-1">Phase 1</span></h3>
+      <p>1,000 agents with heterogeneous wealth, marginal propensity to consume (MPC), and reservation wages. They supply labor to firms and consume goods based on income + wealth.</p>
+    </div>
+    <div class="legend-item">
+      <h3>🏭 Firms <span class="phase-badge phase-1">Phase 1</span></h3>
+      <p>100 agents with varying productivity and markup. They hire workers, produce goods, set prices based on demand, and manage inventory. Can go bankrupt if cash runs out.</p>
+    </div>
+    <div class="legend-item">
+      <h3>🏦 Banks <span class="phase-badge phase-2">Phase 2</span></h3>
+      <p>Credit creation, interest rates, and financial intermediation. Firms can borrow to expand, creating boom-bust cycles. Coming next!</p>
+    </div>
+    <div class="legend-item">
+      <h3>🏛️ Government <span class="phase-badge phase-3">Phase 3</span></h3>
+      <p>Fiscal policy, unemployment insurance, and taxes. <strong>LLM-driven policy decisions</strong> will try to achieve full employment. This is where the Mission for America ideas get tested!</p>
+    </div>
+  </div>
+  
+  <div style="text-align: center; margin-top: 40px; color: #666;">
+    <p>EconSim — New Consensus Economic Simulator</p>
+    <p style="font-size: 0.9rem;">Built for the Mission for America</p>
+  </div>
+</body>
+</html>

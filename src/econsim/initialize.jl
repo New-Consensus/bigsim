@@ -1,0 +1,405 @@
+# Initialization functions for starting economy in equilibrium
+
+using Random
+using Distributions
+
+#==============================================================================#
+# Main Initialization Function
+#==============================================================================#
+
+"""
+    initialize_economy(params::EconomyParams, rng::AbstractRNG) -> Economy
+
+Create a new economy initialized near equilibrium.
+
+# Initialization Steps
+1. Households created with log-normal wealth, MPC inversely correlated with wealth
+2. Firms created with small productivity/markup variation
+3. Workers assigned to firms (near-full employment, even distribution)
+4. Sales history populated with 3 periods of equilibrium values
+5. Initial inventory set to 2 months of expected sales
+6. Central bank reserves match total deposits
+7. Unemployment fund has buffer
+
+# Returns
+A fully initialized `Economy` ready for simulation.
+
+# Example
+```julia
+params = EconomyParams(n_households=1000, n_firms=100)
+rng = Random.MersenneTwister(42)
+economy = initialize_economy(params, rng)
+```
+"""
+function initialize_economy(params::EconomyParams, rng::AbstractRNG)
+    #==========================================================================
+    STEP 1: Create households with heterogeneous characteristics
+    ==========================================================================#
+    households = Vector{Household}(undef, params.n_households)
+    
+    # Wealth follows log-normal distribution (realistic inequality)
+    # μ = log(mean) - σ²/2, so mean of lognormal is exp(μ + σ²/2) = initial_wealth
+    μ_log = log(params.initial_wealth) - (params.wealth_inequality^2) / 2
+    wealth_dist = LogNormal(μ_log, params.wealth_inequality)
+    
+    # Generate all wealth values and find max for MPC calculation
+    wealth_values = [rand(rng, wealth_dist) for _ in 1:params.n_households]
+    max_log_wealth = log(maximum(wealth_values))
+    min_log_wealth = log(max(minimum(wealth_values), 1.0))  # Floor to avoid log issues
+    log_wealth_range = max(max_log_wealth - min_log_wealth, 1.0)  # Avoid division by zero
+    
+    for i in 1:params.n_households
+        wealth = wealth_values[i]
+        
+        # MPC inversely correlated with wealth (0.5-0.95 range)
+        # Higher wealth → lower MPC (wealthy save more)
+        # Normalized position in wealth distribution [0, 1]
+        wealth_position = (log(max(wealth, 1.0)) - min_log_wealth) / log_wealth_range
+        wealth_position = clamp(wealth_position, 0.0, 1.0)
+        
+        # Base MPC inversely related to wealth position
+        base_mpc = 0.95 - 0.45 * wealth_position  # Range: 0.5 to 0.95
+        
+        # Add small random variation
+        mpc = clamp(base_mpc + randn(rng) * 0.05, 0.5, 0.95)
+        
+        # Reservation wage set from base_wage with variation
+        reservation_wage = params.base_wage * (0.8 + 0.4 * rand(rng))
+        
+        households[i] = Household(
+            id = i,
+            wealth = wealth,
+            deposits = wealth * 0.5,  # Half in bank deposits
+            income = 0.0,
+            consumption = 0.0,
+            employed = false,  # Will be set in worker assignment
+            employer_id = nothing,
+            wage = 0.0,
+            reservation_wage = reservation_wage,
+            mpc = mpc,
+            sector_skills = [:general],
+            months_unemployed = 0
+        )
+    end
+    
+    #==========================================================================
+    STEP 2: Create firms with some heterogeneity
+    ==========================================================================#
+    firms = Vector{Firm}(undef, params.n_firms)
+    
+    # Calculate initial capital stock per firm
+    # Capital should support initial production: workers * productivity / capital_productivity
+    workers_per_firm = params.n_households ÷ params.n_firms
+    initial_capital = workers_per_firm * params.base_productivity / 0.5 * 1.2  # 20% buffer
+    
+    for i in 1:params.n_firms
+        # Productivity has small random variation (±10%)
+        productivity = params.base_productivity * (0.9 + 0.2 * rand(rng))
+        
+        # Markup varies (±20%)
+        markup = params.base_markup * (0.8 + 0.4 * rand(rng))
+        
+        # Price = marginal_cost * (1 + markup)
+        # Marginal cost = wage / productivity
+        marginal_cost = params.base_wage / productivity
+        price = marginal_cost * (1 + markup)
+        
+        # Capital stock varies slightly
+        capital = initial_capital * (0.9 + 0.2 * rand(rng))
+        
+        firms[i] = Firm(
+            id = i,
+            cash = params.initial_firm_cash,
+            age = 0,
+            employees = Int[],
+            target_employees = 0,  # Will be set after worker assignment
+            wage_offer = params.base_wage,
+            price = price,
+            productivity = productivity,
+            markup = markup,
+            capital_stock = capital,
+            capital_utilization = 0.8,  # Start at 80% utilization
+            investment = 0.0,
+            investment_loan = 0.0,
+            retained_earnings = params.initial_firm_cash * 0.5,  # Some retained earnings
+            production_capacity = 0.0,  # Will be calculated
+            capacity_utilization = 0.0,
+            inventory = 0.0,  # Will be set after equilibrium calculation
+            sales = 0.0,
+            sales_history = Float64[],  # Will be populated
+            expected_demand = 0.0,
+            revenue = 0.0,
+            costs = 0.0,
+            profit = 0.0,
+            profit_history = Float64[],
+            loan_balance = 0.0,
+            interest_due = 0.0,
+            months_insolvent = 0,
+            is_contractor = false,
+            is_active = true
+        )
+    end
+    
+    #==========================================================================
+    STEP 3: Assign workers to firms (near-full employment, even distribution)
+    ==========================================================================#
+    # Target >95% employment, but leave a few unemployed for realism
+    # We'll employ 98% to leave buffer
+    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.98))
+    
+    # Shuffle households for random assignment
+    shuffled_indices = shuffle(rng, 1:params.n_households)
+    
+    # Calculate even distribution: workers_per_firm ±1
+    workers_per_firm = n_to_employ ÷ params.n_firms
+    remainder = n_to_employ % params.n_firms
+    
+    worker_idx = 1
+    for (i, f) in enumerate(firms)
+        # First 'remainder' firms get one extra worker
+        n_workers = workers_per_firm + (i <= remainder ? 1 : 0)
+        
+        for _ in 1:n_workers
+            h_idx = shuffled_indices[worker_idx]
+            h = households[h_idx]
+            
+            h.employed = true
+            h.employer_id = f.id
+            h.wage = f.wage_offer
+            h.months_unemployed = 0
+            push!(f.employees, h.id)
+            
+            worker_idx += 1
+        end
+        
+        f.target_employees = length(f.employees)
+    end
+    
+    # Remaining households are unemployed
+    for idx in worker_idx:params.n_households
+        h_idx = shuffled_indices[idx]
+        h = households[h_idx]
+        h.employed = false
+        h.employer_id = nothing
+        h.wage = 0.0
+        h.months_unemployed = 1  # Start with some unemployment history
+    end
+    
+    #==========================================================================
+    STEP 4 & 5: Initialize sales history and inventory
+    ==========================================================================#
+    # In equilibrium: total wages ≈ total consumption ≈ total revenue
+    total_wages = sum(length(f.employees) * f.wage_offer for f in firms)
+    
+    for f in firms
+        # Expected output from this firm
+        firm_output = length(f.employees) * f.productivity
+        
+        # In equilibrium, sales ≈ output (with some averaging)
+        # Revenue share roughly proportional to employment share
+        employment_share = length(f.employees) / n_to_employ
+        equilibrium_revenue = total_wages * employment_share
+        equilibrium_sales = equilibrium_revenue / f.price
+        
+        # Populate 3 periods of sales history with equilibrium values
+        # Add tiny random variation to avoid perfectly identical histories
+        f.sales_history = [equilibrium_sales * (1.0 + 0.02 * randn(rng)) for _ in 1:3]
+        f.expected_demand = mean(f.sales_history)
+        f.sales = f.expected_demand
+        
+        # Initial inventory = 2 months of expected sales
+        f.inventory = f.expected_demand * 2.0
+    end
+    
+    #==========================================================================
+    STEP 6: Initialize central bank and commercial bank
+    ==========================================================================#
+    total_deposits = sum(h.deposits for h in households)
+    
+    bank = CentralBank(
+        reserves = total_deposits,  # Match total deposits
+        loans_outstanding = 0.0,
+        base_interest_rate = 0.05,
+        deposit_rate = 0.04,
+        lending_rate = 0.07,
+        bad_debt = 0.0,
+        money_supply = total_deposits  # Initial M1 = deposits
+    )
+    
+    # Commercial bank - intermediates household savings to firm loans
+    commercial_bank = CommercialBank(
+        deposits = total_deposits,          # Household deposits
+        reserves = total_deposits * 0.15,   # 15% reserves initially
+        loans_outstanding = 0.0,            # No loans yet
+        capital = total_deposits * 0.10,    # 10% capital ratio
+        loan_loss_provision = 0.0,
+        reserve_ratio = 0.10,
+        capital_requirement = 0.08,
+        max_loan_to_value = 0.80,
+        deposit_rate = 0.03,
+        lending_rate = 0.07
+    )
+    
+    #==========================================================================
+    STEP 7: Initialize unemployment fund with buffer
+    ==========================================================================#
+    # Buffer = 10% of total wages (can cover ~2.5 months at 40% replacement rate for 10% unemployed)
+    unemployment_fund = UnemploymentFund(
+        balance = total_wages * 0.1,
+        benefit_rate = 0.4,           # 40% of avg wage
+        contribution_rate = 0.02      # 2% payroll tax
+    )
+    
+    #==========================================================================
+    STEP 8: Initialize government
+    ==========================================================================#
+    # Estimate potential GDP as total wages at near-full employment
+    # This is what GDP should be - government spending will be based on this
+    potential_gdp = total_wages  # At initialization, we're near full employment
+    
+    government = Government(
+        tax_revenue = 0.0,
+        spending = potential_gdp * 0.22,  # 22% of potential GDP
+        deficit = 0.0,
+        debt = 0.0,                        # Start with no debt
+        income_tax_rate = 0.15,            # 15% income tax
+        corporate_tax_rate = 0.10,         # 10% corporate tax
+        base_spending = 0.22,              # 22% of potential GDP baseline
+        target_unemployment = 0.05,        # 5% natural rate
+        spending_response = 2.5,           # 250% more spending per 1% above target
+        potential_gdp = potential_gdp      # Remember initial potential GDP
+    )
+    
+    #==========================================================================
+    Assign some firms as government contractors (Phase D: Multiplier Fix)
+    ==========================================================================#
+    # About 1/3 of firms become contractors
+    n_contractors = max(1, params.n_firms ÷ 3)
+    contractor_indices = shuffle(rng, 1:params.n_firms)[1:n_contractors]
+    for i in contractor_indices
+        firms[i].is_contractor = true
+    end
+    
+    #==========================================================================
+    Create and return Economy
+    ==========================================================================#
+    economy = Economy(
+        households = households,
+        firms = firms,
+        bank = bank,
+        commercial_bank = commercial_bank,
+        unemployment_fund = unemployment_fund,
+        government = government,
+        step = 0
+    )
+    
+    return economy
+end
+
+#==============================================================================#
+# Equilibrium Verification Function
+#==============================================================================#
+
+"""
+    verify_initial_equilibrium(economy::Economy) -> Bool
+
+Check that the economy is initialized near equilibrium.
+
+# Checks Performed
+1. Wages ≈ consumption capacity (ratio between 0.7 and 1.3)
+2. Inventory coverage reasonable (0.5-5 months for all firms)
+3. Employment rate > 90%
+
+# Returns
+`true` if all checks pass, `false` otherwise. Warnings are logged for failures.
+
+# Example
+```julia
+economy = initialize_economy(params, rng)
+@assert verify_initial_equilibrium(economy) "Economy not in equilibrium"
+```
+"""
+function verify_initial_equilibrium(economy::Economy)
+    households = economy.households
+    firms = economy.firms
+    
+    all_passed = true
+    
+    #==========================================================================
+    Check 1: Total wages ≈ Total consumption capacity
+    ==========================================================================#
+    # Total wages = what employed workers earn
+    total_wages = sum(h.wage for h in households if h.employed)
+    
+    # Consumption capacity = what households could spend based on MPC and wealth
+    # For employed: mpc * wage + small wealth draw
+    # For unemployed: draw from wealth
+    total_consumption_capacity = 0.0
+    for h in households
+        if h.employed
+            # Employed: spend mpc of wage + small fraction of wealth
+            total_consumption_capacity += h.mpc * h.wage + (1 - h.mpc) * h.wealth * 0.01
+        else
+            # Unemployed: spend from savings more aggressively
+            avg_wage = total_wages / max(count(h2 -> h2.employed, households), 1)
+            # They get unemployment benefits ≈ 40% of avg wage
+            benefit = avg_wage * economy.unemployment_fund.benefit_rate
+            total_consumption_capacity += h.mpc * benefit + (1 - h.mpc) * h.wealth * 0.02
+        end
+    end
+    
+    if total_wages > 0
+        wage_consumption_ratio = total_consumption_capacity / total_wages
+        if !(0.7 < wage_consumption_ratio < 1.3)
+            @warn "Wages and consumption not balanced" ratio=wage_consumption_ratio
+            all_passed = false
+        end
+    else
+        @warn "No wages being paid!"
+        all_passed = false
+    end
+    
+    #==========================================================================
+    Check 2: Inventory coverage reasonable (0.5-5 months)
+    ==========================================================================#
+    for f in firms
+        if f.expected_demand > 0
+            coverage = f.inventory / f.expected_demand
+            if !(0.5 < coverage < 5.0)
+                @warn "Firm has unreasonable inventory coverage" firm_id=f.id coverage_months=coverage
+                all_passed = false
+            end
+        elseif length(f.employees) > 0
+            # Firm has workers but no expected demand - should have some demand
+            @warn "Firm with employees has zero expected demand" firm_id=f.id employees=length(f.employees)
+            all_passed = false
+        end
+    end
+    
+    #==========================================================================
+    Check 3: Employment rate > 90%
+    ==========================================================================#
+    n_employed = count(h -> h.employed, households)
+    employment_rate = n_employed / length(households)
+    
+    if employment_rate < 0.90
+        @warn "Initial employment too low" rate=employment_rate
+        all_passed = false
+    end
+    
+    return all_passed
+end
+
+#==============================================================================#
+# Helper Functions
+#==============================================================================#
+
+"""
+    mean(v::Vector{Float64}) -> Float64
+
+Calculate arithmetic mean of a vector.
+"""
+function mean(v::Vector{Float64})
+    isempty(v) && return 0.0
+    return sum(v) / length(v)
+end

@@ -1,0 +1,769 @@
+# Simulation step orchestration for economic simulation
+# Implements the 14-phase step sequence from IMPLEMENTATION_PLAN_V2.md
+
+using Random
+
+#==============================================================================#
+# Step Function
+#==============================================================================#
+
+"""
+    step!(
+        economy::Economy, 
+        params::EconomyParams;
+        wage_params::WageParams = WageParams(),
+        inventory_params::InventoryParams = InventoryParams(),
+        market_params::MarketParams = MarketParams(),
+        credit_params::CreditParams = CreditParams(),
+        investment_params::InvestmentParams = InvestmentParams(),
+        firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+        rng::AbstractRNG = Random.default_rng(),
+        last_metrics::Union{StepMetrics, Nothing} = nothing
+    ) -> StepMetrics
+
+Execute one simulation step (1 month) with expanded phase sequence.
+
+# Phase Sequence
+1. **OBSERVATION** — collect metrics from last period
+2. **BANKING** — deposit interest, transfer household savings to bank
+3. **CREDIT** — process loan requests and payments (working capital)
+4. **INVESTMENT** — firm investment decisions and financing
+5. **PRODUCTION** — calculate output, add to inventory
+6. **WAGE DYNAMICS** — update wages based on labor market
+7. **LABOR MARKET** — hiring and firing
+8. **WAGE PAYMENT** — pay wages, update household income
+9. **CONSUMPTION** — calculate desired consumption
+10. **MARKET CLEARING** — clear goods market + government contractor spending
+11. **INVENTORY MANAGEMENT** — update production targets, apply depreciation
+12. **PROFIT CALCULATION** — calculate firm profits, update retained earnings
+13. **FIRM DYNAMICS** — handle bankruptcies, process new firm entry
+14. **STABILIZER** — unemployment fund contributions and payments
+15. **DATA COLLECTION** — collect and return metrics
+
+# Arguments
+- `economy`: The economy to step forward
+- `params`: Core economy parameters
+- `wage_params`: Wage dynamics parameters
+- `inventory_params`: Inventory management parameters
+- `market_params`: Goods market parameters
+- `credit_params`: Credit system parameters
+- `investment_params`: Investment dynamics parameters
+- `firm_dynamics_params`: Firm entry/exit parameters
+- `rng`: Random number generator
+- `last_metrics`: Metrics from previous step (for inflation calculation)
+
+# Returns
+`StepMetrics` capturing the state after this step.
+
+# Modifies
+All mutable fields in economy entities.
+"""
+function step!(
+    economy::Economy, 
+    params::EconomyParams;
+    wage_params::WageParams = WageParams(),
+    inventory_params::InventoryParams = InventoryParams(),
+    market_params::MarketParams = MarketParams(),
+    credit_params::CreditParams = CreditParams(),
+    investment_params::InvestmentParams = InvestmentParams(),
+    firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+    rng::AbstractRNG = Random.default_rng(),
+    last_metrics::Union{StepMetrics, Nothing} = nothing
+)
+    # Increment step counter
+    economy.step += 1
+    
+    firms = economy.firms
+    households = economy.households
+    bank = economy.bank
+    cbank = economy.commercial_bank
+    fund = economy.unemployment_fund
+    govt = economy.government
+    
+    # Filter to active firms for most operations
+    active_firms = filter(f -> f.is_active, firms)
+    
+    #==========================================================================
+    # Phase 1: OBSERVATION (collect metrics from last period)
+    # Note: We'll collect final metrics at the end, but we need last metrics
+    # for inflation calculation. This phase is a placeholder for Phase 3+ 
+    # when LLM policymakers will observe the economy.
+    ==========================================================================#
+    # (Observation is implicit - last_metrics passed in)
+    
+    #==========================================================================
+    # Phase 2: BANKING PHASE
+    # - Reset commercial bank period accounting
+    # - Transfer household savings to commercial bank deposits
+    # - Pay deposit interest to households
+    # - This makes savings available as loanable funds
+    ==========================================================================#
+    
+    # Reset bank period accounting
+    reset_period_accounting!(cbank)
+    
+    # Note: Deposits are a SUBSET of wealth, not separate
+    # Households keep part of their wealth as bank deposits
+    # We don't need to transfer - just track that deposits <= wealth
+    
+    # Ensure deposits don't exceed wealth
+    for h in households
+        if h.deposits > h.wealth
+            # Withdraw excess back to cash (reduce deposits to match wealth)
+            h.deposits = h.wealth
+        end
+    end
+    
+    # Pay deposit interest to households (from commercial bank)
+    deposit_rate_monthly = cbank.deposit_rate / 12
+    for h in households
+        interest_earned = h.deposits * deposit_rate_monthly
+        # Interest adds to both wealth and deposits
+        h.income += interest_earned
+        h.wealth += interest_earned
+        h.deposits += interest_earned
+    end
+    
+    #==========================================================================
+    # Phase 3: CREDIT PHASE (Working Capital)
+    # - Firms with cash < wage_bill can request loans from central bank
+    # - Process interest and principal payments on existing loans
+    ==========================================================================#
+    
+    # Process loan payments first (so firms know their obligations)
+    process_loan_payments!(bank, active_firms)
+    
+    # Then process new loan requests from cash-strapped firms
+    process_loan_requests!(bank, active_firms, credit_params)
+    
+    #==========================================================================
+    # Phase 4: INVESTMENT PHASE
+    # - Profitable firms invest to expand capacity
+    # - Investment financed by retained earnings + bank loans
+    # - Investment spending creates demand (closes savings leak)
+    ==========================================================================#
+    
+    investment_results = run_investment_phase!(active_firms, cbank, investment_params; rng=rng)
+    
+    # Investment spending becomes demand - track for GDP
+    total_investment = investment_results.total_investment
+    
+    #==========================================================================
+    # Phase 5: PRODUCTION PHASE
+    # - Calculate output = min(labor_output, capital_output)
+    # - Add output to inventory (actual sales happen in market clearing)
+    # - Update capacity utilization
+    ==========================================================================#
+    
+    for firm in active_firms
+        # Calculate production capacity (limited by labor OR capital)
+        labor_output = length(firm.employees) * firm.productivity
+        capital_output = firm.capital_stock * investment_params.capital_productivity
+        
+        # Leontief production: output limited by scarcest factor
+        potential_output = min(labor_output, capital_output)
+        
+        # Actual output (firms may not use full capacity)
+        output = potential_output
+        
+        # Update capacity metrics
+        firm.production_capacity = potential_output
+        firm.capacity_utilization = firm.expected_demand > 0 ? 
+            min(1.0, output / max(firm.expected_demand, 1.0)) : 0.0
+        
+        # Add to inventory (will be sold in market clearing phase)
+        firm.inventory += output
+        
+        # Update price based on costs + markup
+        # Marginal cost = wage_offer / productivity
+        if firm.productivity > 0
+            marginal_cost = firm.wage_offer / firm.productivity
+            firm.price = marginal_cost * (1 + firm.markup)
+        end
+        
+        # Increment firm age
+        firm.age += 1
+    end
+    
+    #==========================================================================
+    # Phase 6: WAGE DYNAMICS PHASE
+    # - Calculate labor market tightness
+    # - Firms adjust wage_offer based on tightness
+    # - Workers adjust reservation_wage based on unemployment duration
+    ==========================================================================#
+    
+    update_wages!(active_firms, households, wage_params)
+    
+    #==========================================================================
+    # Phase 7: LABOR MARKET PHASE
+    # - Update expected demand (EMA of sales history)
+    # - Calculate target employees
+    # - Process layoffs (gradual)
+    # - Process hiring (match unemployed to vacancies)
+    ==========================================================================#
+    
+    run_labor_market!(active_firms, households, params; rng=rng)
+    
+    #==========================================================================
+    # Phase 8: WAGE PAYMENT PHASE
+    # - Firms pay wages to employees
+    # - Update household income and wealth
+    ==========================================================================#
+    
+    # Build household lookup for efficient access
+    household_by_id = Dict(h.id => h for h in households)
+    
+    for firm in active_firms
+        wage_bill = 0.0
+        
+        # Pay each employee
+        for emp_id in firm.employees
+            if haskey(household_by_id, emp_id)
+                h = household_by_id[emp_id]
+                
+                # Pay wage
+                h.income = firm.wage_offer
+                h.wealth += firm.wage_offer
+                h.wage = firm.wage_offer
+                
+                wage_bill += firm.wage_offer
+            end
+        end
+        
+        # Deduct wage bill from firm cash
+        firm.cash -= wage_bill
+    end
+    
+    # Note: Deposit interest already paid in Banking Phase
+    
+    #==========================================================================
+    # Phase 9: GOVERNMENT FISCAL PHASE
+    # - Collect income taxes from wages
+    # - Collect corporate taxes from profits
+    # - Calculate counter-cyclical spending
+    ==========================================================================#
+    
+    # Calculate unemployment rate for counter-cyclical spending
+    n_employed = count(h -> h.employed, households)
+    n_total = length(households)
+    current_unemployment = n_total > 0 ? 1.0 - (n_employed / n_total) : 0.0
+    
+    # Collect income taxes
+    total_wages_paid = sum(h.wage for h in households if h.employed)
+    income_tax = total_wages_paid * govt.income_tax_rate
+    
+    # Deduct taxes from household wealth
+    for h in households
+        if h.employed
+            tax = h.wage * govt.income_tax_rate
+            h.wealth -= tax
+            h.wealth = max(0.0, h.wealth)
+        end
+    end
+    
+    # Collect corporate taxes from profitable firms (use last period's profit)
+    total_profits = sum(max(0.0, f.profit) for f in active_firms)
+    corporate_tax = total_profits * govt.corporate_tax_rate
+    
+    # Deduct corporate taxes from firm cash
+    for f in active_firms
+        if f.profit > 0
+            tax = f.profit * govt.corporate_tax_rate
+            f.cash -= tax
+        end
+    end
+    
+    govt.tax_revenue = income_tax + corporate_tax
+    
+    # Update potential GDP estimate (tracks actual GDP with smoothing)
+    # This makes government spending scale with the economy
+    if last_metrics !== nothing
+        actual_gdp = last_metrics.gdp
+        # Slow adjustment to smooth out fluctuations (10% per period toward actual)
+        govt.potential_gdp = govt.potential_gdp * 0.9 + actual_gdp * 0.1
+    end
+    
+    # Calculate counter-cyclical government spending
+    base_spending = govt.potential_gdp * govt.base_spending
+    
+    # Counter-cyclical adjustment
+    unemployment_gap = current_unemployment - govt.target_unemployment
+    
+    if unemployment_gap > 0
+        # High unemployment: increase spending
+        spending_multiplier = 1.0 + govt.spending_response * unemployment_gap
+        spending_multiplier = min(spending_multiplier, 1.5)  # Cap at 50% increase
+    else
+        # Low unemployment: slightly reduce spending
+        spending_multiplier = 1.0 + unemployment_gap * 0.5  # Gentler reduction
+        spending_multiplier = max(0.85, spending_multiplier)  # Don't cut more than 15%
+    end
+    
+    # Max spending cap scales with potential GDP
+    max_spending = govt.potential_gdp * 0.30  # Cap at 30% of GDP
+    govt.spending = min(base_spending * spending_multiplier, max_spending)
+    
+    # Debt brake
+    debt_ratio = govt.debt / max(govt.potential_gdp, 1.0)
+    if debt_ratio > 2.0
+        govt.spending *= 0.95
+    end
+    
+    #==========================================================================
+    # Phase 10: CONSUMPTION PHASE
+    # - Calculate desired consumption for each household
+    ==========================================================================#
+    
+    # (Consumption calculated inside clear_goods_market!)
+    
+    #==========================================================================
+    # Phase 11: MARKET CLEARING PHASE
+    # - Allocate household demand to firms
+    # - Execute transactions
+    # - Government buys from CONTRACTORS (not all firms)
+    # - Contractors buy intermediate goods from suppliers (multiplier effect!)
+    ==========================================================================#
+    
+    # Reset revenue and sales for this period
+    for firm in active_firms
+        firm.revenue = 0.0
+        firm.sales = 0.0
+    end
+    
+    # Clear the goods market (household demand)
+    clear_goods_market!(
+        active_firms, 
+        households, 
+        market_params;
+        unemployment_benefit_rate = fund.benefit_rate
+    )
+    
+    # ========== INVESTMENT SPENDING (Inter-firm demand) ==========
+    # Investment creates demand for capital goods from other firms
+    # This is the KEY mechanism that closes the savings→investment leak
+    
+    if total_investment > 0 && !isempty(active_firms)
+        # Investment spending goes to all firms (capital goods producers)
+        total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
+        
+        for f in active_firms
+            # Each firm sells capital goods proportional to their size
+            firm_capacity = length(f.employees) * f.productivity
+            firm_share = firm_capacity / total_capacity
+            inv_spending_on_firm = total_investment * firm_share
+            
+            units_demanded = inv_spending_on_firm / max(f.price, 0.01)
+            units_bought = min(units_demanded, f.inventory)
+            
+            f.sales += units_bought
+            f.revenue += inv_spending_on_firm  # Full spending as revenue (like govt)
+            f.inventory -= units_bought
+        end
+    end
+    
+    # ========== GOVERNMENT SPENDING (Simple Distribution) ==========
+    # Government buys from all firms proportionally (simplified)
+    
+    if govt.spending > 0 && !isempty(active_firms)
+        total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
+        
+        for f in active_firms
+            firm_capacity = length(f.employees) * f.productivity
+            firm_share = firm_capacity / total_capacity
+            govt_spending_on_firm = govt.spending * firm_share
+            
+            units_demanded = govt_spending_on_firm / max(f.price, 0.01)
+            units_bought = min(units_demanded, f.inventory)
+            
+            f.sales += units_bought
+            f.revenue += units_bought * f.price
+            f.inventory -= units_bought
+        end
+    end
+    
+    # Add revenue to firm cash (money flows from households, government, and inter-firm)
+    for firm in active_firms
+        firm.cash += firm.revenue
+        
+        # Safety bounds to prevent numerical explosion
+        firm.cash = clamp(firm.cash, -1e9, 1e9)
+        firm.inventory = clamp(firm.inventory, 0.0, 1e6)
+        firm.revenue = clamp(firm.revenue, 0.0, 1e6)
+    end
+    
+    #==========================================================================
+    # Phase 12: INVENTORY MANAGEMENT PHASE
+    # - Update production targets based on inventory coverage
+    # - Apply inventory depreciation (2% spoilage)
+    ==========================================================================#
+    
+    # Update production targets based on inventory levels
+    update_all_production_targets!(active_firms, inventory_params)
+    
+    # Apply depreciation
+    apply_inventory_depreciation!(active_firms, inventory_params)
+    
+    #==========================================================================
+    # Phase 13: PROFIT CALCULATION PHASE
+    # - Calculate firm profits
+    # - Update retained earnings
+    # - Track insolvency
+    ==========================================================================#
+    
+    for firm in active_firms
+        # Calculate wage bill
+        wage_bill = length(firm.employees) * firm.wage_offer
+        
+        # Total costs = wages + working capital interest + investment loan interest
+        wc_interest = firm.interest_due
+        inv_interest = firm.investment_loan * (investment_params.investment_loan_rate / 12)
+        firm.costs = wage_bill + wc_interest + inv_interest
+        
+        # Profit = revenue - costs
+        firm.profit = firm.revenue - firm.costs
+        
+        # Update profit history
+        update_profit_history!(firm)
+        
+        # Update retained earnings (accumulate profits for future investment)
+        if firm.profit > 0
+            # Retain portion of profits, rest becomes dividends
+            retention_rate = 1.0 - investment_params.dividend_rate
+            firm.retained_earnings += firm.profit * retention_rate
+        else
+            # Losses reduce retained earnings
+            firm.retained_earnings += firm.profit  # profit is negative
+            firm.retained_earnings = max(0.0, firm.retained_earnings)
+        end
+        
+        # Update insolvency tracking
+        net_worth = firm_net_worth(firm)
+        if net_worth < 0 || firm.cash < 0
+            firm.months_insolvent += 1
+        else
+            # Solvent - reset counter
+            firm.months_insolvent = 0
+        end
+    end
+    
+    # Note: deficit/debt calculated at end after all spending is tallied
+    # (including government wages from Phase 15b)
+    
+    #==========================================================================
+    # Phase 13b: DIVIDEND DISTRIBUTION
+    # Distribute firm profits to households (closes profit leak)
+    # This recycles some profits back to consumption
+    ==========================================================================#
+    
+    # Total dividends to distribute (only from positive profits)
+    total_dividends = sum(
+        max(0.0, f.profit) * investment_params.dividend_rate 
+        for f in active_firms
+    )
+    
+    # Deduct dividends from firm cash
+    for f in active_firms
+        if f.profit > 0
+            dividend_paid = f.profit * investment_params.dividend_rate
+            f.cash -= dividend_paid
+        end
+    end
+    
+    if total_dividends > 0 && !isempty(households)
+        # Distribute dividends proportionally to household wealth (shareholders)
+        total_hh_wealth = sum(max(h.wealth, 1.0) for h in households)
+        
+        for h in households
+            # Dividend share proportional to wealth
+            wealth_share = max(h.wealth, 1.0) / total_hh_wealth
+            dividend = total_dividends * wealth_share
+            
+            # Dividends go to wealth only (consumption will happen next period)
+            h.income += dividend
+            h.wealth += dividend
+            # Don't double-add to deposits - wealth includes deposits
+        end
+    end
+    
+    #==========================================================================
+    # Phase 14: FIRM DYNAMICS PHASE
+    # - Handle bankruptcies using new firm dynamics system
+    # - Process new firm entry (when conditions favorable)
+    ==========================================================================#
+    
+    firm_dynamics_results = run_firm_dynamics!(
+        economy,
+        firm_dynamics_params,
+        params;
+        rng = rng
+    )
+    
+    # Refresh active_firms after dynamics (some may have exited)
+    active_firms = filter(f -> f.is_active, firms)
+    
+    #==========================================================================
+    # Phase 15: STABILIZER PHASE
+    # - Collect contributions from employed workers (payroll tax)
+    # - Pay benefits to unemployed
+    # - DIRECT GOVERNMENT EMPLOYMENT when unemployment is high
+    ==========================================================================#
+    
+    # Calculate average wage for benefit calculation
+    employed_wages = [h.wage for h in households if h.employed]
+    avg_wage = isempty(employed_wages) ? wage_params.base_wage : 
+               sum(employed_wages) / length(employed_wages)
+    
+    # Collect contributions from employed (payroll tax)
+    total_wages_for_ui = sum(employed_wages)
+    contributions = total_wages_for_ui * fund.contribution_rate
+    fund.balance += contributions
+    
+    # Pay benefits to unemployed
+    benefit_per_person = avg_wage * fund.benefit_rate
+    unemployed_households = filter(h -> !h.employed, households)
+    total_benefits_needed = benefit_per_person * length(unemployed_households)
+    
+    # Pay from fund (or central bank backstop if depleted)
+    if fund.balance >= total_benefits_needed
+        actual_benefits_paid = total_benefits_needed
+        fund.balance -= total_benefits_needed
+    else
+        # Fund depleted - pay what we have, central bank provides backstop
+        actual_benefits_paid = fund.balance
+        fund.balance = 0.0
+        # Central bank backstop: pay the remainder
+        # (In reality this would be government borrowing, but simplified here)
+        actual_benefits_paid += (total_benefits_needed - actual_benefits_paid)
+    end
+    
+    # Distribute benefits to unemployed
+    if length(unemployed_households) > 0
+        benefit_per_person_actual = actual_benefits_paid / length(unemployed_households)
+        for h in unemployed_households
+            h.income += benefit_per_person_actual
+            h.wealth += benefit_per_person_actual
+            # Safety bound
+            h.wealth = clamp(h.wealth, 0.0, 1e6)
+        end
+    end
+    
+    #==========================================================================
+    # Phase 15b: GOVERNMENT DIRECT EMPLOYMENT (minimal)
+    # Only intervene if unemployment is critically high (>15%)
+    # Banking/investment should handle normal stabilization
+    ==========================================================================#
+    
+    n_employed_now = count(h -> h.employed, households)
+    n_total = length(households)
+    current_unemp_rate = 1.0 - (n_employed_now / n_total)
+    
+    # Pay existing government workers first (hired in previous periods)
+    # They need to be paid each period, just like firm employees
+    govt_wage_rate = avg_wage * 0.60  # Government pays 60% of market wage
+    govt_wage_bill = 0.0
+    
+    for h in households
+        if h.employer_id == -1 && h.employed
+            h.wage = govt_wage_rate
+            h.income += govt_wage_rate
+            h.wealth += govt_wage_rate
+            govt_wage_bill += govt_wage_rate
+        end
+    end
+    
+    # Only hire NEW workers in crisis (>15% unemployment)
+    if current_unemp_rate > 0.15
+        # Modest intervention - hire 10% of excess unemployment
+        excess_unemp = current_unemp_rate - 0.10  # Target 10%, not 5%
+        n_to_hire = round(Int, n_total * excess_unemp * 0.10)  # Only 10% of excess
+        n_to_hire = min(n_to_hire, length(unemployed_households), 25)  # Cap at 25 per period
+        
+        for i in 1:n_to_hire
+            if i <= length(unemployed_households)
+                h = unemployed_households[i]
+                h.employed = true
+                h.employer_id = -1  # Government employer
+                h.wage = govt_wage_rate
+                h.income += govt_wage_rate
+                h.wealth += govt_wage_rate
+                h.months_unemployed = 0
+                govt_wage_bill += govt_wage_rate
+            end
+        end
+    end
+    
+    # Government wage bill is additional spending beyond goods purchases
+    govt.spending += govt_wage_bill
+    
+    # Calculate final deficit and accumulate debt (after all spending tallied)
+    govt.deficit = govt.spending - govt.tax_revenue
+    govt.debt += govt.deficit
+    
+    #==========================================================================
+    # Phase 16: COMMERCIAL BANK ACCOUNTING
+    # - Calculate bank period profit
+    # - Update bank capital
+    ==========================================================================#
+    
+    calculate_period_profit!(cbank)
+    
+    #==========================================================================
+    # Phase 17: DATA COLLECTION PHASE
+    # - Collect all metrics
+    # - Return StepMetrics for this step
+    ==========================================================================#
+    
+    return collect_metrics(economy, last_metrics)
+end
+
+#==============================================================================#
+# Simulation Runner
+#==============================================================================#
+
+"""
+    run_simulation(
+        params::EconomyParams, 
+        n_steps::Int;
+        wage_params::WageParams = WageParams(),
+        inventory_params::InventoryParams = InventoryParams(),
+        market_params::MarketParams = MarketParams(),
+        credit_params::CreditParams = CreditParams(),
+        investment_params::InvestmentParams = InvestmentParams(),
+        firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+        seed::Union{Int, Nothing} = nothing,
+        verbose::Bool = false
+    ) -> Vector{StepMetrics}
+
+Run a complete simulation from initialization to n_steps.
+
+# Arguments
+- `params`: Economy parameters
+- `n_steps`: Number of steps (months) to simulate
+- `wage_params`: Wage dynamics parameters
+- `inventory_params`: Inventory management parameters
+- `market_params`: Goods market parameters
+- `credit_params`: Credit system parameters
+- `investment_params`: Investment dynamics parameters
+- `firm_dynamics_params`: Firm entry/exit parameters
+- `seed`: Random seed for reproducibility (nothing = non-deterministic)
+- `verbose`: Print progress every 100 steps
+
+# Returns
+Vector of `StepMetrics`, one for each step.
+
+# Example
+```julia
+params = EconomyParams(n_households=1000, n_firms=100)
+history = run_simulation(params, 600; seed=42)  # 50 years
+
+# Check stability
+summary = summarize_history(history)
+println("Average unemployment: \$(summary.avg_unemployment)")
+```
+"""
+function run_simulation(
+    params::EconomyParams, 
+    n_steps::Int;
+    wage_params::WageParams = WageParams(),
+    inventory_params::InventoryParams = InventoryParams(),
+    market_params::MarketParams = MarketParams(),
+    credit_params::CreditParams = CreditParams(),
+    investment_params::InvestmentParams = InvestmentParams(),
+    firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+    seed::Union{Int, Nothing} = nothing,
+    verbose::Bool = false
+)
+    # Initialize RNG
+    rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
+    
+    # Initialize economy
+    economy = initialize_economy(params, rng)
+    
+    # Pre-allocate history
+    history = Vector{StepMetrics}(undef, n_steps)
+    
+    # Run simulation
+    last_metrics = nothing
+    
+    for step in 1:n_steps
+        metrics = step!(
+            economy, 
+            params;
+            wage_params = wage_params,
+            inventory_params = inventory_params,
+            market_params = market_params,
+            credit_params = credit_params,
+            investment_params = investment_params,
+            firm_dynamics_params = firm_dynamics_params,
+            rng = rng,
+            last_metrics = last_metrics
+        )
+        
+        history[step] = metrics
+        last_metrics = metrics
+        
+        # Progress reporting
+        if verbose && step % 100 == 0
+            println("Step $step: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%, " *
+                   "GDP=$(round(metrics.gdp, digits=0)), " *
+                   "inflation=$(round(metrics.inflation * 100, digits=2))%")
+        end
+    end
+    
+    return history
+end
+
+"""
+    run_simulation_with_economy(
+        params::EconomyParams, 
+        n_steps::Int;
+        kwargs...
+    ) -> Tuple{Vector{StepMetrics}, Economy}
+
+Like `run_simulation`, but also returns the final economy state.
+
+Useful for inspection or continuing simulation.
+"""
+function run_simulation_with_economy(
+    params::EconomyParams, 
+    n_steps::Int;
+    wage_params::WageParams = WageParams(),
+    inventory_params::InventoryParams = InventoryParams(),
+    market_params::MarketParams = MarketParams(),
+    credit_params::CreditParams = CreditParams(),
+    investment_params::InvestmentParams = InvestmentParams(),
+    firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+    seed::Union{Int, Nothing} = nothing,
+    verbose::Bool = false
+)
+    rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
+    economy = initialize_economy(params, rng)
+    
+    history = Vector{StepMetrics}(undef, n_steps)
+    last_metrics = nothing
+    
+    for step in 1:n_steps
+        metrics = step!(
+            economy, 
+            params;
+            wage_params = wage_params,
+            inventory_params = inventory_params,
+            market_params = market_params,
+            credit_params = credit_params,
+            investment_params = investment_params,
+            firm_dynamics_params = firm_dynamics_params,
+            rng = rng,
+            last_metrics = last_metrics
+        )
+        
+        history[step] = metrics
+        last_metrics = metrics
+        
+        if verbose && step % 100 == 0
+            println("Step $step: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%, " *
+                   "GDP=$(round(metrics.gdp, digits=0))")
+        end
+    end
+    
+    return history, economy
+end

@@ -1,0 +1,16 @@
+# Julia
+Manifest.toml
+*.jl.cov
+*.jl.mem
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# Data outputs
+data/*.csv
+data/*.json
+*.log

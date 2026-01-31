@@ -1,0 +1,232 @@
+"""
+    EconSim
+
+A robust economic simulation module implementing a circular flow economy
+with automatic stabilizers, inventory buffers, and credit dynamics.
+
+# Overview
+This module provides the core simulation framework for modeling economic
+dynamics including:
+- Households (consumers/workers)
+- Firms (producers)
+- Central bank (credit provider)
+- Unemployment fund (automatic stabilizer)
+
+# Phase 1 Features
+- Inventory buffers (2-month target)
+- Moving average demand forecasting (6-month EMA)
+- Simple central bank credit
+- Explicit market clearing mechanism
+- Wage dynamics (labor market tightness)
+- Automatic stabilizer (unemployment fund)
+
+# Usage
+```julia
+using EconSim
+
+# Create default parameters
+params = EconomyParams()
+
+# Initialize economy
+economy = initialize_economy(params, Random.default_rng())
+
+# Run simulation
+for _ in 1:600  # 50 years
+    step!(economy, params)
+end
+```
+
+# Exported Types
+- `Household`, `Firm`, `CentralBank`, `UnemploymentFund`, `Economy`
+- `EconomyParams`, `WageParams`, `InventoryParams`, `MarketParams`, `CreditParams`
+
+See also: IMPLEMENTATION_PLAN_V2.md for full specification.
+"""
+module EconSim
+
+# External dependencies
+using Base: @kwdef
+
+#==============================================================================#
+# Type definitions
+#==============================================================================#
+
+# Include and export all types
+include("types/economy.jl")
+
+# Export entity types
+export Household
+export Firm
+export CentralBank
+export CommercialBank
+export UnemploymentFund
+export Government
+export Economy
+
+# Export parameter types
+export EconomyParams
+export WageParams
+export InventoryParams
+export MarketParams
+export CreditParams
+export InvestmentParams
+export FirmDynamicsParams
+
+# Export firm helper functions
+export total_debt, debt_to_equity, profit_rate, avg_profit
+export update_profit_history!, calculate_production_capacity
+export firm_net_worth, is_bankrupt
+
+# Export commercial bank functions
+export total_assets, total_liabilities, bank_equity, capital_ratio
+export required_reserves, excess_reserves, lending_capacity
+export accept_deposit!, withdraw_deposit!, make_loan!
+export receive_loan_payment!, write_off_loan!
+export pay_deposit_interest!, calculate_period_profit!
+export reset_period_accounting!, bank_statistics
+
+#==============================================================================#
+# Initialization (Chunk 2)
+#==============================================================================#
+
+include("initialize.jl")
+
+export initialize_economy
+export verify_initial_equilibrium
+
+#==============================================================================#
+# Goods Market (Chunk 3)
+#==============================================================================#
+
+include("markets/goods_market.jl")
+
+export clear_goods_market!
+export allocate_demand_by_price!
+export calculate_desired_consumption
+export calculate_total_supply
+
+#==============================================================================#
+# Labor Market (Chunk 4)
+#==============================================================================#
+
+include("markets/labor_market.jl")
+
+export update_expected_demand!
+export calculate_target_employees
+export calculate_ema
+export process_layoffs!
+export process_hiring!
+export run_labor_market!
+export count_employed
+export count_unemployed
+export unemployment_rate
+export total_vacancies
+
+# Constants
+export SALES_HISTORY_LENGTH
+export EMA_ALPHA
+export MAX_WORKFORCE_CHANGE_RATE
+export MAX_LAYOFF_RATE
+
+#==============================================================================#
+# Wage Dynamics (Chunk 5)
+#==============================================================================#
+
+include("dynamics/wage_dynamics.jl")
+
+export update_wages!
+export calculate_labor_market_tightness
+export update_firm_wages!
+export update_reservation_wages!
+export average_wage
+export wage_dispersion
+
+#==============================================================================#
+# Inventory Dynamics (Chunk 6)
+#==============================================================================#
+
+include("dynamics/inventory_dynamics.jl")
+
+export update_production_target!
+export update_all_production_targets!
+export apply_inventory_depreciation!
+export calculate_avg_sales
+export calculate_production_adjustment
+export calculate_inventory_coverage
+export inventory_statistics
+
+# Constants
+export URGENT_ADJUSTMENT_MULTIPLIER
+export MIN_AVG_SALES
+
+#==============================================================================#
+# Investment Dynamics
+#==============================================================================#
+
+include("dynamics/investment.jl")
+
+export should_invest
+export calculate_desired_investment
+export calculate_financing
+export execute_investment!
+export apply_depreciation!
+export process_investment_loan_payments!
+export run_investment_phase!
+export investment_statistics
+
+#==============================================================================#
+# Firm Dynamics (Entry/Exit)
+#==============================================================================#
+
+include("dynamics/firm_dynamics.jl")
+
+export identify_bankrupt_firms
+export process_bankruptcy!
+export process_firm_exits!
+export calculate_industry_profit_rate
+export can_create_new_firm
+export create_new_firm
+export process_firm_entry!
+export run_firm_dynamics!
+export firm_population_statistics
+
+#==============================================================================#
+# Credit System (Chunk 7)
+#==============================================================================#
+
+include("credit.jl")
+
+export process_loan_requests!
+export process_loan_payments!
+export write_off_bad_debt!
+export calculate_average_price
+export calculate_firm_assets
+export calculate_max_borrowing
+export calculate_monthly_interest
+export firm_needs_loan
+export firm_can_pay_interest
+export credit_statistics
+
+#==============================================================================#
+# Metrics Collection (Chunk 8)
+#==============================================================================#
+
+include("metrics.jl")
+
+export StepMetrics
+export collect_metrics
+export validate_metrics
+export is_economy_stable
+export summarize_history
+
+#==============================================================================#
+# Step Function & Simulation (Chunk 8)
+#==============================================================================#
+
+include("step.jl")
+
+export step!
+export run_simulation
+export run_simulation_with_economy
+
+end # module

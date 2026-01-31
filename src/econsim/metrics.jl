@@ -1,0 +1,336 @@
+# Metrics collection for economic simulation
+# Tracks key economic indicators across simulation steps
+
+#==============================================================================#
+# Step Metrics Structure
+#==============================================================================#
+
+"""
+    StepMetrics
+
+Captures economic indicators for a single simulation step.
+
+# Fields
+## Time & Identity
+- `step::Int`: The simulation step number (month)
+
+## Output & Activity
+- `gdp::Float64`: Gross domestic product (total consumption + investment proxy)
+- `total_consumption::Float64`: Total household consumption
+- `total_production::Float64`: Total output produced this period
+
+## Labor Market
+- `unemployment_rate::Float64`: Fraction of households unemployed (0.0-1.0)
+- `avg_wage::Float64`: Average wage among employed households
+
+## Prices & Inflation
+- `avg_price::Float64`: Average price across all firms
+- `inflation::Float64`: Price change vs last period (decimal, e.g., 0.02 = 2%)
+
+## Firm Health
+- `avg_profit_margin::Float64`: Average (revenue - costs) / revenue
+- `total_inventory::Float64`: Total inventory across all firms
+- `active_firm_count::Int`: Number of active firms
+
+## Financial Sector
+- `bank_loans::Float64`: Total loans outstanding
+- `bad_debt::Float64`: Cumulative bad debt written off
+
+# Notes
+StepMetrics is immutable after creation. Use `collect_metrics` to create instances.
+"""
+@kwdef struct StepMetrics
+    # Time
+    step::Int = 0
+    
+    # Output & Activity
+    gdp::Float64 = 0.0
+    total_consumption::Float64 = 0.0
+    total_production::Float64 = 0.0
+    
+    # Labor Market
+    unemployment_rate::Float64 = 0.0
+    avg_wage::Float64 = 0.0
+    
+    # Prices
+    avg_price::Float64 = 1.0
+    inflation::Float64 = 0.0
+    
+    # Firm Health
+    avg_profit_margin::Float64 = 0.0
+    total_inventory::Float64 = 0.0
+    active_firm_count::Int = 0
+    
+    # Financial
+    bank_loans::Float64 = 0.0
+    bad_debt::Float64 = 0.0
+end
+
+#==============================================================================#
+# Metrics Collection
+#==============================================================================#
+
+"""
+    collect_metrics(economy::Economy, last_metrics::Union{StepMetrics, Nothing} = nothing) -> StepMetrics
+
+Collect current economic metrics from the economy state.
+
+# Arguments
+- `economy::Economy`: The current economy state
+- `last_metrics`: Metrics from previous period (for inflation calculation)
+
+# Returns
+A `StepMetrics` struct capturing current economic indicators.
+
+# Inflation Calculation
+Inflation is calculated as: (current_avg_price - last_avg_price) / last_avg_price
+Returns 0.0 if no last_metrics provided or if last_avg_price was 0.
+
+# GDP Calculation
+GDP = total_consumption (Phase 1 simplification)
+Future phases may add investment, government spending, net exports.
+"""
+function collect_metrics(
+    economy::Economy, 
+    last_metrics::Union{StepMetrics, Nothing} = nothing
+)
+    firms = economy.firms
+    households = economy.households
+    bank = economy.bank
+    
+    # Handle empty economy edge case
+    if isempty(firms) || isempty(households)
+        return StepMetrics(step = economy.step)
+    end
+    
+    #==========================================================================
+    # Output & Activity
+    ==========================================================================#
+    
+    # Total consumption from households
+    total_consumption = sum(h.consumption for h in households)
+    
+    # Total production = employees * productivity for all firms
+    active_firms = filter(f -> f.is_active, firms)
+    total_production = sum(
+        length(f.employees) * f.productivity 
+        for f in active_firms
+    )
+    
+    # GDP = Total firm revenue (includes consumption, government, and inter-firm)
+    # This is the actual economic activity
+    gdp = sum(f.revenue for f in active_firms; init=0.0)
+    
+    #==========================================================================
+    # Labor Market
+    ==========================================================================#
+    
+    n_households = length(households)
+    n_unemployed = count(h -> !h.employed, households)
+    unemployment_rate = n_unemployed / n_households
+    
+    # Average wage among employed
+    employed_households = filter(h -> h.employed, households)
+    avg_wage = if isempty(employed_households)
+        0.0
+    else
+        sum(h.wage for h in employed_households) / length(employed_households)
+    end
+    
+    #==========================================================================
+    # Prices & Inflation
+    ==========================================================================#
+    
+    # Average price (could be supply-weighted, but simple average for now)
+    avg_price = sum(f.price for f in firms) / length(firms)
+    
+    # Inflation vs last period
+    inflation = if isnothing(last_metrics) || last_metrics.avg_price <= 0
+        0.0
+    else
+        (avg_price - last_metrics.avg_price) / last_metrics.avg_price
+    end
+    
+    #==========================================================================
+    # Firm Health
+    ==========================================================================#
+    
+    # Total inventory
+    total_inventory = sum(f.inventory for f in firms)
+    
+    # Active firm count (firms with at least 1 employee or positive cash)
+    active_firm_count = count(f -> length(f.employees) > 0 || f.cash > 0, firms)
+    
+    # Average profit margin: (revenue - costs) / revenue
+    # Only consider firms with positive revenue
+    firms_with_revenue = filter(f -> f.revenue > 0, firms)
+    avg_profit_margin = if isempty(firms_with_revenue)
+        0.0
+    else
+        margins = [(f.revenue - f.costs) / f.revenue for f in firms_with_revenue]
+        sum(margins) / length(margins)
+    end
+    
+    #==========================================================================
+    # Financial
+    ==========================================================================#
+    
+    bank_loans = bank.loans_outstanding
+    bad_debt = bank.bad_debt
+    
+    return StepMetrics(
+        step = economy.step,
+        gdp = gdp,
+        total_consumption = total_consumption,
+        total_production = total_production,
+        unemployment_rate = unemployment_rate,
+        avg_wage = avg_wage,
+        avg_price = avg_price,
+        inflation = inflation,
+        avg_profit_margin = avg_profit_margin,
+        total_inventory = total_inventory,
+        active_firm_count = active_firm_count,
+        bank_loans = bank_loans,
+        bad_debt = bad_debt
+    )
+end
+
+#==============================================================================#
+# Validation Functions
+#==============================================================================#
+
+"""
+    validate_metrics(metrics::StepMetrics) -> Bool
+
+Check if metrics are reasonable (no NaN, no Inf, within expected bounds).
+
+# Returns
+- `true` if all metrics are valid
+- `false` if any metric is NaN, Inf, or clearly unreasonable
+"""
+function validate_metrics(metrics::StepMetrics)
+    # Check for NaN
+    if any(isnan, [
+        metrics.gdp, metrics.total_consumption, metrics.total_production,
+        metrics.unemployment_rate, metrics.avg_wage, metrics.avg_price,
+        metrics.inflation, metrics.avg_profit_margin, metrics.total_inventory,
+        metrics.bank_loans, metrics.bad_debt
+    ])
+        return false
+    end
+    
+    # Check for Inf
+    if any(isinf, [
+        metrics.gdp, metrics.total_consumption, metrics.total_production,
+        metrics.unemployment_rate, metrics.avg_wage, metrics.avg_price,
+        metrics.inflation, metrics.avg_profit_margin, metrics.total_inventory,
+        metrics.bank_loans, metrics.bad_debt
+    ])
+        return false
+    end
+    
+    # Check basic bounds
+    if metrics.unemployment_rate < 0.0 || metrics.unemployment_rate > 1.0
+        return false
+    end
+    
+    if metrics.gdp < 0.0
+        return false
+    end
+    
+    if metrics.active_firm_count < 0
+        return false
+    end
+    
+    return true
+end
+
+"""
+    is_economy_stable(metrics::StepMetrics) -> Bool
+
+Check if the economy is in a reasonably stable state.
+
+# Stability Criteria
+- Unemployment rate < 50% (not total collapse)
+- GDP > 0 (some economic activity)
+- At least 1 active firm
+- No extreme inflation (|inflation| < 50% per period)
+"""
+function is_economy_stable(metrics::StepMetrics)
+    # Check unemployment isn't total collapse
+    if metrics.unemployment_rate > 0.50
+        return false
+    end
+    
+    # Check there's some economic activity
+    if metrics.gdp <= 0
+        return false
+    end
+    
+    # Check we have firms
+    if metrics.active_firm_count < 1
+        return false
+    end
+    
+    # Check for hyperinflation or deflation spiral
+    if abs(metrics.inflation) > 0.50
+        return false
+    end
+    
+    return true
+end
+
+#==============================================================================#
+# Summary Statistics
+#==============================================================================#
+
+"""
+    summarize_history(history::Vector{StepMetrics}) -> NamedTuple
+
+Calculate summary statistics across simulation history.
+
+# Returns NamedTuple with:
+- `n_steps::Int`: Number of steps
+- `avg_unemployment::Float64`: Mean unemployment rate
+- `avg_inflation::Float64`: Mean inflation rate
+- `gdp_growth::Float64`: Overall GDP growth (end vs start)
+- `max_unemployment::Float64`: Peak unemployment
+- `min_gdp::Float64`: Minimum GDP reached
+- `total_bad_debt::Float64`: Final bad debt
+"""
+function summarize_history(history::Vector{StepMetrics})
+    if isempty(history)
+        return (
+            n_steps = 0,
+            avg_unemployment = 0.0,
+            avg_inflation = 0.0,
+            gdp_growth = 0.0,
+            max_unemployment = 0.0,
+            min_gdp = 0.0,
+            total_bad_debt = 0.0
+        )
+    end
+    
+    n = length(history)
+    
+    avg_unemployment = sum(m.unemployment_rate for m in history) / n
+    avg_inflation = sum(m.inflation for m in history) / n
+    
+    start_gdp = history[1].gdp
+    end_gdp = history[end].gdp
+    gdp_growth = start_gdp > 0 ? (end_gdp - start_gdp) / start_gdp : 0.0
+    
+    max_unemployment = maximum(m.unemployment_rate for m in history)
+    min_gdp = minimum(m.gdp for m in history)
+    total_bad_debt = history[end].bad_debt
+    
+    return (
+        n_steps = n,
+        avg_unemployment = avg_unemployment,
+        avg_inflation = avg_inflation,
+        gdp_growth = gdp_growth,
+        max_unemployment = max_unemployment,
+        min_gdp = min_gdp,
+        total_bad_debt = total_bad_debt
+    )
+end

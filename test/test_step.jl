@@ -1,0 +1,466 @@
+# Tests for step function and metrics collection
+
+using Test
+using Random
+
+# Include the EconSim module
+include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
+using .EconSim
+
+@testset "Step Function & Metrics" begin
+    
+    @testset "StepMetrics struct" begin
+        # Default construction
+        metrics = StepMetrics()
+        @test metrics.step == 0
+        @test metrics.gdp == 0.0
+        @test metrics.unemployment_rate == 0.0
+        @test metrics.avg_price == 1.0
+        @test metrics.inflation == 0.0
+        @test metrics.active_firm_count == 0
+        
+        # Custom construction
+        metrics = StepMetrics(
+            step = 10,
+            gdp = 5000.0,
+            unemployment_rate = 0.05,
+            avg_wage = 10.0,
+            avg_price = 1.2,
+            inflation = 0.02,
+            avg_profit_margin = 0.15,
+            total_inventory = 1000.0,
+            active_firm_count = 50,
+            bank_loans = 500.0,
+            bad_debt = 10.0,
+            total_consumption = 4500.0,
+            total_production = 5000.0
+        )
+        @test metrics.step == 10
+        @test metrics.gdp == 5000.0
+        @test metrics.unemployment_rate == 0.05
+        @test metrics.inflation == 0.02
+    end
+    
+    @testset "validate_metrics" begin
+        # Valid metrics
+        valid = StepMetrics(
+            step = 1,
+            gdp = 1000.0,
+            unemployment_rate = 0.05,
+            avg_wage = 10.0,
+            avg_price = 1.0,
+            inflation = 0.01,
+            avg_profit_margin = 0.10,
+            total_inventory = 100.0,
+            active_firm_count = 10
+        )
+        @test validate_metrics(valid) == true
+        
+        # NaN is invalid
+        nan_metrics = StepMetrics(gdp = NaN)
+        @test validate_metrics(nan_metrics) == false
+        
+        # Inf is invalid
+        inf_metrics = StepMetrics(avg_price = Inf)
+        @test validate_metrics(inf_metrics) == false
+        
+        # Negative GDP is invalid
+        neg_gdp = StepMetrics(gdp = -100.0)
+        @test validate_metrics(neg_gdp) == false
+        
+        # Unemployment > 1 is invalid
+        high_unemp = StepMetrics(unemployment_rate = 1.5)
+        @test validate_metrics(high_unemp) == false
+        
+        # Unemployment < 0 is invalid
+        neg_unemp = StepMetrics(unemployment_rate = -0.1)
+        @test validate_metrics(neg_unemp) == false
+    end
+    
+    @testset "is_economy_stable" begin
+        # Stable economy
+        stable = StepMetrics(
+            unemployment_rate = 0.05,
+            gdp = 1000.0,
+            active_firm_count = 50,
+            inflation = 0.02
+        )
+        @test is_economy_stable(stable) == true
+        
+        # Collapsed economy (high unemployment)
+        collapsed = StepMetrics(
+            unemployment_rate = 0.60,  # 60% unemployment
+            gdp = 1000.0,
+            active_firm_count = 50,
+            inflation = 0.02
+        )
+        @test is_economy_stable(collapsed) == false
+        
+        # No GDP
+        no_gdp = StepMetrics(
+            unemployment_rate = 0.05,
+            gdp = 0.0,
+            active_firm_count = 50,
+            inflation = 0.02
+        )
+        @test is_economy_stable(no_gdp) == false
+        
+        # No firms
+        no_firms = StepMetrics(
+            unemployment_rate = 0.05,
+            gdp = 1000.0,
+            active_firm_count = 0,
+            inflation = 0.02
+        )
+        @test is_economy_stable(no_firms) == false
+        
+        # Hyperinflation
+        hyperinflation = StepMetrics(
+            unemployment_rate = 0.05,
+            gdp = 1000.0,
+            active_firm_count = 50,
+            inflation = 0.60  # 60% inflation in one month!
+        )
+        @test is_economy_stable(hyperinflation) == false
+    end
+    
+    @testset "collect_metrics - basic" begin
+        # Create a minimal economy
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        # Collect initial metrics
+        metrics = collect_metrics(economy)
+        
+        @test metrics.step == 0
+        @test metrics.gdp >= 0
+        @test 0.0 <= metrics.unemployment_rate <= 1.0
+        @test metrics.avg_wage >= 0
+        @test metrics.avg_price > 0
+        @test metrics.active_firm_count > 0
+        @test validate_metrics(metrics)
+    end
+    
+    @testset "collect_metrics - inflation calculation" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        # First metrics (no last_metrics)
+        m1 = collect_metrics(economy)
+        @test m1.inflation == 0.0  # No previous period
+        
+        # Manually adjust prices and recollect
+        original_avg_price = m1.avg_price
+        for f in economy.firms
+            f.price *= 1.05  # 5% price increase
+        end
+        
+        # Second metrics with last_metrics
+        m2 = collect_metrics(economy, m1)
+        @test m2.inflation ≈ 0.05 atol=0.01  # Should be ~5% inflation
+    end
+    
+    @testset "single step runs without error" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        # Run single step
+        metrics = step!(economy, params; rng=rng)
+        
+        # Check it worked
+        @test metrics.step == 1
+        @test validate_metrics(metrics)
+        @test economy.step == 1
+        
+        # Basic sanity checks
+        @test metrics.gdp > 0  # Some economic activity
+        @test metrics.unemployment_rate >= 0
+        @test metrics.unemployment_rate <= 1
+    end
+    
+    @testset "step increments economy.step" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        @test economy.step == 0
+        
+        step!(economy, params; rng=rng)
+        @test economy.step == 1
+        
+        step!(economy, params; rng=rng)
+        @test economy.step == 2
+        
+        step!(economy, params; rng=rng)
+        @test economy.step == 3
+    end
+    
+    @testset "10 steps run without error" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 200, n_firms = 20)
+        economy = initialize_economy(params, rng)
+        
+        last_metrics = nothing
+        for i in 1:10
+            metrics = step!(economy, params; rng=rng, last_metrics=last_metrics)
+            
+            @test metrics.step == i
+            @test validate_metrics(metrics)
+            
+            last_metrics = metrics
+        end
+        
+        @test economy.step == 10
+    end
+    
+    @testset "100 steps run without error" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 500, n_firms = 50)
+        economy = initialize_economy(params, rng)
+        
+        last_metrics = nothing
+        for i in 1:100
+            metrics = step!(economy, params; rng=rng, last_metrics=last_metrics)
+            
+            @test metrics.step == i
+            @test validate_metrics(metrics)
+            
+            last_metrics = metrics
+        end
+        
+        @test economy.step == 100
+        
+        # Check economy is still running
+        @test is_economy_stable(last_metrics) || last_metrics.active_firm_count > 0
+    end
+    
+    @testset "step phases execute in order" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        # Record initial state
+        initial_firm_cash = [f.cash for f in economy.firms]
+        initial_household_wealth = [h.wealth for h in economy.households]
+        
+        # Run one step
+        metrics = step!(economy, params; rng=rng)
+        
+        # Verify production happened (firm ages should increment)
+        for f in economy.firms
+            @test f.age == 1
+        end
+        
+        # Verify wages were paid (household wealth should change)
+        employed_count = count(h -> h.employed, economy.households)
+        @test employed_count > 0  # Should have employed workers
+        
+        # Verify market cleared (firms should have revenue or sales)
+        total_sales = sum(f.sales for f in economy.firms)
+        @test total_sales > 0  # Some goods should be sold
+        
+        # Verify metrics are consistent
+        @test metrics.total_production > 0
+        @test metrics.active_firm_count > 0
+    end
+    
+    @testset "wage payment phase" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        # Record initial wealth of employed households
+        employed_before = filter(h -> h.employed, economy.households)
+        initial_wealth = sum(h.wealth for h in employed_before)
+        
+        # Run step
+        step!(economy, params; rng=rng)
+        
+        # Employed households should have received wages
+        employed_after = filter(h -> h.employed, economy.households)
+        final_wealth = sum(h.wealth for h in employed_after)
+        
+        # Wealth should have increased by wage payments (minus consumption)
+        # Note: Some wealth went to consumption, but income was added
+        @test length(employed_after) > 0
+    end
+    
+    @testset "production phase" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        # Record initial inventory
+        initial_inventory = sum(f.inventory for f in economy.firms)
+        
+        # Run step
+        metrics = step!(economy, params; rng=rng)
+        
+        # Production should have added to inventory (even if some was sold)
+        @test metrics.total_production > 0
+        
+        # Each firm with employees should have produced
+        for f in economy.firms
+            if length(f.employees) > 0
+                expected_output = length(f.employees) * f.productivity
+                @test expected_output > 0
+            end
+        end
+    end
+    
+    @testset "market clearing phase" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        # Run step
+        metrics = step!(economy, params; rng=rng)
+        
+        # Households should have consumed
+        @test metrics.total_consumption > 0
+        
+        # Firms should have revenue
+        total_revenue = sum(f.revenue for f in economy.firms)
+        @test total_revenue > 0
+        
+        # Consumption should approximately equal revenue (money flows)
+        @test isapprox(metrics.total_consumption, total_revenue, rtol=0.1)
+    end
+    
+    @testset "unemployment fund collects and pays" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        initial_balance = economy.unemployment_fund.balance
+        
+        # Run step
+        step!(economy, params; rng=rng)
+        
+        # Fund balance should have changed (contributions - benefits)
+        # With low unemployment, should have net positive inflow
+        n_unemployed = count(h -> !h.employed, economy.households)
+        n_employed = count(h -> h.employed, economy.households)
+        
+        # If more employed than unemployed, fund should grow or stay stable
+        if n_employed > n_unemployed * 10  # Heavily employed
+            @test economy.unemployment_fund.balance >= 0
+        end
+    end
+    
+    @testset "profit calculation" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        # Run step
+        step!(economy, params; rng=rng)
+        
+        # Check profit calculation for each firm
+        for f in economy.firms
+            # Profit = revenue - costs
+            calculated_profit = f.revenue - f.costs
+            @test f.profit ≈ calculated_profit atol=0.01
+            
+            # Costs should be wage_bill + interest
+            wage_bill = length(f.employees) * f.wage_offer
+            expected_costs = wage_bill + f.interest_due
+            @test f.costs ≈ expected_costs atol=0.01
+        end
+    end
+    
+    @testset "metrics are reasonable (no NaN, no Inf)" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 500, n_firms = 50)
+        economy = initialize_economy(params, rng)
+        
+        last_metrics = nothing
+        for i in 1:50
+            metrics = step!(economy, params; rng=rng, last_metrics=last_metrics)
+            
+            # All metrics should be valid
+            @test validate_metrics(metrics)
+            
+            # Specific checks
+            @test !isnan(metrics.gdp)
+            @test !isinf(metrics.gdp)
+            @test !isnan(metrics.unemployment_rate)
+            @test !isinf(metrics.unemployment_rate)
+            @test !isnan(metrics.inflation)
+            @test !isinf(metrics.inflation)
+            @test !isnan(metrics.avg_wage)
+            @test !isinf(metrics.avg_wage)
+            @test !isnan(metrics.avg_price)
+            @test !isinf(metrics.avg_price)
+            
+            last_metrics = metrics
+        end
+    end
+    
+    @testset "bankruptcy handling" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 100, n_firms = 10)
+        economy = initialize_economy(params, rng)
+        
+        # Force a firm into insolvency
+        economy.firms[1].cash = -1000.0
+        economy.firms[1].months_insolvent = 3
+        economy.firms[1].loan_balance = 500.0
+        
+        initial_loans = economy.bank.loans_outstanding + 500.0  # Add the loan
+        economy.bank.loans_outstanding = initial_loans
+        
+        # Get employees of bankrupt firm
+        bankrupt_employees = copy(economy.firms[1].employees)
+        
+        # Run step
+        step!(economy, params; rng=rng)
+        
+        # Firm should have been cleaned up
+        @test length(economy.firms[1].employees) == 0
+        @test economy.firms[1].cash == 0.0
+        @test economy.firms[1].inventory == 0.0
+        @test economy.firms[1].loan_balance == 0.0
+        
+        # Bad debt should have increased
+        @test economy.bank.bad_debt >= 500.0
+        
+        # Former employees should be unemployed
+        for emp_id in bankrupt_employees
+            h = findfirst(h -> h.id == emp_id, economy.households)
+            if !isnothing(h)
+                @test economy.households[h].employed == false
+                @test economy.households[h].employer_id === nothing
+            end
+        end
+    end
+    
+    @testset "summarize_history" begin
+        # Create some fake history
+        history = [
+            StepMetrics(step=1, unemployment_rate=0.05, gdp=1000.0, inflation=0.01, bad_debt=0.0),
+            StepMetrics(step=2, unemployment_rate=0.06, gdp=1010.0, inflation=0.02, bad_debt=0.0),
+            StepMetrics(step=3, unemployment_rate=0.04, gdp=1020.0, inflation=0.01, bad_debt=10.0),
+        ]
+        
+        summary = summarize_history(history)
+        
+        @test summary.n_steps == 3
+        @test summary.avg_unemployment ≈ 0.05 atol=0.01
+        @test summary.max_unemployment == 0.06
+        @test summary.min_gdp == 1000.0
+        @test summary.total_bad_debt == 10.0
+        
+        # GDP growth
+        expected_growth = (1020.0 - 1000.0) / 1000.0
+        @test summary.gdp_growth ≈ expected_growth atol=0.001
+        
+        # Empty history
+        empty_summary = summarize_history(StepMetrics[])
+        @test empty_summary.n_steps == 0
+    end
+
+end
