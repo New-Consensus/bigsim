@@ -37,6 +37,18 @@ function metrics_to_dict(m::StepMetrics)
         :active_firm_count => m.active_firm_count,
         :bank_loans => m.bank_loans,
         :bad_debt => m.bad_debt,
+        # NEW: Diagnostic metrics
+        :avg_productivity => m.avg_productivity,
+        :avg_capacity_utilization => m.avg_capacity_utilization,
+        :inventory_months => m.inventory_months,
+        :total_dividends => m.total_dividends,
+        :avg_markup => m.avg_markup,
+        :total_firm_cash => m.total_firm_cash,
+        :total_household_wealth => m.total_household_wealth,
+        :consumption_rate => m.consumption_rate,
+        :government_spending => m.government_spending,
+        :government_revenue => m.government_revenue,
+        :government_debt => m.government_debt,
     )
 end
 

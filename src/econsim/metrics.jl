@@ -69,6 +69,16 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     government_spending::Float64 = 0.0
     government_revenue::Float64 = 0.0
     government_debt::Float64 = 0.0
+    
+    # NEW: Diagnostic metrics
+    avg_productivity::Float64 = 1.0
+    avg_capacity_utilization::Float64 = 0.0
+    inventory_months::Float64 = 0.0      # Inventory / monthly sales
+    total_dividends::Float64 = 0.0
+    avg_markup::Float64 = 0.20
+    total_firm_cash::Float64 = 0.0
+    total_household_wealth::Float64 = 0.0
+    consumption_rate::Float64 = 0.0       # Consumption / Income
 end
 
 #==============================================================================#
@@ -192,6 +202,49 @@ function collect_metrics(
     government_revenue = govt.tax_revenue
     government_debt = govt.debt
     
+    #==========================================================================
+    # NEW: Diagnostic Metrics
+    ==========================================================================#
+    
+    # Average productivity
+    avg_productivity = if isempty(active_firms)
+        1.0
+    else
+        sum(f.productivity for f in active_firms) / length(active_firms)
+    end
+    
+    # Average capacity utilization
+    avg_capacity_utilization = if isempty(active_firms)
+        0.0
+    else
+        sum(f.capacity_utilization for f in active_firms) / length(active_firms)
+    end
+    
+    # Inventory in months of sales
+    total_sales = sum(f.sales for f in active_firms; init=0.001)
+    inventory_months = total_inventory / max(total_sales, 0.001)
+    
+    # Total dividends (estimated from profits * dividend rate)
+    # Note: actual dividend calculation is more complex, this is approximate
+    total_dividends = sum(max(0.0, f.profit) * 0.5 for f in active_firms; init=0.0)
+    
+    # Average markup
+    avg_markup = if isempty(active_firms)
+        0.20
+    else
+        sum(f.markup for f in active_firms) / length(active_firms)
+    end
+    
+    # Total firm cash
+    total_firm_cash = sum(f.cash for f in active_firms; init=0.0)
+    
+    # Total household wealth
+    total_household_wealth = sum(h.wealth for h in households; init=0.0)
+    
+    # Consumption rate (consumption / income)
+    total_income = sum(h.income for h in households; init=0.001)
+    consumption_rate = total_consumption / max(total_income, 0.001)
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -208,7 +261,15 @@ function collect_metrics(
         bad_debt = bad_debt,
         government_spending = government_spending,
         government_revenue = government_revenue,
-        government_debt = government_debt
+        government_debt = government_debt,
+        avg_productivity = avg_productivity,
+        avg_capacity_utilization = avg_capacity_utilization,
+        inventory_months = inventory_months,
+        total_dividends = total_dividends,
+        avg_markup = avg_markup,
+        total_firm_cash = total_firm_cash,
+        total_household_wealth = total_household_wealth,
+        consumption_rate = consumption_rate
     )
 end
 

@@ -25,6 +25,18 @@ export interface StepMetrics {
   active_firm_count: number;
   bank_loans: number;
   bad_debt: number;
+  // NEW: Diagnostic metrics
+  avg_productivity: number;
+  avg_capacity_utilization: number;
+  inventory_months: number;
+  total_dividends: number;
+  avg_markup: number;
+  total_firm_cash: number;
+  total_household_wealth: number;
+  consumption_rate: number;
+  government_spending: number;
+  government_revenue: number;
+  government_debt: number;
 }
 
 export interface SimulationSummary {

@@ -16,6 +16,13 @@ import {
   InventoryChart,
   CreditChart,
   ProfitMarginChart,
+  ProductivityChart,
+  CapacityUtilChart,
+  InventoryMonthsChart,
+  MarkupChart,
+  WealthChart,
+  GovernmentChart,
+  ConsumptionRateChart,
 } from '@/components/EconSimCharts';
 
 export default function EconSimDashboard() {
@@ -295,9 +302,16 @@ export default function EconSimDashboard() {
                     <WageChart data={result.history} />
                     <PriceChart data={result.history} />
                     <InflationChart data={result.history} />
-                    <InventoryChart data={result.history} />
-                    <CreditChart data={result.history} />
                     <ProfitMarginChart data={result.history} />
+                    <ProductivityChart data={result.history} />
+                    <CapacityUtilChart data={result.history} />
+                    <InventoryChart data={result.history} />
+                    <InventoryMonthsChart data={result.history} />
+                    <MarkupChart data={result.history} />
+                    <CreditChart data={result.history} />
+                    <WealthChart data={result.history} />
+                    <GovernmentChart data={result.history} />
+                    <ConsumptionRateChart data={result.history} />
                   </div>
                 </div>
               )}

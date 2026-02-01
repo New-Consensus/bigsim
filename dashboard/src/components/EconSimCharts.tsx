@@ -338,3 +338,317 @@ export function ProfitMarginChart({ data, title = 'Average Profit Margin' }: Cha
     </div>
   );
 }
+
+export function ProductivityChart({ data, title = 'Average Productivity' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    ...d,
+    year: d.step / 12,
+    productivity: d.avg_productivity || 1.0,
+  }));
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis 
+            dataKey="year" 
+            tickFormatter={(v) => `${v.toFixed(0)}y`}
+          />
+          <YAxis 
+            domain={['auto', 'auto']}
+            label={{ value: 'Productivity', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip 
+            formatter={(value) => [`${Number(value).toFixed(3)}`, 'Productivity']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Line 
+            type="monotone" 
+            dataKey="productivity" 
+            stroke="#8b5cf6" 
+            strokeWidth={2}
+            dot={false}
+            name="Productivity"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function CapacityUtilChart({ data, title = 'Capacity Utilization' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    ...d,
+    year: d.step / 12,
+    capacity_pct: (d.avg_capacity_utilization || 0) * 100,
+  }));
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <AreaChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis 
+            dataKey="year" 
+            tickFormatter={(v) => `${v.toFixed(0)}y`}
+          />
+          <YAxis 
+            tickFormatter={(v) => `${v}%`}
+            domain={[0, 100]}
+            label={{ value: 'Utilization %', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip 
+            formatter={(value) => [`${Number(value).toFixed(1)}%`, 'Capacity']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Area 
+            type="monotone" 
+            dataKey="capacity_pct" 
+            stroke="#f59e0b" 
+            fill="#fef3c7"
+            strokeWidth={2}
+            name="Capacity Utilization"
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function InventoryMonthsChart({ data, title = 'Inventory Coverage (Months)' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    ...d,
+    year: d.step / 12,
+    months: d.inventory_months || 0,
+  }));
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <ComposedChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis 
+            dataKey="year" 
+            tickFormatter={(v) => `${v.toFixed(0)}y`}
+          />
+          <YAxis 
+            domain={[0, 'auto']}
+            label={{ value: 'Months', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip 
+            formatter={(value) => [`${Number(value).toFixed(1)} months`, 'Inventory']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Area 
+            type="monotone" 
+            dataKey="months" 
+            stroke="#06b6d4" 
+            fill="#cffafe"
+            strokeWidth={2}
+            name="Inventory Coverage"
+          />
+          {/* Reference line at 2 months (target) */}
+          <Line 
+            type="monotone"
+            dataKey={() => 2}
+            stroke="#94a3b8"
+            strokeDasharray="5 5"
+            dot={false}
+            name="Target (2mo)"
+          />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function MarkupChart({ data, title = 'Average Markup' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    ...d,
+    year: d.step / 12,
+    markup_pct: (d.avg_markup || 0.2) * 100,
+  }));
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis 
+            dataKey="year" 
+            tickFormatter={(v) => `${v.toFixed(0)}y`}
+          />
+          <YAxis 
+            tickFormatter={(v) => `${v}%`}
+            domain={[0, 50]}
+            label={{ value: 'Markup %', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip 
+            formatter={(value) => [`${Number(value).toFixed(1)}%`, 'Markup']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Line 
+            type="monotone" 
+            dataKey="markup_pct" 
+            stroke="#ec4899" 
+            strokeWidth={2}
+            dot={false}
+            name="Avg Markup"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function WealthChart({ data, title = 'Wealth & Cash' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    ...d,
+    year: d.step / 12,
+    hh_wealth_k: (d.total_household_wealth || 0) / 1000,
+    firm_cash_k: (d.total_firm_cash || 0) / 1000,
+  }));
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis 
+            dataKey="year" 
+            tickFormatter={(v) => `${v.toFixed(0)}y`}
+          />
+          <YAxis 
+            tickFormatter={(v) => `${v.toFixed(0)}k`}
+            label={{ value: 'Amount (thousands)', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip 
+            formatter={(value) => [`${Number(value).toFixed(0)}k`, '']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          <Line 
+            type="monotone" 
+            dataKey="hh_wealth_k" 
+            stroke="#3b82f6" 
+            strokeWidth={2}
+            dot={false}
+            name="Household Wealth"
+          />
+          <Line 
+            type="monotone" 
+            dataKey="firm_cash_k" 
+            stroke="#10b981" 
+            strokeWidth={2}
+            dot={false}
+            name="Firm Cash"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function GovernmentChart({ data, title = 'Government Finances' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    ...d,
+    year: d.step / 12,
+    spending_k: (d.government_spending || 0) / 1000,
+    revenue_k: (d.government_revenue || 0) / 1000,
+    debt_k: (d.government_debt || 0) / 1000,
+  }));
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis 
+            dataKey="year" 
+            tickFormatter={(v) => `${v.toFixed(0)}y`}
+          />
+          <YAxis 
+            tickFormatter={(v) => `${v.toFixed(0)}k`}
+            label={{ value: 'Amount (thousands)', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip 
+            formatter={(value) => [`${Number(value).toFixed(1)}k`, '']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          <Line 
+            type="monotone" 
+            dataKey="spending_k" 
+            stroke="#ef4444" 
+            strokeWidth={2}
+            dot={false}
+            name="Spending"
+          />
+          <Line 
+            type="monotone" 
+            dataKey="revenue_k" 
+            stroke="#22c55e" 
+            strokeWidth={2}
+            dot={false}
+            name="Revenue"
+          />
+          <Line 
+            type="monotone" 
+            dataKey="debt_k" 
+            stroke="#6b7280" 
+            strokeWidth={2}
+            dot={false}
+            name="Debt"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function ConsumptionRateChart({ data, title = 'Consumption Rate' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    ...d,
+    year: d.step / 12,
+    rate_pct: (d.consumption_rate || 0) * 100,
+  }));
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis 
+            dataKey="year" 
+            tickFormatter={(v) => `${v.toFixed(0)}y`}
+          />
+          <YAxis 
+            tickFormatter={(v) => `${v}%`}
+            domain={[0, 150]}
+            label={{ value: 'Consumption/Income %', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip 
+            formatter={(value) => [`${Number(value).toFixed(1)}%`, 'Consumption Rate']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Line 
+            type="monotone" 
+            dataKey="rate_pct" 
+            stroke="#f97316" 
+            strokeWidth={2}
+            dot={false}
+            name="Consumption Rate"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
