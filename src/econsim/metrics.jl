@@ -79,6 +79,12 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     total_firm_cash::Float64 = 0.0
     total_household_wealth::Float64 = 0.0
     consumption_rate::Float64 = 0.0       # Consumption / Income
+    
+    # Housing sector
+    housing_rent::Float64 = 0.0           # Current monthly rent
+    housing_vacancy::Float64 = 0.05       # Vacancy rate
+    housing_rent_growth::Float64 = 0.0    # Rent inflation rate
+    landlord_profit::Float64 = 0.0        # Total landlord profit
 end
 
 #==============================================================================#
@@ -245,6 +251,16 @@ function collect_metrics(
     total_income = sum(h.income for h in households; init=0.001)
     consumption_rate = total_consumption / max(total_income, 0.001)
     
+    #==========================================================================
+    # Housing Sector
+    ==========================================================================#
+    
+    housing = economy.housing
+    housing_rent = housing.current_rent
+    housing_vacancy = housing.vacancy_rate
+    housing_rent_growth = housing.rent_growth_rate
+    landlord_profit = housing.landlord_profit
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -269,7 +285,11 @@ function collect_metrics(
         avg_markup = avg_markup,
         total_firm_cash = total_firm_cash,
         total_household_wealth = total_household_wealth,
-        consumption_rate = consumption_rate
+        consumption_rate = consumption_rate,
+        housing_rent = housing_rent,
+        housing_vacancy = housing_vacancy,
+        housing_rent_growth = housing_rent_growth,
+        landlord_profit = landlord_profit
     )
 end
 

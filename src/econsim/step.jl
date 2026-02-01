@@ -218,10 +218,39 @@ function step!(
         # Add to inventory
         firm.inventory += output
         
-        # --- 5d: UPDATE PRICE ---
+        # --- 5d: UPDATE PRICE (Stability-First Approach) ---
+        # Key insight: In reality, prices are sticky and quality improves.
+        # A Mac costs the same every year, it just gets better.
+        # 
+        # OLD (broken): price = marginal_cost * (1 + markup)
+        #   → As productivity rises, price falls → deflation spiral
+        #
+        # NEW: Prices adjust slowly toward a wage-anchored target
+        #   → Productivity gains become quality, not price cuts
+        #   → Wages anchor prices, preventing deflation
+        
         if firm.productivity > 0
+            # Target price based on AVERAGE wage-to-productivity ratio
+            # This creates stability: if everyone's productivity rises,
+            # prices don't fall (since wages will also rise)
             marginal_cost = firm.wage_offer / firm.productivity
-            firm.price = marginal_cost * (1 + firm.markup)
+            cost_based_price = marginal_cost * (1 + firm.markup)
+            
+            # Price adjustment is SLOW (3% toward cost-based per period)
+            # This creates the "Mac effect" - prices stable, quality improves
+            price_adjustment_speed = 0.03
+            
+            if firm.price <= 0
+                firm.price = cost_based_price  # Initialize if needed
+            else
+                # Move slowly toward cost-based price
+                firm.price = firm.price * (1 - price_adjustment_speed) + 
+                             cost_based_price * price_adjustment_speed
+            end
+            
+            # Also adjust based on inventory (supply/demand)
+            # High inventory → cut prices; Low inventory → raise prices
+            # This is already handled in markup adjustment above
         end
         
         # Increment firm age
@@ -381,6 +410,31 @@ function step!(
     if debt_ratio > 3.0  # Raised from 2.0
         govt.spending *= 0.95
     end
+    
+    #==========================================================================
+    # Phase 9b: HOUSING PHASE
+    # - Collect rent from all households (non-tradable sector)
+    # - Rent rises with wages (inflation anchor)
+    # - Distribute landlord profits to wealthy households
+    # 
+    # This is crucial: housing absorbs ~30% of income with RISING prices,
+    # preventing the deflation spiral from productivity gains in tradables.
+    ==========================================================================#
+    
+    housing = economy.housing
+    
+    # Calculate average wage for rent adjustment
+    avg_wage_for_rent = total_wages_paid / max(n_employed, 1)
+    
+    # Collect rent from all households
+    total_rent = collect_rent!(housing, households, avg_wage_for_rent)
+    
+    # Distribute landlord profits to wealthy households
+    distribute_landlord_profits!(housing, households)
+    
+    # Housing construction (creates investment demand)
+    available_credit = lending_capacity(cbank)
+    housing_construction = run_housing_construction!(housing, available_credit)
     
     #==========================================================================
     # Phase 10: CONSUMPTION PHASE
@@ -667,12 +721,13 @@ function step!(
         end
     end
     
-    # Only hire NEW workers in crisis (>15% unemployment)
-    if current_unemp_rate > 0.15
-        # Modest intervention - hire 10% of excess unemployment
-        excess_unemp = current_unemp_rate - 0.10  # Target 10%, not 5%
-        n_to_hire = round(Int, n_total * excess_unemp * 0.10)  # Only 10% of excess
-        n_to_hire = min(n_to_hire, length(unemployed_households), 25)  # Cap at 25 per period
+    # Hire NEW workers when unemployment is elevated (>10%)
+    # Government acts as employer of last resort to prevent death spirals
+    if current_unemp_rate > 0.10
+        # More aggressive intervention: hire 20% of excess unemployment per period
+        excess_unemp = current_unemp_rate - 0.05  # Target 5% unemployment
+        n_to_hire = round(Int, n_total * excess_unemp * 0.20)  # 20% of excess
+        n_to_hire = min(n_to_hire, length(unemployed_households), 50)  # Cap at 50 per period
         
         for i in 1:n_to_hire
             if i <= length(unemployed_households)
@@ -702,6 +757,42 @@ function step!(
     ==========================================================================#
     
     calculate_period_profit!(cbank)
+    
+    #==========================================================================
+    # Phase 16b: BANK RECAPITALIZATION (Government Bailout)
+    # If bank capital is too low OR lending capacity is inadequate,
+    # government injects capital. This prevents credit crunch.
+    # 
+    # In reality, this is TARP, bank bailouts, etc. The government can't
+    # let the banking system fail because it would freeze all credit.
+    ==========================================================================#
+    
+    # Calculate current lending capacity
+    current_lending_capacity = lending_capacity(cbank)
+    min_required_capacity = 5000.0  # Enough for 1-2 firm entries
+    
+    # Recapitalize if: capital negative OR lending capacity too low
+    if cbank.capital < 0 || current_lending_capacity < min_required_capacity
+        # Calculate recapitalization needed
+        # Target: restore capital to allow adequate lending
+        target_capital = max(
+            cbank.loans_outstanding * cbank.capital_requirement,  # Basel minimum
+            10000.0  # Absolute minimum bank capital
+        )
+        recapitalization = target_capital - cbank.capital
+        recapitalization = max(recapitalization, 5000.0)  # At least inject 5k
+        
+        # Government injects capital
+        cbank.capital += recapitalization
+        
+        # Also add reserves to improve lending capacity
+        cbank.reserves += recapitalization * 0.5
+        
+        # This is government spending (adds to deficit/debt)
+        govt.spending += recapitalization
+        govt.deficit += recapitalization
+        govt.debt += recapitalization
+    end
     
     #==========================================================================
     # Phase 17: DATA COLLECTION PHASE

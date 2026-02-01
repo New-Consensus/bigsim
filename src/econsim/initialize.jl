@@ -335,6 +335,13 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     end
     
     #==========================================================================
+    STEP 9: Initialize Housing Sector
+    ==========================================================================#
+    avg_wage = total_wages / max(n_to_employ, 1)
+    housing = HousingSector()
+    initialize_housing!(housing, households, avg_wage)
+    
+    #==========================================================================
     Create and return Economy
     ==========================================================================#
     economy = Economy(
@@ -344,6 +351,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         commercial_bank = commercial_bank,
         unemployment_fund = unemployment_fund,
         government = government,
+        housing = housing,
         step = 0
     )
     

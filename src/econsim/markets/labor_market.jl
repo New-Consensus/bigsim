@@ -89,7 +89,21 @@ function update_expected_demand!(f::Firm)
     weights ./= total_weight
     
     # Calculate weighted average
-    f.expected_demand = sum(f.sales_history .* weights)
+    base_demand = sum(f.sales_history .* weights)
+    
+    # === UNMET DEMAND ADJUSTMENT (BUG FIX) ===
+    # When at full capacity with no inventory, sales don't reflect true demand.
+    # There's likely UNSATISFIED demand we can't observe directly.
+    # Signal to expand: capacity_utilization ≈ 100% AND inventory ≈ 0
+    
+    if f.capacity_utilization > 0.95 && f.inventory < 1.0
+        # We're supply-constrained, not demand-constrained!
+        # Assume true demand is at least 10% higher than what we could sell
+        unmet_demand_boost = 1.10
+        f.expected_demand = base_demand * unmet_demand_boost
+    else
+        f.expected_demand = base_demand
+    end
 end
 
 """
@@ -168,12 +182,21 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
     # Current target (or current employees if no target set)
     current_target = f.target_employees > 0 ? f.target_employees : max(5, length(f.employees))
     
-    # Smooth adjustment: blend old and new target (moderately sticky)
-    # new_target = 0.92 * old + 0.08 * raw
-    blended = 0.92 * current_target + 0.08 * raw_target
+    # Smooth adjustment: blend old and new target
+    # Asymmetric: MUCH faster adjustment DOWN (firms must cut costs to survive)
+    # Slower adjustment UP (hiring takes time)
+    if raw_target < current_target
+        # Cutting: aggressive (60%/40%) - firms must shed labor to survive
+        blended = 0.60 * current_target + 0.40 * raw_target
+        max_change_rate = 0.25  # 25% max cut per period
+    else
+        # Growing: slower (85%/15%) - hiring takes time
+        blended = 0.85 * current_target + 0.15 * raw_target
+        max_change_rate = 0.15  # 15% max growth per period
+    end
     
-    # Also enforce max 8% change per period
-    max_change = max(1, round(Int, current_target * 0.08))
+    # Enforce max change per period
+    max_change = max(1, round(Int, current_target * max_change_rate))
     
     if blended > current_target
         smoothed = min(blended, current_target + max_change)
@@ -440,8 +463,8 @@ end
 """
     total_vacancies(firms::Vector{Firm}) -> Int
 
-Calculate total vacancies across all firms.
+Calculate total vacancies across all ACTIVE firms.
 """
 function total_vacancies(firms::Vector{Firm})
-    return sum((max(0, f.target_employees - length(f.employees)) for f in firms); init=0)
+    return sum((max(0, f.target_employees - length(f.employees)) for f in firms if f.is_active); init=0)
 end

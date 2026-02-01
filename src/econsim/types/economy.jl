@@ -6,6 +6,7 @@ include("bank.jl")
 include("commercial_bank.jl")
 include("fund.jl")
 include("government.jl")
+include("housing.jl")
 
 #==============================================================================#
 # Parameter Structs
@@ -185,10 +186,10 @@ Parameters for dynamic markup/pricing behavior.
 - `low_inventory_threshold::Float64`: Months of inventory to trigger price hikes (default: 1.0)
 """
 @kwdef struct PricingParams
-    min_markup::Float64 = 0.05              # Minimum 5% markup
-    max_markup::Float64 = 0.40              # Maximum 40% markup
-    markup_adjustment_speed::Float64 = 0.01 # 1% adjustment per period
-    high_inventory_threshold::Float64 = 3.0 # Cut prices above 3 months inventory
+    min_markup::Float64 = 0.10              # Minimum 10% markup (was 5% - too low)
+    max_markup::Float64 = 0.30              # Maximum 30% markup (was 40% - too high)
+    markup_adjustment_speed::Float64 = 0.02 # 2% adjustment per period (was 1% - faster response)
+    high_inventory_threshold::Float64 = 2.0 # Cut prices above 2 months inventory (was 3)
     low_inventory_threshold::Float64 = 1.0  # Raise prices below 1 month inventory
 end
 
@@ -210,7 +211,7 @@ Parameters for firm entry and exit dynamics.
 @kwdef struct FirmDynamicsParams
     entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (lowered)
     exit_loss_months::Int = 12              # Exit after 12 months of losses (was 6)
-    min_entry_credit::Float64 = 5000.0      # Need 5k credit available (lowered)
+    min_entry_credit::Float64 = 1000.0      # Need 1k credit available (lowered for easier entry)
     startup_capital::Float64 = 500.0        # New firm capital
     startup_cash::Float64 = 1000.0          # New firm cash
     min_unemployment_for_entry::Float64 = 0.03  # Need 3% unemployed for labor (lowered)
@@ -254,6 +255,28 @@ Parameters for agent-based job search and wage posting.
     existing_wage_catch_up::Float64 = 0.3    # Existing wages move 30% toward posted (slower)
 end
 
+"""
+    HousingParams
+
+Parameters for housing sector dynamics.
+
+# Fields
+- `rent_to_income_target::Float64`: Target rent as fraction of income (default: 0.30)
+- `vacancy_target::Float64`: Target vacancy rate (default: 0.05)
+- `construction_rate::Float64`: New units per month as fraction (default: 0.002)
+- `operating_cost_rate::Float64`: Landlord operating costs as fraction of rent (default: 0.30)
+- `landlord_share::Float64`: Fraction of households who are landlords (default: 0.30)
+"""
+@kwdef struct HousingParams
+    rent_to_income_target::Float64 = 0.30   # 30% of income to rent
+    vacancy_target::Float64 = 0.05          # 5% natural vacancy
+    construction_rate::Float64 = 0.002      # 0.2% new units per month
+    operating_cost_rate::Float64 = 0.30     # 30% of rent is costs
+    landlord_share::Float64 = 0.30          # Top 30% are landlords
+    max_rent_increase::Float64 = 0.05       # Max 5% rent increase per month
+    max_rent_decrease::Float64 = 0.02       # Max 2% rent decrease per month
+end
+
 #==============================================================================#
 # Economy Container
 #==============================================================================#
@@ -270,6 +293,7 @@ Container struct holding all economic entities.
 - `commercial_bank::CommercialBank`: Commercial bank (credit intermediation)
 - `unemployment_fund::UnemploymentFund`: Automatic stabilizer fund
 - `government::Government`: Fiscal policy and counter-cyclical spending
+- `housing::HousingSector`: Housing/real estate sector (non-tradable, rising prices)
 - `step::Int`: Current simulation step (month)
 
 # Notes
@@ -278,6 +302,10 @@ It holds mutable references to all entities and tracks the simulation step.
 
 The commercial bank intermediates between household savers and firm borrowers,
 implementing fractional reserve banking and enabling the credit multiplier.
+
+The housing sector provides a crucial inflation anchor - unlike manufactured goods
+where productivity gains reduce prices, housing prices rise with wages, preventing
+the deflation death spiral that would otherwise occur.
 """
 @kwdef mutable struct Economy
     households::Vector{Household} = Household[]
@@ -286,5 +314,6 @@ implementing fractional reserve banking and enabling the credit multiplier.
     commercial_bank::CommercialBank = CommercialBank()
     unemployment_fund::UnemploymentFund = UnemploymentFund()
     government::Government = Government()
+    housing::HousingSector = HousingSector()
     step::Int = 0
 end

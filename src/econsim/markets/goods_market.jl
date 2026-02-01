@@ -21,9 +21,10 @@ function calculate_desired_consumption(
     benefit_rate::Float64
 )
     if h.employed
-        # Employed: consume based on wage and wealth
-        # Permanent income ≈ wage, with small wealth draw
-        base_consumption = h.mpc * h.wage
+        # Employed: consume based on TOTAL INCOME (wage + dividends + landlord profits)
+        # This is crucial: landlord income must flow into consumption or we get demand leak
+        # Use h.income instead of h.wage - income includes all sources
+        base_consumption = h.mpc * h.income
         wealth_draw = (1 - h.mpc) * h.wealth * 0.02  # 2% of non-consumed wealth
         return max(0.0, base_consumption + wealth_draw)
     else

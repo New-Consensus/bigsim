@@ -1,17 +1,24 @@
 # EconSim Model Documentation
 
 *Complete reference with accurate values and decision thresholds.*
+*Last updated: 2026-02-01*
 
 ---
 
-## Circular Flow of Money
+## Circular Flow of Money (with Housing)
 
 ```mermaid
 flowchart TB
     subgraph Households["👥 HOUSEHOLDS (1000)"]
         HH_wealth["Wealth/Savings"]
-        HH_income["Income"]
-        HH_consumption["Consumption<br/>─────────<br/>MPC: 0.5-0.95<br/>(poor spend more)"]
+        HH_income["Total Income<br/>─────────<br/>Wages + Dividends<br/>+ Landlord Profits<br/>+ UI Benefits"]
+        HH_consumption["Consumption<br/>─────────<br/>MPC × INCOME<br/>(not just wage!)"]
+    end
+    
+    subgraph Housing["🏠 HOUSING SECTOR (NEW)"]
+        H_rent["Rent Collection<br/>─────────<br/>~30% of avg wage<br/>Rises with wages"]
+        H_landlords["Landlord Profits<br/>─────────<br/>70% of rent<br/>(30% = operating costs)"]
+        H_construction["Construction<br/>─────────<br/>0.2%/month new units<br/>When vacancy < 5%"]
     end
     
     subgraph Firms["🏭 FIRMS (100)"]
@@ -19,467 +26,373 @@ flowchart TB
         F_cash["Cash"]
         F_wages["Wage Bill"]
         F_profits["Profits"]
-        F_investment["Investment<br/>─────────<br/>IF profit >2%<br/>AND capacity >75%"]
-        F_capital["Capital Stock<br/>─────────<br/>-1%/month decay"]
-        F_productivity["Productivity<br/>─────────<br/>+0.05%/month TFP<br/>+boost from investment"]
+        F_investment["Investment"]
+        F_capital["Capital Stock"]
+        F_productivity["Productivity<br/>─────────<br/>+0.05%/month TFP"]
     end
     
     subgraph Government["🏛️ GOVERNMENT"]
-        G_taxes["Tax Revenue"]
-        G_spending["Spending<br/>─────────<br/>Base: 16% of GDP<br/>+50% per 1% unemp<br/>above 5% target"]
+        G_taxes["Tax Revenue<br/>─────────<br/>16% income<br/>10% corporate"]
+        G_spending["Counter-cyclical<br/>Spending"]
         G_debt["Debt"]
     end
     
-    subgraph Banks["🏦 COMMERCIAL BANK"]
+    subgraph Banks["🏦 BANKS"]
         B_deposits["Deposits"]
-        B_loans["Loans<br/>─────────<br/>7% interest<br/>80% max LTV<br/>~30% firms start with loans"]
-        B_reserves["Reserves (10%)"]
-    end
-    
-    subgraph CentralBank["🏛️ CENTRAL BANK"]
-        CB_rate["Base Rate: 5%"]
+        B_loans["Loans (7%)"]
     end
     
     %% Core circular flow
+    HH_income --> HH_wealth
+    HH_wealth -->|"After rent & tax"| HH_consumption
     HH_consumption -->|"Buy goods"| F_revenue
     F_revenue --> F_cash
     F_cash -->|"Pay workers"| F_wages
     F_wages --> HH_income
-    HH_income --> HH_wealth
-    HH_wealth --> HH_consumption
     
-    %% Profit distribution (DYNAMIC)
-    F_cash --> F_profits
-    F_profits -->|"30-50% Dividends<br/>(dynamic based on health)"| HH_income
-    F_profits -->|"50-70% Retained"| F_cash
+    %% Housing flow (NEW)
+    HH_wealth -->|"~30% of income"| H_rent
+    H_rent --> H_landlords
+    H_landlords -->|"To wealthy HH<br/>(top 30%)"| HH_income
+    H_construction -->|"Demand for<br/>capital goods"| F_revenue
     
-    %% Investment & Productivity
-    F_cash -->|"Internal funds (20%)"| F_investment
-    B_loans -->|"External funds"| F_investment
-    F_investment -->|"+8%/period"| F_capital
-    F_investment -.->|"Learning by doing"| F_productivity
+    %% Dividends
+    F_profits -->|"30-50%"| HH_income
+    F_profits -->|"Retained"| F_cash
     
-    %% Government (STABLE CONFIG)
-    HH_income -->|"16% income tax"| G_taxes
-    F_profits -->|"10% corp tax"| G_taxes
-    G_spending -->|"Buy from contractors<br/>(1/3 of firms)"| F_revenue
-    G_taxes --> G_spending
-    G_spending -.->|"Deficit if spending > taxes"| G_debt
+    %% Investment
+    F_cash --> F_investment
+    B_loans --> F_investment
+    F_investment --> F_capital
+    
+    %% Government
+    HH_income -->|"16%"| G_taxes
+    F_profits -->|"10%"| G_taxes
+    G_spending --> F_revenue
     
     %% Banking
-    HH_wealth -->|"Deposits (3% interest)"| B_deposits
-    B_deposits --> B_reserves
-    B_reserves --> B_loans
-    B_loans -->|"Working capital"| F_cash
-    CB_rate -->|"Sets rates"| B_loans
+    HH_wealth --> B_deposits
+    B_deposits --> B_loans
+    B_loans --> F_cash
+    
+    style Housing fill:#e8f5e9
+    style H_rent fill:#c8e6c9
+    style H_landlords fill:#c8e6c9
 ```
 
 ---
 
-## Production & Pricing Flow
+## Housing Sector Details (NEW)
 
 ```mermaid
 flowchart TD
-    subgraph Productivity["📈 PRODUCTIVITY GROWTH"]
-        TFP["Baseline TFP<br/>+0.05%/month<br/>(~0.6%/year)"]
-        InvBoost["Investment Boost<br/>─────────<br/>(investment/capital) × 0.1%"]
-        ProdCap["Cap: 10x base"]
+    subgraph Init["🏗️ INITIALIZATION"]
+        Units["Total Units = Households × 1.05<br/>(5% vacancy buffer)"]
+        BaseRent["Base Rent = Avg Wage × 30%"]
     end
     
-    subgraph Production["🏭 PRODUCTION (Demand-Responsive)"]
-        Capacity["Potential Output<br/>= min(labor × productivity,<br/>capital × cap_productivity)"]
-        DemandCap["Demand Cap<br/>= expected_demand × 1.1"]
-        MinOutput["Floor: 50% of expected_demand<br/>(relative to demand, not capacity!)"]
-        ActualOutput["Actual Output<br/>= clamp(demand_cap, floor, potential)"]
+    subgraph RentDynamics["📈 RENT DYNAMICS"]
+        WageTrack["Rent tracks wages<br/>─────────<br/>Slow adjustment (3%/period)<br/>toward 30% of avg wage"]
+        VacancyPressure["Vacancy Pressure<br/>─────────<br/>Low vacancy → faster rent growth<br/>High vacancy → slower growth"]
+        RentBounds["Bounds: Max +5%/mo, -2%/mo"]
     end
     
-    subgraph Pricing["💰 DYNAMIC PRICING"]
-        InvCoverage{"Inventory<br/>Coverage?"}
-        HighInv["> 3 months<br/>→ markup -1%"]
-        LowInv["< 1 month<br/>→ markup +1%"]
-        NormalInv["1-3 months<br/>→ no change"]
-        MarkupBounds["Bounds: 5% to 40%"]
-        Price["Price = (wage/productivity) × (1 + markup)"]
+    subgraph Collection["💰 RENT COLLECTION"]
+        AllPay["All households pay rent"]
+        Deduct["Deducted from wealth<br/>─────────<br/>Max 50% of wealth/month"]
+        LandlordIncome["Total Rent → Landlord Income"]
     end
     
-    TFP --> ActualOutput
-    InvBoost --> ActualOutput
-    Capacity --> ActualOutput
-    DemandCap --> ActualOutput
-    MinOutput --> ActualOutput
+    subgraph Distribution["📤 PROFIT DISTRIBUTION"]
+        OpCosts["Operating Costs: 30%"]
+        NetProfit["Net Profit: 70%"]
+        ToWealthy["Distributed to top 30%<br/>of households by wealth"]
+    end
     
-    ActualOutput -->|"Add to inventory"| InvCoverage
-    InvCoverage -->|"> 3mo"| HighInv
-    InvCoverage -->|"< 1mo"| LowInv
-    InvCoverage -->|"1-3mo"| NormalInv
+    Init --> RentDynamics
+    RentDynamics --> Collection
+    Collection --> Distribution
+    
+    WageTrack --> Collection
+    VacancyPressure --> Collection
+    RentBounds --> Collection
+    
+    AllPay --> Deduct
+    Deduct --> LandlordIncome
+    LandlordIncome --> OpCosts
+    LandlordIncome --> NetProfit
+    NetProfit --> ToWealthy
+```
+
+**Why Housing Matters:**
+1. **Absorbs demand** — 30% of income goes to rent, not savings
+2. **Inflation anchor** — Rents RISE with wages (unlike goods)
+3. **Prevents deflation spiral** — Housing is non-tradable sector
+4. **Realistic** — Housing is 30-40% of real household budgets
+
+---
+
+## Production & Pricing Flow (Updated)
+
+```mermaid
+flowchart TD
+    subgraph Productivity["📈 PRODUCTIVITY"]
+        TFP["Baseline: +0.05%/month"]
+        Cap["Cap: 10x base"]
+    end
+    
+    subgraph Production["🏭 PRODUCTION"]
+        Capacity["Capacity = min(labor, capital)"]
+        DemandCap["Cap: 1.1× expected demand"]
+        Floor["Floor: 50% of expected demand"]
+        Output["Output"]
+    end
+    
+    subgraph Pricing["💰 STICKY PRICING (Mac Effect)"]
+        CostPrice["Cost-Based Price<br/>= (wage/productivity) × (1 + markup)"]
+        StickyAdj["STICKY ADJUSTMENT<br/>─────────<br/>Price moves only 3%/period<br/>toward cost-based price"]
+        ActualPrice["Actual Price<br/>─────────<br/>Quality improves,<br/>not price falls!"]
+    end
+    
+    subgraph Markup["📊 MARKUP DYNAMICS"]
+        InvCheck{"Inventory<br/>Coverage?"}
+        HighInv["> 2 months → -2%"]
+        LowInv["< 1 month → +2%"]
+        MarkupBounds["Bounds: 10% to 30%"]
+    end
+    
+    Capacity --> Output
+    DemandCap --> Output
+    Floor --> Output
+    
+    Output -->|"Add to inventory"| InvCheck
+    InvCheck --> HighInv
+    InvCheck --> LowInv
     HighInv --> MarkupBounds
     LowInv --> MarkupBounds
-    NormalInv --> MarkupBounds
-    MarkupBounds --> Price
+    MarkupBounds --> CostPrice
+    CostPrice --> StickyAdj
+    StickyAdj --> ActualPrice
+    
+    style StickyAdj fill:#fff3e0
+    style ActualPrice fill:#fff3e0
 ```
 
-> **Key Fix (2026-02-01):** Production floor is now 50% of *expected_demand*, not 20% of *capacity*. This prevents overproduction when capacity >> demand.
+**Key Insight (Mac Effect):**
+- As productivity rises, cost-based price falls
+- But actual price adjusts SLOWLY (3%/period)
+- Result: Quality improves while prices stay relatively stable
+- This prevents the deflation death spiral!
 
 ---
 
-## Labor Market Flow
+## Consumption Flow (Fixed)
 
 ```mermaid
 flowchart LR
-    subgraph Demand["📊 DEMAND FORECASTING"]
-        Sales["This Period's Sales"]
-        History["Sales History<br/>(6 periods)"]
-        EMA["EMA Forecast<br/>─────────<br/>α = 0.3<br/>(30% weight on newest)"]
+    subgraph Income["💵 TOTAL INCOME"]
+        Wage["Employer Wage"]
+        Dividends["Dividends"]
+        Landlord["Landlord Profits"]
+        Benefits["UI Benefits"]
+        Interest["Deposit Interest"]
     end
     
-    subgraph Target["🎯 TARGET CALCULATION"]
-        Raw["Raw Target<br/>= Demand × 1.1 / Productivity"]
-        Smooth["Smoothed Target<br/>─────────<br/>⚠️ 92% old + 8% new<br/>AND max 8% change/period"]
+    subgraph Deductions["➖ DEDUCTIONS"]
+        Tax["Income Tax (16%)"]
+        Rent["Rent (~30% of wage)"]
     end
     
-    subgraph Adjust["⚙️ WORKFORCE ADJUSTMENT"]
-        Compare{"Target vs<br/>Current?"}
-        Layoff["LAYOFFS<br/>─────────<br/>Max 5%/period<br/>LIFO (last hired first)"]
-        Hire["HIRING<br/>─────────<br/>Match unemployed<br/>if wage ≥ reservation"]
-        NoChange["No Change"]
+    subgraph Consumption["🛒 CONSUMPTION"]
+        Formula["Consumption =<br/>MPC × TOTAL INCOME<br/>+ 2% wealth draw"]
+        MPC["MPC: 0.5-0.95<br/>─────────<br/>Poor: 0.95 (spend most)<br/>Rich: 0.5 (save half)"]
     end
     
-    Sales --> History
-    History --> EMA
-    EMA --> Raw
-    Raw --> Smooth
-    Smooth --> Compare
-    Compare -->|"Target < Current"| Layoff
-    Compare -->|"Target > Current"| Hire
-    Compare -->|"Equal"| NoChange
+    Wage --> Income
+    Dividends --> Income
+    Landlord --> Income
+    Benefits --> Income
+    Interest --> Income
     
-    style Smooth fill:#ffcccc
+    Income --> Tax
+    Income --> Rent
+    Income --> Formula
+    
+    MPC --> Formula
+    
+    style Formula fill:#e3f2fd
 ```
 
-**⚠️ Known Issue:** The 92%/8% smoothing + 8% cap makes employment extremely sticky. Takes ~10 years to respond to demand changes.
+**Key Fix:** Consumption now uses TOTAL INCOME (including landlord profits and dividends), not just employer wage. This ensures landlord income flows into demand.
 
 ---
 
-## Investment Decision Flow
+## Wage Dynamics Flow (Agent-Based)
 
 ```mermaid
 flowchart TD
-    subgraph Triggers["📈 INVESTMENT TRIGGERS"]
-        Profit{"Profit Rate<br/>> 2%?"}
-        Capacity{"Capacity Util<br/>> 75%?"}
+    subgraph JobSearch["🔍 JOB SEARCH (Agent-Based)"]
+        Employed["Employed Workers<br/>─────────<br/>10% search each month<br/>(if tenure > 3 months)"]
+        Sample["Sample 3 random firms"]
+        Compare{"Best offer ><br/>current × 1.1?"}
+        Quit["QUIT & SWITCH<br/>─────────<br/>Creates vacancy at old firm<br/>Updates turnover rate"]
+        Stay["Stay at current job"]
     end
     
-    subgraph Funding["💰 FUNDING"]
-        Internal["Internal Funds<br/>─────────<br/>20% from retained earnings<br/>+ available cash"]
-        External["Bank Loan<br/>─────────<br/>IF leverage < 80%<br/>Rate: 5%"]
-        Enough{"Enough<br/>funds?"}
+    subgraph FirmPosting["🏭 FIRM WAGE POSTING"]
+        Turnover{"High<br/>turnover?"}
+        Applicants{"Few<br/>applicants?"}
+        TightMarket{"Unemployment<br/>< 5%?"}
+        Profitable{"Profitable?"}
+        Raise["Raise posted wage<br/>─────────<br/>Max +0.5%/month"]
+        Cut["Cut posted wage<br/>─────────<br/>Max -0.15%/month<br/>(sticky downward)"]
+        NoChange["No change"]
     end
     
-    subgraph Execute["🔧 EXECUTION"]
-        Invest["Execute Investment<br/>─────────<br/>Fill 8% of capacity gap"]
-        AddCapital["Add to Capital Stock"]
-        ProdBoost["Productivity Boost<br/>─────────<br/>(investment/capital) × 0.1%"]
+    subgraph Spread["📊 WAGE SPREAD"]
+        Initial["Initial dispersion: ±15%"]
+        Posted["Posted wage (new hires)"]
+        Existing["Existing wages<br/>─────────<br/>Catch up 30%/period<br/>toward posted"]
     end
     
-    subgraph Decay["📉 DEPRECIATION"]
-        Depreciate["Capital decays<br/>1%/month (~11%/year)"]
-    end
+    Employed --> Sample
+    Sample --> Compare
+    Compare -->|Yes| Quit
+    Compare -->|No| Stay
     
-    Profit -->|No| NoInvest["No Investment"]
-    Profit -->|Yes| Capacity
-    Capacity -->|No| NoInvest
-    Capacity -->|Yes| Internal
-    Internal --> Enough
-    Enough -->|No| External
-    External -->|Denied| NoInvest
-    External -->|Approved| Invest
-    Enough -->|Yes| Invest
-    Invest --> AddCapital
-    Invest --> ProdBoost
-    AddCapital --> Depreciate
+    Quit --> Turnover
+    Turnover -->|High| Raise
+    Turnover -->|Low| Applicants
+    Applicants -->|Few| Raise
+    Applicants -->|Many| TightMarket
+    TightMarket -->|Yes| Profitable
+    TightMarket -->|No| Cut
+    Profitable -->|Yes| Raise
+    Profitable -->|No| NoChange
+    
+    Raise --> Posted
+    Cut --> Posted
+    Posted --> Existing
+    Initial --> Posted
 ```
 
 ---
 
-## Dividend Distribution (Dynamic)
+## Simulation Step Sequence (18 Phases)
 
-```mermaid
-flowchart TD
-    subgraph Check["📊 FIRM HEALTH CHECK"]
-        Profitable{"Profit > 0?"}
-        Margin{"Profit<br/>Margin?"}
-        Cash{"Cash<br/>Position?"}
-    end
-    
-    subgraph Rates["💵 DIVIDEND RATE"]
-        Rate50["50% (full rate)"]
-        Rate30["30% (margin < 5%)"]
-        Rate15["15% (margin < 2%)"]
-        Rate0["0% (preserve cash)"]
-    end
-    
-    subgraph Distribute["📤 DISTRIBUTION"]
-        PayDiv["Pay to Households<br/>proportional to wealth"]
-    end
-    
-    Profitable -->|No| Rate0
-    Profitable -->|Yes| Margin
-    Margin -->|"> 5%"| Cash
-    Margin -->|"2-5%"| Rate30
-    Margin -->|"< 2%"| Rate15
-    Cash -->|"> 2mo wages"| Rate50
-    Cash -->|"1-2mo wages"| Rate30
-    Cash -->|"< 1mo wages"| Rate0
-    
-    Rate50 --> PayDiv
-    Rate30 --> PayDiv
-    Rate15 --> PayDiv
-```
-
----
-
-## Firm Entry/Exit Flow
-
-```mermaid
-flowchart TD
-    subgraph Exit["🚪 FIRM EXIT"]
-        Losses{"Losses for<br/>6+ months?"}
-        Bankrupt["BANKRUPTCY<br/>─────────<br/>• Workers laid off<br/>• Loans written off<br/>• Firm removed"]
-    end
-    
-    subgraph Entry["🆕 FIRM ENTRY"]
-        AvgProfit{"Industry avg<br/>profit > 10%?"}
-        Unemployed{"Unemployment<br/>> 4%?"}
-        Credit{"Credit available<br/>> $8,000?"}
-        NewFirm["NEW FIRM<br/>─────────<br/>• Capital: $500<br/>• Cash: $1,000<br/>• Min 5 employees"]
-    end
-    
-    subgraph Caps["📊 CAPS"]
-        MaxFirms["Max 150 firms"]
-        EntryRate["Max 1% entry/period"]
-    end
-    
-    Losses -->|Yes| Bankrupt
-    Losses -->|No| Continue["Continue Operating"]
-    
-    AvgProfit -->|No| NoEntry["No Entry"]
-    AvgProfit -->|Yes| Unemployed
-    Unemployed -->|No| NoEntry
-    Unemployed -->|Yes| Credit
-    Credit -->|No| NoEntry
-    Credit -->|Yes| MaxFirms
-    MaxFirms -->|At cap| NoEntry
-    MaxFirms -->|Below cap| EntryRate
-    EntryRate --> NewFirm
-```
-
----
-
-## Wage Dynamics Flow
-
-```mermaid
-flowchart LR
-    subgraph Market["📊 LABOR MARKET STATE"]
-        Tightness["Labor Tightness<br/>= Vacancies / Unemployed"]
-        UnempRate["Unemployment Rate<br/>= Unemployed / Total"]
-    end
-    
-    subgraph Assessment["🔍 MARKET ASSESSMENT"]
-        Combine{"Both metrics"}
-        Tight["TIGHT MARKET<br/>─────────<br/>Unemp < 5% with demand<br/>OR tightness > 1.0"]
-        Slack["SLACK MARKET<br/>─────────<br/>Unemp > 10%<br/>AND tightness < 0.5"]
-        Equilibrium["EQUILIBRIUM<br/>─────────<br/>Low unemp + low vacancies<br/>= balanced, no change"]
-    end
-    
-    subgraph Adjustment["⚖️ WAGE ADJUSTMENT"]
-        Up["RAISE WAGES<br/>─────────<br/>Max +0.5%/month<br/>(~6%/year cap)"]
-        Down["CUT WAGES<br/>─────────<br/>Max -0.5%/month<br/>× 0.5 stickiness<br/>= -0.25% effective"]
-        NoChange["NO CHANGE"]
-    end
-    
-    subgraph Bounds["📏 BOUNDS"]
-        Floor["Wage Floor: $5<br/>(min_wage)"]
-        Reservation["Worker Reservation<br/>─────────<br/>Starts: 1.05× current<br/>Decays: 2%/month<br/>when unemployed"]
-    end
-    
-    Tightness --> Combine
-    UnempRate --> Combine
-    Combine --> Tight
-    Combine --> Slack
-    Combine --> Equilibrium
-    Tight --> Up
-    Slack --> Down
-    Equilibrium --> NoChange
-    Up --> Floor
-    Down --> Floor
-```
-
-> **Key Fix (2026-02-01):** Wage adjustment now uses BOTH tightness AND unemployment rate. Low unemployment + low vacancies = equilibrium (no wage change), not slack market. This prevents the deflation spiral where wages would fall despite full employment.
-
----
-
-## Simulation Step Sequence (17 Phases)
-
-| # | Phase | Key Actions | Thresholds/Notes |
-|---|-------|-------------|------------------|
-| 1 | **Observation** | Collect metrics from last period | |
-| 2 | **Banking** | Reset accounting, pay deposit interest | 3% deposit rate |
-| 3 | **Credit** | Process loan requests/payments | 7% lending rate, 80% LTV |
-| 4 | **Investment** | Firms invest in capital | Triggers: >2% profit, >75% capacity |
-| 5 | **Production** | Productivity growth → demand-capped output → dynamic markup | TFP +0.05%/mo, output ≤ 1.1× demand |
-| 6 | **Wage Dynamics** | Adjust wages based on tightness | ±0.5%/month max |
-| 7 | **Labor Market** | Forecast → target → hire/fire | 92%/8% smoothing, 5% layoff cap |
-| 8 | **Wage Payment** | Firms pay employees | |
-| 9 | **Fiscal** | Collect taxes, calc govt spending | 16% income, 10% corp tax |
-| 10 | **Consumption** | Calculate household demand | MPC × income + wealth draw |
-| 11 | **Market Clearing** | Match supply/demand, execute sales | Price sensitivity β=2.0 |
-| 12 | **Inventory** | Adjust expected demand | Target: 2 months coverage |
-| 13 | **Profit Calc** | Revenue - costs = profit | |
-| 13b | **Dividends** | Dynamic distribution to households | 0-50% based on health |
-| 14 | **Firm Dynamics** | Bankruptcies, new entry | 6mo losses → exit, 10% profit → entry |
-| 15 | **Stabilizers** | UI fund contributions/payments | 2% contribution, 40% replacement |
-| 15b | **Govt Employment** | Emergency hiring | Only if unemployment >15% |
-| 16 | **Bank Accounting** | Calculate bank profit | |
-| 17 | **Data Collection** | Record metrics | |
+| # | Phase | Key Actions | Notes |
+|---|-------|-------------|-------|
+| 1 | Observation | Collect last period metrics | |
+| 2 | Banking | Pay deposit interest (3%) | |
+| 3 | Credit | Process loan requests/payments | 7% rate, 80% LTV |
+| 4 | Investment | Firms invest in capital | >2% profit, >75% util |
+| 5 | Production | Output with sticky prices | 3%/period price adjustment |
+| 5e | **Job Search** | Workers search, quit if better offer | 10% search, 10% threshold |
+| 5f | **Wage Posting** | Firms adjust posted wages | ±0.5%/month max |
+| 6 | Wage Dynamics | Secondary wage adjustment | Uses both unemp + tightness |
+| 7 | Labor Market | Hire/fire based on demand forecast | 5% layoff cap |
+| 8 | Wage Payment | Firms pay employees | |
+| 9 | Fiscal | Collect taxes (16% + 10%) | |
+| **9b** | **Housing** | **Collect rent, distribute profits** | **30% of income** |
+| 10 | Consumption | Calculate demand | MPC × total income |
+| 11 | Market Clearing | Execute transactions | |
+| 12 | Inventory | Update production targets | |
+| 13 | Profit Calc | Revenue - costs | |
+| 13b | Dividends | Dynamic distribution (0-50%) | |
+| 14 | Firm Dynamics | Bankruptcies, entry | 12mo losses → exit |
+| 15 | Stabilizers | UI fund (2% in, 40% out) | |
+| 15b | Govt Jobs | Emergency hiring if unemp >15% | |
+| 16 | Bank Accounting | Calculate bank profit | |
+| 17 | Data Collection | Record metrics | |
 
 ---
 
 ## Key Parameters (Current Config)
 
-### Productivity (NEW)
+### Housing (NEW)
 | Parameter | Value | Effect |
 |-----------|-------|--------|
-| `base_growth_rate` | **0.05%/month** | ~0.6%/year baseline TFP |
-| `investment_boost` | 0.1% | Extra productivity per investment/capital ratio |
-| `max_productivity` | 10.0 | Cap to prevent runaway |
+| `rent_to_income_target` | 30% | Target rent as fraction of wage |
+| `vacancy_target` | 5% | Natural vacancy rate |
+| `construction_rate` | 0.2%/month | New housing supply |
+| `operating_cost_rate` | 30% | Landlord costs |
+| `landlord_share` | 30% | Top 30% of HH are landlords |
 
-### Pricing (NEW)
+### Pricing (Updated)
 | Parameter | Value | Effect |
 |-----------|-------|--------|
-| `min_markup` | 5% | Floor for price markup |
-| `max_markup` | 40% | Ceiling for price markup |
-| `markup_adjustment_speed` | 1%/period | How fast prices respond to inventory |
-| `high_inventory_threshold` | 3 months | Cut prices above this |
-| `low_inventory_threshold` | 1 month | Raise prices below this |
+| `min_markup` | **10%** | Floor (was 5%) |
+| `max_markup` | **30%** | Ceiling (was 40%) |
+| `markup_adjustment_speed` | **2%/period** | (was 1%) |
+| `high_inventory_threshold` | **2 months** | (was 3) |
+| `low_inventory_threshold` | 1 month | |
+| `price_adjustment_speed` | **3%/period** | Sticky prices (Mac effect) |
 
-### Government
+### Job Search (Agent-Based)
 | Parameter | Value | Effect |
 |-----------|-------|--------|
-| `income_tax_rate` | **16%** | Flat tax on wages |
-| `corporate_tax_rate` | 10% | Tax on profits |
-| `base_spending` | **16%** of potential GDP | Counter-cyclical baseline |
-| `target_unemployment` | 5% | NAIRU for spending calc |
-| `spending_response` | 0.5 | +50% spending per 1% above target |
+| `employed_search_prob` | 10%/month | Search frequency |
+| `search_sample_size` | 3 firms | Firms sampled per search |
+| `quit_threshold` | 10% | Quit if offer 10% better |
+| `min_tenure_to_quit` | 3 months | Must stay 3mo before quitting |
+| `wage_posting_adjustment` | 0.5%/month | Max posted wage change |
+| `existing_wage_catch_up` | 30%/period | Speed of raises for existing workers |
 
-### Investment & Dividends
+### Firm Dynamics (Updated)
 | Parameter | Value | Effect |
 |-----------|-------|--------|
-| `profit_threshold` | 2% | Min profit rate to invest |
-| `capacity_gap_threshold` | 75% | Min utilization to invest |
-| `investment_rate` | 8%/period | Speed of capacity expansion |
-| `depreciation_rate` | 1%/month | ~11% annual capital decay |
-| `dividend_rate` | **50% (dynamic)** | Reduced when struggling |
-| `internal_finance_rate` | 20% | From retained earnings |
-| `max_leverage` | 80% | Debt/equity limit |
-
-### Labor Market
-| Parameter | Value | Effect |
-|-----------|-------|--------|
-| `target_smoothing` | 92%/8% | Very sticky employment |
-| `max_workforce_change` | 8%/period | Cap on target change |
-| `max_layoff_rate` | 5%/period | Firing speed limit |
-| `EMA_alpha` | 0.3 | Demand forecast smoothing |
-| `sales_history_length` | 6 periods | Lookback window |
-
-### Wages
-| Parameter | Value | Effect |
-|-----------|-------|--------|
-| `max_wage_increase` | **0.5%/month** | ~6% annual cap |
-| `max_wage_decrease` | 0.5%/month | Before stickiness |
-| `downward_stickiness` | 0.5 | Effective: -0.25%/month |
-| `min_wage` | $5 | Floor |
-| `reservation_decay` | 2%/month | Unemployed accept less over time |
-
-### Firm Dynamics
-| Parameter | Value | Effect |
-|-----------|-------|--------|
-| `exit_loss_months` | 6 | Bankruptcy threshold |
-| `entry_profit_threshold` | 10% | Industry profit to attract entry |
-| `min_unemployment_for_entry` | 4% | Need labor slack |
-| `min_entry_credit` | $8,000 | Credit requirement |
+| `exit_loss_months` | **12** | (was 6) - Firms survive longer |
+| `entry_profit_threshold` | 5% | Industry profit to attract entry |
 | `max_firms` | 150 | Population cap |
-| `entry_rate` | 1%/period | Max entry speed |
-
-### Initial State (NEW)
-| Parameter | Value | Effect |
-|-----------|-------|--------|
-| `initial_loans_percent` | ~30% of firms | Start with working capital loans |
-| `initial_loan_size` | 1-3mo wages | Simulates mid-cycle economy |
+| `entry_rate` | 3%/period | Max entry speed |
 
 ---
 
-## Agent Balance Sheets
+## Current Status & Known Issues
 
-### Household
-```
-Assets:   Wealth (cash) + Bank Deposits
-Income:   Wages + Dividends + UI Benefits + Deposit Interest
-Outflow:  Consumption (MPC-based) + Income Tax (16%)
-```
+### ✅ Fixed Issues
+1. **Production floor overriding demand** — Fixed: floor = 50% of demand, not capacity
+2. **Wages falling at full employment** — Fixed: uses both unemployment + tightness
+3. **Deflation death spiral** — Mitigated: sticky prices + housing sector
+4. **Landlord income leak** — Fixed: consumption uses total income, not just wage
+5. **Vacancy count bug** — Fixed: only counts active firms
 
-### Firm  
-```
-Assets:      Cash + Inventory (valued at price) + Capital Stock
-Liabilities: Working Capital Loans + Investment Loans
-Equity:      Net Worth = Assets - Liabilities
-State:       Productivity (grows over time)
-Income:      Revenue from sales (households + govt)
-Outflow:     Wages + Loan Interest + Dividends (0-50%) + Corp Tax (10%) + Investment
-```
+### ⚠️ Current Behavior
+- Economy stable for ~90 steps (~7.5 years)
+- Gradual inventory buildup (0.2 → 2.4 months)
+- Profit margins decline slowly as inventory builds
+- Collapse begins when markups can't adjust fast enough
+- Government spending increases but can't fully offset demand loss
 
-### Government
-```
-Income:   Income Tax (16% of wages) + Corporate Tax (10% of profits)
-Outflow:  Purchases from contractor firms (16% GDP baseline + counter-cyclical)
-Deficit:  Spending - Revenue (adds to debt)
-Debt:     Accumulated deficits
-```
-
-### Commercial Bank
-```
-Assets:      Reserves (10% of deposits) + Loans Outstanding
-Liabilities: Household Deposits
-Equity:      Capital (8% requirement)
-Income:      Interest on loans (7%)
-Outflow:     Interest on deposits (3%)
-Spread:      4% net interest margin
-```
-
-### Unemployment Fund
-```
-Income:   2% payroll contribution from employed
-Outflow:  40% wage replacement to unemployed
-Balance:  Buffer for economic shocks
-```
+### 🔍 Areas for Investigation
+1. **Inventory buildup** — Supply growing faster than demand?
+2. **Markup adjustment speed** — Should respond faster to inventory?
+3. **Bankruptcy cascade** — Once it starts, hard to stop
+4. **Firm entry** — Not enough new firms entering during expansion?
 
 ---
 
-## Known Issues & Areas for Improvement
+## Metrics Tracked
 
-1. **Employment too sticky** — 92%/8% smoothing means ~10 years to respond to demand changes. Consider loosening to 80%/20%.
+### Core Metrics
+- GDP (total firm revenue)
+- Unemployment rate
+- Inflation (price change)
+- Average wage
+- Active firm count
 
-2. **Initial state transition** — Economy starts at 98% employment, may take time to find natural equilibrium. Consider burn-in period.
+### Housing Metrics (NEW)
+- Housing rent (current monthly)
+- Vacancy rate
+- Rent growth rate
+- Landlord profit
 
-3. ~~**Policy overcorrection**~~ — Now using dynamic pricing to self-stabilize.
-
-4. ~~**Production ignores demand**~~ — FIXED: Output now capped at 1.1× expected demand.
-
-5. ~~**Static markup/prices**~~ — FIXED: Markup adjusts ±1%/period based on inventory.
-
-6. ~~**Static dividends**~~ — FIXED: Dividend rate now dynamic (0-50% based on firm health).
-
-7. ~~**No productivity growth**~~ — FIXED: 0.6%/year baseline + investment boost.
-
-8. ~~**Production floor overrides demand cap**~~ — FIXED (2026-02-01): Floor was 20% of *capacity*, now 50% of *expected_demand*. This was causing overproduction when capacity >> demand.
-
-9. ~~**Wages fall despite full employment**~~ — FIXED (2026-02-01): Wage adjustment used only vacancy/unemployed ratio. Low unemployment + low vacancies was treated as "slack" when it's actually equilibrium. Now uses both unemployment rate AND tightness.
+### Diagnostic Metrics
+- Average productivity
+- Capacity utilization
+- Inventory months
+- Average markup
+- Profit margin
+- Total firm cash
+- Total household wealth
+- Consumption rate

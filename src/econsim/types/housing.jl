@@ -1,0 +1,288 @@
+# Housing Sector for economic simulation
+# Implements land-constrained housing with rising prices
+
+"""
+    HousingSector
+
+Represents the housing/real estate sector of the economy.
+
+Unlike manufactured goods:
+- Supply is CONSTRAINED by land (can't easily increase)
+- Demand is INELASTIC (everyone needs shelter)
+- Prices RISE with wages (Baumol's cost disease)
+- Absorbs significant portion of household income (30-40%)
+
+This sector acts as a natural inflation floor and savings absorber,
+preventing the deflation death spiral that occurs when productivity
+gains only flow to tradable goods.
+
+# Fields
+- `total_units::Int`: Total housing units (fixed supply, grows slowly)
+- `occupied_units::Int`: Currently rented/owned units
+- `vacancy_rate::Float64`: Fraction of units vacant
+- `base_rent::Float64`: Starting rent level
+- `current_rent::Float64`: Current monthly rent per unit
+- `rent_growth_rate::Float64`: Monthly rent inflation rate
+- `landlord_income::Float64`: Total rent collected this period
+- `operating_costs::Float64`: Maintenance, taxes, etc. (fraction of rent)
+- `landlord_profit::Float64`: Rent - operating costs
+- `construction_rate::Float64`: New units per period as fraction of existing
+- `construction_cost::Float64`: Cost to build one unit
+- `land_value::Float64`: Total land value (appreciates with rents)
+
+# Economic Role
+Housing serves several crucial functions:
+1. **Demand absorption**: 30% of income goes to rent → less excess savings
+2. **Inflation anchor**: Rents rise with wages → prevents deflation
+3. **Wealth concentration**: Landlord profits flow to wealthy → realistic
+4. **Investment sink**: Construction absorbs some investment spending
+"""
+@kwdef mutable struct HousingSector
+    # Supply
+    total_units::Int = 0                    # Set during initialization
+    occupied_units::Int = 0
+    vacancy_rate::Float64 = 0.05            # 5% natural vacancy
+    
+    # Pricing
+    base_rent::Float64 = 0.0                # Set based on wages
+    current_rent::Float64 = 0.0
+    rent_growth_rate::Float64 = 0.0         # Tracks recent rent inflation
+    
+    # Financials
+    landlord_income::Float64 = 0.0          # Total rent this period
+    operating_costs_rate::Float64 = 0.30    # 30% of rent goes to costs
+    landlord_profit::Float64 = 0.0          # Net income to landlords
+    
+    # Construction
+    construction_rate::Float64 = 0.002      # 0.2% new units per month (~2.4%/year)
+    construction_cost_multiplier::Float64 = 24.0  # Cost = 24 months of rent
+    units_under_construction::Int = 0
+    construction_spending::Float64 = 0.0    # Investment in new housing
+    
+    # Asset values
+    land_value::Float64 = 0.0               # Total land value
+    price_to_rent_ratio::Float64 = 200.0    # Home price = 200x monthly rent
+end
+
+#==============================================================================#
+# Housing Sector Functions
+#==============================================================================#
+
+"""
+    initialize_housing!(housing::HousingSector, households::Vector{Household}, avg_wage::Float64)
+
+Initialize housing sector based on economy size.
+
+Sets:
+- Total units = households * 1.05 (5% vacancy buffer)
+- Base rent = avg_wage * 0.30 (30% of income)
+- Land value based on price-to-rent ratio
+"""
+function initialize_housing!(
+    housing::HousingSector, 
+    households::Vector{Household}, 
+    avg_wage::Float64
+)
+    n_households = length(households)
+    
+    # Housing supply: slightly more units than households (natural vacancy)
+    housing.total_units = round(Int, n_households * 1.05)
+    housing.occupied_units = n_households  # Everyone housed initially
+    housing.vacancy_rate = 1.0 - (n_households / housing.total_units)
+    
+    # Rent = 30% of average wage (affordable housing norm)
+    housing.base_rent = avg_wage * 0.30
+    housing.current_rent = housing.base_rent
+    
+    # Land value = all units * price per unit
+    # Price = rent * price_to_rent_ratio (200x monthly rent)
+    unit_price = housing.current_rent * housing.price_to_rent_ratio
+    housing.land_value = housing.total_units * unit_price
+    
+    return housing
+end
+
+"""
+    collect_rent!(
+        housing::HousingSector,
+        households::Vector{Household},
+        avg_wage::Float64
+    ) -> Float64
+
+Collect rent from all households and update housing sector.
+
+# Rent Dynamics
+- Rent rises with average wages (cost disease)
+- Rent rises faster when vacancy is low (demand pressure)
+- Rent rises slower when vacancy is high (competition)
+
+# Returns
+Total rent collected
+"""
+function collect_rent!(
+    housing::HousingSector,
+    households::Vector{Household},
+    avg_wage::Float64
+)
+    # === RENT ADJUSTMENT ===
+    # Base adjustment: rents track wages
+    wage_adjustment = avg_wage * 0.30 / max(housing.current_rent, 1.0) - 1.0
+    
+    # Vacancy adjustment: tight market → faster rent growth
+    target_vacancy = 0.05  # 5% is "healthy"
+    vacancy_gap = target_vacancy - housing.vacancy_rate
+    
+    # If vacancy < 5%, rents rise faster; if > 5%, rents rise slower
+    vacancy_adjustment = vacancy_gap * 0.5  # 0.5% faster per 1% below target
+    
+    # Combined adjustment (capped)
+    total_adjustment = wage_adjustment * 0.3 + vacancy_adjustment  # Slow wage tracking
+    total_adjustment = clamp(total_adjustment, -0.02, 0.05)  # Max 5% rise, 2% fall per month
+    
+    housing.rent_growth_rate = total_adjustment
+    housing.current_rent *= (1.0 + total_adjustment)
+    housing.current_rent = max(housing.current_rent, 1.0)  # Floor
+    
+    # === COLLECT RENT ===
+    total_rent = 0.0
+    
+    for h in households
+        # Everyone pays rent (simplified - no homeownership distinction)
+        rent_payment = housing.current_rent
+        
+        # Can't pay more than you have
+        actual_payment = min(rent_payment, h.wealth * 0.5)  # Max 50% of wealth per month
+        
+        h.wealth -= actual_payment
+        h.wealth = max(0.0, h.wealth)
+        
+        total_rent += actual_payment
+    end
+    
+    housing.landlord_income = total_rent
+    housing.occupied_units = length(households)  # Everyone housed
+    housing.vacancy_rate = 1.0 - (housing.occupied_units / max(housing.total_units, 1))
+    
+    # === LANDLORD PROFIT ===
+    operating_costs = total_rent * housing.operating_costs_rate
+    housing.landlord_profit = total_rent - operating_costs
+    
+    # === UPDATE LAND VALUE ===
+    # Land value tracks rent levels
+    unit_price = housing.current_rent * housing.price_to_rent_ratio
+    housing.land_value = housing.total_units * unit_price
+    
+    return total_rent
+end
+
+"""
+    distribute_landlord_profits!(
+        housing::HousingSector,
+        households::Vector{Household}
+    )
+
+Distribute landlord profits to households proportional to wealth.
+
+This is realistic: wealthier households own more real estate.
+Creates a wealth concentration effect.
+"""
+function distribute_landlord_profits!(
+    housing::HousingSector,
+    households::Vector{Household}
+)
+    profit = housing.landlord_profit
+    
+    if profit <= 0 || isempty(households)
+        return
+    end
+    
+    # Distribute proportional to wealth (top-heavy)
+    # Only top 30% of households are "landlords"
+    sorted_hh = sort(households, by=h->h.wealth, rev=true)
+    n_landlords = max(1, round(Int, length(households) * 0.30))
+    landlord_hh = sorted_hh[1:n_landlords]
+    
+    total_landlord_wealth = sum(h.wealth for h in landlord_hh; init=1.0)
+    
+    for h in landlord_hh
+        share = h.wealth / total_landlord_wealth
+        dividend = profit * share
+        h.wealth += dividend
+        h.income += dividend
+    end
+end
+
+"""
+    run_housing_construction!(
+        housing::HousingSector,
+        firms::Vector{Firm},
+        params_investment::Any
+    ) -> Float64
+
+Run housing construction phase.
+
+New housing is built when:
+- Vacancy rate is low (demand for housing)
+- Rents are high relative to construction costs
+
+Construction spending flows to firms as demand.
+
+# Returns
+Total construction spending this period
+"""
+function run_housing_construction!(
+    housing::HousingSector,
+    available_credit::Float64
+)
+    # Only build if vacancy is below target
+    if housing.vacancy_rate >= 0.05
+        housing.construction_spending = 0.0
+        return 0.0
+    end
+    
+    # Calculate units to build
+    # More aggressive when vacancy is very low
+    urgency = (0.05 - housing.vacancy_rate) / 0.05  # 0-1 scale
+    base_new_units = housing.total_units * housing.construction_rate
+    new_units = round(Int, base_new_units * (1.0 + urgency))
+    new_units = max(1, new_units)
+    
+    # Construction cost
+    cost_per_unit = housing.current_rent * housing.construction_cost_multiplier
+    total_cost = new_units * cost_per_unit
+    
+    # Limit by available credit
+    actual_cost = min(total_cost, available_credit * 0.2)  # Max 20% of available credit
+    actual_units = max(1, round(Int, actual_cost / cost_per_unit))
+    
+    # Build the units
+    housing.total_units += actual_units
+    housing.construction_spending = actual_units * cost_per_unit
+    housing.units_under_construction = actual_units
+    
+    return housing.construction_spending
+end
+
+#==============================================================================#
+# Housing Statistics
+#==============================================================================#
+
+"""
+    housing_statistics(housing::HousingSector, avg_wage::Float64) -> NamedTuple
+
+Calculate housing market statistics.
+"""
+function housing_statistics(housing::HousingSector, avg_wage::Float64)
+    rent_to_income = avg_wage > 0 ? housing.current_rent / avg_wage : 0.0
+    
+    return (
+        total_units = housing.total_units,
+        vacancy_rate = housing.vacancy_rate,
+        current_rent = housing.current_rent,
+        rent_to_income_ratio = rent_to_income,
+        rent_growth_rate = housing.rent_growth_rate,
+        landlord_profit = housing.landlord_profit,
+        land_value = housing.land_value,
+        construction_spending = housing.construction_spending
+    )
+end

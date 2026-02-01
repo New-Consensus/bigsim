@@ -61,6 +61,7 @@ export CentralBank
 export CommercialBank
 export UnemploymentFund
 export Government
+export HousingSector
 export Economy
 
 # Export parameter types
@@ -74,6 +75,14 @@ export FirmDynamicsParams
 export ProductivityParams
 export PricingParams
 export JobSearchParams
+export HousingParams
+
+# Export housing functions
+export initialize_housing!
+export collect_rent!
+export distribute_landlord_profits!
+export run_housing_construction!
+export housing_statistics
 
 # Export firm helper functions
 export total_debt, debt_to_equity, profit_rate, avg_profit

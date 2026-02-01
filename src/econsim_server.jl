@@ -49,6 +49,11 @@ function metrics_to_dict(m::StepMetrics)
         :government_spending => m.government_spending,
         :government_revenue => m.government_revenue,
         :government_debt => m.government_debt,
+        # Housing sector
+        :housing_rent => m.housing_rent,
+        :housing_vacancy => m.housing_vacancy,
+        :housing_rent_growth => m.housing_rent_growth,
+        :landlord_profit => m.landlord_profit,
     )
 end
 

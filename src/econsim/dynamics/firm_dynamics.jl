@@ -161,11 +161,14 @@ end
 
 Check if conditions are favorable for new firm entry.
 
-# Entry Conditions
-1. Industry profit rate above threshold (opportunity exists)
-2. Credit available in commercial bank (financing available)
-3. Unemployment above minimum (labor available)
-4. Not at firm population cap
+# Entry Conditions (ANY of these trigger entry opportunity)
+A) Traditional: Industry profit rate above threshold (lagged signal)
+B) Supply shortage: High capacity utilization + low inventory (immediate signal)
+
+PLUS these must all be true:
+1. Credit available in commercial bank
+2. Unemployment above minimum (labor available)
+3. Not at firm population cap
 """
 function can_create_new_firm(
     firms::Vector{Firm},
@@ -177,10 +180,6 @@ function can_create_new_firm(
     active_count = count(f -> f.is_active, firms)
     active_count >= params.max_firms && return false
     
-    # Check industry profitability
-    profit_rate = calculate_industry_profit_rate(firms)
-    profit_rate < params.entry_profit_threshold && return false
-    
     # Check credit availability
     credit_available = lending_capacity(cbank)
     credit_available < params.min_entry_credit && return false
@@ -189,6 +188,37 @@ function can_create_new_firm(
     n_unemployed = count(h -> !h.employed, households)
     unemployment_rate = n_unemployed / max(length(households), 1)
     unemployment_rate < params.min_unemployment_for_entry && return false
+    
+    # === OPPORTUNITY SIGNALS (need at least one) ===
+    
+    # Signal A: Industry profitability (lagged, traditional)
+    profit_rate = calculate_industry_profit_rate(firms)
+    profit_signal = profit_rate >= params.entry_profit_threshold
+    
+    # Signal B: Supply shortage (immediate)
+    # High capacity utilization + low inventory = excess demand = opportunity
+    active_firms = filter(f -> f.is_active, firms)
+    if !isempty(active_firms)
+        avg_util = sum(f.capacity_utilization for f in active_firms) / length(active_firms)
+        total_inventory = sum(f.inventory for f in active_firms; init=0.0)
+        total_sales = sum(f.sales for f in active_firms; init=1.0)
+        inventory_months = total_inventory / max(total_sales, 1.0)
+        
+        # Supply shortage: utilization > 90% AND inventory < 1 month
+        supply_shortage_signal = avg_util > 0.90 && inventory_months < 1.0
+    else
+        supply_shortage_signal = true  # No firms = definitely need entry!
+    end
+    
+    # Signal C: High unemployment + few firms = labor market opportunity
+    # If unemployment is high, there are workers who want jobs
+    # New firms can hire them at low wages and compete
+    high_unemployment_signal = unemployment_rate > 0.10 && active_count < 80
+    
+    # Need at least one signal
+    if !profit_signal && !supply_shortage_signal && !high_unemployment_signal
+        return false
+    end
     
     return true
 end
