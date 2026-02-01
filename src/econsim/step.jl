@@ -69,6 +69,7 @@ function step!(
     firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
+    job_search_params::JobSearchParams = JobSearchParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -175,7 +176,7 @@ function step!(
         
         # --- 5b: DYNAMIC MARKUP (inventory-responsive pricing) ---
         avg_sales = !isempty(firm.sales_history) ? 
-            sum(firm.sales_history) / length(firm.sales_history) : 
+            sum(firm.sales_history; init=0.0) / length(firm.sales_history) : 
             max(firm.expected_demand, 1.0)
         
         inventory_coverage = firm.inventory / max(avg_sales, 0.01)
@@ -203,9 +204,12 @@ function step!(
         demand_cap = firm.expected_demand * (1.0 + params.output_buffer)
         output = min(potential_output, demand_cap)
         
-        # Ensure minimum output (at least 20% of capacity)
-        min_output = potential_output * 0.2
+        # Ensure minimum output - relative to DEMAND, not capacity
+        # Firms won't produce below 50% of expected demand (don't shut down completely)
+        # But also never exceed capacity
+        min_output = firm.expected_demand * 0.5
         output = max(output, min_output)
+        output = min(output, potential_output)
         
         # Update capacity metrics
         firm.production_capacity = potential_output
@@ -225,10 +229,35 @@ function step!(
     end
     
     #==========================================================================
+    # Phase 5e: JOB SEARCH PHASE (Agent-Based)
+    # - Employed workers search for better offers
+    # - Workers quit if they find significantly better wages
+    # - Creates turnover and vacancies that drive wage competition
+    ==========================================================================#
+    
+    run_job_search!(households, active_firms, job_search_params; rng=rng)
+    
+    #==========================================================================
+    # Phase 5f: WAGE POSTING UPDATE
+    # - Firms adjust posted wages based on turnover and applicants
+    # - High turnover → raise wages to retain
+    # - Low applicants → raise wages to attract
+    # - Tight labor market → preemptive raises
+    ==========================================================================#
+    
+    # Calculate current unemployment for wage pressure
+    n_employed = count(h -> h.employed, households)
+    n_total = length(households)
+    current_unemp = n_total > 0 ? 1.0 - (n_employed / n_total) : 0.0
+    
+    update_posted_wages!(active_firms, job_search_params; unemployment_rate=current_unemp)
+    
+    #==========================================================================
     # Phase 6: WAGE DYNAMICS PHASE
     # - Calculate labor market tightness
     # - Firms adjust wage_offer based on tightness
     # - Workers adjust reservation_wage based on unemployment duration
+    # NOTE: This is now secondary to job search wage dynamics
     ==========================================================================#
     
     update_wages!(active_firms, households, wage_params)
@@ -265,6 +294,9 @@ function step!(
                 h.wealth += firm.wage_offer
                 h.wage = firm.wage_offer
                 
+                # Increment job tenure
+                h.months_at_job += 1
+                
                 wage_bill += firm.wage_offer
             end
         end
@@ -288,7 +320,7 @@ function step!(
     current_unemployment = n_total > 0 ? 1.0 - (n_employed / n_total) : 0.0
     
     # Collect income taxes
-    total_wages_paid = sum(h.wage for h in households if h.employed)
+    total_wages_paid = sum((h.wage for h in households if h.employed); init=0.0)
     income_tax = total_wages_paid * govt.income_tax_rate
     
     # Deduct taxes from household wealth
@@ -301,7 +333,7 @@ function step!(
     end
     
     # Collect corporate taxes from profitable firms (use last period's profit)
-    total_profits = sum(max(0.0, f.profit) for f in active_firms)
+    total_profits = sum((max(0.0, f.profit) for f in active_firms); init=0.0)
     corporate_tax = total_profits * govt.corporate_tax_rate
     
     # Deduct corporate taxes from firm cash
@@ -329,22 +361,24 @@ function step!(
     unemployment_gap = current_unemployment - govt.target_unemployment
     
     if unemployment_gap > 0
-        # High unemployment: increase spending
+        # High unemployment: increase spending AGGRESSIVELY
+        # Response is +50% per 1% above target, so at 15% unemp = +500%
         spending_multiplier = 1.0 + govt.spending_response * unemployment_gap
-        spending_multiplier = min(spending_multiplier, 1.5)  # Cap at 50% increase
+        spending_multiplier = min(spending_multiplier, 3.0)  # Cap at 3× (up from 1.5×)
     else
         # Low unemployment: slightly reduce spending
-        spending_multiplier = 1.0 + unemployment_gap * 0.5  # Gentler reduction
-        spending_multiplier = max(0.85, spending_multiplier)  # Don't cut more than 15%
+        spending_multiplier = 1.0 + unemployment_gap * 0.5
+        spending_multiplier = max(0.85, spending_multiplier)
     end
     
     # Max spending cap scales with potential GDP
-    max_spending = govt.potential_gdp * 0.30  # Cap at 30% of GDP
+    # Allow up to 50% of GDP during crisis (up from 30%)
+    max_spending = govt.potential_gdp * 0.50
     govt.spending = min(base_spending * spending_multiplier, max_spending)
     
-    # Debt brake
+    # Debt brake - only activate at very high debt levels
     debt_ratio = govt.debt / max(govt.potential_gdp, 1.0)
-    if debt_ratio > 2.0
+    if debt_ratio > 3.0  # Raised from 2.0
         govt.spending *= 0.95
     end
     
@@ -533,7 +567,7 @@ function step!(
     
     if total_dividends > 0 && !isempty(households)
         # Distribute dividends proportionally to household wealth (shareholders)
-        total_hh_wealth = sum(max(h.wealth, 1.0) for h in households)
+        total_hh_wealth = sum((max(h.wealth, 1.0) for h in households); init=1.0)
         
         for h in households
             # Dividend share proportional to wealth
@@ -576,7 +610,7 @@ function step!(
                sum(employed_wages) / length(employed_wages)
     
     # Collect contributions from employed (payroll tax)
-    total_wages_for_ui = sum(employed_wages)
+    total_wages_for_ui = sum(employed_wages; init=0.0)
     contributions = total_wages_for_ui * fund.contribution_rate
     fund.balance += contributions
     
@@ -734,6 +768,7 @@ function run_simulation(
     firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
+    job_search_params::JobSearchParams = JobSearchParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -761,6 +796,7 @@ function run_simulation(
             firm_dynamics_params = firm_dynamics_params,
             productivity_params = productivity_params,
             pricing_params = pricing_params,
+            job_search_params = job_search_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -801,6 +837,7 @@ function run_simulation_with_economy(
     firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
+    job_search_params::JobSearchParams = JobSearchParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -822,6 +859,7 @@ function run_simulation_with_economy(
             firm_dynamics_params = firm_dynamics_params,
             productivity_params = productivity_params,
             pricing_params = pricing_params,
+            job_search_params = job_search_params,
             rng = rng,
             last_metrics = last_metrics
         )

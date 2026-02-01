@@ -6,35 +6,64 @@
 Represents a household (consumer/worker) in the economy.
 
 # Fields
+## Identity
 - `id::Int`: Unique identifier
+
+## Wealth & Income
 - `wealth::Float64`: Total savings (liquid assets)
 - `deposits::Float64`: Bank deposits (earns interest)
 - `income::Float64`: Income this step (wages + interest + benefits)
 - `consumption::Float64`: Consumption this step
+
+## Employment
 - `employed::Bool`: Currently employed
 - `employer_id::Union{Int, Nothing}`: ID of employing firm, or nothing if unemployed
 - `wage::Float64`: Current wage if employed
 - `reservation_wage::Float64`: Minimum acceptable wage
+- `months_unemployed::Int`: Consecutive months without work
+- `months_at_job::Int`: Tenure at current job
+
+## Job Search (Agent-Based)
+- `best_outside_offer::Float64`: Best wage offer found this period
+- `searching::Bool`: Whether actively searching this period
+- `quit_this_period::Bool`: Flag for processing quits
+
+## Characteristics
 - `mpc::Float64`: Marginal propensity to consume (0.5-0.95)
 - `sector_skills::Vector{Symbol}`: Sectors this worker can work in (Phase 5+)
-- `months_unemployed::Int`: Consecutive months without work
 
 # Notes
 Households earn income from wages, deposit interest, and unemployment benefits.
 They consume based on their MPC and save the rest. MPC is typically inversely
 correlated with wealth (poor households spend more of their income).
+
+In the agent-based labor market, employed workers can search for better offers
+and quit to switch jobs, creating wage competition between firms.
 """
 @kwdef mutable struct Household
+    # Identity
     id::Int = 0
+    
+    # Wealth & Income
     wealth::Float64 = 100.0
     deposits::Float64 = 50.0
     income::Float64 = 0.0
     consumption::Float64 = 0.0
+    
+    # Employment
     employed::Bool = false
     employer_id::Union{Int, Nothing} = nothing
     wage::Float64 = 0.0
     reservation_wage::Float64 = 8.0
+    months_unemployed::Int = 0
+    months_at_job::Int = 0
+    
+    # Job Search (Agent-Based)
+    best_outside_offer::Float64 = 0.0
+    searching::Bool = false
+    quit_this_period::Bool = false
+    
+    # Characteristics
     mpc::Float64 = 0.75
     sector_skills::Vector{Symbol} = [:general]
-    months_unemployed::Int = 0
 end

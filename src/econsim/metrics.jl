@@ -123,13 +123,13 @@ function collect_metrics(
     ==========================================================================#
     
     # Total consumption from households
-    total_consumption = sum(h.consumption for h in households)
+    total_consumption = sum((h.consumption for h in households); init=0.0)
     
     # Total production = employees * productivity for all firms
     active_firms = filter(f -> f.is_active, firms)
     total_production = sum(
-        length(f.employees) * f.productivity 
-        for f in active_firms
+        (length(f.employees) * f.productivity for f in active_firms);
+        init=0.0
     )
     
     # GDP = Total firm revenue (includes consumption, government, and inter-firm)
@@ -157,7 +157,7 @@ function collect_metrics(
     ==========================================================================#
     
     # Average price (could be supply-weighted, but simple average for now)
-    avg_price = sum(f.price for f in firms) / length(firms)
+    avg_price = isempty(firms) ? 1.0 : sum(f.price for f in firms) / length(firms)
     
     # Inflation vs last period
     inflation = if isnothing(last_metrics) || last_metrics.avg_price <= 0
@@ -171,7 +171,7 @@ function collect_metrics(
     ==========================================================================#
     
     # Total inventory
-    total_inventory = sum(f.inventory for f in firms)
+    total_inventory = sum((f.inventory for f in firms); init=0.0)
     
     # Active firm count (firms with at least 1 employee or positive cash)
     active_firm_count = count(f -> length(f.employees) > 0 || f.cash > 0, firms)

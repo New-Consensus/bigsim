@@ -14,10 +14,17 @@ Represents a production firm in the economy.
 ## Production
 - `employees::Vector{Int}`: Household IDs of current employees
 - `target_employees::Int`: Desired headcount based on expected demand
-- `wage_offer::Float64`: Wage offered to workers
+- `wage_offer::Float64`: Wage paid to current workers
 - `price::Float64`: Price per unit of output
 - `productivity::Float64`: Output per worker per step
 - `markup::Float64`: Price = marginal_cost * (1 + markup)
+
+## Wage Posting & Labor Market (Agent-Based)
+- `posted_wage::Float64`: Wage offered to NEW hires (may differ from current wages)
+- `turnover_rate::Float64`: Recent quit rate (EMA smoothed)
+- `quits_this_period::Int`: Number of workers who quit this period
+- `applicants_this_period::Int`: Job applications received
+- `vacancies::Int`: Open positions to fill
 
 ## Capital & Investment
 - `capital_stock::Float64`: Productive capital (machinery, equipment)
@@ -72,6 +79,13 @@ They can borrow for working capital (short-term) or investment (long-term).
     price::Float64 = 1.0
     productivity::Float64 = 1.0
     markup::Float64 = 0.20
+    
+    # Wage Posting & Labor Market (Agent-Based)
+    posted_wage::Float64 = 10.0               # Wage offered to new hires
+    turnover_rate::Float64 = 0.0              # Recent quit rate (EMA)
+    quits_this_period::Int = 0                # Workers who quit this period
+    applicants_this_period::Int = 0           # Job applications received
+    vacancies::Int = 0                        # Open positions
     
     # Capital & Investment
     capital_stock::Float64 = 100.0            # Initial capital

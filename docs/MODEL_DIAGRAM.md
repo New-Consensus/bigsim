@@ -86,11 +86,11 @@ flowchart TD
         ProdCap["Cap: 10x base"]
     end
     
-    subgraph Production["�icing PRODUCTION (Demand-Responsive)"]
-        Capacity["Potential Output<br/>= min(labor, capital)"]
+    subgraph Production["🏭 PRODUCTION (Demand-Responsive)"]
+        Capacity["Potential Output<br/>= min(labor × productivity,<br/>capital × cap_productivity)"]
         DemandCap["Demand Cap<br/>= expected_demand × 1.1"]
-        MinOutput["Floor: 20% of capacity"]
-        ActualOutput["Actual Output<br/>= min(potential, demand_cap)<br/>but ≥ floor"]
+        MinOutput["Floor: 50% of expected_demand<br/>(relative to demand, not capacity!)"]
+        ActualOutput["Actual Output<br/>= clamp(demand_cap, floor, potential)"]
     end
     
     subgraph Pricing["💰 DYNAMIC PRICING"]
@@ -117,6 +117,8 @@ flowchart TD
     NormalInv --> MarkupBounds
     MarkupBounds --> Price
 ```
+
+> **Key Fix (2026-02-01):** Production floor is now 50% of *expected_demand*, not 20% of *capacity*. This prevents overproduction when capacity >> demand.
 
 ---
 
@@ -279,12 +281,20 @@ flowchart TD
 flowchart LR
     subgraph Market["📊 LABOR MARKET STATE"]
         Tightness["Labor Tightness<br/>= Vacancies / Unemployed"]
+        UnempRate["Unemployment Rate<br/>= Unemployed / Total"]
+    end
+    
+    subgraph Assessment["🔍 MARKET ASSESSMENT"]
+        Combine{"Both metrics"}
+        Tight["TIGHT MARKET<br/>─────────<br/>Unemp < 5% with demand<br/>OR tightness > 1.0"]
+        Slack["SLACK MARKET<br/>─────────<br/>Unemp > 10%<br/>AND tightness < 0.5"]
+        Equilibrium["EQUILIBRIUM<br/>─────────<br/>Low unemp + low vacancies<br/>= balanced, no change"]
     end
     
     subgraph Adjustment["⚖️ WAGE ADJUSTMENT"]
-        Direction{"Tightness?"}
         Up["RAISE WAGES<br/>─────────<br/>Max +0.5%/month<br/>(~6%/year cap)"]
         Down["CUT WAGES<br/>─────────<br/>Max -0.5%/month<br/>× 0.5 stickiness<br/>= -0.25% effective"]
+        NoChange["NO CHANGE"]
     end
     
     subgraph Bounds["📏 BOUNDS"]
@@ -292,14 +302,19 @@ flowchart LR
         Reservation["Worker Reservation<br/>─────────<br/>Starts: 1.05× current<br/>Decays: 2%/month<br/>when unemployed"]
     end
     
-    Tightness --> Direction
-    Direction -->|"> 1 (tight)"| Up
-    Direction -->|"< 1 (slack)"| Down
+    Tightness --> Combine
+    UnempRate --> Combine
+    Combine --> Tight
+    Combine --> Slack
+    Combine --> Equilibrium
+    Tight --> Up
+    Slack --> Down
+    Equilibrium --> NoChange
     Up --> Floor
     Down --> Floor
 ```
 
-**Note:** Downward wage stickiness (0.5×) means wages fall half as fast as they rise — realistic labor market feature.
+> **Key Fix (2026-02-01):** Wage adjustment now uses BOTH tightness AND unemployment rate. Low unemployment + low vacancies = equilibrium (no wage change), not slack market. This prevents the deflation spiral where wages would fall despite full employment.
 
 ---
 
@@ -464,3 +479,7 @@ Balance:  Buffer for economic shocks
 6. ~~**Static dividends**~~ — FIXED: Dividend rate now dynamic (0-50% based on firm health).
 
 7. ~~**No productivity growth**~~ — FIXED: 0.6%/year baseline + investment boost.
+
+8. ~~**Production floor overrides demand cap**~~ — FIXED (2026-02-01): Floor was 20% of *capacity*, now 50% of *expected_demand*. This was causing overproduction when capacity >> demand.
+
+9. ~~**Wages fall despite full employment**~~ — FIXED (2026-02-01): Wage adjustment used only vacancy/unemployed ratio. Low unemployment + low vacancies was treated as "slack" when it's actually equilibrium. Now uses both unemployment rate AND tightness.

@@ -347,6 +347,11 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         step = 0
     )
     
+    #==========================================================================
+    Initialize job search state (Agent-Based Labor Market)
+    ==========================================================================#
+    initialize_job_search_state!(households, firms)
+    
     return economy
 end
 

@@ -443,5 +443,5 @@ end
 Calculate total vacancies across all firms.
 """
 function total_vacancies(firms::Vector{Firm})
-    return sum(max(0, f.target_employees - length(f.employees)) for f in firms)
+    return sum((max(0, f.target_employees - length(f.employees)) for f in firms); init=0)
 end

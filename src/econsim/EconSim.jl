@@ -73,6 +73,7 @@ export InvestmentParams
 export FirmDynamicsParams
 export ProductivityParams
 export PricingParams
+export JobSearchParams
 
 # Export firm helper functions
 export total_debt, debt_to_equity, profit_rate, avg_profit
@@ -129,6 +130,17 @@ export SALES_HISTORY_LENGTH
 export EMA_ALPHA
 export MAX_WORKFORCE_CHANGE_RATE
 export MAX_LAYOFF_RATE
+
+#==============================================================================#
+# Agent-Based Job Search
+#==============================================================================#
+
+include("markets/job_search.jl")
+
+export JobSearchParams
+export run_job_search!
+export update_posted_wages!
+export initialize_job_search_state!
 
 #==============================================================================#
 # Wage Dynamics (Chunk 5)

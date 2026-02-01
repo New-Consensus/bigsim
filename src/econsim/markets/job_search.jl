@@ -1,0 +1,394 @@
+# Agent-Based Job Search for economic simulation
+# Implements decentralized job search, wage posting, and job-to-job transitions
+
+using Random
+
+#==============================================================================#
+# Job Search Phase
+#==============================================================================#
+
+"""
+    run_job_search!(
+        households::Vector{Household},
+        firms::Vector{Firm},
+        params::JobSearchParams;
+        rng::AbstractRNG = Random.default_rng()
+    )
+
+Execute the agent-based job search phase.
+
+# Algorithm
+1. **Worker Search**: Each worker decides whether to search based on status
+2. **Sampling**: Searching workers sample K random firms and observe posted wages
+3. **Quit Decisions**: Employed workers quit if they find sufficiently better offers
+4. **Vacancy Creation**: Quits create vacancies at the old firm
+5. **Immediate Matching**: Quitters immediately join the new firm (simplified)
+
+# Modifies
+- `households[i].best_outside_offer`: Best wage found
+- `households[i].quit_this_period`: Flag for quitters
+- `households[i].searching`: Whether searched this period
+- `firms[j].quits_this_period`: Number of workers who quit
+- `firms[j].vacancies`: Open positions
+
+# Notes
+This is a simplified search model. Workers who quit immediately get the job
+at the firm with the best offer. In a more complex model, matching would be
+probabilistic and there could be competition among workers.
+"""
+function run_job_search!(
+    households::Vector{Household},
+    firms::Vector{Firm},
+    params::JobSearchParams;
+    rng::AbstractRNG = Random.default_rng()
+)
+    # Filter to active firms with employees
+    active_firms = filter(f -> f.is_active, firms)
+    
+    if isempty(active_firms)
+        return
+    end
+    
+    # Reset period counters
+    for f in active_firms
+        f.quits_this_period = 0
+        f.applicants_this_period = 0
+    end
+    
+    for h in households
+        h.best_outside_offer = 0.0
+        h.searching = false
+        h.quit_this_period = false
+    end
+    
+    # Build firm lookup for quick access
+    firm_by_id = Dict(f.id => f for f in firms)
+    
+    #==========================================================================
+    Phase 1: Workers decide to search and sample firms
+    ==========================================================================#
+    
+    for h in households
+        # Determine if worker searches this period
+        if h.employed
+            # Employed workers search with some probability
+            # Don't search if very new to job (building tenure)
+            if h.months_at_job >= params.min_tenure_to_quit
+                h.searching = rand(rng) < params.employed_search_prob
+            end
+        else
+            # Unemployed always search
+            h.searching = rand(rng) < params.unemployed_search_prob
+        end
+        
+        if !h.searching
+            continue
+        end
+        
+        # Sample K random firms
+        n_sample = min(params.search_sample_size, length(active_firms))
+        sampled_firms = sample(rng, active_firms, n_sample; replace=false)
+        
+        # Find the best offer
+        best_offer = 0.0
+        best_firm_id = nothing
+        
+        for f in sampled_firms
+            # Worker observes the firm's posted wage
+            if f.posted_wage > best_offer
+                best_offer = f.posted_wage
+                best_firm_id = f.id
+            end
+            
+            # Count as applicant if unemployed and wage acceptable
+            if !h.employed && f.posted_wage >= h.reservation_wage
+                f.applicants_this_period += 1
+            end
+        end
+        
+        h.best_outside_offer = best_offer
+    end
+    
+    #==========================================================================
+    Phase 2: Employed workers decide to quit
+    ==========================================================================#
+    
+    quits = Tuple{Household, Int, Int}[]  # (worker, old_firm_id, new_firm_id)
+    
+    for h in households
+        if !h.employed || !h.searching || h.best_outside_offer <= 0
+            continue
+        end
+        
+        # Compare best offer to current wage
+        current_wage = h.wage
+        threshold = current_wage * (1.0 + params.quit_threshold)
+        
+        if h.best_outside_offer > threshold
+            # Found a significantly better offer - will quit
+            h.quit_this_period = true
+            
+            # Find the firm with the best offer
+            best_firm_id = nothing
+            for f in active_firms
+                if f.posted_wage == h.best_outside_offer
+                    best_firm_id = f.id
+                    break
+                end
+            end
+            
+            if best_firm_id !== nothing && h.employer_id !== nothing
+                push!(quits, (h, h.employer_id, best_firm_id))
+            end
+        end
+    end
+    
+    #==========================================================================
+    Phase 3: Process quits - move workers between firms
+    ==========================================================================#
+    
+    for (h, old_firm_id, new_firm_id) in quits
+        # Skip if firms don't exist or aren't active
+        if !haskey(firm_by_id, old_firm_id) || !haskey(firm_by_id, new_firm_id)
+            continue
+        end
+        
+        old_firm = firm_by_id[old_firm_id]
+        new_firm = firm_by_id[new_firm_id]
+        
+        if !old_firm.is_active || !new_firm.is_active
+            continue
+        end
+        
+        # Remove from old firm
+        old_employees = old_firm.employees
+        idx = findfirst(==(h.id), old_employees)
+        if idx !== nothing
+            deleteat!(old_employees, idx)
+            old_firm.quits_this_period += 1
+            old_firm.vacancies += 1
+        end
+        
+        # Add to new firm
+        push!(new_firm.employees, h.id)
+        
+        # Update worker state
+        h.employer_id = new_firm_id
+        h.wage = new_firm.posted_wage
+        h.months_at_job = 0  # Reset tenure
+        h.months_unemployed = 0
+        
+        # New firm got an applicant who accepted
+        new_firm.applicants_this_period += 1
+    end
+    
+    #==========================================================================
+    Phase 4: Update turnover rates
+    ==========================================================================#
+    
+    α = params.turnover_ema_alpha
+    
+    for f in active_firms
+        n_employees = length(f.employees) + f.quits_this_period  # Pre-quit count
+        if n_employees > 0
+            period_turnover = f.quits_this_period / n_employees
+        else
+            period_turnover = 0.0
+        end
+        
+        # EMA smoothing of turnover rate
+        f.turnover_rate = α * period_turnover + (1 - α) * f.turnover_rate
+    end
+end
+
+#==============================================================================#
+# Firm Wage Posting Updates
+#==============================================================================#
+
+"""
+    update_posted_wages!(
+        firms::Vector{Firm},
+        params::JobSearchParams;
+        unemployment_rate::Float64 = 0.05
+    )
+
+Update firm wage posting based on turnover, applicants, and labor market conditions.
+
+# Algorithm
+Firms adjust their posted wage based on:
+1. **High turnover** (> target): Raise wages to retain workers
+2. **Low applicants** (< vacancies): Raise wages to attract workers
+3. **Tight labor market** (low unemployment): Gradual upward drift
+4. **High applicants** (many per vacancy): Can lower wages
+5. **Profitability**: Constrains how fast wages can rise
+
+# Key Insight
+Even without turnover, a tight labor market creates upward wage pressure.
+Firms preemptively raise wages to prevent poaching.
+
+# Modifies
+- `firms[i].posted_wage`: Updated based on experience
+- `firms[i].wage_offer`: Raised to match posted wage (existing employee raises)
+"""
+function update_posted_wages!(
+    firms::Vector{Firm},
+    params::JobSearchParams;
+    unemployment_rate::Float64 = 0.05
+)
+    for f in firms
+        if !f.is_active
+            continue
+        end
+        
+        current_posted = f.posted_wage
+        adjustment = 0.0
+        
+        # Factor 1: Turnover pressure
+        # If losing workers, raise wages
+        if f.turnover_rate > params.target_turnover * 1.5
+            turnover_excess = (f.turnover_rate - params.target_turnover) / params.target_turnover
+            adjustment += params.wage_posting_adjustment * min(turnover_excess, 1.0)
+            
+        elseif f.turnover_rate < params.target_turnover * 0.5 && f.applicants_this_period > 5
+            # Low turnover and plenty of applicants - can lower wages slightly
+            adjustment -= params.wage_posting_adjustment * 0.3
+        end
+        
+        # Factor 2: Vacancy pressure
+        # If can't fill positions, raise wages
+        if f.vacancies > 0 && f.applicants_this_period < f.vacancies
+            vacancy_pressure = (f.vacancies - f.applicants_this_period) / max(f.vacancies, 1)
+            adjustment += params.wage_posting_adjustment * vacancy_pressure * 0.5
+        end
+        
+        # Factor 3: TIGHT LABOR MARKET PRESSURE (NEW!)
+        # Even without turnover, low unemployment creates upward wage pressure
+        # This is the key mechanism that was missing!
+        if unemployment_rate < 0.05
+            # Very tight labor market - preemptive raises
+            tight_pressure = (0.05 - unemployment_rate) / 0.05  # 0-1 scale
+            adjustment += params.wage_posting_adjustment * tight_pressure * 0.5
+        elseif unemployment_rate > 0.10
+            # Slack labor market - can cut wages
+            slack_pressure = min((unemployment_rate - 0.10) / 0.10, 1.0)
+            adjustment -= params.wage_posting_adjustment * slack_pressure * 0.3
+        end
+        
+        # Factor 4: Profitability constraint (STRENGTHENED)
+        # Don't raise wages if losing money - this prevents wage-price spiral
+        if f.profit < 0 && adjustment > 0
+            adjustment = 0.0  # Do not raise wages if unprofitable
+        end
+        
+        # Also constrain based on profit margin
+        revenue = max(f.revenue, 1.0)
+        profit_margin = f.profit / revenue
+        if profit_margin < 0.05 && adjustment > 0
+            # Low margin - reduce wage increases
+            adjustment *= profit_margin / 0.05
+            adjustment = max(adjustment, 0.0)
+        end
+        
+        # Apply adjustment with bounds
+        new_posted = current_posted * (1.0 + adjustment)
+        
+        # Floor: can't go below minimum wage
+        new_posted = max(new_posted, 5.0)
+        
+        # Ceiling: can't exceed productivity-based max
+        max_wage = f.price * f.productivity * 0.9
+        new_posted = min(new_posted, max_wage)
+        
+        f.posted_wage = new_posted
+        
+        # ALWAYS raise existing employee wages toward posted wage
+        # This is how wage increases spread through the economy
+        if f.posted_wage > f.wage_offer
+            gap = f.posted_wage - f.wage_offer
+            f.wage_offer += gap * params.existing_wage_catch_up
+        else
+            # Posted wage fell - existing wages are sticky (don't cut immediately)
+            gap = f.wage_offer - f.posted_wage
+            f.wage_offer -= gap * params.existing_wage_catch_up * 0.2  # Very slow cuts
+        end
+    end
+end
+
+#==============================================================================#
+# Initialize Job Search State
+#==============================================================================#
+
+"""
+    initialize_job_search_state!(
+        households::Vector{Household},
+        firms::Vector{Firm};
+        wage_dispersion::Float64 = 0.15
+    )
+
+Initialize job search related fields for households and firms.
+Call this after standard initialization.
+
+Creates initial wage dispersion (±15% by default) to enable job search dynamics.
+Without dispersion, all firms offer the same wage and workers have no incentive to switch.
+"""
+function initialize_job_search_state!(
+    households::Vector{Household},
+    firms::Vector{Firm};
+    wage_dispersion::Float64 = 0.15
+)
+    for h in households
+        h.best_outside_offer = 0.0
+        h.searching = false
+        h.quit_this_period = false
+        h.months_at_job = h.employed ? 12 : 0  # Existing workers have tenure
+    end
+    
+    # Calculate base wage (average of current wage offers)
+    base_wage = isempty(firms) ? 10.0 : sum(f.wage_offer for f in firms) / length(firms)
+    
+    for (i, f) in enumerate(firms)
+        # Create wage dispersion: some firms pay more, some pay less
+        # Use firm index to create deterministic variation
+        variation = (i / length(firms) - 0.5) * 2 * wage_dispersion  # Range: [-dispersion, +dispersion]
+        f.posted_wage = base_wage * (1.0 + variation)
+        f.posted_wage = max(f.posted_wage, 5.0)  # Floor
+        
+        # Also adjust wage_offer for existing employees to match
+        f.wage_offer = f.posted_wage
+        
+        f.turnover_rate = 0.02        # Assume 2% normal turnover
+        f.quits_this_period = 0
+        f.applicants_this_period = 0
+        f.vacancies = max(0, f.target_employees - length(f.employees))
+    end
+    
+    # Update household wages to match their employer's new wage
+    firm_by_id = Dict(f.id => f for f in firms if f.is_active)
+    for h in households
+        if h.employed && h.employer_id !== nothing && haskey(firm_by_id, h.employer_id)
+            h.wage = firm_by_id[h.employer_id].wage_offer
+        end
+    end
+end
+
+#==============================================================================#
+# Random sampling helper (if not available)
+#==============================================================================#
+
+"""
+    sample(rng, collection, n; replace=false)
+
+Sample n items from collection randomly.
+"""
+function sample(rng::AbstractRNG, collection::Vector{T}, n::Int; replace::Bool=false) where T
+    if n >= length(collection) && !replace
+        return shuffle(rng, collection)
+    end
+    
+    if replace
+        return [collection[rand(rng, 1:length(collection))] for _ in 1:n]
+    else
+        indices = shuffle(rng, 1:length(collection))[1:n]
+        return [collection[i] for i in indices]
+    end
+end

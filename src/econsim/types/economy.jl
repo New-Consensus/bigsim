@@ -208,15 +208,50 @@ Parameters for firm entry and exit dynamics.
 - `entry_rate::Float64`: Max firms to create per period as % of current (default: 0.02)
 """
 @kwdef struct FirmDynamicsParams
-    entry_profit_threshold::Float64 = 0.10  # 10% avg profit rate attracts entry (higher bar)
+    entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (lowered)
     exit_loss_months::Int = 6               # Exit after 6 months of losses
-    min_entry_credit::Float64 = 8000.0      # Need 8k credit available (higher)
+    min_entry_credit::Float64 = 5000.0      # Need 5k credit available (lowered)
     startup_capital::Float64 = 500.0        # New firm capital
     startup_cash::Float64 = 1000.0          # New firm cash
-    min_unemployment_for_entry::Float64 = 0.04  # Need 4% unemployed for labor (more slack)
-    max_firms::Int = 150                    # Population cap (lower)
-    entry_rate::Float64 = 0.01              # Max 1% of firms can enter per period (slower)
+    min_unemployment_for_entry::Float64 = 0.03  # Need 3% unemployed for labor (lowered)
+    max_firms::Int = 150                    # Population cap
+    entry_rate::Float64 = 0.02              # Max 2% of firms can enter per period (faster)
     min_firm_employees::Int = 5             # Minimum employees for viability
+end
+
+"""
+    JobSearchParams
+
+Parameters for agent-based job search and wage posting.
+
+# Worker Search Behavior
+- `employed_search_prob::Float64`: Probability employed worker searches (default: 0.1 = 10%/month)
+- `unemployed_search_prob::Float64`: Probability unemployed worker searches (default: 1.0 = always)
+- `search_sample_size::Int`: Number of firms sampled per search (default: 3)
+- `quit_threshold::Float64`: Quit if offer > current wage × (1 + threshold) (default: 0.10)
+- `min_tenure_to_quit::Int`: Months before worker can quit (default: 3)
+
+# Firm Wage Adjustment
+- `wage_posting_adjustment::Float64`: Max posted wage change per period (default: 0.02)
+- `target_turnover::Float64`: "Normal" monthly turnover rate (default: 0.02)
+- `turnover_ema_alpha::Float64`: Smoothing for turnover rate (default: 0.3)
+- `raise_existing_wages::Bool`: Whether to raise wages for existing employees (default: true)
+- `existing_wage_catch_up::Float64`: How fast existing wages catch up to posted (default: 0.5)
+"""
+@kwdef struct JobSearchParams
+    # Worker search behavior
+    employed_search_prob::Float64 = 0.10    # 10% of employed workers search each month
+    unemployed_search_prob::Float64 = 1.0   # All unemployed search
+    search_sample_size::Int = 3             # Sample 3 firms when searching
+    quit_threshold::Float64 = 0.10          # Quit if offer is 10% better
+    min_tenure_to_quit::Int = 3             # Must work 3 months before quitting
+    
+    # Firm wage adjustment (TUNED DOWN to avoid wage-price spiral)
+    wage_posting_adjustment::Float64 = 0.005 # Max 0.5% change per period (~6%/year max)
+    target_turnover::Float64 = 0.02          # 2% monthly turnover is "normal"
+    turnover_ema_alpha::Float64 = 0.3        # Smoothing factor for turnover rate
+    raise_existing_wages::Bool = true        # Raise wages for current employees
+    existing_wage_catch_up::Float64 = 0.3    # Existing wages move 30% toward posted (slower)
 end
 
 #==============================================================================#

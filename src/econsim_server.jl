@@ -179,9 +179,10 @@ function handle_simulate(req::HTTP.Request)
         body = JSON3.read(String(req.body))
         
         # Extract parameters with defaults
+        # Support both 'periods' and 'steps' for backward compatibility
         n_households = get(body, :n_households, 1000)
         n_firms = get(body, :n_firms, 100)
-        periods = get(body, :periods, 120)
+        periods = get(body, :periods, get(body, :steps, 120))  # Accept 'steps' too
         seed = get(body, :seed, nothing)
         
         # Validate

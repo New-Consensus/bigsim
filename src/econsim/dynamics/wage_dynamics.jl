@@ -23,16 +23,17 @@ Tightness = total_vacancies / max(total_unemployed, 1)
 
 ## Firm Wage Adjustment
 For each firm:
-1. Calculate wage adjustment based on tightness
-2. Tight market (tightness > 1.0): wages increase
-   - Adjustment = wage_adjustment_speed * (tightness - 1.0)
-   - Capped at max_wage_increase (default 10%)
-3. Slack market (tightness < 0.5): wages decrease slowly
-   - Adjustment = wage_adjustment_speed * (0.5 - tightness) * downward_stickiness
-   - Capped at max_wage_decrease (default 3%)
-   - Downward stickiness makes wages fall 70% slower than they rise
-4. Bound wage by productivity: max_wage = price * productivity * 0.9
-5. Clamp to [min_wage, max_wage]
+1. Calculate wage adjustment based on BOTH tightness AND unemployment rate
+2. Tight market conditions (low unemployment <5% with any demand, OR tightness > 1.0):
+   - Wages increase
+   - Adjustment capped at max_wage_increase (default 10%)
+3. Slack market conditions (high unemployment >10% AND low tightness <0.5):
+   - Wages decrease slowly (sticky downward)
+   - Adjustment capped at max_wage_decrease (default 3%)
+4. Equilibrium (low unemployment, low vacancies): NO adjustment
+   - This is the key fix: prevents wage cuts when market is balanced
+5. Bound wage by productivity: max_wage = price * productivity * 0.9
+6. Clamp to [min_wage, max_wage]
 
 ## Worker Reservation Wage Adjustment
 For employed workers:
@@ -62,8 +63,8 @@ function update_wages!(
     # Calculate labor market tightness
     tightness = calculate_labor_market_tightness(firms, households)
     
-    # Update firm wage offers
-    update_firm_wages!(firms, tightness, params)
+    # Update firm wage offers (now also considers unemployment rate)
+    update_firm_wages!(firms, households, tightness, params)
     
     # Update worker reservation wages
     update_reservation_wages!(households, params)
@@ -104,16 +105,21 @@ end
 """
     update_firm_wages!(
         firms::Vector{Firm}, 
+        households::Vector{Household},
         tightness::Float64, 
         params::WageParams
     )
 
-Adjust firm wage offers based on labor market tightness.
+Adjust firm wage offers based on labor market tightness AND unemployment rate.
 
 # Logic
-- Tight market (tightness > 1.0): Firms must raise wages to attract workers
-- Slack market (tightness < 0.5): Firms can lower wages (but slowly - sticky)
-- Neutral (0.5 ≤ tightness ≤ 1.0): No adjustment
+The traditional tightness = vacancies/unemployed fails when both are low:
+- Low unemployment + low vacancies = equilibrium, not slack!
+
+New approach uses BOTH metrics:
+- Slack market: HIGH unemployment (>10%) AND tightness < 0.5
+- Tight market: LOW unemployment (<5%) AND tightness > 0.5, OR tightness > 1.0
+- Neutral: everything else (no adjustment)
 
 # Wage Bounds
 - Minimum: params.min_wage
@@ -121,28 +127,49 @@ Adjust firm wage offers based on labor market tightness.
 """
 function update_firm_wages!(
     firms::Vector{Firm}, 
+    households::Vector{Household},
     tightness::Float64, 
     params::WageParams
 )
+    # Calculate unemployment rate for better market assessment
+    total_hh = length(households)
+    unemployed_count = count(h -> !h.employed, households)
+    unemployment_rate = unemployed_count / max(total_hh, 1)
+    
     for f in firms
         current_wage = f.wage_offer
         adjusted_wage = current_wage
         
-        if tightness > 1.0
+        # Determine market conditions using BOTH tightness AND unemployment
+        # Tight conditions: Low unemployment (<5%) with any positive tightness, OR high tightness
+        is_tight = (unemployment_rate < 0.05 && tightness > 0.5) || tightness > 1.0
+        
+        # Slack conditions: High unemployment (>10%) AND low tightness
+        # This prevents wage cuts when unemployment is low but vacancies are also low (equilibrium)
+        is_slack = unemployment_rate > 0.10 && tightness < 0.5
+        
+        if is_tight
             # Tight market: wage pressure upward
-            # More tightness = more upward pressure
-            adjustment = params.wage_adjustment_speed * (tightness - 1.0)
+            # Base adjustment on how tight the market is
+            if tightness > 1.0
+                adjustment = params.wage_adjustment_speed * (tightness - 1.0)
+            else
+                # Low unemployment but not many vacancies - mild upward pressure
+                adjustment = params.wage_adjustment_speed * (0.05 - unemployment_rate) * 2.0
+                adjustment = max(0.0, adjustment)
+            end
             adjustment = min(adjustment, params.max_wage_increase)
             adjusted_wage = current_wage * (1.0 + adjustment)
             
-        elseif tightness < 0.5
+        elseif is_slack
             # Slack market: wage pressure downward (but sticky)
-            # Less tightness = more downward pressure
-            adjustment = params.wage_adjustment_speed * (0.5 - tightness) * params.downward_stickiness
+            # Only cut wages when unemployment is genuinely high
+            slack_severity = min(unemployment_rate - 0.05, 0.15)  # Cap at 15% contribution
+            adjustment = params.wage_adjustment_speed * slack_severity * params.downward_stickiness
             adjustment = min(adjustment, params.max_wage_decrease)
             adjusted_wage = current_wage * (1.0 - adjustment)
         end
-        # else: tightness in [0.5, 1.0] → no adjustment
+        # else: equilibrium - no wage adjustment
         
         # Calculate productivity-based maximum wage
         # Can't pay more than 90% of revenue per worker
