@@ -157,6 +157,42 @@ Parameters for firm investment decisions.
 end
 
 """
+    ProductivityParams
+
+Parameters for productivity growth dynamics.
+
+# Fields
+- `base_growth_rate::Float64`: Monthly TFP growth (default: 0.0005 = 0.05%/month ≈ 0.6%/year)
+- `investment_boost::Float64`: Extra productivity per unit investment/capital (default: 0.001)
+- `max_productivity::Float64`: Cap to prevent runaway growth (default: 10.0)
+"""
+@kwdef struct ProductivityParams
+    base_growth_rate::Float64 = 0.0005      # 0.05%/month ≈ 0.6%/year baseline TFP growth
+    investment_boost::Float64 = 0.001       # Productivity gain from investment (learning by doing)
+    max_productivity::Float64 = 10.0        # Cap to prevent runaway
+end
+
+"""
+    PricingParams
+
+Parameters for dynamic markup/pricing behavior.
+
+# Fields
+- `min_markup::Float64`: Floor for markup (default: 0.05 = 5%)
+- `max_markup::Float64`: Ceiling for markup (default: 0.40 = 40%)
+- `markup_adjustment_speed::Float64`: How fast markup adjusts (default: 0.01 = 1%/period)
+- `high_inventory_threshold::Float64`: Months of inventory to trigger price cuts (default: 3.0)
+- `low_inventory_threshold::Float64`: Months of inventory to trigger price hikes (default: 1.0)
+"""
+@kwdef struct PricingParams
+    min_markup::Float64 = 0.05              # Minimum 5% markup
+    max_markup::Float64 = 0.40              # Maximum 40% markup
+    markup_adjustment_speed::Float64 = 0.01 # 1% adjustment per period
+    high_inventory_threshold::Float64 = 3.0 # Cut prices above 3 months inventory
+    low_inventory_threshold::Float64 = 1.0  # Raise prices below 1 month inventory
+end
+
+"""
     FirmDynamicsParams
 
 Parameters for firm entry and exit dynamics.

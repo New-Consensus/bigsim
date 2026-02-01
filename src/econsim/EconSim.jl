@@ -71,6 +71,8 @@ export MarketParams
 export CreditParams
 export InvestmentParams
 export FirmDynamicsParams
+export ProductivityParams
+export PricingParams
 
 # Export firm helper functions
 export total_debt, debt_to_equity, profit_rate, avg_profit

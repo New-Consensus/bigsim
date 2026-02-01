@@ -227,10 +227,11 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     )
     
     # Commercial bank - intermediates household savings to firm loans
+    # Will be updated after assigning initial loans to firms
     commercial_bank = CommercialBank(
         deposits = total_deposits,          # Household deposits
         reserves = total_deposits * 0.15,   # 15% reserves initially
-        loans_outstanding = 0.0,            # No loans yet
+        loans_outstanding = 0.0,            # Will be set after initial loans
         capital = total_deposits * 0.10,    # 10% capital ratio
         loan_loss_provision = 0.0,
         reserve_ratio = 0.10,
@@ -239,6 +240,34 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         deposit_rate = 0.03,
         lending_rate = 0.07
     )
+    
+    #==========================================================================
+    STEP 6b: Initialize firms with working capital loans
+    Simulates an economy mid-cycle where ~30% of firms have outstanding loans
+    ==========================================================================#
+    n_firms_with_loans = max(1, round(Int, params.n_firms * 0.30))
+    loan_firm_indices = shuffle(rng, 1:params.n_firms)[1:n_firms_with_loans]
+    total_initial_loans = 0.0
+    
+    for i in loan_firm_indices
+        f = firms[i]
+        # Loan = 1-3 months of wage bill
+        wage_bill = length(f.employees) * f.wage_offer
+        loan_amount = wage_bill * (1.0 + 2.0 * rand(rng))  # 1-3 months
+        
+        f.loan_balance = loan_amount
+        total_initial_loans += loan_amount
+    end
+    
+    # Update commercial bank with initial loans
+    commercial_bank.loans_outstanding = total_initial_loans
+    # Loans create deposits (money creation), so adjust reserves
+    commercial_bank.reserves = total_deposits * 0.15 - total_initial_loans * 0.10
+    commercial_bank.reserves = max(commercial_bank.reserves, total_deposits * 0.05)  # Min 5% reserves
+    
+    # Update central bank money supply to reflect loans
+    bank.money_supply = total_deposits + total_initial_loans
+    bank.loans_outstanding = total_initial_loans * 0.1  # CB backs some fraction
     
     #==========================================================================
     STEP 7: Initialize unemployment fund with buffer

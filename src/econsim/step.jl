@@ -67,6 +67,8 @@ function step!(
     credit_params::CreditParams = CreditParams(),
     investment_params::InvestmentParams = InvestmentParams(),
     firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+    productivity_params::ProductivityParams = ProductivityParams(),
+    pricing_params::PricingParams = PricingParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -150,12 +152,46 @@ function step!(
     
     #==========================================================================
     # Phase 5: PRODUCTION PHASE
-    # - Calculate output = min(labor_output, capital_output)
+    # - Apply productivity growth (TFP + investment-linked)
+    # - Calculate output = min(labor_output, capital_output, demand-based cap)
+    # - Adjust markup based on inventory coverage (dynamic pricing)
     # - Add output to inventory (actual sales happen in market clearing)
-    # - Update capacity utilization
     ==========================================================================#
     
     for firm in active_firms
+        # --- 5a: PRODUCTIVITY GROWTH ---
+        # Baseline productivity growth (0.05%/month ≈ 0.6%/year)
+        firm.productivity *= (1.0 + productivity_params.base_growth_rate)
+        
+        # Investment-linked productivity boost (learning by doing)
+        if firm.capital_stock > 0 && firm.investment > 0
+            investment_ratio = firm.investment / firm.capital_stock
+            productivity_boost = investment_ratio * productivity_params.investment_boost
+            firm.productivity *= (1.0 + productivity_boost)
+        end
+        
+        # Cap productivity to prevent runaway
+        firm.productivity = min(firm.productivity, productivity_params.max_productivity)
+        
+        # --- 5b: DYNAMIC MARKUP (inventory-responsive pricing) ---
+        avg_sales = !isempty(firm.sales_history) ? 
+            sum(firm.sales_history) / length(firm.sales_history) : 
+            max(firm.expected_demand, 1.0)
+        
+        inventory_coverage = firm.inventory / max(avg_sales, 0.01)
+        
+        if inventory_coverage > pricing_params.high_inventory_threshold
+            # Too much inventory → cut prices (reduce markup)
+            firm.markup -= pricing_params.markup_adjustment_speed
+        elseif inventory_coverage < pricing_params.low_inventory_threshold
+            # Low inventory → raise prices (increase markup)
+            firm.markup += pricing_params.markup_adjustment_speed
+        end
+        
+        # Clamp markup to valid range
+        firm.markup = clamp(firm.markup, pricing_params.min_markup, pricing_params.max_markup)
+        
+        # --- 5c: PRODUCTION (demand-responsive) ---
         # Calculate production capacity (limited by labor OR capital)
         labor_output = length(firm.employees) * firm.productivity
         capital_output = firm.capital_stock * investment_params.capital_productivity
@@ -163,19 +199,22 @@ function step!(
         # Leontief production: output limited by scarcest factor
         potential_output = min(labor_output, capital_output)
         
-        # Actual output (firms may not use full capacity)
-        output = potential_output
+        # Cap output at expected demand + buffer (don't overproduce)
+        demand_cap = firm.expected_demand * (1.0 + params.output_buffer)
+        output = min(potential_output, demand_cap)
+        
+        # Ensure minimum output (at least 20% of capacity)
+        min_output = potential_output * 0.2
+        output = max(output, min_output)
         
         # Update capacity metrics
         firm.production_capacity = potential_output
-        firm.capacity_utilization = firm.expected_demand > 0 ? 
-            min(1.0, output / max(firm.expected_demand, 1.0)) : 0.0
+        firm.capacity_utilization = potential_output > 0 ? output / potential_output : 0.0
         
-        # Add to inventory (will be sold in market clearing phase)
+        # Add to inventory
         firm.inventory += output
         
-        # Update price based on costs + markup
-        # Marginal cost = wage_offer / productivity
+        # --- 5d: UPDATE PRICE ---
         if firm.productivity > 0
             marginal_cost = firm.wage_offer / firm.productivity
             firm.price = marginal_cost * (1 + firm.markup)
@@ -450,23 +489,46 @@ function step!(
     # (including government wages from Phase 15b)
     
     #==========================================================================
-    # Phase 13b: DIVIDEND DISTRIBUTION
+    # Phase 13b: DIVIDEND DISTRIBUTION (DYNAMIC)
     # Distribute firm profits to households (closes profit leak)
-    # This recycles some profits back to consumption
+    # Dividend rate adjusts based on profitability and cash position
     ==========================================================================#
     
-    # Total dividends to distribute (only from positive profits)
-    total_dividends = sum(
-        max(0.0, f.profit) * investment_params.dividend_rate 
-        for f in active_firms
-    )
+    # Calculate dynamic dividends for each firm
+    total_dividends = 0.0
     
-    # Deduct dividends from firm cash
     for f in active_firms
-        if f.profit > 0
-            dividend_paid = f.profit * investment_params.dividend_rate
-            f.cash -= dividend_paid
+        if f.profit <= 0
+            continue  # No dividends if not profitable
         end
+        
+        # Calculate effective dividend rate based on firm health
+        effective_rate = investment_params.dividend_rate  # Base: 50%
+        
+        # Reduce dividends if profit margin is low
+        revenue = max(f.revenue, 1.0)
+        profit_margin = f.profit / revenue
+        
+        if profit_margin < 0.02  # Less than 2% margin
+            effective_rate *= 0.3  # Only pay 30% of normal
+        elseif profit_margin < 0.05  # Less than 5% margin
+            effective_rate *= 0.6  # Pay 60% of normal
+        end
+        
+        # Reduce dividends if cash position is weak
+        wage_bill = length(f.employees) * f.wage_offer
+        months_of_wages = wage_bill > 0 ? f.cash / wage_bill : 10.0
+        
+        if months_of_wages < 1.0  # Less than 1 month cash
+            effective_rate = 0.0  # No dividends - preserve cash
+        elseif months_of_wages < 2.0  # Less than 2 months cash
+            effective_rate *= 0.5  # Cut dividends in half
+        end
+        
+        # Calculate and pay dividend
+        dividend_paid = f.profit * effective_rate
+        f.cash -= dividend_paid
+        total_dividends += dividend_paid
     end
     
     if total_dividends > 0 && !isempty(households)
@@ -670,6 +732,8 @@ function run_simulation(
     credit_params::CreditParams = CreditParams(),
     investment_params::InvestmentParams = InvestmentParams(),
     firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+    productivity_params::ProductivityParams = ProductivityParams(),
+    pricing_params::PricingParams = PricingParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -695,6 +759,8 @@ function run_simulation(
             credit_params = credit_params,
             investment_params = investment_params,
             firm_dynamics_params = firm_dynamics_params,
+            productivity_params = productivity_params,
+            pricing_params = pricing_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -733,6 +799,8 @@ function run_simulation_with_economy(
     credit_params::CreditParams = CreditParams(),
     investment_params::InvestmentParams = InvestmentParams(),
     firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+    productivity_params::ProductivityParams = ProductivityParams(),
+    pricing_params::PricingParams = PricingParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -752,6 +820,8 @@ function run_simulation_with_economy(
             credit_params = credit_params,
             investment_params = investment_params,
             firm_dynamics_params = firm_dynamics_params,
+            productivity_params = productivity_params,
+            pricing_params = pricing_params,
             rng = rng,
             last_metrics = last_metrics
         )
