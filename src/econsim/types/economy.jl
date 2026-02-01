@@ -153,7 +153,7 @@ Parameters for firm investment decisions.
     max_leverage::Float64 = 0.8             # Max debt/equity ratio (more borrowing)
     internal_finance_rate::Float64 = 0.20   # 20% from retained earnings
     investment_loan_rate::Float64 = 0.05    # 5% annual on investment loans
-    dividend_rate::Float64 = 0.50           # 50% of profits as dividends (stable config)
+    dividend_rate::Float64 = 0.50           # 50% of profits as dividends (balanced)
 end
 
 """
@@ -209,13 +209,13 @@ Parameters for firm entry and exit dynamics.
 """
 @kwdef struct FirmDynamicsParams
     entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (lowered)
-    exit_loss_months::Int = 6               # Exit after 6 months of losses
+    exit_loss_months::Int = 12              # Exit after 12 months of losses (was 6)
     min_entry_credit::Float64 = 5000.0      # Need 5k credit available (lowered)
     startup_capital::Float64 = 500.0        # New firm capital
     startup_cash::Float64 = 1000.0          # New firm cash
     min_unemployment_for_entry::Float64 = 0.03  # Need 3% unemployed for labor (lowered)
     max_firms::Int = 150                    # Population cap
-    entry_rate::Float64 = 0.02              # Max 2% of firms can enter per period (faster)
+    entry_rate::Float64 = 0.03              # Max 3% of firms can enter per period (faster)
     min_firm_employees::Int = 5             # Minimum employees for viability
 end
 
