@@ -58,8 +58,8 @@ Parameters controlling wage dynamics and labor market adjustment.
     base_wage::Float64 = 10.0
     min_wage::Float64 = 5.0
     wage_adjustment_speed::Float64 = 0.03   # Moderate adjustment
-    max_wage_increase::Float64 = 0.03       # Max 3% monthly = ~43% annual cap
-    max_wage_decrease::Float64 = 0.015      # Max 1.5% monthly decline
+    max_wage_increase::Float64 = 0.005      # Max 0.5% monthly = ~6% annual cap (realistic)
+    max_wage_decrease::Float64 = 0.005      # Max 0.5% monthly decline (symmetric)
     downward_stickiness::Float64 = 0.5      # Downward rigidity (realistic)
     reservation_premium::Float64 = 1.05
     reservation_decay_rate::Float64 = 0.02
@@ -153,7 +153,7 @@ Parameters for firm investment decisions.
     max_leverage::Float64 = 0.8             # Max debt/equity ratio (more borrowing)
     internal_finance_rate::Float64 = 0.20   # 20% from retained earnings
     investment_loan_rate::Float64 = 0.05    # 5% annual on investment loans
-    dividend_rate::Float64 = 0.70           # 70% of profits as dividends
+    dividend_rate::Float64 = 0.50           # 50% of profits as dividends (stable config)
 end
 
 """

@@ -64,6 +64,11 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     # Financial
     bank_loans::Float64 = 0.0
     bad_debt::Float64 = 0.0
+    
+    # Government
+    government_spending::Float64 = 0.0
+    government_revenue::Float64 = 0.0
+    government_debt::Float64 = 0.0
 end
 
 #==============================================================================#
@@ -178,6 +183,15 @@ function collect_metrics(
     bank_loans = bank.loans_outstanding
     bad_debt = bank.bad_debt
     
+    #==========================================================================
+    # Government
+    ==========================================================================#
+    
+    govt = economy.government
+    government_spending = govt.spending
+    government_revenue = govt.tax_revenue
+    government_debt = govt.debt
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -191,7 +205,10 @@ function collect_metrics(
         total_inventory = total_inventory,
         active_firm_count = active_firm_count,
         bank_loans = bank_loans,
-        bad_debt = bad_debt
+        bad_debt = bad_debt,
+        government_spending = government_spending,
+        government_revenue = government_revenue,
+        government_debt = government_debt
     )
 end
 

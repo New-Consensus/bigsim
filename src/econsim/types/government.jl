@@ -33,9 +33,9 @@ The government acts as an automatic stabilizer:
     spending::Float64 = 0.0
     deficit::Float64 = 0.0
     debt::Float64 = 0.0
-    income_tax_rate::Float64 = 0.12        # 12% flat income tax
+    income_tax_rate::Float64 = 0.16        # 16% flat income tax (stable config)
     corporate_tax_rate::Float64 = 0.10     # 10% corporate profits tax
-    base_spending::Float64 = 0.18          # 18% of potential GDP as baseline spending
+    base_spending::Float64 = 0.16          # 16% of potential GDP as baseline spending (stable)
     target_unemployment::Float64 = 0.05    # 5% natural unemployment rate
     spending_response::Float64 = 0.5       # 50% spending increase per 1% above target
     potential_gdp::Float64 = 0.0           # Estimated potential GDP at full employment (set at init)

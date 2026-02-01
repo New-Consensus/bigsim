@@ -319,7 +319,49 @@ function run_investment_phase!(
     shuffled_firms = shuffle(rng, collect(firms))
     
     for f in shuffled_firms
-        # Check if should invest
+        f.is_active || continue
+        
+        # Step A: MAINTENANCE INVESTMENT (mandatory)
+        # Firms invest to maintain capital stock proportional to their labor force
+        # Target: enough capital for Leontief production to not be capital-constrained
+        # Target capital = (n_employees * productivity) / capital_productivity
+        
+        n_employees = length(f.employees)
+        if n_employees > 0 && f.cash > 0
+            # Calculate target capital stock (to match labor capacity)
+            labor_capacity = n_employees * f.productivity
+            target_capital = labor_capacity / params.capital_productivity
+            
+            # Capital gap (how much below target?)
+            capital_gap = max(0.0, target_capital - f.capital_stock)
+            
+            # Invest to close 5% of gap per period (gradual adjustment)
+            # Plus 100% of depreciation
+            depreciation_this_period = f.capital_stock * params.depreciation_rate
+            maintenance_target = depreciation_this_period + capital_gap * 0.05
+            
+            # Cost of maintenance capital
+            capital_cost_per_unit = max(f.wage_offer * 10, 10.0)
+            maintenance_investment = maintenance_target * capital_cost_per_unit
+            
+            # Cap at available cash (after keeping 2 months wages)
+            min_cash_reserve = n_employees * f.wage_offer * 2
+            available_for_maintenance = max(0.0, f.cash - min_cash_reserve)
+            actual_maintenance = min(maintenance_investment, available_for_maintenance)
+            
+            if actual_maintenance > 0
+                # Execute maintenance investment (from cash only, no loans)
+                f.cash -= actual_maintenance
+                capital_added = actual_maintenance / capital_cost_per_unit
+                f.capital_stock += capital_added
+                f.investment += actual_maintenance
+                total_investment += actual_maintenance
+                total_internal += actual_maintenance
+            end
+        end
+        
+        # Step B: GROWTH INVESTMENT (conditional)
+        # Invest to expand capacity if profitable and near capacity
         if should_invest(f, params)
             # Calculate desired investment
             desired = calculate_desired_investment(f, params)
