@@ -259,14 +259,14 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     
     government = Government(
         tax_revenue = 0.0,
-        spending = potential_gdp * 0.22,  # 22% of potential GDP
+        spending = potential_gdp * 0.16,  # 16% of potential GDP (stable config)
         deficit = 0.0,
         debt = 0.0,                        # Start with no debt
-        income_tax_rate = 0.15,            # 15% income tax
+        income_tax_rate = 0.16,            # 16% income tax (stable config)
         corporate_tax_rate = 0.10,         # 10% corporate tax
-        base_spending = 0.22,              # 22% of potential GDP baseline
+        base_spending = 0.16,              # 16% of potential GDP (stable config)
         target_unemployment = 0.05,        # 5% natural rate
-        spending_response = 2.5,           # 250% more spending per 1% above target
+        spending_response = 0.5,           # 50% more spending per 1% above target (less aggressive)
         potential_gdp = potential_gdp      # Remember initial potential GDP
     )
     
