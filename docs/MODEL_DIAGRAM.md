@@ -348,27 +348,158 @@ flowchart TD
 
 ---
 
-## Current Status & Known Issues
+## Labor Adjustment (Updated 2026-02-01)
 
-### ✅ Fixed Issues
-1. **Production floor overriding demand** — Fixed: floor = 50% of demand, not capacity
-2. **Wages falling at full employment** — Fixed: uses both unemployment + tightness
-3. **Deflation death spiral** — Mitigated: sticky prices + housing sector
-4. **Landlord income leak** — Fixed: consumption uses total income, not just wage
-5. **Vacancy count bug** — Fixed: only counts active firms
+```mermaid
+flowchart TD
+    subgraph TargetCalc["📊 TARGET EMPLOYEES"]
+        Demand["Expected Demand × (1 + buffer)"]
+        Raw["Raw Target = Demand ÷ Productivity"]
+    end
+    
+    subgraph Smoothing["🔄 ASYMMETRIC SMOOTHING"]
+        Direction{"Cutting or<br/>Growing?"}
+        Cutting["CUTTING (faster)<br/>─────────<br/>60%/40% blend<br/>Max 25% cut/period"]
+        Growing["GROWING (slower)<br/>─────────<br/>85%/15% blend<br/>Max 15% growth/period"]
+    end
+    
+    subgraph UnmetDemand["📈 UNMET DEMAND BOOST"]
+        Check{"Capacity > 95%<br/>AND<br/>Inventory < 1?"}
+        Boost["Boost expected_demand +10%<br/>(signal to expand)"]
+        NoBoost["Use raw demand"]
+    end
+    
+    Demand --> Raw
+    Raw --> Direction
+    Direction -->|"target < current"| Cutting
+    Direction -->|"target > current"| Growing
+    
+    Check -->|Yes| Boost
+    Check -->|No| NoBoost
+```
 
-### ⚠️ Current Behavior
-- Economy stable for ~90 steps (~7.5 years)
-- Gradual inventory buildup (0.2 → 2.4 months)
-- Profit margins decline slowly as inventory builds
-- Collapse begins when markups can't adjust fast enough
-- Government spending increases but can't fully offset demand loss
+**Key Fix:** Faster downward adjustment prevents firms from bleeding out during demand shocks.
 
-### 🔍 Areas for Investigation
-1. **Inventory buildup** — Supply growing faster than demand?
-2. **Markup adjustment speed** — Should respond faster to inventory?
-3. **Bankruptcy cascade** — Once it starts, hard to stop
-4. **Firm entry** — Not enough new firms entering during expansion?
+---
+
+## Firm Entry Conditions (Updated 2026-02-01)
+
+```mermaid
+flowchart TD
+    subgraph Requirements["✅ MUST ALL BE TRUE"]
+        Firms["< 150 active firms"]
+        Credit["Credit available > $1,000"]
+        Labor["Unemployment > 3%"]
+    end
+    
+    subgraph Signals["📡 NEED AT LEAST ONE"]
+        Profit["Profit Signal<br/>─────────<br/>Industry profit rate > 5%<br/>(lagged indicator)"]
+        Supply["Supply Shortage Signal<br/>─────────<br/>Capacity util > 90%<br/>AND inventory < 1 month"]
+        Unemp["High Unemployment Signal<br/>─────────<br/>Unemployment > 10%<br/>AND firms < 80"]
+    end
+    
+    subgraph Entry["🏭 NEW FIRM ENTERS"]
+        Create["Create firm with:<br/>- Initial capital<br/>- Bank loan<br/>- 5 employees"]
+    end
+    
+    Requirements --> Signals
+    Profit --> Entry
+    Supply --> Entry
+    Unemp --> Entry
+```
+
+**Key Fix:** Multiple entry signals allow firms to enter during crises (when profit signal is negative but supply/labor signal positive).
+
+---
+
+## Bank Recapitalization (NEW 2026-02-01)
+
+```mermaid
+flowchart TD
+    subgraph Trigger["⚠️ RECAPITALIZATION TRIGGERS"]
+        Neg["Bank capital < 0"]
+        LowCap["Lending capacity < $5,000"]
+    end
+    
+    subgraph Recap["💰 GOVERNMENT BAILOUT"]
+        Target["Target Capital =<br/>max(Basel minimum, $10,000)"]
+        Inject["Inject: target - current<br/>(minimum $5,000)"]
+        Reserves["Also add 50% to reserves"]
+    end
+    
+    subgraph Effects["📊 EFFECTS"]
+        Lending["Lending capacity restored"]
+        Debt["Added to government debt"]
+        Entry["New firm entry enabled"]
+    end
+    
+    Neg --> Recap
+    LowCap --> Recap
+    Recap --> Effects
+```
+
+**Key Fix:** Proactive recapitalization prevents credit crunch death spiral.
+
+---
+
+## Government Employment (Updated 2026-02-01)
+
+```mermaid
+flowchart TD
+    subgraph Trigger["⚠️ TRIGGER CONDITIONS"]
+        Check{"Unemployment<br/>> 10%?"}
+    end
+    
+    subgraph Response["🏛️ GOVERNMENT RESPONSE"]
+        Calc["Excess = Current - 5% target"]
+        Hire["Hire 20% of excess per period<br/>(max 50 per period)"]
+        Wage["Government wage = 60% of market"]
+    end
+    
+    subgraph Ongoing["📋 ONGOING"]
+        Pay["Pay existing govt workers each period"]
+        Budget["Adds to deficit & debt"]
+    end
+    
+    Check -->|Yes| Calc
+    Calc --> Hire
+    Hire --> Wage
+    Wage --> Ongoing
+```
+
+**Key Fix:** Lower threshold (10% vs 15%) and faster hiring (20% vs 10%) prevents unemployment spirals.
+
+---
+
+## Current Status (2026-02-01)
+
+### ✅ STABLE — Economy survives 1200+ steps (100 years)
+
+**Performance:**
+- Average unemployment: **7%**
+- Max unemployment: **11%**
+- GDP fluctuates but stays positive
+- Business cycles exist but no collapse
+
+### ✅ Fixed Issues (Cumulative)
+1. **Production floor overriding demand** — floor = 50% of demand
+2. **Wages falling at full employment** — uses both unemployment + tightness
+3. **Deflation death spiral** — sticky prices + housing sector
+4. **Landlord income leak** — consumption uses total income
+5. **Vacancy count bug** — only counts active firms
+6. **Bank credit crunch** — proactive recapitalization (NEW)
+7. **Entry credit too high** — lowered to $1,000 (NEW)
+8. **Missing entry signals** — added supply shortage + high unemployment (NEW)
+9. **Labor adjustment too sticky** — asymmetric now: faster cuts (NEW)
+10. **Unmet demand invisible** — boost expected_demand when supply-constrained (NEW)
+11. **Government response too weak** — lower threshold, faster hiring (NEW)
+
+### 📊 Current Behavior
+- Economy grows initially (GDP 12k → 15k by year 25)
+- Business cycles: firms fluctuate between 12-121
+- Occasional recessions but always recovers
+- Government stabilizers kick in during downturns
+- New firms enter to replace bankrupted ones
 
 ---
 
