@@ -60,17 +60,19 @@ Calculate total available supply and per-firm output.
 - outputs: Vector of current period output per firm
 """
 function calculate_total_supply(firms::Vector{Firm})
+    # NOTE: Production was already added to inventory in step.jl
+    # So total supply = inventory (which already includes this period's output)
     outputs = Float64[]
     total_supply = 0.0
     
     for f in firms
-        # Current period output = employees * productivity
+        # Output here is just for compatibility with allocate_demand_by_price!
+        # It represents "capacity" for price competition allocation, not production
         output = length(f.employees) * f.productivity
         push!(outputs, output)
         
-        # Total available = new output + existing inventory
-        available = output + f.inventory
-        total_supply += available
+        # Total supply is just inventory (production already added to inventory in step.jl)
+        total_supply += f.inventory
     end
     
     return total_supply, outputs
@@ -129,8 +131,8 @@ function allocate_demand_by_price!(
         attractiveness[i] = exp(-β * price_diff)
     end
     
-    # Calculate available supply per firm (output + inventory)
-    available = [outputs[i] + firms[i].inventory for i in 1:n_firms]
+    # Available supply = inventory (production already added in step.jl)
+    available = [firms[i].inventory for i in 1:n_firms]
     
     # Weight attractiveness by available supply
     # (can't allocate more demand than what's available)
@@ -246,11 +248,11 @@ function clear_goods_market!(
     #==========================================================================
     STEP 3: Calculate average price for conversion
     ==========================================================================#
-    # Supply-weighted average price
+    # Supply-weighted average price (available = inventory, production already added)
     weighted_price_sum = 0.0
     for i in 1:length(firms)
         f = firms[i]
-        available = outputs[i] + f.inventory
+        available = f.inventory
         weighted_price_sum += f.price * available
     end
     avg_price = weighted_price_sum / total_supply
@@ -271,8 +273,8 @@ function clear_goods_market!(
         rationing_factor = total_supply / total_demand_units
         
         # Each firm sells ALL available supply
-        # Calculate available supply per firm
-        available_per_firm = [outputs[i] + firms[i].inventory for i in 1:length(firms)]
+        # Available = inventory (production already added in step.jl)
+        available_per_firm = [firms[i].inventory for i in 1:length(firms)]
         
         # Total revenue from selling all supply
         total_revenue = sum(available_per_firm[i] * firms[i].price for i in 1:length(firms))
@@ -311,20 +313,15 @@ function clear_goods_market!(
     
     #==========================================================================
     STEP 5: Update inventories
+    # NOTE: Production was already added to inventory in step.jl production phase.
+    # We only SUBTRACT sales here, don't add any output!
     ==========================================================================#
     for i in 1:length(firms)
         f = firms[i]
-        output = outputs[i]
         units_sold = f.sales
         
-        # Sell from current output first, then inventory
-        from_output = min(units_sold, output)
-        from_inventory = units_sold - from_output
-        
-        # Update inventory: deduct what was sold from inventory, add unsold output
-        f.inventory = max(0.0, f.inventory - from_inventory)
-        unsold_output = output - from_output
-        f.inventory += unsold_output
+        # Just subtract sales from inventory (production already added in step.jl)
+        f.inventory = max(0.0, f.inventory - units_sold)
     end
     
     #==========================================================================

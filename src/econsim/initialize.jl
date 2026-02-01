@@ -188,26 +188,42 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     #==========================================================================
     STEP 4 & 5: Initialize sales history and inventory
     ==========================================================================#
-    # In equilibrium: total wages ≈ total consumption ≈ total revenue
+    # Calculate ACTUAL expected demand including ALL sources
     total_wages = sum(length(f.employees) * f.wage_offer for f in firms)
     
+    # 1. Household consumption
+    after_tax_wages = total_wages * (1.0 - 0.16)
+    avg_mpc = sum(h.mpc for h in households) / length(households)
+    household_consumption = after_tax_wages * avg_mpc
+    
+    # 2. Government spending (18% of GDP initially, matches our deficit injection)
+    govt_spending = total_wages * 0.18
+    
+    # 3. Investment demand (estimate ~5% of GDP from retained earnings + loans)
+    investment_demand = total_wages * 0.05
+    
+    # Total demand = all three sources
+    total_demand = household_consumption + govt_spending + investment_demand
+    
+    # Also add wealth-based consumption (households spend from savings too)
+    total_wealth = sum(h.wealth for h in households)
+    wealth_consumption = total_wealth * 0.02  # ~2% of wealth per month
+    total_demand += wealth_consumption
+    
     for f in firms
-        # Expected output from this firm
-        firm_output = length(f.employees) * f.productivity
-        
-        # In equilibrium, sales ≈ output (with some averaging)
-        # Revenue share roughly proportional to employment share
+        # Revenue share proportional to employment share
         employment_share = length(f.employees) / n_to_employ
-        equilibrium_revenue = total_wages * employment_share
-        equilibrium_sales = equilibrium_revenue / f.price
         
-        # Populate 3 periods of sales history with equilibrium values
-        # Add tiny random variation to avoid perfectly identical histories
+        # FIX: Use actual demand, not theoretical equilibrium
+        firm_revenue = total_demand * employment_share
+        equilibrium_sales = firm_revenue / f.price
+        
+        # Populate 3 periods of sales history
         f.sales_history = [equilibrium_sales * (1.0 + 0.02 * randn(rng)) for _ in 1:3]
         f.expected_demand = mean(f.sales_history)
         f.sales = f.expected_demand
         
-        # Initial inventory = 2 months of expected sales
+        # Initial inventory = 2 months (buffer for demand variability)
         f.inventory = f.expected_demand * 2.0
     end
     
@@ -283,14 +299,23 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     STEP 8: Initialize government
     ==========================================================================#
     # Estimate potential GDP as total wages at near-full employment
-    # This is what GDP should be - government spending will be based on this
-    potential_gdp = total_wages  # At initialization, we're near full employment
+    potential_gdp = total_wages
+    
+    # Expected tax revenue at initialization
+    expected_tax_revenue = total_wages * 0.16  # Income tax on wages
+    
+    # FIX: Start with spending ABOVE revenue (demand injection)
+    # This prevents the initial demand gap from causing deflation spiral
+    initial_spending = potential_gdp * 0.18  # 18% vs 16% tax = 2% deficit
+    
+    # Start with small accumulated debt (simulates mid-cycle economy)
+    initial_debt = potential_gdp * 0.5  # 50% debt-to-GDP (realistic)
     
     government = Government(
-        tax_revenue = 0.0,
-        spending = potential_gdp * 0.16,  # 16% of potential GDP (stable config)
-        deficit = 0.0,
-        debt = 0.0,                        # Start with no debt
+        tax_revenue = expected_tax_revenue,  # Pre-populate with expected
+        spending = initial_spending,         # Spending > revenue initially
+        deficit = initial_spending - expected_tax_revenue,  # ~2% of GDP deficit
+        debt = initial_debt,                 # Start with existing debt
         income_tax_rate = 0.16,            # 16% income tax (stable config)
         corporate_tax_rate = 0.10,         # 10% corporate tax
         base_spending = 0.16,              # 16% of potential GDP (stable config)
