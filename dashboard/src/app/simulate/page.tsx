@@ -131,7 +131,7 @@ export default function SimulatorPage() {
               <span className="text-[var(--nc-yellow)]">Simulation</span>
             </h1>
             <p className="text-xl text-gray-300 leading-relaxed max-w-3xl mx-auto">
-              Our full model simulates a scaled US economy—1 million households, 50,000 firms, 
+              Our full model simulates a scaled US economy: 1 million households, 50,000 firms, 
               3 banks, 1 government. Real economic dynamics at realistic scale.
             </p>
           </div>
@@ -275,7 +275,7 @@ export default function SimulatorPage() {
           <div className="text-center mt-10">
             <p className="text-gray-400 text-sm">
               <Sparkles className="w-4 h-4 inline mr-2" />
-              Full results from our 130M household simulation — <span className="text-[var(--nc-yellow)] font-semibold">coming soon</span>
+              Full results from our 130M household simulation, <span className="text-[var(--nc-yellow)] font-semibold">coming soon</span>
             </p>
           </div>
         </div>

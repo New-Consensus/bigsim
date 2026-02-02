@@ -61,7 +61,7 @@ export default function ExplainedPage() {
             <p className="text-lg text-[var(--nc-dark-70)] mb-8">
               Think of the economy as a big loop. Money changes hands as a means of 
               facilitating economic relationships and making things happen. Money is a tool 
-              for collaboration and creation — as well as a means of exercising power.
+              for collaboration and creation, as well as a means of exercising power.
             </p>
 
             <div className="bg-white rounded-2xl shadow-lg p-8 mb-8 border border-[var(--color-border)]">
@@ -91,7 +91,7 @@ export default function ExplainedPage() {
             <CalloutBox color="blue" icon={<Lightbulb className="w-6 h-6" />}>
               <strong>The key insight:</strong> Your spending is someone else's income. 
               When you buy a coffee, that money becomes wages for the barista, rent for 
-              the shop, and profits for the owner—who then spend it on other things. 
+              the shop, and profits for the owner, who then spend it on other things. 
               The money keeps moving.
             </CalloutBox>
           </Section>
@@ -237,7 +237,7 @@ flowchart TD
           {/* Section 3: Stabilizers */}
           <Section icon={<Shield className="w-6 h-6" />} title="What stops the spiral in real life" color="green">
             <p className="text-lg text-[var(--nc-dark-70)] mb-4">
-              Neoliberal economics claims that economies can reach equilibrium without intervention—that 
+              Neoliberal economics claims that economies can reach equilibrium without intervention: that 
               markets naturally self-correct. But in all observed capitalist societies, equilibrium doesn't 
               hold naturally. Government must intervene to prevent spirals.
             </p>
@@ -356,7 +356,7 @@ flowchart TD
 
             <p className="text-[var(--nc-dark-70)] mb-6">
               Every household and every firm makes its own decisions. There's no central planner 
-              telling them what to do. The unemployment rate, GDP, inflation—these all <em>emerge</em> from 
+              telling them what to do. The unemployment rate, GDP, and inflation all <em>emerge</em> from 
               the interactions, just like in a real economy.
             </p>
 

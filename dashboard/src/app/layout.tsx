@@ -19,7 +19,7 @@ import { MobileMenu } from "./MobileMenu";
 
 export const metadata: Metadata = {
   title: "CrashLab - Understanding AI's Economic Impact",
-  description: "An agent-based economic simulator helping policymakers, researchers, and citizens understand how AI may transform our economy—and what we can do about it.",
+  description: "An agent-based economic simulator helping policymakers, researchers, and citizens understand how AI may transform our economy, and what we can do about it.",
   keywords: "AI economy, economic simulation, agent-based modeling, unemployment, UBI, job guarantee, New Consensus",
   authors: [{ name: "New Consensus" }],
   openGraph: {

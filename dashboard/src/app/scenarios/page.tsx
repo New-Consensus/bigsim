@@ -269,7 +269,7 @@ function BaselineTab() {
       {/* Key Insight */}
       <Callout type="danger" title="The Critical Insight">
         Under normal capitalism, there's <strong>NO recovery path</strong>. Jobs don't come back because AI can do them better and cheaper <em>forever</em>. 
-        This isn't a recession — it's a <strong>permanent structural change</strong>. Traditional economic tools assume cyclical downturns. 
+        This isn't a recession. It's a <strong>permanent structural change</strong>. Traditional economic tools assume cyclical downturns. 
         This is something else entirely.<br/><br/>
         <span className="text-gray-400 text-xs italic">Note: Exact figures will come from our 1M household simulation. Current estimates are placeholders.</span>
       </Callout>
@@ -302,7 +302,7 @@ function BaselineTab() {
           <StatBox label="Government Debt" value="Unserviceable" color="red" />
           <StatBox label="Social Stability" value="Collapse" color="red" />
         </div>
-        <p className="text-gray-500 text-xs mt-3 italic">*Placeholder — exact figures will come from 1M household simulation</p>
+        <p className="text-gray-500 text-xs mt-3 italic">*Placeholder: exact figures will come from 1M household simulation</p>
       </div>
 
       {/* Chart Placeholder */}
@@ -348,7 +348,7 @@ function UBITab() {
           <ul className="space-y-3 text-gray-300">
             <li className="flex items-start gap-3">
               <span className="text-amber-400 mt-1">•</span>
-              <span>Same AI layoffs — <strong className="text-white">25% of ALL workers permanently displaced</strong> over 5 years</span>
+              <span>Same AI layoffs: <strong className="text-white">25% of ALL workers permanently displaced</strong> over 5 years</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="text-amber-400 mt-1">•</span>
@@ -400,7 +400,7 @@ function UBITab() {
           <div className="bg-[var(--nc-dark-80)] rounded-xl p-6">
             <h4 className="text-amber-400 font-bold mb-2 flex items-center gap-2">
               <span className="bg-amber-400 text-black w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold">3</span>
-              The Tax Paradox — You Can't Capture the Value
+              The tax paradox: you can't capture the value
             </h4>
             <p className="text-gray-300 text-sm mb-3">
               Even if you block companies from moving offshore, you can't escape these problems:
@@ -408,11 +408,11 @@ function UBITab() {
             <ul className="space-y-2 text-gray-400 text-sm">
               <li className="flex items-start gap-2">
                 <Globe className="w-4 h-4 text-amber-400/70 mt-0.5 flex-shrink-0" />
-                <span><strong className="text-white">Foreign competition still exists</strong> — Chinese, EU, and other AI companies won't have these taxes</span>
+                <span><strong className="text-white">Foreign competition still exists.</strong> Chinese, EU, and other AI companies won't have these taxes</span>
               </li>
               <li className="flex items-start gap-2">
                 <Users className="w-4 h-4 text-amber-400/70 mt-0.5 flex-shrink-0" />
-                <span><strong className="text-white">Personal AI makes companies obsolete</strong> — people with AI can do so much they won't need companies at all</span>
+                <span><strong className="text-white">Personal AI makes companies obsolete.</strong> People with AI can do so much they won't need companies at all</span>
               </li>
               <li className="flex items-start gap-2">
                 <Zap className="w-4 h-4 text-amber-400/70 mt-0.5 flex-shrink-0" />
@@ -436,10 +436,10 @@ function UBITab() {
           <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border border-amber-500/30">
             <h4 className="text-amber-400 font-bold mb-4 flex items-center gap-2">
               <span className="bg-amber-400 text-black w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold">4</span>
-              The Math Doesn't Work — Full Salary Replacement
+              The math doesn't work: full salary replacement
             </h4>
             <p className="text-gray-400 text-sm mb-4">
-              $1,000/month UBI is a <strong className="text-white">joke</strong> for displaced workers. These aren't minimum wage jobs — 
+              $1,000/month UBI is a <strong className="text-white">joke</strong> for displaced workers. These aren't minimum wage jobs. 
               the top 25% of workers being replaced average <strong className="text-white">~$130,000/year</strong> in income. 
               To prevent economic collapse, you need to replace their actual income.
             </p>
@@ -475,7 +475,7 @@ function UBITab() {
             </div>
             {/* Corporate Profits Reality Check */}
             <div className="mt-6 p-4 bg-amber-900/20 border border-amber-500/30 rounded-lg">
-              <p className="text-amber-400 font-semibold text-sm mb-3">💰 "Just tax corporate profits!" — Let's check the math:</p>
+              <p className="text-amber-400 font-semibold text-sm mb-3">💰 "Just tax corporate profits!" Let's check the math:</p>
               <div className="grid md:grid-cols-2 gap-4 text-sm mb-3">
                 <div className="space-y-2">
                   <div className="flex justify-between">
@@ -504,7 +504,7 @@ function UBITab() {
             </div>
 
             <p className="text-red-400 text-sm font-semibold mt-4 text-center">
-              UBI alone would cost 136% of ALL current federal tax revenue — before funding anything else
+              UBI alone would cost 136% of ALL current federal tax revenue, before funding anything else
             </p>
           </div>
         </div>
@@ -517,7 +517,7 @@ function UBITab() {
           Why Corporate Profits Will CRASH
         </h3>
         <p className="text-gray-400 mb-6">
-          Here's the fatal flaw in "just tax AI profits" — <strong className="text-amber-400">profits are going to collapse</strong>. 
+          Here's the fatal flaw in "just tax AI profits": <strong className="text-amber-400">profits are going to collapse</strong>. 
           Not because AI fails, but because it succeeds. Competition + abundance = no profits to tax.
         </p>
         
@@ -545,12 +545,12 @@ function UBITab() {
     style G fill:#ee392e,stroke:#fff,color:#fff`} />
           </div>
           <div className="bg-red-900/20 border border-red-500/30 rounded-lg p-4">
-            <p className="text-red-300 text-sm font-semibold mb-2">📚 This isn't theory — it's economic history:</p>
+            <p className="text-red-300 text-sm font-semibold mb-2">📚 This isn't theory. It's economic history:</p>
             <ul className="text-gray-400 text-xs space-y-1">
               <li>• <strong className="text-white">Airlines:</strong> Deregulation → brutal competition → industry has destroyed more value than it created</li>
               <li>• <strong className="text-white">Telecom:</strong> Long distance calls went from $1/min to essentially free</li>
               <li>• <strong className="text-white">Retail:</strong> Amazon's "your margin is my opportunity" decimated brick & mortar profits</li>
-              <li>• <strong className="text-white">Cloud computing:</strong> AWS, Azure, GCP in constant price war — margins shrinking yearly</li>
+              <li>• <strong className="text-white">Cloud computing:</strong> AWS, Azure, GCP in constant price war, margins shrinking yearly</li>
             </ul>
           </div>
         </div>
@@ -589,7 +589,7 @@ function UBITab() {
           <div className="grid md:grid-cols-2 gap-4 text-sm">
             <div className="bg-amber-900/20 border border-amber-500/30 rounded-lg p-3">
               <p className="text-amber-300 font-semibold text-xs mb-2">🌍 Foreign Competition</p>
-              <p className="text-gray-400 text-xs">Chinese AI companies, EU startups, offshore services — none pay US taxes. They'll undercut on price.</p>
+              <p className="text-gray-400 text-xs">Chinese AI companies, EU startups, offshore services: none pay US taxes. They'll undercut on price.</p>
             </div>
             <div className="bg-amber-900/20 border border-amber-500/30 rounded-lg p-3">
               <p className="text-amber-300 font-semibold text-xs mb-2">🏠 Local AI Revolution</p>
@@ -641,11 +641,11 @@ function UBITab() {
             <ul className="text-gray-300 text-sm space-y-2">
               <li className="flex items-start gap-2">
                 <TrendingUp className="w-4 h-4 text-green-400 mt-1 flex-shrink-0" />
-                <span><strong className="text-green-400">Productivity SOARS</strong> — AI makes everything faster, cheaper, better</span>
+                <span><strong className="text-green-400">Productivity SOARS:</strong> AI makes everything faster, cheaper, better</span>
               </li>
               <li className="flex items-start gap-2">
                 <TrendingDown className="w-4 h-4 text-red-400 mt-1 flex-shrink-0" />
-                <span><strong className="text-red-400">Profits COLLAPSE</strong> — competition eliminates pricing power</span>
+                <span><strong className="text-red-400">Profits COLLAPSE:</strong> competition eliminates pricing power</span>
               </li>
               <li className="flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-400 mt-1 flex-shrink-0" />
@@ -660,8 +660,8 @@ function UBITab() {
         </div>
 
         <Callout type="danger" title="The Tax & UBI Fantasy Collapses">
-          The "tax AI profits to fund UBI" plan assumes profits will exist to tax. But AI's greatest success — 
-          making everything abundant and cheap — is precisely what destroys the profits you were planning to tax. 
+          The "tax AI profits to fund UBI" plan assumes profits will exist to tax. But AI's greatest success, 
+          making everything abundant and cheap, is precisely what destroys the profits you were planning to tax. 
           <strong> This is why you need public OWNERSHIP, not just public TAXATION.</strong>
         </Callout>
       </div>
@@ -737,7 +737,7 @@ function PublicOwnershipTab() {
           <ul className="space-y-3 text-gray-300">
             <li className="flex items-start gap-3">
               <span className="text-green-400 mt-1">•</span>
-              <span>Same AI capabilities — <strong className="text-white">25% of ALL workers could be replaced</strong> over 5 years</span>
+              <span>Same AI capabilities: <strong className="text-white">25% of ALL workers could be replaced</strong> over 5 years</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="text-green-400 mt-1">•</span>
@@ -748,7 +748,7 @@ function PublicOwnershipTab() {
           <div className="mt-4 p-4 bg-green-500/10 rounded-lg border border-green-500/30">
             <p className="text-gray-300 text-sm mb-4">
               <strong className="text-green-400">&quot;Commanding heights&quot;</strong> means: We the people take ownership of 
-              insolvent critical financial, production, and services corporations — and run them ourselves for the benefit of all.
+              insolvent critical financial, production, and services corporations, and run them ourselves for the benefit of all.
             </p>
             <h4 className="text-green-400 font-bold mb-3">What Gets Publicly Owned:</h4>
             <div className="grid md:grid-cols-2 gap-3 text-sm">
@@ -886,7 +886,7 @@ function PublicOwnershipTab() {
           <div className="flex-1">
             <h4 className="text-white font-bold text-lg mb-2">This is "The Mission for America"</h4>
             <p className="text-gray-300 text-sm">
-              This scenario isn't science fiction — it's the policy framework developed by New Consensus. 
+              This scenario isn't science fiction. It's the policy framework developed by New Consensus. 
               Public ownership of commanding heights has historical precedent and modern applications worldwide.
             </p>
           </div>

@@ -42,7 +42,7 @@ export default function LandingPage() {
             </h1>
             <p className="text-xl text-gray-300 mb-10 leading-relaxed max-w-2xl">
               CrashLab is an economic simulator that helps policymakers, researchers, 
-              and citizens understand AI's impact on the economy—before it's too late to prepare.
+              and citizens understand AI's impact on the economy before it's too late to prepare.
             </p>
             <div className="flex flex-wrap gap-4">
               <Link 
@@ -132,7 +132,7 @@ export default function LandingPage() {
             </h2>
             <p className="text-xl text-gray-300">
               CrashLab lets you test economic scenarios and policy interventions 
-              in a safe environment—before trying them in the real world.
+              in a safe environment, before trying them in the real world.
             </p>
           </div>
 
@@ -146,7 +146,7 @@ export default function LandingPage() {
             <FeatureCard
               icon={<Sparkles className="w-8 h-8" />}
               title="Understand Dynamics"
-              description="Watch how feedback loops amplify small changes into economic crises—or stability."
+              description="Watch how feedback loops amplify small changes into economic crises or stability."
               color="blue"
             />
             <FeatureCard
@@ -172,7 +172,7 @@ export default function LandingPage() {
             </h2>
             <p className="text-xl text-[var(--nc-dark-70)] mb-4">
               Unlike traditional models, CrashLab simulates individual households and firms 
-              making decisions—then watches macroeconomic patterns emerge.
+              making decisions, then watches macroeconomic patterns emerge.
             </p>
             <p className="text-lg text-[var(--nc-dark-50)]">
               <strong>Full simulation:</strong> 1 million households • 50,000 firms • 3 banks • 1 government
@@ -252,7 +252,7 @@ export default function LandingPage() {
             Ready to explore?
           </h2>
           <p className="text-xl text-white/90 mb-10 max-w-2xl mx-auto">
-            Whether you're a policymaker, researcher, or curious citizen—CrashLab 
+            Whether you're a policymaker, researcher, or curious citizen, CrashLab 
             gives you the tools to understand our economic future.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
