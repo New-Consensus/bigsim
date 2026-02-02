@@ -66,7 +66,7 @@ export function DebtGDPChart({ data, title = 'Government Debt/GDP Ratio' }: Char
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-500 mt-2">
+      <p className="text-xs text-gray-600 mt-2">
         Red dashed line: 100% debt/GDP threshold
       </p>
     </div>
@@ -246,7 +246,7 @@ export function RealWageChart({ data, title = 'Real Wages' }: ChartProps) {
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-500 mt-2">
+      <p className="text-xs text-gray-600 mt-2">
         Real wage = Nominal wage adjusted for price changes (base period = start)
       </p>
     </div>

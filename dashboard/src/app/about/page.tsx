@@ -39,7 +39,7 @@ export default function AboutPage() {
           {/* Circular Flow Diagram */}
           <section>
             <h2 className="text-3xl font-bold text-slate-900 mb-6">The Circular Flow of Money</h2>
-            <p className="text-slate-600 mb-6">
+            <p className="text-slate-700 mb-6">
               Our model implements a complete circular flow economy. Money flows between agents in a closed loop:
               households earn wages and spend them; firms receive revenue and pay it out as wages and dividends.
             </p>
@@ -96,7 +96,7 @@ flowchart TB
           {/* Agent Interactions */}
           <section>
             <h2 className="text-3xl font-bold text-slate-900 mb-6">Agent Interactions</h2>
-            <p className="text-slate-600 mb-6">
+            <p className="text-slate-700 mb-6">
               Every step of the simulation, agents interact through markets. Here's how labor and goods markets work:
             </p>
 
@@ -138,7 +138,7 @@ flowchart TD
           {/* Production & Pricing */}
           <section>
             <h2 className="text-3xl font-bold text-slate-900 mb-6">Production & Pricing</h2>
-            <p className="text-slate-600 mb-6">
+            <p className="text-slate-700 mb-6">
               Firms produce using a Leontief (fixed proportions) technology and set prices with sticky adjustment:
             </p>
 
@@ -172,7 +172,7 @@ flowchart LR
           {/* Stability Mechanisms */}
           <section>
             <h2 className="text-3xl font-bold text-slate-900 mb-6">Stability Mechanisms</h2>
-            <p className="text-slate-600 mb-6">
+            <p className="text-slate-700 mb-6">
               These guardrails prevent economic death spirals in the simulation:
             </p>
 
@@ -207,7 +207,7 @@ flowchart LR
           {/* Monthly Step Sequence */}
           <section>
             <h2 className="text-3xl font-bold text-slate-900 mb-6">Simulation Step Sequence</h2>
-            <p className="text-slate-600 mb-6">
+            <p className="text-slate-700 mb-6">
               Each simulated month runs through 18 ordered phases:
             </p>
 
@@ -303,7 +303,7 @@ function MermaidDiagram({ chart }: { chart: string }) {
       ref={containerRef} 
       className="mermaid-container flex justify-center items-center min-h-[200px]"
     >
-      <div className="animate-pulse text-slate-400">Loading diagram...</div>
+      <div className="animate-pulse text-slate-500">Loading diagram...</div>
     </div>
   );
 }
@@ -320,8 +320,8 @@ function StabilityCard({ title, icon, description, triggers }: {
         <span className="text-2xl">{icon}</span>
         <h3 className="font-bold text-lg text-slate-900">{title}</h3>
       </div>
-      <p className="text-slate-600 text-sm mb-3">{description}</p>
-      <div className="text-xs text-slate-500">
+      <p className="text-slate-700 text-sm mb-3">{description}</p>
+      <div className="text-xs text-slate-600">
         <strong>Triggers:</strong>
         <ul className="mt-1 space-y-0.5">
           {triggers.map((t, i) => (
@@ -342,7 +342,7 @@ function PhaseCard({ num, name, desc }: { num: number | string; name: string; de
         </span>
         <span className="font-medium text-slate-900">{name}</span>
       </div>
-      <p className="text-xs text-slate-500 mt-1 ml-8">{desc}</p>
+      <p className="text-xs text-slate-600 mt-1 ml-8">{desc}</p>
     </div>
   );
 }
@@ -357,7 +357,7 @@ function LinkCard({ icon, title, description, href }: { icon: string; title: str
     >
       <span className="text-4xl block mb-3">{icon}</span>
       <h3 className="font-bold text-lg text-slate-900 group-hover:text-purple-700 transition">{title}</h3>
-      <p className="text-slate-600 text-sm mt-2">{description}</p>
+      <p className="text-slate-700 text-sm mt-2">{description}</p>
     </a>
   );
 }

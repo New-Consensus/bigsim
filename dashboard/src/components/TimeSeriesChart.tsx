@@ -99,7 +99,7 @@ export function TimeSeriesChart({
         </LineChart>
       </ResponsiveContainer>
       {showInterventions && interventions.length > 0 && (
-        <p className="text-xs text-gray-500 mt-2">
+        <p className="text-xs text-gray-600 mt-2">
           Red dashed lines indicate policy interventions ({interventions.length} total)
         </p>
       )}
@@ -342,7 +342,7 @@ export function FirmDynamicsChart({
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-500 mt-2">
+      <p className="text-xs text-gray-600 mt-2">
         Green = new firms entering, Red = firms exiting, Purple dashed = net change
       </p>
     </div>
@@ -452,7 +452,7 @@ export function AIFirmsSplitChart({
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-500 mt-2">
+      <p className="text-xs text-gray-600 mt-2">
         Red = AI-enabled firms, Gray = traditional firms
       </p>
     </div>
@@ -535,7 +535,7 @@ export function AIEmploymentChart({
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-500 mt-2">
+      <p className="text-xs text-gray-600 mt-2">
         Shows how employment shifts from traditional firms to AI firms (which need fewer workers)
       </p>
     </div>
@@ -608,7 +608,7 @@ export function AIProductivityGapChart({
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-500 mt-2">
+      <p className="text-xs text-gray-600 mt-2">
         AI firms have dramatically higher productivity due to automation
       </p>
     </div>

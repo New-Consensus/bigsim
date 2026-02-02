@@ -21,7 +21,7 @@ export default function ExplainedPage() {
           
           {/* Section 1: The Circular Flow */}
           <Section id="circular-flow" icon="🔄" title="The Economy is a Circle">
-            <p className="text-lg text-slate-600 mb-6">
+            <p className="text-lg text-slate-700 mb-6">
               Think of the economy as a big loop. Money flows around and around, 
               keeping everyone connected.
             </p>
@@ -32,7 +32,7 @@ export default function ExplainedPage() {
 
             <div className="grid md:grid-cols-2 gap-8">
               <InfoCard icon="👥" title="Households (That's You)">
-                <ul className="space-y-2 text-slate-600">
+                <ul className="space-y-2 text-slate-700">
                   <li>• You work for companies and earn wages</li>
                   <li>• You use that money to buy things</li>
                   <li>• Whatever you don't spend, you save</li>
@@ -41,7 +41,7 @@ export default function ExplainedPage() {
               </InfoCard>
               
               <InfoCard icon="🏭" title="Firms (Companies)">
-                <ul className="space-y-2 text-slate-600">
+                <ul className="space-y-2 text-slate-700">
                   <li>• They hire workers to make products</li>
                   <li>• They pay wages out of their revenue</li>
                   <li>• Their revenue comes from... you buying things!</li>
@@ -60,7 +60,7 @@ export default function ExplainedPage() {
 
           {/* Section 2: What Can Go Wrong */}
           <Section id="demand-spiral" icon="📉" title="What Happens When the Circle Breaks">
-            <p className="text-lg text-slate-600 mb-6">
+            <p className="text-lg text-slate-700 mb-6">
               The circular flow can spiral downward. It starts small, but gets worse and worse.
             </p>
 
@@ -89,7 +89,7 @@ export default function ExplainedPage() {
 
           {/* Section 3: What Stops the Spiral */}
           <Section id="stabilizers" icon="🛡️" title="What Stops the Spiral in Real Life">
-            <p className="text-lg text-slate-600 mb-6">
+            <p className="text-lg text-slate-700 mb-6">
               In the real world, we have tools that automatically kick in to stop death spirals. 
               They're called "automatic stabilizers."
             </p>
@@ -130,7 +130,7 @@ export default function ExplainedPage() {
 
           {/* Section 4: The AI Challenge */}
           <Section id="ai-challenge" icon="🤖" title="Why AI Makes This Harder">
-            <p className="text-lg text-slate-600 mb-6">
+            <p className="text-lg text-slate-700 mb-6">
               AI creates a new kind of problem: massive productivity gains that could 
               happen faster than our stabilizers can handle.
             </p>
@@ -165,7 +165,7 @@ export default function ExplainedPage() {
 
           {/* Section 5: How Our Model Works */}
           <Section id="model" icon="🧪" title="How Our Simulation Works">
-            <p className="text-lg text-slate-600 mb-6">
+            <p className="text-lg text-slate-700 mb-6">
               CrashLab simulates an economy with individual "agents" making their own decisions. 
               Big patterns emerge from millions of small interactions.
             </p>
@@ -197,7 +197,7 @@ export default function ExplainedPage() {
               </div>
             </div>
 
-            <p className="text-slate-600 mb-4">
+            <p className="text-slate-700 mb-4">
               Every household and every firm makes its own decisions. There's no central planner 
               telling them what to do. The unemployment rate, GDP, inflation—these all <em>emerge</em> from 
               the interactions, just like in a real economy.
@@ -314,7 +314,7 @@ function StabilizerCard({ icon, title, description, effect }: { icon: string; ti
         <span className="text-2xl">{icon}</span>
         <h4 className="font-semibold text-slate-900">{title}</h4>
       </div>
-      <p className="text-slate-600 text-sm mb-3">{description}</p>
+      <p className="text-slate-700 text-sm mb-3">{description}</p>
       <p className="text-emerald-700 text-sm font-medium">→ {effect}</p>
     </div>
   );
@@ -328,7 +328,7 @@ function SimStep({ number, title, children }: { number: number; title: string; c
       </div>
       <div>
         <h5 className="font-semibold text-slate-900">{title}</h5>
-        <p className="text-slate-600 text-sm">{children}</p>
+        <p className="text-slate-700 text-sm">{children}</p>
       </div>
     </div>
   );
@@ -349,7 +349,7 @@ function ActionCard({ icon, title, description, link, linkText, external }: {
     <div className="bg-white rounded-xl shadow p-6 flex flex-col">
       <span className="text-4xl mb-3">{icon}</span>
       <h4 className="font-semibold text-lg text-slate-900 mb-2">{title}</h4>
-      <p className="text-slate-600 text-sm mb-4 flex-grow">{description}</p>
+      <p className="text-slate-700 text-sm mb-4 flex-grow">{description}</p>
       <LinkComponent 
         href={link} 
         className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-medium text-center transition"
@@ -396,7 +396,7 @@ function CircularFlowDiagram() {
           </marker>
         </defs>
       </svg>
-      <p className="text-sm text-slate-500 mt-4">
+      <p className="text-sm text-slate-600 mt-4">
         Money flows from firms to households as wages, then back to firms as spending.
         The circle keeps everyone connected.
       </p>
@@ -437,7 +437,7 @@ function SpiralDiagram() {
         {/* Arrow showing spiral direction */}
         <path d="M 340 100 L 360 100 L 350 115 Z" fill="#ef4444" />
       </svg>
-      <p className="text-sm text-slate-500 mt-4">
+      <p className="text-sm text-slate-600 mt-4">
         The demand death spiral: each round of job cuts leads to less spending, 
         which leads to more job cuts, until the economy settles at a high-unemployment equilibrium.
       </p>

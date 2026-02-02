@@ -202,7 +202,7 @@ function StatCard({
 }) {
   return (
     <div className="bg-white rounded-lg shadow p-4">
-      <p className="text-sm text-gray-500">{label}</p>
+      <p className="text-sm text-gray-600">{label}</p>
       <p className="text-2xl font-bold">{value}</p>
       {subtext && <p className="text-xs text-gray-400">{subtext}</p>}
     </div>

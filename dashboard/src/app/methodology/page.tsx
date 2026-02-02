@@ -524,7 +524,7 @@ function TOCLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <a 
       href={href} 
-      className="text-slate-600 hover:text-blue-600 hover:underline"
+      className="text-slate-700 hover:text-blue-600 hover:underline"
     >
       {children}
     </a>

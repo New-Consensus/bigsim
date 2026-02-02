@@ -146,7 +146,7 @@ export default function SimulatorPage() {
                     step={100}
                     className="w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
                   />
-                  <p className="text-xs text-slate-500 mt-1">Worker/consumer agents</p>
+                  <p className="text-xs text-slate-600 mt-1">Worker/consumer agents</p>
                 </div>
 
                 <div>
@@ -162,7 +162,7 @@ export default function SimulatorPage() {
                     step={10}
                     className="w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
                   />
-                  <p className="text-xs text-slate-500 mt-1">Producer agents</p>
+                  <p className="text-xs text-slate-600 mt-1">Producer agents</p>
                 </div>
 
                 <div>
@@ -177,7 +177,7 @@ export default function SimulatorPage() {
                     max={100}
                     className="w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
                   />
-                  <p className="text-xs text-slate-500 mt-1">= {years * 12} monthly steps</p>
+                  <p className="text-xs text-slate-600 mt-1">= {years * 12} monthly steps</p>
                 </div>
 
                 <div>
@@ -191,7 +191,7 @@ export default function SimulatorPage() {
                     placeholder="Leave empty for random"
                     className="w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
                   />
-                  <p className="text-xs text-slate-500 mt-1">For reproducible runs</p>
+                  <p className="text-xs text-slate-600 mt-1">For reproducible runs</p>
                 </div>
 
                 <button
@@ -214,7 +214,7 @@ export default function SimulatorPage() {
             {/* Summary Panel */}
             {result && (
               <div className="bg-white rounded-lg shadow-lg p-4">
-                <h4 className="text-sm font-semibold text-slate-500 mb-3">📊 Results Summary</h4>
+                <h4 className="text-sm font-semibold text-slate-600 mb-3">📊 Results Summary</h4>
                 <div className="space-y-2">
                   <SummaryItem 
                     label="Final Unemployment" 
@@ -254,7 +254,7 @@ export default function SimulatorPage() {
                 />
                 <span className="text-sm font-medium text-slate-700">Show Advanced Charts</span>
               </label>
-              <p className="text-xs text-slate-500 mt-1">Additional economic indicators</p>
+              <p className="text-xs text-slate-600 mt-1">Additional economic indicators</p>
             </div>
 
             {/* Key Insight */}
@@ -278,14 +278,14 @@ export default function SimulatorPage() {
                 <div className="text-center">
                   <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-600 mx-auto mb-4" />
                   <p className="text-slate-600 text-lg">Running simulation...</p>
-                  <p className="text-sm text-slate-400">Simulating {years} years ({years * 12} steps)</p>
+                  <p className="text-sm text-slate-500">Simulating {years} years ({years * 12} steps)</p>
                 </div>
               </div>
             )}
 
             {!isLoading && !result && (
               <div className="flex items-center justify-center h-96 bg-white rounded-lg shadow-lg">
-                <div className="text-center text-slate-500">
+                <div className="text-center text-slate-600">
                   <p className="text-6xl mb-4">📊</p>
                   <p className="text-xl font-medium">No results yet</p>
                   <p className="text-sm mt-2">Configure parameters and run a simulation</p>
@@ -404,7 +404,7 @@ function MetricCard({ label, value, icon, color }: { label: string; value: strin
       <div className="flex items-center gap-2">
         <span className="text-2xl">{icon}</span>
         <div>
-          <p className="text-xs text-slate-500">{label}</p>
+          <p className="text-xs text-slate-600">{label}</p>
           <p className="text-xl font-bold">{value}</p>
         </div>
       </div>

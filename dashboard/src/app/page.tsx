@@ -54,7 +54,7 @@ export default function LandingPage() {
             <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">
               The Demand Spiral Problem
             </h2>
-            <p className="text-xl text-slate-600">
+            <p className="text-xl text-slate-700">
               Our economy depends on workers earning wages and spending them. 
               AI threatens to break this fundamental cycle.
             </p>
@@ -134,7 +134,7 @@ export default function LandingPage() {
             <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">
               Agent-Based Economics
             </h2>
-            <p className="text-xl text-slate-600">
+            <p className="text-xl text-slate-700">
               Unlike traditional models, CrashLab simulates individual households and firms 
               making decisions—then watches macroeconomic patterns emerge.
             </p>
@@ -180,7 +180,7 @@ export default function LandingPage() {
             In our baseline simulations without policy intervention, the economy naturally 
             settles into a <strong className="text-red-600">56% unemployment equilibrium</strong> within 10 years.
           </p>
-          <p className="text-lg text-slate-600 mb-8">
+          <p className="text-lg text-slate-700 mb-8">
             This isn't a bug—it's the math of circular flow when demand spirals aren't stopped.
             It's why policy matters.
           </p>
@@ -242,7 +242,7 @@ function FlowStep({ number, title, description, color }: {
       </div>
       <div>
         <h3 className="font-semibold text-slate-900 text-lg">{title}</h3>
-        <p className="text-slate-600">{description}</p>
+        <p className="text-slate-700">{description}</p>
       </div>
     </div>
   );
@@ -284,7 +284,7 @@ function CircularFlowDiagram() {
         <text x="330" y="100" textAnchor="middle" fill="#ef4444" fontSize="20">🤖</text>
         <text x="330" y="200" textAnchor="middle" fill="#ef4444" fontSize="9">AI replaces workers</text>
       </svg>
-      <p className="text-sm text-slate-500 mt-4">
+      <p className="text-sm text-slate-600 mt-4">
         The circular flow: workers earn wages and spend them. AI threatens to break this cycle.
       </p>
     </div>
@@ -312,7 +312,7 @@ function AgentCard({ icon, count, title, items }: {
       <div className="text-4xl mb-2">{icon}</div>
       <div className="text-3xl font-bold text-slate-900">{count}</div>
       <h3 className="text-lg font-semibold text-slate-700 mb-3">{title}</h3>
-      <ul className="text-sm text-slate-600 space-y-1">
+      <ul className="text-sm text-slate-700 space-y-1">
         {items.map((item, i) => (
           <li key={i} className="flex items-center gap-2">
             <span className="text-blue-500">•</span>

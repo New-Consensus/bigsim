@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 :root {
   --background: #ffffff;
@@ -23,4 +24,52 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Override prose text colors for better accessibility (WCAG AA compliance) */
+.prose {
+  --tw-prose-body: #1f2937; /* gray-800 - better contrast */
+  --tw-prose-headings: #111827; /* gray-900 */
+  --tw-prose-lead: #4b5563; /* gray-600 */
+  --tw-prose-links: #2563eb; /* blue-600 */
+  --tw-prose-bold: #111827; /* gray-900 */
+  --tw-prose-counters: #6b7280; /* gray-500 */
+  --tw-prose-bullets: #9ca3af; /* gray-400 */
+  --tw-prose-hr: #e5e7eb; /* gray-200 */
+  --tw-prose-quotes: #111827; /* gray-900 */
+  --tw-prose-quote-borders: #e5e7eb; /* gray-200 */
+  --tw-prose-captions: #6b7280; /* gray-500 */
+  --tw-prose-code: #111827; /* gray-900 */
+  --tw-prose-pre-code: #e5e7eb; /* gray-200 */
+  --tw-prose-pre-bg: #1f2937; /* gray-800 */
+  --tw-prose-th-borders: #d1d5db; /* gray-300 */
+  --tw-prose-td-borders: #e5e7eb; /* gray-200 */
+}
+
+/* Direct prose element overrides for Tailwind v4 compatibility */
+.prose,
+.prose p,
+.prose li,
+.prose td,
+.prose th {
+  color: #1f2937; /* gray-800 - darker for better readability */
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6,
+.prose strong,
+.prose b {
+  color: #111827; /* gray-900 */
+}
+
+.prose a {
+  color: #2563eb; /* blue-600 */
+}
+
+.prose a:hover {
+  color: #1d4ed8; /* blue-700 */
 }
