@@ -173,10 +173,10 @@ export default function AboutPage() {
                   <span className="text-2xl">💬</span>
                 </div>
                 <div>
-                  <h4 className="font-bold text-lg">Community Discord Coming Soon!</h4>
+                  <h4 className="font-bold text-lg">Join Our Discord Community!</h4>
                   <p className="text-white text-opacity-80">
-                    Join discussions about economic modeling, AI impact, and policy design. 
-                    <a href="mailto:team@newconsensus.org" className="underline ml-1">Sign up for updates →</a>
+                    Discuss economic modeling, AI impact, and policy design with us. 
+                    <a href="https://discord.gg/aNRd2cu5" target="_blank" rel="noopener noreferrer" className="underline ml-1">Join Discord →</a>
                   </p>
                 </div>
               </div>

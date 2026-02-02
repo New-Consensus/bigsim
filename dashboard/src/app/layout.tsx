@@ -169,9 +169,9 @@ function Footer() {
               </li>
             </ul>
             <div className="mt-4 p-3 bg-[var(--nc-dark-80)] rounded-lg">
-              <p className="text-xs text-gray-400">
-                💬 <span className="text-[var(--nc-blue)]">Discord community coming soon!</span>
-              </p>
+              <a href="https://discord.gg/aNRd2cu5" target="_blank" rel="noopener noreferrer" className="text-xs text-gray-400 hover:text-white transition flex items-center gap-2">
+                💬 <span className="text-[var(--nc-blue)]">Join our Discord community →</span>
+              </a>
             </div>
           </div>
         </div>
