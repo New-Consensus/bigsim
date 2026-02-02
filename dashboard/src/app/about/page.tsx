@@ -106,7 +106,7 @@ export default function AboutPage() {
               </a>
 
               <a 
-                href="https://missionforamerica.com" 
+                href="https://newconsensus.com/mfa" 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="flex items-center gap-4 p-4 rounded-xl hover:bg-[var(--nc-smoke)] transition group"

@@ -891,7 +891,7 @@ function PublicOwnershipTab() {
             </p>
           </div>
           <a 
-            href="https://newconsensus.com/mission"
+            href="https://newconsensus.com/mfa"
             target="_blank"
             rel="noopener noreferrer"
             className="btn bg-green-500 hover:bg-green-400 text-black font-bold flex items-center gap-2 flex-shrink-0"
@@ -1026,7 +1026,7 @@ export default function ScenariosPage() {
               Read the Methodology
             </Link>
             <a 
-              href="https://newconsensus.com/mission"
+              href="https://newconsensus.com/mfa"
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-outline-light flex items-center gap-2"

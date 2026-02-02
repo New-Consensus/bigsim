@@ -138,7 +138,7 @@ function Footer() {
                 </a>
               </li>
               <li>
-                <a href="https://missionforamerica.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-2">
+                <a href="https://newconsensus.com/mfa" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-2">
                   <Rocket className="w-4 h-4" />
                   Mission for America
                 </a>

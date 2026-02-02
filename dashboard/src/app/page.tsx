@@ -231,7 +231,7 @@ export default function LandingPage() {
                 <ExternalLink className="w-4 h-4" />
               </a>
               <a 
-                href="https://missionforamerica.com" 
+                href="https://newconsensus.com/mfa" 
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 text-[var(--nc-dark-70)] hover:text-[var(--nc-blue)] transition"
