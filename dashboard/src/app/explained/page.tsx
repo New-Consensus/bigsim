@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { 
   RefreshCcw, 
@@ -26,6 +27,11 @@ import {
   Layers,
   ExternalLink
 } from 'lucide-react';
+
+const ZoomableDiagram = dynamic(() => import('@/components/ZoomableDiagram'), {
+  ssr: false,
+  loading: () => <div className="h-48 flex items-center justify-center text-gray-500">Loading diagram...</div>
+});
 
 export default function ExplainedPage() {
   return (
@@ -98,7 +104,7 @@ export default function ExplainedPage() {
             </p>
             
             <div className="bg-white rounded-2xl shadow-lg p-8 border border-[var(--color-border)]">
-              <MermaidDiagram chart={`
+              <ZoomableDiagram title="Circular Flow Economy" chart={`
 flowchart TB
     subgraph Households["👥 HOUSEHOLDS (1000)"]
         HH_wealth["Wealth/Savings"]
