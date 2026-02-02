@@ -1,34 +1,59 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import 'katex/dist/katex.min.css';
-import { InlineMath, BlockMath } from 'react-katex';
+import { 
+  FileText, 
+  Github, 
+  BookOpen,
+  Layers,
+  Users,
+  Factory,
+  Landmark,
+  Banknote,
+  ShoppingCart,
+  Briefcase,
+  TrendingUp,
+  Shield,
+  Settings,
+  GitCompare,
+  BookMarked,
+  ArrowRight,
+  ExternalLink
+} from 'lucide-react';
 
 export default function MethodologyPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[var(--nc-cream)]">
       {/* Hero */}
-      <div className="bg-gradient-to-br from-slate-800 to-slate-900 text-white py-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold mb-4">Methodology</h1>
-          <p className="text-xl text-slate-300">
-            Technical documentation of CrashLab's agent-based macroeconomic model.
+      <div className="bg-[var(--nc-dark)] text-white py-20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--nc-violet)] opacity-10 rounded-full blur-3xl translate-x-1/2 -translate-y-1/2" />
+        
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+          <div className="inline-flex items-center gap-2 bg-[var(--nc-blue)] bg-opacity-20 px-4 py-1.5 rounded-full text-sm font-medium mb-6">
+            <FileText className="w-4 h-4" />
+            <span>Technical Documentation</span>
+          </div>
+          <h1 className="heading-display text-4xl md:text-5xl mb-6">Methodology</h1>
+          <p className="text-xl text-gray-300 max-w-2xl mb-8">
+            Technical documentation of CrashLab's agent-based macroeconomic model. 
+            Full equations, parameters, and design decisions.
           </p>
-          <div className="flex gap-4 mt-6">
+          <div className="flex flex-wrap gap-4">
             <a 
               href="https://github.com/exzackley/beforeit-sim" 
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg text-sm transition"
+              className="btn btn-primary flex items-center gap-2"
             >
-              📦 View Source Code
+              <Github className="w-4 h-4" />
+              View Source Code
             </a>
             <Link 
               href="/explained" 
-              className="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg text-sm transition"
+              className="btn btn-outline border-white text-white hover:bg-white hover:text-[var(--nc-dark)] flex items-center gap-2"
             >
-              📖 Plain English Version
+              <BookOpen className="w-4 h-4" />
+              Plain English Version
             </Link>
           </div>
         </div>
@@ -36,30 +61,27 @@ export default function MethodologyPage() {
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Table of Contents */}
-        <nav className="bg-white rounded-lg shadow-lg p-6 mb-12">
-          {/* Arc browser fix: explicit color with high specificity + !important inline style */}
-          <h2 
-            className="font-bold text-lg mb-4 text-slate-900"
-            style={{ color: '#0f172a' }}
-          >
+        <nav className="bg-white rounded-2xl shadow-lg p-8 mb-12 border border-[var(--color-border)]">
+          <h2 className="font-bold text-lg mb-6 flex items-center gap-2">
+            <BookMarked className="w-5 h-5 text-[var(--nc-blue)]" />
             Contents
           </h2>
-          <div className="grid md:grid-cols-2 gap-2 text-sm">
-            <TOCLink href="#overview">1. Model Overview</TOCLink>
-            <TOCLink href="#agents">2. Agent Specification</TOCLink>
-            <TOCLink href="#markets">3. Market Mechanisms</TOCLink>
-            <TOCLink href="#dynamics">4. Dynamic Processes</TOCLink>
-            <TOCLink href="#stabilizers">5. Automatic Stabilizers</TOCLink>
-            <TOCLink href="#parameters">6. Parameter Values</TOCLink>
-            <TOCLink href="#comparison">7. Comparison to DSGE</TOCLink>
-            <TOCLink href="#references">8. References</TOCLink>
+          <div className="grid md:grid-cols-2 gap-3 text-sm">
+            <TOCLink href="#overview" icon={<Layers className="w-4 h-4" />}>1. Model Overview</TOCLink>
+            <TOCLink href="#agents" icon={<Users className="w-4 h-4" />}>2. Agent Specification</TOCLink>
+            <TOCLink href="#markets" icon={<ShoppingCart className="w-4 h-4" />}>3. Market Mechanisms</TOCLink>
+            <TOCLink href="#dynamics" icon={<TrendingUp className="w-4 h-4" />}>4. Dynamic Processes</TOCLink>
+            <TOCLink href="#stabilizers" icon={<Shield className="w-4 h-4" />}>5. Automatic Stabilizers</TOCLink>
+            <TOCLink href="#parameters" icon={<Settings className="w-4 h-4" />}>6. Parameter Values</TOCLink>
+            <TOCLink href="#comparison" icon={<GitCompare className="w-4 h-4" />}>7. Comparison to DSGE</TOCLink>
+            <TOCLink href="#references" icon={<BookOpen className="w-4 h-4" />}>8. References</TOCLink>
           </div>
         </nav>
 
         <div className="space-y-16 prose prose-slate max-w-none">
           
           {/* Section 1: Overview */}
-          <Section id="overview" number="1" title="Model Overview">
+          <Section id="overview" number="1" title="Model Overview" icon={<Layers className="w-5 h-5" />}>
             <p>
               CrashLab implements a <strong>stock-flow consistent agent-based macroeconomic model</strong> (SFC-ABM) 
               following the research tradition of Delli Gatti et al. (2011), Caiani et al. (2016), and 
@@ -99,10 +121,13 @@ export default function MethodologyPage() {
           </Section>
 
           {/* Section 2: Agents */}
-          <Section id="agents" number="2" title="Agent Specification">
+          <Section id="agents" number="2" title="Agent Specification" icon={<Users className="w-5 h-5" />}>
             
-            <h3>2.1 Households</h3>
-            <p>Each household <InlineMath math="h \in \{1, \ldots, H\}" /> is characterized by:</p>
+            <h3 className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-[var(--nc-blue)]" />
+              2.1 Households
+            </h3>
+            <p>Each household <em>h ∈ {'{1, ..., H}'}</em> is characterized by:</p>
             
             <table className="w-full">
               <thead>
@@ -113,24 +138,27 @@ export default function MethodologyPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr><td><InlineMath math="W_h" /></td><td>Wealth (savings)</td><td><InlineMath math="\text{LogNormal}(\mu=100, \sigma=0.5)" /></td></tr>
-                <tr><td><InlineMath math="w_h" /></td><td>Wage (if employed)</td><td>Firm's posted wage</td></tr>
-                <tr><td><InlineMath math="\text{MPC}_h" /></td><td>Marginal propensity to consume</td><td><InlineMath math="\text{Uniform}[0.5, 0.95]" /></td></tr>
-                <tr><td><InlineMath math="e_h" /></td><td>Employment status</td><td><InlineMath math="\{0, 1\}" /></td></tr>
-                <tr><td><InlineMath math="\text{emp}_h" /></td><td>Employer ID</td><td>Firm ID or null</td></tr>
+                <tr><td><code>W_h</code></td><td>Wealth (savings)</td><td>LogNormal(μ=100, σ=0.5)</td></tr>
+                <tr><td><code>w_h</code></td><td>Wage (if employed)</td><td>Firm's posted wage</td></tr>
+                <tr><td><code>MPC_h</code></td><td>Marginal propensity to consume</td><td>Uniform[0.5, 0.95]</td></tr>
+                <tr><td><code>e_h</code></td><td>Employment status</td><td>{'{0, 1}'}</td></tr>
+                <tr><td><code>emp_h</code></td><td>Employer ID</td><td>Firm ID or null</td></tr>
               </tbody>
             </table>
 
             <h4>Consumption Decision</h4>
             <p>Household consumption follows a linear rule with wealth draw:</p>
-            <MathBlock math="C_h = \text{MPC}_h \times Y_h + 0.02 \times W_h" />
+            <MathBlock>{`C_h = MPC_h × Y_h + 0.02 × W_h`}</MathBlock>
             <p>
-              where <InlineMath math="Y_h" /> is total income (wages + dividends + landlord profits + transfer payments).
+              where <em>Y_h</em> is total income (wages + dividends + landlord profits + transfer payments).
               The 2% wealth draw prevents indefinite wealth accumulation.
             </p>
 
-            <h3>2.2 Firms</h3>
-            <p>Each firm <InlineMath math="f \in \{1, \ldots, F\}" /> is characterized by:</p>
+            <h3 className="flex items-center gap-2">
+              <Factory className="w-5 h-5 text-[var(--nc-green)]" />
+              2.2 Firms
+            </h3>
+            <p>Each firm <em>f ∈ {'{1, ..., F}'}</em> is characterized by:</p>
             
             <table className="w-full">
               <thead>
@@ -141,44 +169,50 @@ export default function MethodologyPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr><td><InlineMath math="K_f" /></td><td>Capital stock</td><td>1000</td></tr>
-                <tr><td><InlineMath math="L_f" /></td><td>Number of employees</td><td><InlineMath math="H/F = 10" /></td></tr>
-                <tr><td><InlineMath math="I_f" /></td><td>Inventory stock</td><td><InlineMath math="2 \times \mathbb{E}[\text{demand}]" /></td></tr>
-                <tr><td><InlineMath math="p_f" /></td><td>Price</td><td><InlineMath math="\text{cost} \times (1 + \mu_f)" /></td></tr>
-                <tr><td><InlineMath math="w^p_f" /></td><td>Posted wage</td><td>Base wage <InlineMath math="\times (1 \pm 0.15)" /></td></tr>
-                <tr><td><InlineMath math="\mu_f" /></td><td>Markup</td><td><InlineMath math="\text{Uniform}[0.15, 0.25]" /></td></tr>
-                <tr><td><InlineMath math="A_f" /></td><td>Productivity (TFP)</td><td>1.0</td></tr>
-                <tr><td><InlineMath math="\text{cash}_f" /></td><td>Cash holdings</td><td>1000</td></tr>
+                <tr><td><code>K_f</code></td><td>Capital stock</td><td>1000</td></tr>
+                <tr><td><code>L_f</code></td><td>Number of employees</td><td>H/F = 10</td></tr>
+                <tr><td><code>I_f</code></td><td>Inventory stock</td><td>2 × expected demand</td></tr>
+                <tr><td><code>p_f</code></td><td>Price</td><td>cost × (1 + μ_f)</td></tr>
+                <tr><td><code>w^p_f</code></td><td>Posted wage</td><td>Base wage × (1 ± 0.15)</td></tr>
+                <tr><td><code>μ_f</code></td><td>Markup</td><td>Uniform[0.15, 0.25]</td></tr>
+                <tr><td><code>A_f</code></td><td>Productivity (TFP)</td><td>1.0</td></tr>
+                <tr><td><code>cash_f</code></td><td>Cash holdings</td><td>1000</td></tr>
               </tbody>
             </table>
 
             <h4>Production Function</h4>
             <p>Output follows a Leontief (fixed proportions) technology:</p>
-            <MathBlock math="Y_f = \min(A_f \times L_f, \; K_f / \kappa)" />
+            <MathBlock>{`Y_f = min(A_f × L_f, K_f / κ)`}</MathBlock>
             <p>
-              where <InlineMath math="\kappa" /> is the capital-labor ratio. The Leontief form implies no factor substitution—both 
+              where <em>κ</em> is the capital-labor ratio. The Leontief form implies no factor substitution—both 
               labor and capital are essential, reflecting short-run production constraints.
             </p>
 
             <h4>Pricing Rule</h4>
             <p>Prices are set as a markup over unit labor costs with sticky adjustment:</p>
-            <MathBlock math="p^*_f = \frac{w_f}{A_f} \times (1 + \mu_f)" />
-            <MathBlock math="p_f(t+1) = p_f(t) + 0.03 \times (p^*_f - p_f(t))" />
+            <MathBlock>{`p*_f = (w_f / A_f) × (1 + μ_f)`}</MathBlock>
+            <MathBlock>{`p_f(t+1) = p_f(t) + 0.03 × (p*_f - p_f(t))`}</MathBlock>
             <p>
               The 3% adjustment speed creates price stickiness, preventing deflationary spirals when 
-              productivity rises (the "Mac Effect"—quality improves but prices stay relatively stable).
+              productivity rises.
             </p>
 
-            <h3>2.3 Government</h3>
+            <h3 className="flex items-center gap-2">
+              <Landmark className="w-5 h-5 text-[var(--nc-violet)]" />
+              2.3 Government
+            </h3>
             <p>The government sector collects taxes and provides transfers:</p>
             <ul>
-              <li>Income tax: <InlineMath math="\tau_y = 16\%" /> of wage income</li>
-              <li>Corporate tax: <InlineMath math="\tau_\pi = 10\%" /> of positive profits</li>
-              <li>Base spending: <InlineMath math="G_0 = 16\%" /> of potential GDP</li>
+              <li>Income tax: τ_y = 16% of wage income</li>
+              <li>Corporate tax: τ_π = 10% of positive profits</li>
+              <li>Base spending: G_0 = 16% of potential GDP</li>
               <li>Counter-cyclical adjustment based on output gap</li>
             </ul>
 
-            <h3>2.4 Banking System</h3>
+            <h3 className="flex items-center gap-2">
+              <Banknote className="w-5 h-5 text-[var(--nc-gold)]" />
+              2.4 Banking System
+            </h3>
             <p>The banking system provides credit under Basel-like constraints:</p>
             <ul>
               <li>Deposit rate: 3% annual</li>
@@ -190,9 +224,12 @@ export default function MethodologyPage() {
           </Section>
 
           {/* Section 3: Markets */}
-          <Section id="markets" number="3" title="Market Mechanisms">
+          <Section id="markets" number="3" title="Market Mechanisms" icon={<ShoppingCart className="w-5 h-5" />}>
             
-            <h3>3.1 Labor Market</h3>
+            <h3 className="flex items-center gap-2">
+              <Briefcase className="w-5 h-5 text-[var(--nc-blue)]" />
+              3.1 Labor Market
+            </h3>
             <p>
               The labor market follows a <strong>decentralized search and matching</strong> framework 
               inspired by Mortensen-Pissarides (2010 Nobel) and Burdett-Mortensen (1998).
@@ -219,17 +256,20 @@ For each employed worker h with tenure > 3 months:
 
             <h4>Hiring Decision</h4>
             <p>Target employment based on expected demand with asymmetric adjustment:</p>
-            <MathBlock math="L^*_f = \frac{\mathbb{E}[D_f] \times (1 + \text{buffer})}{A_f}" />
+            <MathBlock>{`L*_f = E[D_f] × (1 + buffer) / A_f`}</MathBlock>
             <ul>
               <li>Hiring: 85% smoothing, max +15%/period</li>
               <li>Firing: 60% smoothing, max -25%/period (faster cuts to prevent bleeding)</li>
             </ul>
 
-            <h3>3.2 Goods Market</h3>
+            <h3 className="flex items-center gap-2">
+              <ShoppingCart className="w-5 h-5 text-[var(--nc-green)]" />
+              3.2 Goods Market
+            </h3>
             <p>Consumers allocate spending across firms using a logit demand model:</p>
-            <MathBlock math="s_f = \frac{\exp(-\beta \cdot p_f)}{\sum_j \exp(-\beta \cdot p_j)}" />
+            <MathBlock>{`s_f = exp(-β × p_f) / Σ_j exp(-β × p_j)`}</MathBlock>
             <p>
-              where <InlineMath math="\beta = 2.0" /> is the price sensitivity parameter. This creates imperfect competition—
+              where β = 2.0 is the price sensitivity parameter. This creates imperfect competition—
               lower prices attract more demand, but firms retain some market power.
             </p>
 
@@ -240,7 +280,10 @@ For each employed worker h with tenure > 3 months:
               <li>Depreciation: 2%/month spoilage</li>
             </ul>
 
-            <h3>3.3 Credit Market</h3>
+            <h3 className="flex items-center gap-2">
+              <Banknote className="w-5 h-5 text-[var(--nc-gold)]" />
+              3.3 Credit Market
+            </h3>
             <p>Firms borrow for working capital (wage shortfalls) and investment:</p>
             <ul>
               <li>Working capital: automatic if cash {'<'} wage bill, 7% interest</li>
@@ -250,39 +293,38 @@ For each employed worker h with tenure > 3 months:
           </Section>
 
           {/* Section 4: Dynamics */}
-          <Section id="dynamics" number="4" title="Dynamic Processes">
+          <Section id="dynamics" number="4" title="Dynamic Processes" icon={<TrendingUp className="w-5 h-5" />}>
             
             <h3>4.1 Simulation Step Sequence</h3>
             <p>Each monthly step consists of 18 ordered phases:</p>
             
-            <table className="w-full text-sm">
-              <thead>
-                <tr><th>#</th><th>Phase</th><th>Key Actions</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>1</td><td>Observation</td><td>Collect last period metrics</td></tr>
-                <tr><td>2</td><td>Banking</td><td>Pay deposit interest (3%)</td></tr>
-                <tr><td>3</td><td>Credit</td><td>Process loan requests/payments</td></tr>
-                <tr><td>4</td><td>Investment</td><td>Firms invest in capital</td></tr>
-                <tr><td>5</td><td>Production</td><td>Output with sticky prices</td></tr>
-                <tr><td>5e</td><td>Job Search</td><td>Workers search, quit if better offer</td></tr>
-                <tr><td>5f</td><td>Wage Posting</td><td>Firms adjust posted wages</td></tr>
-                <tr><td>6</td><td>Wage Dynamics</td><td>Secondary wage adjustment</td></tr>
-                <tr><td>7</td><td>Labor Market</td><td>Hire/fire based on demand forecast</td></tr>
-                <tr><td>8</td><td>Wage Payment</td><td>Firms pay employees</td></tr>
-                <tr><td>9</td><td>Fiscal</td><td>Collect taxes</td></tr>
-                <tr><td>9b</td><td>Housing</td><td>Collect rent, distribute profits</td></tr>
-                <tr><td>10</td><td>Consumption</td><td>Calculate demand</td></tr>
-                <tr><td>11</td><td>Market Clearing</td><td>Execute transactions</td></tr>
-                <tr><td>12</td><td>Inventory</td><td>Update production targets</td></tr>
-                <tr><td>13</td><td>Profit Calc</td><td>Revenue - costs</td></tr>
-                <tr><td>13b</td><td>Dividends</td><td>Dynamic distribution (0-50%)</td></tr>
-                <tr><td>14</td><td>Firm Dynamics</td><td>Bankruptcies, entry</td></tr>
-                <tr><td>15</td><td>Stabilizers</td><td>UI fund payments</td></tr>
-                <tr><td>16</td><td>Bank Accounting</td><td>Calculate bank profit, recapitalize if needed</td></tr>
-                <tr><td>17</td><td>Data Collection</td><td>Record metrics</td></tr>
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr><th>#</th><th>Phase</th><th>Key Actions</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td className="font-mono">1</td><td>Observation</td><td>Collect last period metrics</td></tr>
+                  <tr><td className="font-mono">2</td><td>Banking</td><td>Pay deposit interest (3%)</td></tr>
+                  <tr><td className="font-mono">3</td><td>Credit</td><td>Process loan requests/payments</td></tr>
+                  <tr><td className="font-mono">4</td><td>Investment</td><td>Firms invest in capital</td></tr>
+                  <tr><td className="font-mono">5</td><td>Production</td><td>Output with sticky prices</td></tr>
+                  <tr><td className="font-mono">5e</td><td>Job Search</td><td>Workers search, quit if better offer</td></tr>
+                  <tr><td className="font-mono">5f</td><td>Wage Posting</td><td>Firms adjust posted wages</td></tr>
+                  <tr><td className="font-mono">6</td><td>Wage Dynamics</td><td>Secondary wage adjustment</td></tr>
+                  <tr><td className="font-mono">7</td><td>Labor Market</td><td>Hire/fire based on demand forecast</td></tr>
+                  <tr><td className="font-mono">8</td><td>Wage Payment</td><td>Firms pay employees</td></tr>
+                  <tr><td className="font-mono">9</td><td>Fiscal</td><td>Collect taxes</td></tr>
+                  <tr><td className="font-mono">9b</td><td>Housing</td><td>Collect rent, distribute profits</td></tr>
+                  <tr><td className="font-mono">10</td><td>Consumption</td><td>Calculate demand</td></tr>
+                  <tr><td className="font-mono">11</td><td>Market Clearing</td><td>Execute transactions</td></tr>
+                  <tr><td className="font-mono">12</td><td>Inventory</td><td>Update production targets</td></tr>
+                  <tr><td className="font-mono">13</td><td>Profit Calc</td><td>Revenue - costs</td></tr>
+                  <tr><td className="font-mono">13b</td><td>Dividends</td><td>Dynamic distribution (0-50%)</td></tr>
+                  <tr><td className="font-mono">14</td><td>Firm Dynamics</td><td>Bankruptcies, entry</td></tr>
+                </tbody>
+              </table>
+            </div>
 
             <h3>4.2 Firm Entry and Exit</h3>
             
@@ -310,15 +352,15 @@ For each employed worker h with tenure > 3 months:
 
             <h3>4.3 Productivity Dynamics</h3>
             <p>Baseline total factor productivity (TFP) growth:</p>
-            <MathBlock math="A(t+1) = A(t) \times (1 + 0.0005)" />
+            <MathBlock>{`A(t+1) = A(t) × (1 + 0.0005)`}</MathBlock>
             <p>
               This 0.05%/month growth represents ~0.6% annual productivity improvement, 
-              consistent with historical averages. TFP is capped at <InlineMath math="10\times" /> base to prevent runaway growth.
+              consistent with historical averages. TFP is capped at 10× base to prevent runaway growth.
             </p>
           </Section>
 
           {/* Section 5: Stabilizers */}
-          <Section id="stabilizers" number="5" title="Automatic Stabilizers">
+          <Section id="stabilizers" number="5" title="Automatic Stabilizers" icon={<Shield className="w-5 h-5" />}>
             
             <h3>5.1 Unemployment Insurance Fund</h3>
             <ul>
@@ -328,7 +370,7 @@ For each employed worker h with tenure > 3 months:
             </ul>
 
             <h3>5.2 Counter-cyclical Fiscal Policy</h3>
-            <MathBlock math="G = G_0 \times (1 + 0.5 \times \text{output\_gap})" />
+            <MathBlock>{`G = G_0 × (1 + 0.5 × output_gap)`}</MathBlock>
             <p>Government spending rises when GDP falls below potential, providing automatic demand support.</p>
 
             <h3>5.3 Bank Recapitalization</h3>
@@ -355,17 +397,17 @@ For each employed worker h with tenure > 3 months:
                 <tr><th>Debt/GDP</th><th>Action</th></tr>
               </thead>
               <tbody>
-                <tr><td>{'>'} 80%</td><td>Spending <InlineMath math="\times 0.97" /></td></tr>
-                <tr><td>{'>'} 100%</td><td>Spending <InlineMath math="\times 0.90" /></td></tr>
-                <tr><td>{'>'} 150%</td><td>Spending <InlineMath math="\times 0.75" /></td></tr>
-                <tr><td>{'>'} 200%</td><td>Spending <InlineMath math="\leq" /> Revenue <InlineMath math="\times 1.05" /></td></tr>
+                <tr><td>{'>'} 80%</td><td>Spending × 0.97</td></tr>
+                <tr><td>{'>'} 100%</td><td>Spending × 0.90</td></tr>
+                <tr><td>{'>'} 150%</td><td>Spending × 0.75</td></tr>
+                <tr><td>{'>'} 200%</td><td>Spending ≤ Revenue × 1.05</td></tr>
                 <tr><td>{'>'} 300%</td><td>Debt restructuring to 250%</td></tr>
               </tbody>
             </table>
           </Section>
 
           {/* Section 6: Parameters */}
-          <Section id="parameters" number="6" title="Parameter Values">
+          <Section id="parameters" number="6" title="Parameter Values" icon={<Settings className="w-5 h-5" />}>
             <p>Key calibrated parameters (see <code>docs/PARAMETERS.md</code> for complete list):</p>
             
             <h3>Labor Market</h3>
@@ -385,7 +427,7 @@ For each employed worker h with tenure > 3 months:
               <tbody>
                 <tr><td>Income tax rate</td><td>16%</td><td>US effective average</td></tr>
                 <tr><td>Corporate tax rate</td><td>10%</td><td>Lower due to deductions</td></tr>
-                <tr><td>Base <InlineMath math="G/\text{GDP}" /></td><td>16%</td><td>US federal non-defense</td></tr>
+                <tr><td>Base G/GDP</td><td>16%</td><td>US federal non-defense</td></tr>
                 <tr><td>UI replacement rate</td><td>40%</td><td>US average</td></tr>
               </tbody>
             </table>
@@ -403,54 +445,51 @@ For each employed worker h with tenure > 3 months:
           </Section>
 
           {/* Section 7: Comparison */}
-          <Section id="comparison" number="7" title="Comparison to DSGE Models">
+          <Section id="comparison" number="7" title="Comparison to DSGE Models" icon={<GitCompare className="w-5 h-5" />}>
             <p>
               The dominant framework in mainstream macroeconomics is Dynamic Stochastic General Equilibrium (DSGE). 
               CrashLab's ABM approach differs in several fundamental ways:
             </p>
 
-            <table className="w-full">
-              <thead>
-                <tr><th>Aspect</th><th>DSGE</th><th>CrashLab ABM</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Representative agent</td>
-                  <td>Single household, single firm</td>
-                  <td>1000 heterogeneous households, 100 firms</td>
-                </tr>
-                <tr>
-                  <td>Expectations</td>
-                  <td>Rational expectations</td>
-                  <td>Adaptive expectations, simple rules</td>
-                </tr>
-                <tr>
-                  <td>Equilibrium</td>
-                  <td>Always at/near equilibrium</td>
-                  <td>Persistent disequilibrium possible</td>
-                </tr>
-                <tr>
-                  <td>Market clearing</td>
-                  <td>Prices adjust to clear</td>
-                  <td>Quantities may ration; queues form</td>
-                </tr>
-                <tr>
-                  <td>Aggregation</td>
-                  <td>Top-down (macro → micro)</td>
-                  <td>Bottom-up (micro → macro)</td>
-                </tr>
-                <tr>
-                  <td>Crises</td>
-                  <td>Exogenous shocks required</td>
-                  <td>Endogenous instability possible</td>
-                </tr>
-                <tr>
-                  <td>Falsification</td>
-                  <td>Difficult (equilibrium always exists)</td>
-                  <td>Clear failure modes (mass bankruptcy)</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr><th>Aspect</th><th>DSGE</th><th>CrashLab ABM</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Representative agent</td>
+                    <td>Single household, single firm</td>
+                    <td>1000 heterogeneous households, 100 firms</td>
+                  </tr>
+                  <tr>
+                    <td>Expectations</td>
+                    <td>Rational expectations</td>
+                    <td>Adaptive expectations, simple rules</td>
+                  </tr>
+                  <tr>
+                    <td>Equilibrium</td>
+                    <td>Always at/near equilibrium</td>
+                    <td>Persistent disequilibrium possible</td>
+                  </tr>
+                  <tr>
+                    <td>Market clearing</td>
+                    <td>Prices adjust to clear</td>
+                    <td>Quantities may ration; queues form</td>
+                  </tr>
+                  <tr>
+                    <td>Aggregation</td>
+                    <td>Top-down (macro → micro)</td>
+                    <td>Bottom-up (micro → macro)</td>
+                  </tr>
+                  <tr>
+                    <td>Crises</td>
+                    <td>Exogenous shocks required</td>
+                    <td>Endogenous instability possible</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
             <h3>Limitations of This Model</h3>
             <ul>
@@ -463,8 +502,8 @@ For each employed worker h with tenure > 3 months:
           </Section>
 
           {/* Section 8: References */}
-          <Section id="references" number="8" title="References">
-            <div className="text-sm space-y-3">
+          <Section id="references" number="8" title="References" icon={<BookOpen className="w-5 h-5" />}>
+            <div className="text-sm space-y-4">
               <Reference 
                 authors="Bewley, T. F."
                 year="1999"
@@ -528,36 +567,27 @@ For each employed worker h with tenure > 3 months:
   );
 }
 
-function TOCLink({ href, children }: { href: string; children: React.ReactNode }) {
+function TOCLink({ href, children, icon }: { href: string; children: React.ReactNode; icon: React.ReactNode }) {
   return (
     <a 
       href={href} 
-      className="text-slate-700 hover:text-blue-600 hover:underline"
+      className="flex items-center gap-2 text-[var(--nc-dark-70)] hover:text-[var(--nc-blue)] transition p-2 rounded-lg hover:bg-[var(--nc-smoke)]"
     >
+      <span className="text-[var(--nc-blue)]">{icon}</span>
       {children}
     </a>
   );
 }
 
-function Section({ id, number, title, children }: { id: string; number: string; title: string; children: React.ReactNode }) {
-  const feedbackSubject = encodeURIComponent(`Feedback on CrashLab Methodology: ${number}. ${title}`);
-  
+function Section({ id, number, title, children, icon }: { id: string; number: string; title: string; children: React.ReactNode; icon: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-20">
-      <div className="flex items-center justify-between mb-6 pb-2 border-b">
-        <h2 className="text-2xl font-bold text-slate-900">
-          {number}. {title}
-        </h2>
-        <a
-          href={`mailto:team@newconsensus.com?subject=${feedbackSubject}`}
-          className="text-xs text-slate-400 hover:text-blue-600 hover:underline transition-colors flex items-center gap-1"
-        >
-          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-          </svg>
-          Send Feedback
-        </a>
-      </div>
+      <h2 className="text-2xl font-bold mb-6 pb-4 border-b-2 border-[var(--color-border)] flex items-center gap-3">
+        <span className="w-10 h-10 bg-[var(--nc-blue)] bg-opacity-15 rounded-xl flex items-center justify-center text-[var(--nc-blue)]">
+          {icon}
+        </span>
+        <span>{number}. {title}</span>
+      </h2>
       {children}
     </section>
   );
@@ -565,24 +595,24 @@ function Section({ id, number, title, children }: { id: string; number: string; 
 
 function CodeBlock({ language, children }: { language: string; children: string }) {
   return (
-    <pre className="bg-slate-900 text-slate-100 rounded-lg p-4 overflow-x-auto text-sm my-4">
+    <pre className="bg-[var(--nc-dark)] text-gray-100 rounded-xl p-6 overflow-x-auto text-sm my-6 border border-[var(--nc-dark-80)]">
       <code>{children.trim()}</code>
     </pre>
   );
 }
 
-function MathBlock({ math }: { math: string }) {
+function MathBlock({ children }: { children: string }) {
   return (
-    <div className="bg-slate-100 rounded-lg p-4 my-4 text-center overflow-x-auto">
-      <BlockMath math={math} />
+    <div className="bg-[var(--nc-smoke)] rounded-xl p-4 my-4 text-center font-mono text-lg border border-[var(--color-border)]">
+      {children}
     </div>
   );
 }
 
 function Reference({ authors, year, title, journal }: { authors: string; year: string; title: string; journal: string }) {
   return (
-    <p className="pl-6 -indent-6">
-      {authors} ({year}). <em>{title}</em>. {journal}.
+    <p className="pl-6 -indent-6 text-[var(--nc-dark-70)]">
+      <span className="font-medium text-[var(--nc-dark)]">{authors}</span> ({year}). <em>{title}</em>. {journal}.
     </p>
   );
 }

@@ -1,20 +1,32 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
+import { TransformWrapper, TransformComponent, useControls } from 'react-zoom-pan-pinch';
 
 interface ZoomableDiagramProps {
   chart: string;
   title?: string;
 }
 
+// Separate component for the reset button to properly use hooks
+function ResetButton() {
+  const { resetTransform } = useControls();
+  return (
+    <button
+      onClick={() => resetTransform()}
+      className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-full text-sm transition-colors"
+    >
+      Reset View
+    </button>
+  );
+}
+
 export default function ZoomableDiagram({ chart, title }: ZoomableDiagramProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const modalContainerRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [svgContent, setSvgContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const uniqueId = useRef(`mermaid-${Math.random().toString(36).substr(2, 9)}`);
 
   // Detect mobile
   useEffect(() => {
@@ -28,7 +40,11 @@ export default function ZoomableDiagram({ chart, title }: ZoomableDiagramProps) 
 
   // Render mermaid diagram
   useEffect(() => {
+    let cancelled = false;
+    
     import('mermaid').then((mermaid) => {
+      if (cancelled) return;
+      
       mermaid.default.initialize({
         startOnLoad: false,
         theme: 'default',
@@ -38,33 +54,22 @@ export default function ZoomableDiagram({ chart, title }: ZoomableDiagramProps) 
         },
       });
 
-      const id = `mermaid-${Math.random().toString(36).substr(2, 9)}`;
-      mermaid.default.render(id, chart.trim()).then(({ svg }) => {
-        setSvgContent(svg);
-        if (containerRef.current) {
-          containerRef.current.innerHTML = svg;
+      mermaid.default.render(uniqueId.current, chart.trim()).then(({ svg }) => {
+        if (!cancelled) {
+          setSvgContent(svg);
         }
       }).catch((err) => {
         console.error('Mermaid render error:', err);
-        setError(err.message);
+        if (!cancelled) {
+          setError(err.message);
+        }
       });
     });
-  }, [chart]);
 
-  // Update modal content when svgContent changes and modal is open
-  useEffect(() => {
-    if (isOpen && modalContainerRef.current && svgContent) {
-      modalContainerRef.current.innerHTML = svgContent;
-      // Scale SVG for better viewing in modal
-      const svgEl = modalContainerRef.current.querySelector('svg');
-      if (svgEl) {
-        svgEl.style.maxWidth = 'none';
-        svgEl.style.width = 'auto';
-        svgEl.style.height = 'auto';
-        svgEl.style.minWidth = '600px';
-      }
-    }
-  }, [isOpen, svgContent]);
+    return () => {
+      cancelled = true;
+    };
+  }, [chart]);
 
   // Handle escape key
   useEffect(() => {
@@ -105,18 +110,36 @@ export default function ZoomableDiagram({ chart, title }: ZoomableDiagramProps) 
     );
   }
 
+  // Create scaled SVG for modal
+  const getModalSvg = () => {
+    if (!svgContent) return null;
+    // Parse and modify the SVG for better modal viewing
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(svgContent, 'image/svg+xml');
+    const svg = doc.querySelector('svg');
+    if (svg) {
+      svg.style.maxWidth = 'none';
+      svg.style.width = 'auto';
+      svg.style.height = 'auto';
+      svg.style.minWidth = '600px';
+      return svg.outerHTML;
+    }
+    return svgContent;
+  };
+
   return (
     <>
       {/* Inline diagram (tappable on mobile) */}
       <div 
-        ref={containerRef}
         onClick={isMobile ? openFullscreen : undefined}
         className={`mermaid-container flex justify-center items-center min-h-[200px] ${
           isMobile ? 'cursor-pointer relative' : ''
         }`}
       >
-        {!svgContent && (
+        {!svgContent ? (
           <div className="animate-pulse text-slate-500">Loading diagram...</div>
+        ) : (
+          <div dangerouslySetInnerHTML={{ __html: svgContent }} />
         )}
         
         {/* Tap to expand hint on mobile */}
@@ -161,16 +184,6 @@ export default function ZoomableDiagram({ chart, title }: ZoomableDiagramProps) 
             <span className="bg-white/10 px-2 py-1 rounded">Drag to pan</span>
           </div>
 
-          {/* Reset button */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
-            <button
-              id="reset-zoom-btn"
-              className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-full text-sm transition-colors"
-            >
-              Reset View
-            </button>
-          </div>
-
           {/* Zoomable diagram */}
           <div className="relative w-full h-full flex items-center justify-center p-8">
             <TransformWrapper
@@ -182,37 +195,28 @@ export default function ZoomableDiagram({ chart, title }: ZoomableDiagramProps) 
               pinch={{ step: 5 }}
               doubleClick={{ mode: 'reset' }}
             >
-              {({ resetTransform }) => {
-                // Connect reset button
-                useEffect(() => {
-                  const btn = document.getElementById('reset-zoom-btn');
-                  if (btn) {
-                    const handler = () => resetTransform();
-                    btn.addEventListener('click', handler);
-                    return () => btn.removeEventListener('click', handler);
-                  }
-                }, [resetTransform]);
-
-                return (
-                  <TransformComponent
-                    wrapperStyle={{
-                      width: '100%',
-                      height: '100%',
-                    }}
-                    contentStyle={{
-                      display: 'flex',
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <div 
-                      ref={modalContainerRef}
-                      className="bg-white rounded-lg p-6 shadow-2xl"
-                      style={{ minWidth: '300px' }}
-                    />
-                  </TransformComponent>
-                );
-              }}
+              <TransformComponent
+                wrapperStyle={{
+                  width: '100%',
+                  height: '100%',
+                }}
+                contentStyle={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+              >
+                <div 
+                  className="bg-white rounded-lg p-6 shadow-2xl"
+                  style={{ minWidth: '300px' }}
+                  dangerouslySetInnerHTML={{ __html: getModalSvg() || '' }}
+                />
+              </TransformComponent>
+              
+              {/* Reset button positioned at bottom */}
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
+                <ResetButton />
+              </div>
             </TransformWrapper>
           </div>
         </div>
