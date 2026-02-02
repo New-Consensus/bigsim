@@ -1,262 +1,201 @@
 'use client';
 
 import Link from 'next/link';
-import ZoomableDiagram from '@/components/ZoomableDiagram';
+import { 
+  Rocket, 
+  Target, 
+  Users, 
+  Github, 
+  BookOpen, 
+  Mail,
+  ExternalLink,
+  Heart,
+  Sparkles
+} from 'lucide-react';
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[var(--nc-cream)]">
       {/* Hero */}
-      <div className="bg-gradient-to-br from-purple-800 to-indigo-900 text-white py-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold mb-4">About CrashLab</h1>
-          <p className="text-xl text-purple-200">
-            Model architecture, circular flow diagrams, and how our simulation works under the hood.
+      <div className="bg-[var(--nc-dark)] text-white py-20 relative overflow-hidden">
+        {/* Decorative gradient blob */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--nc-blue)] opacity-10 rounded-full blur-3xl translate-x-1/2 -translate-y-1/2" />
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-[var(--nc-yellow)] opacity-10 rounded-full blur-3xl -translate-x-1/2 translate-y-1/2" />
+        
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+          <h1 className="heading-display text-4xl md:text-5xl mb-6">About CrashLab</h1>
+          <p className="text-xl text-gray-300 max-w-2xl">
+            Understanding AI's economic impact before it's too late. 
+            Built by <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="text-[var(--nc-yellow)] hover:underline">New Consensus</a> to help humanity prepare.
           </p>
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="space-y-16">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="space-y-20">
           
           {/* Mission */}
           <section>
-            <h2 className="text-3xl font-bold text-slate-900 mb-6">Our Mission</h2>
-            <div className="prose prose-slate max-w-none">
-              <p className="text-lg">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-12 h-12 bg-[var(--nc-blue)] bg-opacity-20 rounded-xl flex items-center justify-center">
+                <Target className="w-6 h-6 text-[var(--nc-blue)]" />
+              </div>
+              <h2 className="text-3xl font-bold">Our Mission</h2>
+            </div>
+            
+            <div className="prose prose-lg max-w-none">
+              <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
                 CrashLab exists to help humanity understand and prepare for AI-driven economic transitions.
                 We believe the best way to avoid crisis is to understand the dynamics <em>before</em> they unfold.
               </p>
-              <p>
-                This project is part of <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="text-purple-700 hover:underline">New Consensus</a>, 
-                a think tank building the intellectual foundation for a new economic paradigm. Our 
-                <a href="https://missionforamerica.com" target="_blank" rel="noopener noreferrer" className="text-purple-700 hover:underline"> Mission for America</a> proposes 
-                specific policies to ensure prosperity is shared—and CrashLab helps us test those proposals.
+              
+              <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
+                This project is part of <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="link-bold">New Consensus</a>, 
+                a think tank building the intellectual foundation for a new economic paradigm.
               </p>
             </div>
+
+            {/* Mission cards */}
+            <div className="grid md:grid-cols-2 gap-6 mt-10">
+              <div className="card group">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-[var(--nc-violet)] bg-opacity-15 rounded-lg flex items-center justify-center group-hover:bg-opacity-25 transition">
+                    <Sparkles className="w-5 h-5 text-[var(--nc-violet)]" />
+                  </div>
+                  <h3 className="font-bold text-lg">Simulate Before Reality</h3>
+                </div>
+                <p className="text-[var(--nc-dark-70)]">
+                  Test economic policies in simulation before implementing them in the real world. 
+                  Understand what works, what fails, and why.
+                </p>
+              </div>
+
+              <div className="card group">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-[var(--nc-green)] bg-opacity-15 rounded-lg flex items-center justify-center group-hover:bg-opacity-25 transition">
+                    <Users className="w-5 h-5 text-[var(--nc-green)]" />
+                  </div>
+                  <h3 className="font-bold text-lg">Open & Accessible</h3>
+                </div>
+                <p className="text-[var(--nc-dark-70)]">
+                  CrashLab is open source. Anyone can explore the model, challenge our assumptions, 
+                  and contribute to making it better.
+                </p>
+              </div>
+            </div>
           </section>
 
-          {/* Circular Flow Diagram */}
+          {/* Partner orgs */}
+          <section className="bg-white rounded-2xl p-8 border-2 border-[var(--color-border)]">
+            <h3 className="font-bold text-xl mb-6 text-center">Part of the New Consensus Family</h3>
+            <div className="grid md:grid-cols-2 gap-6">
+              <a 
+                href="https://newconsensus.com" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="flex items-center gap-4 p-4 rounded-xl hover:bg-[var(--nc-smoke)] transition group"
+              >
+                <div className="w-12 h-12 bg-[var(--nc-dark)] rounded-xl flex items-center justify-center">
+                  <span className="text-xl font-bold text-white">NC</span>
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-bold group-hover:text-[var(--nc-blue)] transition">New Consensus</h4>
+                  <p className="text-sm text-[var(--nc-dark-70)]">Building the intellectual foundation for a new economic paradigm</p>
+                </div>
+                <ExternalLink className="w-5 h-5 text-gray-400 group-hover:text-[var(--nc-blue)] transition" />
+              </a>
+
+              <a 
+                href="https://missionforamerica.com" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="flex items-center gap-4 p-4 rounded-xl hover:bg-[var(--nc-smoke)] transition group"
+              >
+                <div className="w-12 h-12 bg-gradient-to-br from-[var(--nc-blue)] to-[var(--nc-violet)] rounded-xl flex items-center justify-center">
+                  <Rocket className="w-6 h-6 text-white" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-bold group-hover:text-[var(--nc-blue)] transition">Mission for America</h4>
+                  <p className="text-sm text-[var(--nc-dark-70)]">Policy proposals for shared prosperity in the age of AI</p>
+                </div>
+                <ExternalLink className="w-5 h-5 text-gray-400 group-hover:text-[var(--nc-blue)] transition" />
+              </a>
+            </div>
+          </section>
+
+          {/* Get Involved */}
           <section>
-            <h2 className="text-3xl font-bold text-slate-900 mb-6">The Circular Flow of Money</h2>
-            <p className="text-slate-700 mb-6">
-              Our model implements a complete circular flow economy. Money flows between agents in a closed loop:
-              households earn wages and spend them; firms receive revenue and pay it out as wages and dividends.
-            </p>
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-12 h-12 bg-[var(--nc-yellow)] bg-opacity-30 rounded-xl flex items-center justify-center">
+                <Heart className="w-6 h-6 text-[var(--nc-dark)]" />
+              </div>
+              <h2 className="text-3xl font-bold">Get Involved</h2>
+            </div>
             
-            <div className="bg-white rounded-xl shadow-lg p-8">
-              <ZoomableDiagram title="Circular Flow of Money" chart={`
-flowchart TB
-    subgraph Households["👥 HOUSEHOLDS (1000)"]
-        HH_wealth["Wealth/Savings"]
-        HH_income["Total Income<br/>Wages + Dividends + Benefits"]
-        HH_consumption["Consumption<br/>MPC × Income + 2% Wealth"]
-    end
-    
-    subgraph Firms["🏭 FIRMS (100)"]
-        F_revenue["Revenue"]
-        F_cash["Cash"]
-        F_wages["Wage Bill"]
-        F_profits["Profits"]
-    end
-    
-    subgraph Government["🏛️ GOVERNMENT"]
-        G_taxes["Tax Revenue<br/>16% Income + 10% Corporate"]
-        G_spending["Counter-cyclical<br/>Spending"]
-    end
-    
-    subgraph Banks["🏦 BANKS"]
-        B_deposits["Deposits"]
-        B_loans["Loans (7%)"]
-    end
-    
-    HH_income --> HH_wealth
-    HH_wealth --> HH_consumption
-    HH_consumption -->|"Buy goods"| F_revenue
-    F_revenue --> F_cash
-    F_cash -->|"Pay workers"| F_wages
-    F_wages --> HH_income
-    
-    F_profits -->|"Dividends"| HH_income
-    
-    HH_income -->|"Taxes"| G_taxes
-    G_spending --> F_revenue
-    
-    HH_wealth --> B_deposits
-    B_loans --> F_cash
-
-    style Households fill:#3b82f6,color:#fff
-    style Firms fill:#10b981,color:#fff
-    style Government fill:#8b5cf6,color:#fff
-    style Banks fill:#f59e0b,color:#fff
-              `} />
-            </div>
-          </section>
-
-          {/* Agent Interactions */}
-          <section>
-            <h2 className="text-3xl font-bold text-slate-900 mb-6">Agent Interactions</h2>
-            <p className="text-slate-700 mb-6">
-              Every step of the simulation, agents interact through markets. Here's how labor and goods markets work:
+            <p className="text-lg text-[var(--nc-dark-70)] mb-8">
+              CrashLab is open source and we welcome contributions from economists, developers, 
+              and anyone interested in understanding our economic future.
             </p>
 
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <h3 className="font-bold text-lg mb-4 text-blue-700">Labor Market</h3>
-                <ZoomableDiagram title="Labor Market" chart={`
-flowchart TD
-    W[👤 Worker] -->|"Search 3 firms"| M[Job Market]
-    M -->|"Best wage offer"| W
-    W -->|"Quit if 10% better"| W
-    
-    F[🏭 Firm] -->|"Post wage"| M
-    F -->|"Hire/Fire"| W
-    
-    U[Unemployment Rate] -.->|"Affects"| F
-    T[Turnover Rate] -.->|"Affects"| F
-                `} />
-              </div>
-
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <h3 className="font-bold text-lg mb-4 text-green-700">Goods Market</h3>
-                <ZoomableDiagram title="Goods Market" chart={`
-flowchart TD
-    H[👥 Households] -->|"Spending"| GM[Goods Market]
-    GM -->|"Logit allocation"| F[🏭 Firms]
-    F -->|"Set prices"| GM
-    
-    I[Inventory] -.->|"Affects markup"| F
-    P[Productivity] -.->|"Affects cost"| F
-    
-    F -->|"Produce"| I
-    I -->|"Sells"| GM
-                `} />
-              </div>
-            </div>
-          </section>
-
-          {/* Production & Pricing */}
-          <section>
-            <h2 className="text-3xl font-bold text-slate-900 mb-6">Production & Pricing</h2>
-            <p className="text-slate-700 mb-6">
-              Firms produce using a Leontief (fixed proportions) technology and set prices with sticky adjustment:
-            </p>
-
-            <div className="bg-white rounded-xl shadow-lg p-8">
-              <ZoomableDiagram title="Production & Pricing" chart={`
-flowchart LR
-    subgraph Production
-        L[Labor L] --> MIN
-        K[Capital K] --> MIN
-        MIN["min(L×A, K/κ)"] --> Y[Output Y]
-    end
-    
-    subgraph Pricing
-        W[Wage w] --> UC["Unit Cost<br/>w/A"]
-        A[Productivity A] --> UC
-        UC --> CP["Cost Price<br/>UC × (1+μ)"]
-        MU[Markup μ] --> CP
-        CP --> SP["Sticky Price<br/>3%/period adjustment"]
-    end
-    
-    Y --> I[Inventory]
-    I -->|"Sales"| REV[Revenue]
-    REV --> PROFIT[Profit]
-    
-    PROFIT -.->|"Adjusts"| MU
-    I -.->|"Adjusts"| MU
-              `} />
-            </div>
-          </section>
-
-          {/* Stability Mechanisms */}
-          <section>
-            <h2 className="text-3xl font-bold text-slate-900 mb-6">Stability Mechanisms</h2>
-            <p className="text-slate-700 mb-6">
-              These guardrails prevent economic death spirals in the simulation:
-            </p>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              <StabilityCard 
-                title="Bank Recapitalization"
-                icon="🏦"
-                description="Government injects capital when bank capital goes negative or lending capacity falls below threshold. Prevents credit crunch spirals."
-                triggers={["Capital < 0", "Lending capacity < $5,000", "Capital ratio < 10%"]}
-              />
-              <StabilityCard 
-                title="Unemployment Insurance"
-                icon="🛡️"
-                description="Funded by 2% payroll tax. Pays 40% of average wage to unemployed. Maintains consumption floor."
-                triggers={["Worker loses job", "Fund balance > 0"]}
-              />
-              <StabilityCard 
-                title="Government Employment"
-                icon="🏛️"
-                description="Emergency hiring when unemployment exceeds 10%. Pays 60% of market wage. Capped at 30% of workforce."
-                triggers={["Unemployment > 10%", "Active firms exist"]}
-              />
-              <StabilityCard 
-                title="Debt Ceiling"
-                icon="📊"
-                description="Tiered fiscal brake: spending reduced as debt/GDP rises. Hard restructuring at 300%."
-                triggers={["Debt > 80% GDP", "Debt > 100% GDP", "Debt > 300% GDP"]}
-              />
-            </div>
-          </section>
-
-          {/* Monthly Step Sequence */}
-          <section>
-            <h2 className="text-3xl font-bold text-slate-900 mb-6">Simulation Step Sequence</h2>
-            <p className="text-slate-700 mb-6">
-              Each simulated month runs through 18 ordered phases:
-            </p>
-
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
-                <PhaseCard num={1} name="Observation" desc="Collect metrics" />
-                <PhaseCard num={2} name="Banking" desc="Pay interest" />
-                <PhaseCard num={3} name="Credit" desc="Process loans" />
-                <PhaseCard num={4} name="Investment" desc="Capital spending" />
-                <PhaseCard num={5} name="Production" desc="Make goods" />
-                <PhaseCard num="5e" name="Job Search" desc="Workers look" />
-                <PhaseCard num="5f" name="Wage Posting" desc="Firms adjust" />
-                <PhaseCard num={6} name="Wage Dynamics" desc="Market rates" />
-                <PhaseCard num={7} name="Labor Market" desc="Hire/fire" />
-                <PhaseCard num={8} name="Wage Payment" desc="Pay workers" />
-                <PhaseCard num={9} name="Fiscal" desc="Collect taxes" />
-                <PhaseCard num="9b" name="Housing" desc="Rent flows" />
-                <PhaseCard num={10} name="Consumption" desc="Demand calc" />
-                <PhaseCard num={11} name="Market Clear" desc="Transactions" />
-                <PhaseCard num={12} name="Inventory" desc="Update targets" />
-                <PhaseCard num={13} name="Profits" desc="Calculate P/L" />
-                <PhaseCard num="13b" name="Dividends" desc="Distribute" />
-                <PhaseCard num={14} name="Firm Dynamics" desc="Exit/entry" />
-              </div>
-            </div>
-          </section>
-
-          {/* Team / Links */}
-          <section>
-            <h2 className="text-3xl font-bold text-slate-900 mb-6">Get Involved</h2>
             <div className="grid md:grid-cols-3 gap-6">
-              <LinkCard 
-                icon="📦"
-                title="Source Code"
-                description="CrashLab is open source. View, fork, and contribute."
+              <ActionCard 
+                icon={<Github className="w-6 h-6" />}
+                title="Explore the Code"
+                description="View, fork, and contribute to the simulation engine."
                 href="https://github.com/exzackley/beforeit-sim"
+                linkText="GitHub Repo"
+                color="violet"
+                external
               />
-              <LinkCard 
-                icon="🏛️"
-                title="New Consensus"
-                description="The think tank behind CrashLab. Building a new economic paradigm."
-                href="https://newconsensus.com"
+              <ActionCard 
+                icon={<BookOpen className="w-6 h-6" />}
+                title="Learn How It Works"
+                description="Dive into the methodology and understand the model."
+                href="/methodology"
+                linkText="Read Docs"
+                color="blue"
               />
-              <LinkCard 
-                icon="🇺🇸"
-                title="Mission for America"
-                description="Policy proposals for shared prosperity in the age of AI."
-                href="https://missionforamerica.com"
+              <ActionCard 
+                icon={<Mail className="w-6 h-6" />}
+                title="Get in Touch"
+                description="Questions, feedback, or ideas? We'd love to hear from you."
+                href="mailto:team@newconsensus.org"
+                linkText="Email Us"
+                color="green"
+                external
               />
+            </div>
+
+            {/* Discord callout */}
+            <div className="mt-8 p-6 bg-gradient-to-r from-[var(--nc-blue)] to-[var(--nc-violet)] rounded-2xl text-white">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                  <span className="text-2xl">💬</span>
+                </div>
+                <div>
+                  <h4 className="font-bold text-lg">Community Discord Coming Soon!</h4>
+                  <p className="text-white text-opacity-80">
+                    Join discussions about economic modeling, AI impact, and policy design. 
+                    <a href="mailto:team@newconsensus.org" className="underline ml-1">Sign up for updates →</a>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* CTA */}
+          <section className="text-center pt-8">
+            <h3 className="text-2xl font-bold mb-4">Ready to explore?</h3>
+            <p className="text-[var(--nc-dark-70)] mb-8 max-w-lg mx-auto">
+              See the simulation in action and understand how AI may transform our economy.
+            </p>
+            <div className="flex flex-wrap justify-center gap-4">
+              <Link href="/simulate" className="btn btn-primary">
+                Launch Simulator
+              </Link>
+              <Link href="/explained" className="btn btn-outline">
+                How It Works
+              </Link>
             </div>
           </section>
 
@@ -266,56 +205,51 @@ flowchart LR
   );
 }
 
-function StabilityCard({ title, icon, description, triggers }: { 
+function ActionCard({ 
+  icon, 
+  title, 
+  description, 
+  href, 
+  linkText, 
+  color,
+  external 
+}: { 
+  icon: React.ReactNode;
   title: string; 
-  icon: string; 
   description: string; 
-  triggers: string[];
+  href: string; 
+  linkText: string;
+  color: 'violet' | 'blue' | 'green';
+  external?: boolean;
 }) {
-  return (
-    <div className="bg-white rounded-xl shadow p-6">
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-2xl">{icon}</span>
-        <h3 className="font-bold text-lg text-slate-900">{title}</h3>
-      </div>
-      <p className="text-slate-700 text-sm mb-3">{description}</p>
-      <div className="text-xs text-slate-600">
-        <strong>Triggers:</strong>
-        <ul className="mt-1 space-y-0.5">
-          {triggers.map((t, i) => (
-            <li key={i}>• {t}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
+  const colorClasses = {
+    violet: 'bg-[var(--nc-violet)] text-white',
+    blue: 'bg-[var(--nc-blue)] text-white',
+    green: 'bg-[var(--nc-green)] text-white'
+  };
+  const iconBgClasses = {
+    violet: 'bg-[var(--nc-violet)] bg-opacity-15 text-[var(--nc-violet)]',
+    blue: 'bg-[var(--nc-blue)] bg-opacity-15 text-[var(--nc-blue)]',
+    green: 'bg-[var(--nc-green)] bg-opacity-15 text-[var(--nc-green)]'
+  };
 
-function PhaseCard({ num, name, desc }: { num: number | string; name: string; desc: string }) {
+  const LinkComponent = external ? 'a' : Link;
+  const extraProps = external ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+  
   return (
-    <div className="bg-slate-50 rounded-lg p-3">
-      <div className="flex items-center gap-2">
-        <span className="bg-purple-600 text-white text-xs font-bold w-6 h-6 rounded flex items-center justify-center">
-          {num}
-        </span>
-        <span className="font-medium text-slate-900">{name}</span>
+    <div className="card flex flex-col h-full">
+      <div className={`w-12 h-12 ${iconBgClasses[color]} rounded-xl flex items-center justify-center mb-4`}>
+        {icon}
       </div>
-      <p className="text-xs text-slate-600 mt-1 ml-8">{desc}</p>
+      <h4 className="font-bold text-lg mb-2">{title}</h4>
+      <p className="text-[var(--nc-dark-70)] text-sm mb-4 flex-grow">{description}</p>
+      <LinkComponent 
+        href={href} 
+        className="btn btn-secondary text-sm py-2"
+        {...extraProps}
+      >
+        {linkText} {external && <ExternalLink className="w-4 h-4 inline ml-1" />}
+      </LinkComponent>
     </div>
-  );
-}
-
-function LinkCard({ icon, title, description, href }: { icon: string; title: string; description: string; href: string }) {
-  return (
-    <a 
-      href={href} 
-      target="_blank" 
-      rel="noopener noreferrer"
-      className="block bg-white rounded-xl shadow p-6 hover:shadow-lg transition group"
-    >
-      <span className="text-4xl block mb-3">{icon}</span>
-      <h3 className="font-bold text-lg text-slate-900 group-hover:text-purple-700 transition">{title}</h3>
-      <p className="text-slate-700 text-sm mt-2">{description}</p>
-    </a>
   );
 }

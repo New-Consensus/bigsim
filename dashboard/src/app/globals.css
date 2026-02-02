@@ -1,58 +1,380 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/* ===========================================
+   CRASHLAB DESIGN SYSTEM
+   Inspired by New Consensus
+   Bold • Modern • Mission-Driven
+   =========================================== */
+
+/* ===========================================
+   FONT FACES
+   =========================================== */
+
+@font-face {
+  font-family: 'Altero';
+  src: url('/fonts/Altero-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Graphik';
+  src: url('/fonts/Graphik-Regular-Web.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Graphik';
+  src: url('/fonts/GraphikMedium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Graphik';
+  src: url('/fonts/GraphikSemibold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Graphik';
+  src: url('/fonts/GraphikBold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ===========================================
+   CSS CUSTOM PROPERTIES (DESIGN TOKENS)
+   =========================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* NC Brand Colors */
+  --nc-dark: #191818;
+  --nc-dark-80: #333131;
+  --nc-dark-70: #4c4949;
+  --nc-dark-50: #7f7a7a;
+  --nc-blue: #96a2ff;
+  --nc-slate: #3c4166;
+  --nc-smoke: #f2f3f5;
+  --nc-cream: #faf9f6;
+  --nc-green: #00b061;
+  --nc-red: #ee392e;
+  --nc-yellow: #e3ff04;
+  --nc-gold: #f9da49;
+  --nc-tomato: #ff4f43;
+  --nc-violet: #7c3aed;
+  --nc-violet-light: #a78bfa;
+  --nc-coral: #ff6b6b;
+  --nc-cyan: #00d4ff;
+  --nc-lime: #84cc16;
+  
+  /* Semantic Colors */
+  --color-ink: #191818;
+  --color-ink-light: #4c4949;
+  --color-ink-muted: #7f7a7a;
+  --color-paper: #ffffff;
+  --color-paper-alt: #f2f3f5;
+  --color-accent: #96a2ff;
+  --color-accent-dark: #3c4166;
+  --color-border: #e3e4e6;
+  --color-success: #00b061;
+  --color-warning: #f9da49;
+  --color-error: #ee392e;
+  --color-highlight: #e3ff04;
+  
+  /* Backgrounds */
+  --background: #faf9f6;
+  --foreground: #191818;
+  
+  /* Typography */
+  --font-display: 'Altero', system-ui, sans-serif;
+  --font-body: 'Graphik', system-ui, sans-serif;
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(25, 24, 24, 0.08);
+  --shadow-md: 0 4px 20px rgba(25, 24, 24, 0.12);
+  --shadow-lg: 0 12px 40px rgba(25, 24, 24, 0.16);
+  --shadow-glow-blue: 0 0 40px rgba(150, 162, 255, 0.4);
+  --shadow-glow-yellow: 0 0 40px rgba(227, 255, 4, 0.4);
+  --shadow-glow-yellow-intense: 0 0 60px rgba(227, 255, 4, 0.6), 0 0 120px rgba(227, 255, 4, 0.3);
+  --shadow-glow-violet: 0 0 40px rgba(124, 58, 237, 0.4);
+  
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms ease;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  
+  /* NC Color Utilities */
+  --color-nc-dark: var(--nc-dark);
+  --color-nc-dark-80: var(--nc-dark-80);
+  --color-nc-dark-70: var(--nc-dark-70);
+  --color-nc-blue: var(--nc-blue);
+  --color-nc-yellow: var(--nc-yellow);
+  --color-nc-green: var(--nc-green);
+  --color-nc-red: var(--nc-red);
+  --color-nc-cream: var(--nc-cream);
+  --color-nc-smoke: var(--nc-smoke);
+  --color-nc-violet: var(--nc-violet);
+  --color-nc-cyan: var(--nc-cyan);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ===========================================
+   BASE STYLES
+   =========================================== */
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--color-ink);
+  background-color: var(--nc-cream);
 }
 
-/* Override prose text colors for better accessibility (WCAG AA compliance) */
+/* ===========================================
+   TYPOGRAPHY
+   =========================================== */
+
+.heading-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+/* ===========================================
+   BUTTONS
+   =========================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.875rem 1.75rem;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1rem;
+  border-radius: 6px;
+  transition: all var(--transition-base);
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.btn-primary {
+  color: var(--color-ink);
+  background: var(--nc-yellow);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-primary:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: var(--shadow-glow-yellow-intense);
+}
+
+.btn-secondary {
+  color: var(--color-paper);
+  background: var(--color-ink);
+}
+
+.btn-secondary:hover {
+  background: var(--nc-dark-80);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-outline {
+  color: var(--color-ink);
+  background: transparent;
+  border: 2px solid var(--color-ink);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-outline:hover {
+  background: var(--color-ink);
+  color: var(--nc-yellow);
+  transform: translateY(-2px);
+}
+
+/* ===========================================
+   CARDS
+   =========================================== */
+
+.card {
+  background: var(--color-paper);
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: all var(--transition-base);
+}
+
+.card:hover {
+  border-color: var(--nc-yellow);
+  box-shadow: var(--shadow-glow-yellow);
+  transform: translateY(-4px);
+}
+
+.card-featured {
+  background: var(--color-paper);
+  border: 2px solid var(--nc-blue);
+  border-radius: 12px;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.card-featured::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--nc-blue), var(--nc-yellow), var(--nc-green));
+}
+
+/* ===========================================
+   SECTIONS
+   =========================================== */
+
+.section-dark {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.section-dark h1,
+.section-dark h2,
+.section-dark h3,
+.section-dark h4 {
+  color: var(--color-paper);
+}
+
+.section-alt {
+  background: var(--color-paper-alt);
+}
+
+/* ===========================================
+   CALLOUTS
+   =========================================== */
+
+.callout {
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin: 2em 0;
+  border-left: 4px solid;
+}
+
+.callout-note {
+  background-color: rgba(150, 162, 255, 0.1);
+  border-left-color: var(--nc-blue);
+}
+
+.callout-warning {
+  background-color: rgba(249, 218, 73, 0.15);
+  border-left-color: var(--nc-gold);
+}
+
+.callout-important {
+  background-color: rgba(238, 57, 46, 0.1);
+  border-left-color: var(--nc-red);
+}
+
+.callout-success {
+  background-color: rgba(0, 176, 97, 0.1);
+  border-left-color: var(--nc-green);
+}
+
+/* ===========================================
+   LINKS
+   =========================================== */
+
+.link-bold {
+  color: var(--nc-blue);
+  font-weight: 600;
+  text-decoration: none;
+  position: relative;
+  transition: all var(--transition-base);
+}
+
+.link-bold::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 3px;
+  background: var(--nc-yellow);
+  transition: width var(--transition-base);
+}
+
+.link-bold:hover {
+  color: var(--nc-violet);
+}
+
+.link-bold:hover::after {
+  width: 100%;
+}
+
+/* ===========================================
+   PROSE OVERRIDES
+   =========================================== */
+
 .prose {
-  --tw-prose-body: #1f2937; /* gray-800 - better contrast */
-  --tw-prose-headings: #111827; /* gray-900 */
-  --tw-prose-lead: #4b5563; /* gray-600 */
-  --tw-prose-links: #2563eb; /* blue-600 */
-  --tw-prose-bold: #111827; /* gray-900 */
-  --tw-prose-counters: #6b7280; /* gray-500 */
-  --tw-prose-bullets: #9ca3af; /* gray-400 */
-  --tw-prose-hr: #e5e7eb; /* gray-200 */
-  --tw-prose-quotes: #111827; /* gray-900 */
-  --tw-prose-quote-borders: #e5e7eb; /* gray-200 */
-  --tw-prose-captions: #6b7280; /* gray-500 */
-  --tw-prose-code: #111827; /* gray-900 */
-  --tw-prose-pre-code: #e5e7eb; /* gray-200 */
-  --tw-prose-pre-bg: #1f2937; /* gray-800 */
-  --tw-prose-th-borders: #d1d5db; /* gray-300 */
-  --tw-prose-td-borders: #e5e7eb; /* gray-200 */
+  --tw-prose-body: #1f2937;
+  --tw-prose-headings: #111827;
+  --tw-prose-lead: #4b5563;
+  --tw-prose-links: #96a2ff;
+  --tw-prose-bold: #111827;
+  --tw-prose-counters: #6b7280;
+  --tw-prose-bullets: #9ca3af;
+  --tw-prose-hr: #e5e7eb;
+  --tw-prose-quotes: #111827;
+  --tw-prose-quote-borders: #e5e7eb;
+  --tw-prose-captions: #6b7280;
+  --tw-prose-code: #111827;
+  --tw-prose-pre-code: #e5e7eb;
+  --tw-prose-pre-bg: #1f2937;
+  --tw-prose-th-borders: #d1d5db;
+  --tw-prose-td-borders: #e5e7eb;
 }
 
-/* Direct prose element overrides for Tailwind v4 compatibility */
 .prose,
 .prose p,
 .prose li,
 .prose td,
 .prose th {
-  color: #1f2937; /* gray-800 - darker for better readability */
+  color: #1f2937;
 }
 
 .prose h1,
@@ -63,13 +385,43 @@ body {
 .prose h6,
 .prose strong,
 .prose b {
-  color: #111827; /* gray-900 */
+  color: #111827;
 }
 
 .prose a {
-  color: #2563eb; /* blue-600 */
+  color: var(--nc-blue);
 }
 
 .prose a:hover {
-  color: #1d4ed8; /* blue-700 */
+  color: var(--nc-violet);
+}
+
+/* ===========================================
+   GRADIENT TEXT
+   =========================================== */
+
+.text-gradient {
+  background: linear-gradient(135deg, var(--nc-blue) 0%, var(--nc-yellow) 50%, var(--nc-green) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ===========================================
+   ACCENT UNDERLINE
+   =========================================== */
+
+.accent-underline {
+  position: relative;
+  display: inline-block;
+}
+
+.accent-underline::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--nc-yellow);
 }

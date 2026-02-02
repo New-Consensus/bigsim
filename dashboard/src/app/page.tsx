@@ -1,93 +1,118 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { 
+  FlaskConical, 
+  Bot, 
+  TrendingDown, 
+  Lightbulb, 
+  BookOpen, 
+  Users, 
+  Factory, 
+  Landmark, 
+  Banknote,
+  ArrowRight,
+  Rocket,
+  Github,
+  ExternalLink,
+  Beaker,
+  Sparkles,
+  Zap
+} from 'lucide-react';
 
 export default function LandingPage() {
   return (
-    <div className="bg-slate-50">
+    <div className="bg-[var(--nc-cream)]">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 text-white overflow-hidden">
-        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-20"></div>
+      <section className="relative bg-[var(--nc-dark)] text-white overflow-hidden">
+        {/* Decorative elements */}
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[var(--nc-blue)] opacity-10 rounded-full blur-[150px] translate-x-1/3 -translate-y-1/3"></div>
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[var(--nc-yellow)] opacity-10 rounded-full blur-[150px] -translate-x-1/3 translate-y-1/3"></div>
+        
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 bg-blue-500/20 text-blue-300 px-4 py-2 rounded-full text-sm mb-6">
-              <span className="animate-pulse">●</span>
+            <div className="inline-flex items-center gap-2 bg-[var(--nc-yellow)] text-[var(--nc-dark)] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
+              <FlaskConical className="w-4 h-4" />
               A project of New Consensus
             </div>
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-              What happens when AI can do{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">
-                most jobs
-              </span>{' '}
+            <h1 className="heading-display text-4xl md:text-6xl mb-6 leading-tight">
+              What happens when AI<br />can do{' '}
+              <span className="text-[var(--nc-yellow)]">most jobs</span>{' '}
               better than humans?
             </h1>
-            <p className="text-xl text-gray-300 mb-8 leading-relaxed">
+            <p className="text-xl text-gray-300 mb-10 leading-relaxed max-w-2xl">
               CrashLab is an economic simulator that helps policymakers, researchers, 
               and citizens understand AI's impact on the economy—before it's too late to prepare.
             </p>
             <div className="flex flex-wrap gap-4">
               <Link 
                 href="/simulate" 
-                className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-lg font-semibold text-lg transition transform hover:scale-105"
+                className="btn btn-primary text-lg flex items-center gap-2"
               >
-                🚀 Launch Simulator
+                <Beaker className="w-5 h-5" />
+                Launch Simulator
               </Link>
               <Link 
                 href="/explained" 
-                className="bg-white/10 hover:bg-white/20 text-white px-8 py-4 rounded-lg font-semibold text-lg transition border border-white/20"
+                className="btn btn-outline border-white text-white hover:bg-white hover:text-[var(--nc-dark)] text-lg flex items-center gap-2"
               >
-                📖 Learn How It Works
+                <BookOpen className="w-5 h-5" />
+                How It Works
               </Link>
             </div>
           </div>
         </div>
-        {/* Decorative elements */}
-        <div className="absolute top-20 right-20 w-72 h-72 bg-blue-500 rounded-full blur-[128px] opacity-30"></div>
-        <div className="absolute bottom-20 right-40 w-96 h-96 bg-cyan-500 rounded-full blur-[128px] opacity-20"></div>
       </section>
 
       {/* Problem Section */}
-      <section className="py-20 bg-white">
+      <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">
-              The Demand Spiral Problem
+            <div className="inline-flex items-center gap-2 bg-[var(--nc-red)] bg-opacity-10 text-[var(--nc-red)] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
+              <TrendingDown className="w-4 h-4" />
+              The Problem
+            </div>
+            <h2 className="text-3xl md:text-5xl font-bold mb-6">
+              The Demand Spiral
             </h2>
-            <p className="text-xl text-slate-700">
+            <p className="text-xl text-[var(--nc-dark-70)]">
               Our economy depends on workers earning wages and spending them. 
               AI threatens to break this fundamental cycle.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-12 items-center">
+          <div className="grid md:grid-cols-2 gap-16 items-center">
             <div className="space-y-6">
               <FlowStep 
                 number={1}
+                icon={<Bot className="w-5 h-5" />}
                 title="AI Replaces Workers"
                 description="Firms adopt AI to reduce labor costs. Fewer workers are needed."
                 color="red"
               />
               <FlowStep 
                 number={2}
+                icon={<TrendingDown className="w-5 h-5" />}
                 title="Incomes Collapse"
                 description="Displaced workers lose their wages. Unemployment rises."
                 color="orange"
               />
               <FlowStep 
                 number={3}
+                icon={<TrendingDown className="w-5 h-5" />}
                 title="Spending Falls"
                 description="Without income, households cut consumption dramatically."
                 color="yellow"
               />
               <FlowStep 
                 number={4}
+                icon={<Zap className="w-5 h-5" />}
                 title="Demand Collapses"
                 description="Businesses see falling revenue. They cut more workers. Repeat."
                 color="red"
               />
             </div>
-            <div className="bg-slate-100 rounded-2xl p-8">
+            <div className="bg-[var(--nc-smoke)] rounded-3xl p-10 border border-[var(--color-border)]">
               <CircularFlowDiagram />
             </div>
           </div>
@@ -95,10 +120,14 @@ export default function LandingPage() {
       </section>
 
       {/* Solution Section */}
-      <section className="py-20 bg-slate-900 text-white">
+      <section className="py-24 bg-[var(--nc-dark)] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-6">
+            <div className="inline-flex items-center gap-2 bg-[var(--nc-yellow)] text-[var(--nc-dark)] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
+              <FlaskConical className="w-4 h-4" />
+              The Solution
+            </div>
+            <h2 className="text-3xl md:text-5xl font-bold mb-6">
               Simulation Before Reality
             </h2>
             <p className="text-xl text-gray-300">
@@ -109,32 +138,39 @@ export default function LandingPage() {
 
           <div className="grid md:grid-cols-3 gap-8">
             <FeatureCard
-              icon="🧪"
+              icon={<Beaker className="w-8 h-8" />}
               title="Test Policies"
               description="What happens with UBI? Job guarantees? Different tax structures? Find out in simulation."
+              color="yellow"
             />
             <FeatureCard
-              icon="📊"
+              icon={<Sparkles className="w-8 h-8" />}
               title="Understand Dynamics"
               description="Watch how feedback loops amplify small changes into economic crises—or stability."
+              color="blue"
             />
             <FeatureCard
-              icon="🔬"
+              icon={<Github className="w-8 h-8" />}
               title="Open Science"
               description="All assumptions visible. All code open source. Challenge our model, improve it."
+              color="green"
             />
           </div>
         </div>
       </section>
 
       {/* How It Works Preview */}
-      <section className="py-20 bg-white">
+      <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">
+            <div className="inline-flex items-center gap-2 bg-[var(--nc-violet)] bg-opacity-10 text-[var(--nc-violet)] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
+              <Lightbulb className="w-4 h-4" />
+              The Model
+            </div>
+            <h2 className="text-3xl md:text-5xl font-bold mb-6">
               Agent-Based Economics
             </h2>
-            <p className="text-xl text-slate-700">
+            <p className="text-xl text-[var(--nc-dark-70)]">
               Unlike traditional models, CrashLab simulates individual households and firms 
               making decisions—then watches macroeconomic patterns emerge.
             </p>
@@ -142,55 +178,94 @@ export default function LandingPage() {
 
           <div className="grid md:grid-cols-4 gap-6">
             <AgentCard
-              icon="👥"
+              icon={<Users className="w-8 h-8" />}
               count="1,000"
               title="Households"
               items={['Earn wages', 'Spend money', 'Save wealth', 'Search for jobs']}
+              color="blue"
             />
             <AgentCard
-              icon="🏭"
+              icon={<Factory className="w-8 h-8" />}
               count="100"
               title="Firms"
               items={['Hire workers', 'Produce goods', 'Set prices', 'Can go bankrupt']}
+              color="green"
             />
             <AgentCard
-              icon="🏛️"
+              icon={<Landmark className="w-8 h-8" />}
               count="1"
               title="Government"
               items={['Collects taxes', 'Provides safety net', 'Counter-cyclical policy']}
+              color="violet"
             />
             <AgentCard
-              icon="🏦"
+              icon={<Banknote className="w-8 h-8" />}
               count="1"
-              title="Banking System"
+              title="Banking"
               items={['Provides credit', 'Holds deposits', 'Can be recapitalized']}
+              color="gold"
             />
           </div>
         </div>
       </section>
 
+      {/* Partner Section */}
+      <section className="py-16 bg-[var(--nc-smoke)] border-y border-[var(--color-border)]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-8">
+            <div>
+              <p className="text-[var(--nc-dark-50)] uppercase tracking-wider text-sm font-medium mb-2">Part of</p>
+              <h3 className="text-2xl font-bold">The New Consensus Family</h3>
+            </div>
+            <div className="flex flex-wrap items-center gap-6">
+              <a 
+                href="https://newconsensus.com" 
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-[var(--nc-dark-70)] hover:text-[var(--nc-blue)] transition"
+              >
+                <span className="font-semibold">New Consensus</span>
+                <ExternalLink className="w-4 h-4" />
+              </a>
+              <a 
+                href="https://missionforamerica.com" 
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-[var(--nc-dark-70)] hover:text-[var(--nc-blue)] transition"
+              >
+                <Rocket className="w-4 h-4" />
+                <span className="font-semibold">Mission for America</span>
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-br from-blue-600 to-blue-800 text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-6">
+      <section className="py-24 bg-gradient-to-br from-[var(--nc-blue)] to-[var(--nc-violet)] text-white relative overflow-hidden">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
+          <h2 className="heading-display text-3xl md:text-5xl mb-6">
             Ready to Explore?
           </h2>
-          <p className="text-xl text-blue-100 mb-8">
+          <p className="text-xl text-white text-opacity-80 mb-10 max-w-2xl mx-auto">
             Whether you're a policymaker, researcher, or curious citizen—CrashLab 
             gives you the tools to understand our economic future.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link 
               href="/simulate" 
-              className="bg-white text-blue-700 hover:bg-blue-50 px-8 py-4 rounded-lg font-semibold text-lg transition"
+              className="btn bg-white text-[var(--nc-violet)] hover:bg-[var(--nc-cream)] text-lg flex items-center gap-2"
             >
-              🚀 Launch Simulator
+              <Beaker className="w-5 h-5" />
+              Launch Simulator
             </Link>
             <Link 
               href="/methodology" 
-              className="bg-blue-700 hover:bg-blue-800 text-white px-8 py-4 rounded-lg font-semibold text-lg transition border border-blue-500"
+              className="btn btn-outline border-white text-white hover:bg-white hover:text-[var(--nc-violet)] text-lg flex items-center gap-2"
             >
-              📚 Read the Docs
+              <BookOpen className="w-5 h-5" />
+              Read the Docs
             </Link>
           </div>
         </div>
@@ -199,26 +274,32 @@ export default function LandingPage() {
   );
 }
 
-function FlowStep({ number, title, description, color }: { 
+function FlowStep({ number, icon, title, description, color }: { 
   number: number; 
+  icon: React.ReactNode;
   title: string; 
   description: string;
   color: string;
 }) {
   const colorMap: Record<string, string> = {
-    red: 'bg-red-500',
+    red: 'bg-[var(--nc-red)]',
     orange: 'bg-orange-500',
-    yellow: 'bg-yellow-500',
+    yellow: 'bg-[var(--nc-gold)]',
+  };
+  const textColorMap: Record<string, string> = {
+    red: 'text-white',
+    orange: 'text-white',
+    yellow: 'text-[var(--nc-dark)]',
   };
 
   return (
     <div className="flex gap-4 items-start">
-      <div className={`${colorMap[color]} text-white w-10 h-10 rounded-full flex items-center justify-center font-bold shrink-0`}>
-        {number}
+      <div className={`${colorMap[color]} ${textColorMap[color]} w-12 h-12 rounded-xl flex items-center justify-center shrink-0`}>
+        {icon}
       </div>
       <div>
-        <h3 className="font-semibold text-slate-900 text-lg">{title}</h3>
-        <p className="text-slate-700">{description}</p>
+        <h3 className="font-bold text-lg mb-1">{title}</h3>
+        <p className="text-[var(--nc-dark-70)]">{description}</p>
       </div>
     </div>
   );
@@ -229,69 +310,90 @@ function CircularFlowDiagram() {
     <div className="text-center">
       <svg viewBox="0 0 400 300" className="w-full h-auto">
         {/* Households */}
-        <rect x="20" y="120" width="100" height="60" rx="8" fill="#3b82f6" />
+        <rect x="20" y="120" width="100" height="60" rx="12" fill="#96a2ff" />
         <text x="70" y="145" textAnchor="middle" fill="white" fontSize="12" fontWeight="bold">Households</text>
         <text x="70" y="162" textAnchor="middle" fill="white" fontSize="10">Workers</text>
         
         {/* Firms */}
-        <rect x="280" y="120" width="100" height="60" rx="8" fill="#10b981" />
+        <rect x="280" y="120" width="100" height="60" rx="12" fill="#00b061" />
         <text x="330" y="145" textAnchor="middle" fill="white" fontSize="12" fontWeight="bold">Firms</text>
         <text x="330" y="162" textAnchor="middle" fill="white" fontSize="10">Producers</text>
         
         {/* Top arrow - Wages */}
-        <path d="M 280 130 Q 200 50 120 130" fill="none" stroke="#3b82f6" strokeWidth="3" markerEnd="url(#arrowBlue)"/>
-        <text x="200" y="60" textAnchor="middle" fill="#3b82f6" fontSize="11" fontWeight="bold">Wages 💰</text>
+        <path d="M 280 130 Q 200 50 120 130" fill="none" stroke="#96a2ff" strokeWidth="3" markerEnd="url(#arrowBlueHome)"/>
+        <text x="200" y="60" textAnchor="middle" fill="#96a2ff" fontSize="11" fontWeight="bold">💰 Wages</text>
         
         {/* Bottom arrow - Spending */}
-        <path d="M 120 170 Q 200 250 280 170" fill="none" stroke="#10b981" strokeWidth="3" markerEnd="url(#arrowGreen)"/>
-        <text x="200" y="240" textAnchor="middle" fill="#10b981" fontSize="11" fontWeight="bold">Spending 🛒</text>
+        <path d="M 120 170 Q 200 250 280 170" fill="none" stroke="#00b061" strokeWidth="3" markerEnd="url(#arrowGreenHome)"/>
+        <text x="200" y="240" textAnchor="middle" fill="#00b061" fontSize="11" fontWeight="bold">🛒 Spending</text>
         
         {/* Arrow markers */}
         <defs>
-          <marker id="arrowBlue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6" />
+          <marker id="arrowBlueHome" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#96a2ff" />
           </marker>
-          <marker id="arrowGreen" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="0 0, 10 3.5, 0 7" fill="#10b981" />
+          <marker id="arrowGreenHome" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#00b061" />
           </marker>
         </defs>
         
         {/* AI Disruption */}
-        <text x="330" y="100" textAnchor="middle" fill="#ef4444" fontSize="20">🤖</text>
-        <text x="330" y="200" textAnchor="middle" fill="#ef4444" fontSize="9">AI replaces workers</text>
+        <text x="330" y="100" textAnchor="middle" fill="#ee392e" fontSize="24">🤖</text>
+        <text x="330" y="200" textAnchor="middle" fill="#ee392e" fontSize="9" fontWeight="bold">AI replaces workers</text>
       </svg>
-      <p className="text-sm text-slate-600 mt-4">
+      <p className="text-sm text-[var(--nc-dark-50)] mt-4">
         The circular flow: workers earn wages and spend them. AI threatens to break this cycle.
       </p>
     </div>
   );
 }
 
-function FeatureCard({ icon, title, description }: { icon: string; title: string; description: string }) {
+function FeatureCard({ icon, title, description, color }: { icon: React.ReactNode; title: string; description: string; color: string }) {
+  const bgColorMap: Record<string, string> = {
+    yellow: 'bg-[var(--nc-yellow)]',
+    blue: 'bg-[var(--nc-blue)]',
+    green: 'bg-[var(--nc-green)]',
+  };
+  const textColorMap: Record<string, string> = {
+    yellow: 'text-[var(--nc-dark)]',
+    blue: 'text-white',
+    green: 'text-white',
+  };
+
   return (
-    <div className="bg-slate-800 rounded-xl p-6 hover:bg-slate-750 transition">
-      <div className="text-4xl mb-4">{icon}</div>
-      <h3 className="text-xl font-semibold mb-2">{title}</h3>
+    <div className="bg-[var(--nc-dark-80)] rounded-2xl p-8 hover:transform hover:-translate-y-1 transition group border border-[var(--nc-dark-70)]">
+      <div className={`${bgColorMap[color]} ${textColorMap[color]} w-16 h-16 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition`}>
+        {icon}
+      </div>
+      <h3 className="text-xl font-bold mb-3">{title}</h3>
       <p className="text-gray-400">{description}</p>
     </div>
   );
 }
 
-function AgentCard({ icon, count, title, items }: { 
-  icon: string; 
+function AgentCard({ icon, count, title, items, color }: { 
+  icon: React.ReactNode;
   count: string;
   title: string; 
   items: string[];
+  color: string;
 }) {
+  const colorMap: Record<string, string> = {
+    blue: 'text-[var(--nc-blue)]',
+    green: 'text-[var(--nc-green)]',
+    violet: 'text-[var(--nc-violet)]',
+    gold: 'text-[var(--nc-gold)]',
+  };
+
   return (
-    <div className="bg-slate-50 rounded-xl p-6 border border-slate-200">
-      <div className="text-4xl mb-2">{icon}</div>
-      <div className="text-3xl font-bold text-slate-900">{count}</div>
-      <h3 className="text-lg font-semibold text-slate-700 mb-3">{title}</h3>
-      <ul className="text-sm text-slate-700 space-y-1">
+    <div className="card group">
+      <div className={`${colorMap[color]} mb-4`}>{icon}</div>
+      <div className="text-4xl font-bold mb-1">{count}</div>
+      <h3 className="text-lg font-bold text-[var(--nc-dark-70)] mb-4">{title}</h3>
+      <ul className="text-sm text-[var(--nc-dark-70)] space-y-2">
         {items.map((item, i) => (
           <li key={i} className="flex items-center gap-2">
-            <span className="text-blue-500">•</span>
+            <ArrowRight className={`w-4 h-4 ${colorMap[color]}`} />
             {item}
           </li>
         ))}
