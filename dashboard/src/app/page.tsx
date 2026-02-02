@@ -169,30 +169,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Key Finding */}
-      <section className="py-20 bg-red-50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="text-6xl mb-6">⚠️</div>
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">
-            Key Finding: The 56% Equilibrium
-          </h2>
-          <p className="text-xl text-slate-700 mb-8">
-            In our baseline simulations without policy intervention, the economy naturally 
-            settles into a <strong className="text-red-600">56% unemployment equilibrium</strong> within 10 years.
-          </p>
-          <p className="text-lg text-slate-700 mb-8">
-            This isn't a bug—it's the math of circular flow when demand spirals aren't stopped.
-            It's why policy matters.
-          </p>
-          <Link 
-            href="/simulate" 
-            className="inline-block bg-red-600 hover:bg-red-700 text-white px-8 py-4 rounded-lg font-semibold text-lg transition"
-          >
-            Run the Simulation Yourself
-          </Link>
-        </div>
-      </section>
-
       {/* CTA Section */}
       <section className="py-20 bg-gradient-to-br from-blue-600 to-blue-800 text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

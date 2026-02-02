@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import 'katex/dist/katex.min.css';
+import { InlineMath, BlockMath } from 'react-katex';
 
 export default function MethodologyPage() {
   return (
@@ -35,7 +37,13 @@ export default function MethodologyPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Table of Contents */}
         <nav className="bg-white rounded-lg shadow-lg p-6 mb-12">
-          <h2 className="font-bold text-lg mb-4">Contents</h2>
+          {/* Arc browser fix: explicit color with high specificity + !important inline style */}
+          <h2 
+            className="font-bold text-lg mb-4 text-slate-900"
+            style={{ color: '#0f172a' }}
+          >
+            Contents
+          </h2>
           <div className="grid md:grid-cols-2 gap-2 text-sm">
             <TOCLink href="#overview">1. Model Overview</TOCLink>
             <TOCLink href="#agents">2. Agent Specification</TOCLink>
@@ -94,7 +102,7 @@ export default function MethodologyPage() {
           <Section id="agents" number="2" title="Agent Specification">
             
             <h3>2.1 Households</h3>
-            <p>Each household <em>h ∈ {'{1, ..., H}'}</em> is characterized by:</p>
+            <p>Each household <InlineMath math="h \in \{1, \ldots, H\}" /> is characterized by:</p>
             
             <table className="w-full">
               <thead>
@@ -105,24 +113,24 @@ export default function MethodologyPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr><td><code>W_h</code></td><td>Wealth (savings)</td><td>LogNormal(μ=100, σ=0.5)</td></tr>
-                <tr><td><code>w_h</code></td><td>Wage (if employed)</td><td>Firm's posted wage</td></tr>
-                <tr><td><code>MPC_h</code></td><td>Marginal propensity to consume</td><td>Uniform[0.5, 0.95]</td></tr>
-                <tr><td><code>e_h</code></td><td>Employment status</td><td>{'{0, 1}'}</td></tr>
-                <tr><td><code>emp_h</code></td><td>Employer ID</td><td>Firm ID or null</td></tr>
+                <tr><td><InlineMath math="W_h" /></td><td>Wealth (savings)</td><td><InlineMath math="\text{LogNormal}(\mu=100, \sigma=0.5)" /></td></tr>
+                <tr><td><InlineMath math="w_h" /></td><td>Wage (if employed)</td><td>Firm's posted wage</td></tr>
+                <tr><td><InlineMath math="\text{MPC}_h" /></td><td>Marginal propensity to consume</td><td><InlineMath math="\text{Uniform}[0.5, 0.95]" /></td></tr>
+                <tr><td><InlineMath math="e_h" /></td><td>Employment status</td><td><InlineMath math="\{0, 1\}" /></td></tr>
+                <tr><td><InlineMath math="\text{emp}_h" /></td><td>Employer ID</td><td>Firm ID or null</td></tr>
               </tbody>
             </table>
 
             <h4>Consumption Decision</h4>
             <p>Household consumption follows a linear rule with wealth draw:</p>
-            <MathBlock>{`C_h = MPC_h × Y_h + 0.02 × W_h`}</MathBlock>
+            <MathBlock math="C_h = \text{MPC}_h \times Y_h + 0.02 \times W_h" />
             <p>
-              where <em>Y_h</em> is total income (wages + dividends + landlord profits + transfer payments).
+              where <InlineMath math="Y_h" /> is total income (wages + dividends + landlord profits + transfer payments).
               The 2% wealth draw prevents indefinite wealth accumulation.
             </p>
 
             <h3>2.2 Firms</h3>
-            <p>Each firm <em>f ∈ {'{1, ..., F}'}</em> is characterized by:</p>
+            <p>Each firm <InlineMath math="f \in \{1, \ldots, F\}" /> is characterized by:</p>
             
             <table className="w-full">
               <thead>
@@ -133,29 +141,29 @@ export default function MethodologyPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr><td><code>K_f</code></td><td>Capital stock</td><td>1000</td></tr>
-                <tr><td><code>L_f</code></td><td>Number of employees</td><td>H/F = 10</td></tr>
-                <tr><td><code>I_f</code></td><td>Inventory stock</td><td>2 × expected demand</td></tr>
-                <tr><td><code>p_f</code></td><td>Price</td><td>cost × (1 + μ_f)</td></tr>
-                <tr><td><code>w^p_f</code></td><td>Posted wage</td><td>Base wage × (1 ± 0.15)</td></tr>
-                <tr><td><code>μ_f</code></td><td>Markup</td><td>Uniform[0.15, 0.25]</td></tr>
-                <tr><td><code>A_f</code></td><td>Productivity (TFP)</td><td>1.0</td></tr>
-                <tr><td><code>cash_f</code></td><td>Cash holdings</td><td>1000</td></tr>
+                <tr><td><InlineMath math="K_f" /></td><td>Capital stock</td><td>1000</td></tr>
+                <tr><td><InlineMath math="L_f" /></td><td>Number of employees</td><td><InlineMath math="H/F = 10" /></td></tr>
+                <tr><td><InlineMath math="I_f" /></td><td>Inventory stock</td><td><InlineMath math="2 \times \mathbb{E}[\text{demand}]" /></td></tr>
+                <tr><td><InlineMath math="p_f" /></td><td>Price</td><td><InlineMath math="\text{cost} \times (1 + \mu_f)" /></td></tr>
+                <tr><td><InlineMath math="w^p_f" /></td><td>Posted wage</td><td>Base wage <InlineMath math="\times (1 \pm 0.15)" /></td></tr>
+                <tr><td><InlineMath math="\mu_f" /></td><td>Markup</td><td><InlineMath math="\text{Uniform}[0.15, 0.25]" /></td></tr>
+                <tr><td><InlineMath math="A_f" /></td><td>Productivity (TFP)</td><td>1.0</td></tr>
+                <tr><td><InlineMath math="\text{cash}_f" /></td><td>Cash holdings</td><td>1000</td></tr>
               </tbody>
             </table>
 
             <h4>Production Function</h4>
             <p>Output follows a Leontief (fixed proportions) technology:</p>
-            <MathBlock>{`Y_f = min(A_f × L_f, K_f / κ)`}</MathBlock>
+            <MathBlock math="Y_f = \min(A_f \times L_f, \; K_f / \kappa)" />
             <p>
-              where <em>κ</em> is the capital-labor ratio. The Leontief form implies no factor substitution—both 
+              where <InlineMath math="\kappa" /> is the capital-labor ratio. The Leontief form implies no factor substitution—both 
               labor and capital are essential, reflecting short-run production constraints.
             </p>
 
             <h4>Pricing Rule</h4>
             <p>Prices are set as a markup over unit labor costs with sticky adjustment:</p>
-            <MathBlock>{`p^*_f = (w_f / A_f) × (1 + μ_f)`}</MathBlock>
-            <MathBlock>{`p_f(t+1) = p_f(t) + 0.03 × (p^*_f - p_f(t))`}</MathBlock>
+            <MathBlock math="p^*_f = \frac{w_f}{A_f} \times (1 + \mu_f)" />
+            <MathBlock math="p_f(t+1) = p_f(t) + 0.03 \times (p^*_f - p_f(t))" />
             <p>
               The 3% adjustment speed creates price stickiness, preventing deflationary spirals when 
               productivity rises (the "Mac Effect"—quality improves but prices stay relatively stable).
@@ -164,9 +172,9 @@ export default function MethodologyPage() {
             <h3>2.3 Government</h3>
             <p>The government sector collects taxes and provides transfers:</p>
             <ul>
-              <li>Income tax: τ_y = 16% of wage income</li>
-              <li>Corporate tax: τ_π = 10% of positive profits</li>
-              <li>Base spending: G_0 = 16% of potential GDP</li>
+              <li>Income tax: <InlineMath math="\tau_y = 16\%" /> of wage income</li>
+              <li>Corporate tax: <InlineMath math="\tau_\pi = 10\%" /> of positive profits</li>
+              <li>Base spending: <InlineMath math="G_0 = 16\%" /> of potential GDP</li>
               <li>Counter-cyclical adjustment based on output gap</li>
             </ul>
 
@@ -211,7 +219,7 @@ For each employed worker h with tenure > 3 months:
 
             <h4>Hiring Decision</h4>
             <p>Target employment based on expected demand with asymmetric adjustment:</p>
-            <MathBlock>{`L^*_f = E[D_f] × (1 + buffer) / A_f`}</MathBlock>
+            <MathBlock math="L^*_f = \frac{\mathbb{E}[D_f] \times (1 + \text{buffer})}{A_f}" />
             <ul>
               <li>Hiring: 85% smoothing, max +15%/period</li>
               <li>Firing: 60% smoothing, max -25%/period (faster cuts to prevent bleeding)</li>
@@ -219,9 +227,9 @@ For each employed worker h with tenure > 3 months:
 
             <h3>3.2 Goods Market</h3>
             <p>Consumers allocate spending across firms using a logit demand model:</p>
-            <MathBlock>{`s_f = exp(-β × p_f) / Σ_j exp(-β × p_j)`}</MathBlock>
+            <MathBlock math="s_f = \frac{\exp(-\beta \cdot p_f)}{\sum_j \exp(-\beta \cdot p_j)}" />
             <p>
-              where β = 2.0 is the price sensitivity parameter. This creates imperfect competition—
+              where <InlineMath math="\beta = 2.0" /> is the price sensitivity parameter. This creates imperfect competition—
               lower prices attract more demand, but firms retain some market power.
             </p>
 
@@ -302,10 +310,10 @@ For each employed worker h with tenure > 3 months:
 
             <h3>4.3 Productivity Dynamics</h3>
             <p>Baseline total factor productivity (TFP) growth:</p>
-            <MathBlock>{`A(t+1) = A(t) × (1 + 0.0005)`}</MathBlock>
+            <MathBlock math="A(t+1) = A(t) \times (1 + 0.0005)" />
             <p>
               This 0.05%/month growth represents ~0.6% annual productivity improvement, 
-              consistent with historical averages. TFP is capped at 10× base to prevent runaway growth.
+              consistent with historical averages. TFP is capped at <InlineMath math="10\times" /> base to prevent runaway growth.
             </p>
           </Section>
 
@@ -320,7 +328,7 @@ For each employed worker h with tenure > 3 months:
             </ul>
 
             <h3>5.2 Counter-cyclical Fiscal Policy</h3>
-            <MathBlock>{`G = G_0 × (1 + 0.5 × output\_gap)`}</MathBlock>
+            <MathBlock math="G = G_0 \times (1 + 0.5 \times \text{output\_gap})" />
             <p>Government spending rises when GDP falls below potential, providing automatic demand support.</p>
 
             <h3>5.3 Bank Recapitalization</h3>
@@ -347,10 +355,10 @@ For each employed worker h with tenure > 3 months:
                 <tr><th>Debt/GDP</th><th>Action</th></tr>
               </thead>
               <tbody>
-                <tr><td>{'>'} 80%</td><td>Spending × 0.97</td></tr>
-                <tr><td>{'>'} 100%</td><td>Spending × 0.90</td></tr>
-                <tr><td>{'>'} 150%</td><td>Spending × 0.75</td></tr>
-                <tr><td>{'>'} 200%</td><td>Spending ≤ Revenue × 1.05</td></tr>
+                <tr><td>{'>'} 80%</td><td>Spending <InlineMath math="\times 0.97" /></td></tr>
+                <tr><td>{'>'} 100%</td><td>Spending <InlineMath math="\times 0.90" /></td></tr>
+                <tr><td>{'>'} 150%</td><td>Spending <InlineMath math="\times 0.75" /></td></tr>
+                <tr><td>{'>'} 200%</td><td>Spending <InlineMath math="\leq" /> Revenue <InlineMath math="\times 1.05" /></td></tr>
                 <tr><td>{'>'} 300%</td><td>Debt restructuring to 250%</td></tr>
               </tbody>
             </table>
@@ -377,7 +385,7 @@ For each employed worker h with tenure > 3 months:
               <tbody>
                 <tr><td>Income tax rate</td><td>16%</td><td>US effective average</td></tr>
                 <tr><td>Corporate tax rate</td><td>10%</td><td>Lower due to deductions</td></tr>
-                <tr><td>Base G/GDP</td><td>16%</td><td>US federal non-defense</td></tr>
+                <tr><td>Base <InlineMath math="G/\text{GDP}" /></td><td>16%</td><td>US federal non-defense</td></tr>
                 <tr><td>UI replacement rate</td><td>40%</td><td>US average</td></tr>
               </tbody>
             </table>
@@ -532,11 +540,24 @@ function TOCLink({ href, children }: { href: string; children: React.ReactNode }
 }
 
 function Section({ id, number, title, children }: { id: string; number: string; title: string; children: React.ReactNode }) {
+  const feedbackSubject = encodeURIComponent(`Feedback on CrashLab Methodology: ${number}. ${title}`);
+  
   return (
     <section id={id} className="scroll-mt-20">
-      <h2 className="text-2xl font-bold text-slate-900 mb-6 pb-2 border-b">
-        {number}. {title}
-      </h2>
+      <div className="flex items-center justify-between mb-6 pb-2 border-b">
+        <h2 className="text-2xl font-bold text-slate-900">
+          {number}. {title}
+        </h2>
+        <a
+          href={`mailto:team@newconsensus.com?subject=${feedbackSubject}`}
+          className="text-xs text-slate-400 hover:text-blue-600 hover:underline transition-colors flex items-center gap-1"
+        >
+          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          Send Feedback
+        </a>
+      </div>
       {children}
     </section>
   );
@@ -550,10 +571,10 @@ function CodeBlock({ language, children }: { language: string; children: string 
   );
 }
 
-function MathBlock({ children }: { children: string }) {
+function MathBlock({ math }: { math: string }) {
   return (
-    <div className="bg-slate-100 rounded-lg p-4 my-4 text-center font-mono text-lg">
-      {children}
+    <div className="bg-slate-100 rounded-lg p-4 my-4 text-center overflow-x-auto">
+      <BlockMath math={math} />
     </div>
   );
 }

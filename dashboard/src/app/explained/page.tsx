@@ -9,9 +9,9 @@ export default function ExplainedPage() {
       {/* Hero */}
       <div className="bg-gradient-to-br from-emerald-700 to-teal-800 text-white py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold mb-4">How the Economy Works</h1>
+          <h1 className="text-4xl font-bold mb-4">Simulate the Crash Before It Happens</h1>
           <p className="text-xl text-emerald-100">
-            A plain-English guide to CrashLab's economic model. No jargon, just understanding.
+            A plain-English guide to CrashLab's economic model.
           </p>
         </div>
       </div>
@@ -22,8 +22,10 @@ export default function ExplainedPage() {
           {/* Section 1: The Circular Flow */}
           <Section id="circular-flow" icon="🔄" title="The Economy is a Circle">
             <p className="text-lg text-slate-700 mb-6">
-              Think of the economy as a big loop. Money flows around and around, 
-              keeping everyone connected.
+              Think of the economy as a big loop. Money changes hands as a means of 
+              facilitating economic relationships and making things happen. Money is a tool 
+              for collaboration and creation — as well as a means of exercising power and 
+              making things happen in the economy.
             </p>
 
             <div className="bg-white rounded-xl shadow-lg p-8 mb-8">
@@ -82,13 +84,20 @@ export default function ExplainedPage() {
 
             <CalloutBox color="red" icon="⚠️">
               <strong>In our simulations:</strong> Without any policy intervention, the economy 
-              naturally settles at around 56% unemployment. Not because anything is "broken," 
-              but because this is a mathematically stable point when the spiral has nothing to stop it.
+              spirals into collapse. Our simulator shows consistently that no settings of variables 
+              can avoid crashes without social intervention. This is a mathematically inevitable 
+              outcome when the spiral has nothing to stop it.
             </CalloutBox>
           </Section>
 
           {/* Section 3: What Stops the Spiral */}
           <Section id="stabilizers" icon="🛡️" title="What Stops the Spiral in Real Life">
+            <p className="text-lg text-slate-700 mb-6">
+              Neoliberal economics claims that economies can reach equilibrium without intervention—that 
+              markets naturally self-correct. But in all observed capitalist societies, equilibrium doesn't 
+              hold naturally. Government must intervene to prevent spirals.
+            </p>
+
             <p className="text-lg text-slate-700 mb-6">
               In the real world, we have tools that automatically kick in to stop death spirals. 
               They're called "automatic stabilizers."
@@ -103,36 +112,57 @@ export default function ExplainedPage() {
               />
               <StabilizerCard 
                 icon="💳"
-                title="Progressive Taxes"
+                title="Progressive Taxation"
                 description="When you earn less, you pay less tax. When companies lose money, they pay less tax. More money stays in people's pockets."
                 effect="Automatic tax cut during hard times"
               />
               <StabilizerCard 
                 icon="🏛️"
-                title="Government Spending"
+                title="Counter-Cyclical Spending"
                 description="The government keeps spending even when the economy slows. This creates demand even when private demand falls."
                 effect="Guaranteed floor on demand"
               />
               <StabilizerCard 
                 icon="🏦"
-                title="Central Bank"
+                title="Central Bank Monetary Policy"
                 description="Can lower interest rates to encourage borrowing and spending, and provide emergency loans to keep money flowing."
                 effect="Keeps credit available"
+              />
+              <StabilizerCard 
+                icon="🔒"
+                title="Bank Deposit Insurance (FDIC)"
+                description="Guarantees your deposits are safe even if banks fail, preventing bank runs and financial panic."
+                effect="Prevents financial system collapse"
+              />
+              <StabilizerCard 
+                icon="📋"
+                title="Financial Regulation"
+                description="Rules that prevent banks and financial institutions from taking on too much risk and collapsing the system."
+                effect="Limits systemic risk"
+              />
+              <StabilizerCard 
+                icon="🛡️"
+                title="Social Safety Nets"
+                description="Food stamps, housing assistance, healthcare programs—keeping people alive and spending even in hard times."
+                effect="Maintains basic demand floor"
               />
             </div>
 
             <CalloutBox color="green" icon="✅">
               <strong>The key insight:</strong> These stabilizers don't prevent all recessions, 
               but they prevent the worst spirals. They're why the Great Recession didn't become 
-              another Great Depression.
+              another Great Depression. Banks and other large financial institutions and companies 
+              were collapsing, the credit markets that drive the economy froze, and then the 
+              government rushed in to bail everyone out and restimulate demand.
             </CalloutBox>
           </Section>
 
           {/* Section 4: The AI Challenge */}
           <Section id="ai-challenge" icon="🤖" title="Why AI Makes This Harder">
             <p className="text-lg text-slate-700 mb-6">
-              AI creates a new kind of problem: massive productivity gains that could 
-              happen faster than our stabilizers can handle.
+              AI creates a new kind of problem: massive productivity gains that may 
+              happen faster than our stabilizers can handle; and that will replace human 
+              workers and leave them without any means of future employment.
             </p>
 
             <Scenario 
@@ -145,6 +175,19 @@ export default function ExplainedPage() {
                 { icon: "❓", text: "What happens next depends on policy choices we make NOW" },
               ]}
             />
+
+            <div className="bg-amber-50 rounded-xl p-6 border border-amber-200 mb-8">
+              <h4 className="font-bold text-amber-800 mb-3">Why AI is Different From Past Automation</h4>
+              <p className="text-amber-700 mb-3">
+                "Won't AI create new jobs like past automation did?" Here's why it may be different this time:
+              </p>
+              <ul className="space-y-2 text-amber-700">
+                <li>• <strong>Universal Capability:</strong> When AI can do anything a human can do with a screen and keyboard, new firms will be staffed by AI, not humans. New services will be made by AI.</li>
+                <li>• <strong>Management Too:</strong> Even managers and CEOs are replaceable. Entire companies will be run by AI (with human owners).</li>
+                <li>• <strong>Physical Work:</strong> Physical labor remains but is also being automated. And with knowledge workers laid off, demand for physical goods and services crashes.</li>
+                <li>• <strong>The Uncertainty:</strong> We're not sure how fast this transition may be. But we ARE sure AI will eventually make knowledge workers fully replaceable.</li>
+              </ul>
+            </div>
 
             <div className="bg-amber-50 rounded-xl p-6 border border-amber-200 mb-8">
               <h4 className="font-bold text-amber-800 mb-3">Why "Tax Robots for UBI" Might Not Be Enough</h4>
@@ -170,6 +213,56 @@ export default function ExplainedPage() {
               Big patterns emerge from millions of small interactions.
             </p>
 
+            <div className="grid md:grid-cols-2 gap-6 mb-8">
+              <InfoCard icon="👥" title="Households">
+                <ul className="space-y-1 text-slate-700 text-sm">
+                  <li>• Work for wages, search for jobs</li>
+                  <li>• Spend based on income and wealth</li>
+                  <li>• Pay rent, buy goods and services</li>
+                  <li>• React to job loss and uncertainty</li>
+                </ul>
+              </InfoCard>
+              <InfoCard icon="🏭" title="Firms">
+                <ul className="space-y-1 text-slate-700 text-sm">
+                  <li>• Hire workers, set prices</li>
+                  <li>• Produce goods for the market</li>
+                  <li>• Can adopt AI to reduce labor</li>
+                  <li>• Pay taxes, can go bankrupt</li>
+                </ul>
+              </InfoCard>
+              <InfoCard icon="🏛️" title="Government">
+                <ul className="space-y-1 text-slate-700 text-sm">
+                  <li>• Collects progressive taxes</li>
+                  <li>• Provides unemployment insurance</li>
+                  <li>• Counter-cyclical spending</li>
+                  <li>• Social safety net programs</li>
+                </ul>
+              </InfoCard>
+              <InfoCard icon="🏦" title="Banking & Credit">
+                <ul className="space-y-1 text-slate-700 text-sm">
+                  <li>• Provides loans to firms</li>
+                  <li>• Manages household savings</li>
+                  <li>• Central bank monetary policy</li>
+                  <li>• Can be recapitalized in crisis</li>
+                </ul>
+              </InfoCard>
+              <InfoCard icon="🏠" title="Housing Market">
+                <ul className="space-y-1 text-slate-700 text-sm">
+                  <li>• Households pay rent</li>
+                  <li>• Housing costs affect spending</li>
+                  <li>• Property affects wealth</li>
+                </ul>
+              </InfoCard>
+              <InfoCard icon="⚙️" title="Policy Interventions">
+                <ul className="space-y-1 text-slate-700 text-sm">
+                  <li>• UBI and job guarantees</li>
+                  <li>• Tax rate adjustments</li>
+                  <li>• Stimulus payments</li>
+                  <li>• Regulatory changes</li>
+                </ul>
+              </InfoCard>
+            </div>
+
             <div className="bg-white rounded-xl shadow-lg p-6 mb-8">
               <h4 className="font-semibold text-lg mb-4">A Month in the Simulated Economy</h4>
               <div className="space-y-3">
@@ -187,12 +280,13 @@ export default function ExplainedPage() {
                 </SimStep>
                 <SimStep number={4} title="Evening: Shopping">
                   Households decide how much to spend (based on their income and wealth).
-                  They buy from firms with better prices.
+                  They buy from firms with better prices. They pay rent for housing.
                 </SimStep>
                 <SimStep number={5} title="Night: Accounting">
                   Firms count up profits or losses.
                   Banks handle loans and payments.
                   Government collects taxes and makes transfers.
+                  Policy interventions are applied if triggered.
                 </SimStep>
               </div>
             </div>
@@ -398,7 +492,7 @@ function CircularFlowDiagram() {
       </svg>
       <p className="text-sm text-slate-600 mt-4">
         Money flows from firms to households as wages, then back to firms as spending.
-        The circle keeps everyone connected.
+        The circle keeps society working and surviving.
       </p>
     </div>
   );
@@ -439,7 +533,7 @@ function SpiralDiagram() {
       </svg>
       <p className="text-sm text-slate-600 mt-4">
         The demand death spiral: each round of job cuts leads to less spending, 
-        which leads to more job cuts, until the economy settles at a high-unemployment equilibrium.
+        which leads to more job cuts, spiraling toward economic collapse.
       </p>
     </div>
   );

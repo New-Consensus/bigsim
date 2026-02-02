@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import ZoomableDiagram from '@/components/ZoomableDiagram';
 
 export default function AboutPage() {
   return (
@@ -45,7 +45,7 @@ export default function AboutPage() {
             </p>
             
             <div className="bg-white rounded-xl shadow-lg p-8">
-              <MermaidDiagram chart={`
+              <ZoomableDiagram title="Circular Flow of Money" chart={`
 flowchart TB
     subgraph Households["👥 HOUSEHOLDS (1000)"]
         HH_wealth["Wealth/Savings"]
@@ -103,7 +103,7 @@ flowchart TB
             <div className="grid md:grid-cols-2 gap-6">
               <div className="bg-white rounded-xl shadow-lg p-6">
                 <h3 className="font-bold text-lg mb-4 text-blue-700">Labor Market</h3>
-                <MermaidDiagram chart={`
+                <ZoomableDiagram title="Labor Market" chart={`
 flowchart TD
     W[👤 Worker] -->|"Search 3 firms"| M[Job Market]
     M -->|"Best wage offer"| W
@@ -119,7 +119,7 @@ flowchart TD
 
               <div className="bg-white rounded-xl shadow-lg p-6">
                 <h3 className="font-bold text-lg mb-4 text-green-700">Goods Market</h3>
-                <MermaidDiagram chart={`
+                <ZoomableDiagram title="Goods Market" chart={`
 flowchart TD
     H[👥 Households] -->|"Spending"| GM[Goods Market]
     GM -->|"Logit allocation"| F[🏭 Firms]
@@ -143,7 +143,7 @@ flowchart TD
             </p>
 
             <div className="bg-white rounded-xl shadow-lg p-8">
-              <MermaidDiagram chart={`
+              <ZoomableDiagram title="Production & Pricing" chart={`
 flowchart LR
     subgraph Production
         L[Labor L] --> MIN
@@ -262,48 +262,6 @@ flowchart LR
 
         </div>
       </div>
-    </div>
-  );
-}
-
-// Client-side Mermaid rendering component
-function MermaidDiagram({ chart }: { chart: string }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Dynamically import mermaid on client side
-    import('mermaid').then((mermaid) => {
-      mermaid.default.initialize({
-        startOnLoad: false,
-        theme: 'default',
-        flowchart: {
-          useMaxWidth: true,
-          htmlLabels: true,
-        },
-      });
-
-      if (containerRef.current) {
-        const id = `mermaid-${Math.random().toString(36).substr(2, 9)}`;
-        mermaid.default.render(id, chart.trim()).then(({ svg }) => {
-          if (containerRef.current) {
-            containerRef.current.innerHTML = svg;
-          }
-        }).catch((err) => {
-          console.error('Mermaid render error:', err);
-          if (containerRef.current) {
-            containerRef.current.innerHTML = `<pre class="text-sm text-red-600">Diagram error: ${err.message}</pre>`;
-          }
-        });
-      }
-    });
-  }, [chart]);
-
-  return (
-    <div 
-      ref={containerRef} 
-      className="mermaid-container flex justify-center items-center min-h-[200px]"
-    >
-      <div className="animate-pulse text-slate-500">Loading diagram...</div>
     </div>
   );
 }
