@@ -72,7 +72,7 @@ export default function LandingPage() {
               <TrendingDown className="w-4 h-4" />
               The Problem
             </div>
-            <h2 className="text-3xl md:text-5xl font-bold mb-6">
+            <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
               The Demand Spiral
             </h2>
             <p className="text-xl text-[var(--nc-dark-70)]">
@@ -167,7 +167,7 @@ export default function LandingPage() {
               <Lightbulb className="w-4 h-4" />
               The Model
             </div>
-            <h2 className="text-3xl md:text-5xl font-bold mb-6">
+            <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
               Agent-Based Economics
             </h2>
             <p className="text-xl text-[var(--nc-dark-70)]">
