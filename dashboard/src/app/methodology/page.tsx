@@ -583,7 +583,7 @@ function Section({ id, number, title, children, icon }: { id: string; number: st
   return (
     <section id={id} className="scroll-mt-20">
       <h2 className="text-2xl font-bold mb-6 pb-4 border-b-2 border-[var(--color-border)] flex items-center gap-3">
-        <span className="w-10 h-10 bg-[var(--nc-blue)] bg-opacity-15 rounded-xl flex items-center justify-center text-[var(--nc-blue)]">
+        <span className="w-10 h-10 bg-[var(--nc-blue)] bg-opacity-15 rounded-xl flex items-center justify-center" style={{ color: '#3b82f6' }}>
           {icon}
         </span>
         <span>{number}. {title}</span>

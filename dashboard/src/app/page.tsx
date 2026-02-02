@@ -379,21 +379,21 @@ function AgentCard({ icon, count, title, items, color }: {
   color: string;
 }) {
   const colorMap: Record<string, string> = {
-    blue: 'text-[var(--nc-blue)]',
-    green: 'text-[var(--nc-green)]',
-    violet: 'text-[var(--nc-violet)]',
-    gold: 'text-[var(--nc-gold)]',
+    blue: '#3b82f6',
+    green: '#22c55e',
+    violet: '#7c3aed',
+    gold: '#d97706',
   };
 
   return (
     <div className="card group">
-      <div className={`${colorMap[color]} mb-4`}>{icon}</div>
+      <div className="mb-4" style={{ color: colorMap[color] }}>{icon}</div>
       <div className="text-4xl font-bold mb-1">{count}</div>
       <h3 className="text-lg font-bold text-[var(--nc-dark-70)] mb-4">{title}</h3>
       <ul className="text-sm text-[var(--nc-dark-70)] space-y-2">
         {items.map((item, i) => (
           <li key={i} className="flex items-center gap-2">
-            <ArrowRight className={`w-4 h-4 ${colorMap[color]}`} />
+            <ArrowRight className="w-4 h-4" style={{ color: colorMap[color] }} />
             {item}
           </li>
         ))}
