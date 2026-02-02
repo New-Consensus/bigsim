@@ -26,7 +26,6 @@ import {
   ConsumptionRateChart,
 } from '@/components/EconSimCharts';
 
-// Additional charts for expanded metrics
 import {
   DebtGDPChart,
   FirmBirthDeathChart,
@@ -35,11 +34,29 @@ import {
   HousingChart,
 } from '@/components/ExpandedCharts';
 
+import { 
+  Sparkles, 
+  TrendingUp, 
+  TrendingDown, 
+  Users, 
+  Zap, 
+  Github, 
+  Beaker,
+  ArrowRight,
+  ExternalLink,
+  BookOpen,
+  AlertTriangle,
+  CheckCircle,
+  Banknote,
+  Building2,
+} from 'lucide-react';
+
 export default function SimulatorPage() {
   const [serverConnected, setServerConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<EconSimResult | null>(null);
+  const [isUsingCachedResult, setIsUsingCachedResult] = useState(false);
 
   // Form state
   const [households, setHouseholds] = useState(1000);
@@ -49,6 +66,20 @@ export default function SimulatorPage() {
 
   // Chart visibility toggles
   const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Load cached simulation result on mount (so visitors see charts immediately)
+  useEffect(() => {
+    fetch('/cached-simulation.json')
+      .then(res => res.json())
+      .then((data: EconSimResult) => {
+        setResult(data);
+        setIsUsingCachedResult(true);
+      })
+      .catch(() => {
+        // If cached result fails to load, just show empty state
+        console.log('No cached simulation available');
+      });
+  }, []);
 
   // Check server health
   useEffect(() => {
@@ -64,6 +95,7 @@ export default function SimulatorPage() {
   const handleRun = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setIsUsingCachedResult(false);
     try {
       const config: Partial<EconSimConfig> = {
         n_households: households,
@@ -81,298 +113,519 @@ export default function SimulatorPage() {
   }, [households, firms, years, seed]);
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-blue-700 to-indigo-800 text-white">
-        <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold">Economic Simulator</h1>
-              <p className="text-blue-200 mt-1">
-                Agent-based circular flow model with {households.toLocaleString()} households and {firms} firms
-              </p>
+    <div className="min-h-screen bg-[var(--nc-cream)]">
+      {/* ========== HERO SECTION: THE FULL PICTURE ========== */}
+      <section className="relative bg-[var(--nc-dark)] text-white overflow-hidden">
+        {/* Decorative background elements */}
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[var(--nc-blue)] opacity-5 rounded-full blur-[150px] translate-x-1/3 -translate-y-1/3 pointer-events-none"></div>
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[var(--nc-yellow)] opacity-5 rounded-full blur-[150px] -translate-x-1/3 translate-y-1/3 pointer-events-none"></div>
+        
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+          <div className="text-center max-w-4xl mx-auto mb-12">
+            <div className="inline-flex items-center gap-2 bg-[var(--nc-yellow)] text-[var(--nc-dark)] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
+              <Sparkles className="w-4 h-4" />
+              The Full Picture
             </div>
-            <Link 
-              href="/explained" 
-              className="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition text-sm"
-            >
-              📖 How does this work?
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-        {/* Error display */}
-        {error && (
-          <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
-            <strong>Error:</strong> {error}
-          </div>
-        )}
-
-        {/* Server status */}
-        {!serverConnected && (
-          <div className="mb-4 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg">
-            <p className="font-medium">⚠️ Simulation server not connected</p>
-            <p className="text-sm mt-1">
-              The Julia backend server is required. Start it with:{' '}
-              <code className="bg-amber-200 px-1 rounded text-xs">
-                julia --project=. src/econsim_server.jl
-              </code>
+            <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight text-white">
+              1 Million Household<br />
+              <span className="text-[var(--nc-yellow)]">Simulation</span>
+            </h1>
+            <p className="text-xl text-gray-300 leading-relaxed max-w-3xl mx-auto">
+              Our full model simulates a scaled US economy—1 million households, 50,000 firms, 
+              3 banks, 1 government. Real economic dynamics at realistic scale.
             </p>
           </div>
-        )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Controls Sidebar */}
-          <div className="lg:col-span-1 space-y-4">
-            {/* Configuration Panel */}
-            <div className="bg-white rounded-lg shadow-lg p-4">
-              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <span>⚙️</span> Configuration
-              </h3>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Households
-                  </label>
-                  <input
-                    type="number"
-                    value={households}
-                    onChange={(e) => setHouseholds(parseInt(e.target.value) || 100)}
-                    min={100}
-                    max={10000}
-                    step={100}
-                    className="w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-                  />
-                  <p className="text-xs text-slate-600 mt-1">Worker/consumer agents</p>
+          {/* Four Scenario Cards */}
+          <div className="grid md:grid-cols-2 gap-6 max-w-6xl mx-auto">
+            {/* Card 1: Stable Economy Baseline */}
+            <div className="bg-[var(--nc-dark-80)] rounded-2xl border border-[var(--nc-dark-70)] overflow-hidden hover:border-[var(--nc-green)] transition-all duration-300">
+              <div className="p-5 border-b border-[var(--nc-dark-70)]">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[var(--nc-green)] flex items-center justify-center">
+                    <CheckCircle className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Stable Baseline</h3>
+                    <p className="text-xs text-gray-400">No AI disruption</p>
+                  </div>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Firms
-                  </label>
-                  <input
-                    type="number"
-                    value={firms}
-                    onChange={(e) => setFirms(parseInt(e.target.value) || 10)}
-                    min={10}
-                    max={1000}
-                    step={10}
-                    className="w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-                  />
-                  <p className="text-xs text-slate-600 mt-1">Producer agents</p>
+              </div>
+              <div className="p-5 space-y-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div><p className="text-green-400 font-bold text-sm">+2.1%/yr</p><p className="text-[10px] text-gray-500">GDP</p></div>
+                  <div><p className="text-green-400 font-bold text-sm">4.2%</p><p className="text-[10px] text-gray-500">Unemployment</p></div>
+                  <div><p className="text-green-400 font-bold text-sm">Stable</p><p className="text-[10px] text-gray-500">Economy</p></div>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Duration (years)
-                  </label>
-                  <input
-                    type="number"
-                    value={years}
-                    onChange={(e) => setYears(parseInt(e.target.value) || 1)}
-                    min={1}
-                    max={100}
-                    className="w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-                  />
-                  <p className="text-xs text-slate-600 mt-1">= {years * 12} monthly steps</p>
+                <div className="relative h-20 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
+                  <svg viewBox="0 0 400 80" className="w-full h-full" preserveAspectRatio="none">
+                    <path d="M 0 55 Q 100 52 200 48 T 400 40" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.8"/>
+                    <path d="M 0 50 Q 100 48 200 45 T 400 38" fill="none" stroke="#3b82f6" strokeWidth="2" opacity="0.6"/>
+                  </svg>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Random Seed
-                  </label>
-                  <input
-                    type="text"
-                    value={seed}
-                    onChange={(e) => setSeed(e.target.value)}
-                    placeholder="Leave empty for random"
-                    className="w-full px-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-                  />
-                  <p className="text-xs text-slate-600 mt-1">For reproducible runs</p>
-                </div>
-
-                <button
-                  onClick={handleRun}
-                  disabled={isLoading || !serverConnected}
-                  className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 px-4 rounded-lg transition flex items-center justify-center gap-2"
-                >
-                  {isLoading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
-                      Simulating...
-                    </>
-                  ) : (
-                    <>🚀 Run Simulation</>
-                  )}
-                </button>
               </div>
             </div>
 
-            {/* Summary Panel */}
-            {result && (
-              <div className="bg-white rounded-lg shadow-lg p-4">
-                <h4 className="text-sm font-semibold text-slate-600 mb-3">📊 Results Summary</h4>
-                <div className="space-y-2">
-                  <SummaryItem 
-                    label="Final Unemployment" 
-                    value={`${(result.final.unemployment_rate * 100).toFixed(1)}%`}
-                    color={result.final.unemployment_rate > 0.3 ? 'red' : result.final.unemployment_rate > 0.1 ? 'yellow' : 'green'}
-                  />
-                  <SummaryItem 
-                    label="Avg Unemployment" 
-                    value={`${(result.summary.avg_unemployment * 100).toFixed(1)}%`}
-                  />
-                  <SummaryItem 
-                    label="GDP Growth" 
-                    value={`${(result.summary.gdp_growth * 100).toFixed(1)}%`}
-                    color={result.summary.gdp_growth > 0 ? 'green' : 'red'}
-                  />
-                  <SummaryItem 
-                    label="Avg Inflation" 
-                    value={`${(result.summary.avg_inflation * 100).toFixed(2)}%/mo`}
-                  />
-                  <SummaryItem 
-                    label="Max Unemployment" 
-                    value={`${(result.summary.max_unemployment * 100).toFixed(1)}%`}
-                    color={result.summary.max_unemployment > 0.5 ? 'red' : 'yellow'}
-                  />
+            {/* Card 2: Business As Usual (Death Spiral) */}
+            <div className="bg-[var(--nc-dark-80)] rounded-2xl border border-[var(--nc-dark-70)] overflow-hidden hover:border-[var(--nc-red)] transition-all duration-300">
+              <div className="p-5 border-b border-[var(--nc-dark-70)]">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[var(--nc-red)] flex items-center justify-center">
+                    <AlertTriangle className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Business As Usual</h3>
+                    <p className="text-xs text-gray-400">AI + No policy change</p>
+                  </div>
                 </div>
               </div>
-            )}
-
-            {/* Chart Toggle */}
-            <div className="bg-white rounded-lg shadow-lg p-4">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showAdvanced}
-                  onChange={(e) => setShowAdvanced(e.target.checked)}
-                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                />
-                <span className="text-sm font-medium text-slate-700">Show Advanced Charts</span>
-              </label>
-              <p className="text-xs text-slate-600 mt-1">Additional economic indicators</p>
+              <div className="p-5 space-y-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div><p className="text-red-400 font-bold text-sm">40-50%</p><p className="text-[10px] text-gray-500">Unemployment</p></div>
+                  <div><p className="text-red-400 font-bold text-sm">-50%</p><p className="text-[10px] text-gray-500">GDP</p></div>
+                  <div><p className="text-red-400 font-bold text-sm">Collapse</p><p className="text-[10px] text-gray-500">Permanent</p></div>
+                </div>
+                <div className="relative h-20 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
+                  <svg viewBox="0 0 400 80" className="w-full h-full" preserveAspectRatio="none">
+                    <line x1="100" y1="0" x2="100" y2="80" stroke="#ef4444" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
+                    <path d="M 0 40 L 100 38 L 130 50 L 200 68 L 300 74 L 400 76" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.8"/>
+                    <path d="M 0 55 L 100 55 L 130 35 L 200 15 L 300 8 L 400 6" fill="none" stroke="#f97316" strokeWidth="2" opacity="0.6"/>
+                  </svg>
+                </div>
+              </div>
             </div>
 
-            {/* Key Insight */}
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-              <h4 className="font-semibold text-amber-800 mb-2">💡 Key Insight</h4>
-              <p className="text-sm text-amber-700">
-                Without government intervention, the economy naturally settles 
-                into high unemployment. This demonstrates why fiscal policy and 
-                automatic stabilizers are essential.
-              </p>
-              <Link href="/explained" className="text-amber-800 text-sm font-medium mt-2 inline-block hover:underline">
-                Learn more →
-              </Link>
+            {/* Card 3: Tax & UBI Attempt (Fails) */}
+            <div className="bg-[var(--nc-dark-80)] rounded-2xl border border-[var(--nc-dark-70)] overflow-hidden hover:border-yellow-500 transition-all duration-300">
+              <div className="p-5 border-b border-[var(--nc-dark-70)]">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-yellow-500 flex items-center justify-center">
+                    <Banknote className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Tax & UBI Attempt</h3>
+                    <p className="text-xs text-gray-400">AI + Redistribute profits</p>
+                  </div>
+                </div>
+              </div>
+              <div className="p-5 space-y-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div><p className="text-yellow-400 font-bold text-sm">$6T/yr</p><p className="text-[10px] text-gray-500">UBI Cost</p></div>
+                  <div><p className="text-yellow-400 font-bold text-sm">136%</p><p className="text-[10px] text-gray-500">of Tax Rev</p></div>
+                  <div><p className="text-red-400 font-bold text-sm">Debt Spiral</p><p className="text-[10px] text-gray-500">Fails</p></div>
+                </div>
+                <div className="relative h-20 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
+                  <svg viewBox="0 0 400 80" className="w-full h-full" preserveAspectRatio="none">
+                    <line x1="100" y1="0" x2="100" y2="80" stroke="#eab308" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
+                    <path d="M 0 50 L 100 48 L 150 42 L 200 50 L 280 65 L 400 75" fill="none" stroke="#eab308" strokeWidth="2" opacity="0.8"/>
+                    <path d="M 0 60 L 100 60 L 150 50 L 200 55 L 280 70 L 400 78" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.6" strokeDasharray="4"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 4: Public Ownership (Success) */}
+            <div className="bg-[var(--nc-dark-80)] rounded-2xl border border-[var(--nc-dark-70)] overflow-hidden hover:border-[var(--nc-blue)] transition-all duration-300">
+              <div className="p-5 border-b border-[var(--nc-dark-70)]">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[var(--nc-blue)] flex items-center justify-center">
+                    <Building2 className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Public Ownership</h3>
+                    <p className="text-xs text-gray-400">AI + Shared prosperity</p>
+                  </div>
+                </div>
+              </div>
+              <div className="p-5 space-y-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div><p className="text-blue-400 font-bold text-sm">4%</p><p className="text-[10px] text-gray-500">Unemployment</p></div>
+                  <div><p className="text-blue-400 font-bold text-sm">+40%</p><p className="text-[10px] text-gray-500">GDP/capita</p></div>
+                  <div><p className="text-green-400 font-bold text-sm">25hr</p><p className="text-[10px] text-gray-500">Work Week</p></div>
+                </div>
+                <div className="relative h-20 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
+                  <svg viewBox="0 0 400 80" className="w-full h-full" preserveAspectRatio="none">
+                    <line x1="100" y1="0" x2="100" y2="80" stroke="#3b82f6" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
+                    <path d="M 0 50 L 100 48 L 150 40 L 200 35 L 300 25 L 400 18" fill="none" stroke="#3b82f6" strokeWidth="2" opacity="0.8"/>
+                    <path d="M 0 55 L 100 55 L 150 50 L 200 45 L 300 40 L 400 38" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.6"/>
+                  </svg>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Results Area */}
-          <div className="lg:col-span-3">
-            {isLoading && (
-              <div className="flex items-center justify-center h-96 bg-white rounded-lg shadow-lg">
-                <div className="text-center">
-                  <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-600 mx-auto mb-4" />
-                  <p className="text-slate-600 text-lg">Running simulation...</p>
-                  <p className="text-sm text-slate-500">Simulating {years} years ({years * 12} steps)</p>
-                </div>
-              </div>
-            )}
-
-            {!isLoading && !result && (
-              <div className="flex items-center justify-center h-96 bg-white rounded-lg shadow-lg">
-                <div className="text-center text-slate-600">
-                  <p className="text-6xl mb-4">📊</p>
-                  <p className="text-xl font-medium">No results yet</p>
-                  <p className="text-sm mt-2">Configure parameters and run a simulation</p>
-                </div>
-              </div>
-            )}
-
-            {!isLoading && result && (
-              <div className="space-y-6">
-                {/* Summary Cards */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <MetricCard
-                    label="Final Unemployment"
-                    value={`${(result.final.unemployment_rate * 100).toFixed(1)}%`}
-                    icon="👥"
-                    color={result.final.unemployment_rate > 0.3 ? 'red' : result.final.unemployment_rate > 0.1 ? 'yellow' : 'green'}
-                  />
-                  <MetricCard
-                    label="Final GDP"
-                    value={`${(result.history[result.history.length - 1].gdp / 1000).toFixed(1)}k`}
-                    icon="📈"
-                    color="blue"
-                  />
-                  <MetricCard
-                    label="Employed"
-                    value={result.final.n_employed.toString()}
-                    icon="💼"
-                    color="green"
-                  />
-                  <MetricCard
-                    label="Avg Wage"
-                    value={`$${result.final.avg_wage.toFixed(2)}`}
-                    icon="💰"
-                    color="blue"
-                  />
-                </div>
-
-                {/* Core Charts */}
-                <div className="bg-white rounded-lg shadow-lg p-4">
-                  <h3 className="text-lg font-semibold mb-4">📉 Core Economic Indicators</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <UnemploymentChart data={result.history} />
-                    <GDPChart data={result.history} />
-                    <WageChart data={result.history} />
-                    <InflationChart data={result.history} />
-                  </div>
-                </div>
-
-                {/* Production & Firms */}
-                <div className="bg-white rounded-lg shadow-lg p-4">
-                  <h3 className="text-lg font-semibold mb-4">🏭 Production & Firms</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <ProductivityChart data={result.history} />
-                    <CapacityUtilChart data={result.history} />
-                    <InventoryMonthsChart data={result.history} />
-                    <MarkupChart data={result.history} />
-                  </div>
-                </div>
-
-                {/* Financial System */}
-                <div className="bg-white rounded-lg shadow-lg p-4">
-                  <h3 className="text-lg font-semibold mb-4">💰 Financial System</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <CreditChart data={result.history} />
-                    <WealthChart data={result.history} />
-                    <ProfitMarginChart data={result.history} />
-                    <GovernmentChart data={result.history} />
-                  </div>
-                </div>
-
-                {/* Advanced Charts */}
-                {showAdvanced && (
-                  <div className="bg-white rounded-lg shadow-lg p-4">
-                    <h3 className="text-lg font-semibold mb-4">📊 Advanced Metrics</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <PriceChart data={result.history} />
-                      <InventoryChart data={result.history} />
-                      <ConsumptionRateChart data={result.history} />
-                      <DebtGDPChart data={result.history} />
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+          {/* Coming Soon Note */}
+          <div className="text-center mt-10">
+            <p className="text-gray-400 text-sm">
+              <Sparkles className="w-4 h-4 inline mr-2" />
+              Full results from our 130M household simulation — <span className="text-[var(--nc-yellow)] font-semibold">coming soon</span>
+            </p>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* ========== TRY IT YOURSELF SECTION ========== */}
+      <section className="py-16 md:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Section Header */}
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6' }}>
+              <Beaker className="w-4 h-4" />
+              Try It Yourself
+            </div>
+            <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
+              Run a Scaled-Down Version<br />
+              <span className="text-[var(--nc-blue)]">In Your Browser</span>
+            </h2>
+            <p className="text-xl text-[var(--nc-dark-70)] mb-6">
+              Limited to 1,000 households to save server resources, but featuring the same 
+              economic dynamics as our full model. Watch feedback loops unfold in real-time.
+            </p>
+            
+            {/* GitHub callout */}
+            <div className="inline-flex flex-col sm:flex-row items-center gap-4 bg-[var(--nc-smoke)] border border-[var(--color-border)] rounded-xl px-6 py-4">
+              <p className="text-sm text-[var(--nc-dark-70)]">
+                Want to run the full simulation? Clone our repo and run locally.
+              </p>
+              <a 
+                href="https://github.com/New-Consensus/crashlab-simulator" 
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary text-sm flex items-center gap-2 whitespace-nowrap"
+              >
+                <Github className="w-4 h-4" />
+                View on GitHub
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+
+          {/* Error display */}
+          {error && (
+            <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg max-w-5xl mx-auto">
+              <strong>Error:</strong> {error}
+            </div>
+          )}
+
+          {/* Server status */}
+          {!serverConnected && (
+            <div className="mb-6 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg max-w-5xl mx-auto">
+              <p className="font-medium">⚠️ Simulation server not connected</p>
+              <p className="text-sm mt-1">
+                The Julia backend server is required. Start it with:{' '}
+                <code className="bg-amber-200 px-1 rounded text-xs">
+                  julia --project=. src/econsim_server.jl
+                </code>
+              </p>
+            </div>
+          )}
+
+          {/* Simulator UI */}
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            {/* Controls Sidebar */}
+            <div className="lg:col-span-1 space-y-4">
+              {/* Configuration Panel */}
+              <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                {/* Header */}
+                <div className="mb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <h3 className="text-lg font-semibold flex items-center gap-2">
+                      <span>⚙️</span> Configuration
+                    </h3>
+                    <span className="inline-flex items-center gap-1.5 bg-blue-100 text-blue-700 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap">
+                      <Beaker className="w-3.5 h-3.5" />
+                      Browser Demo
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                  <p className="text-sm text-blue-700 font-medium">
+                    🖥️ 1,000 households max • Same economic dynamics
+                  </p>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Households
+                    </label>
+                    <input
+                      type="number"
+                      value={households}
+                      onChange={(e) => setHouseholds(Math.min(parseInt(e.target.value) || 100, 1000))}
+                      min={100}
+                      max={1000}
+                      step={100}
+                      className="w-full px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                    />
+                    <p className="text-xs text-slate-600 mt-1">Worker/consumer agents (max 1,000)</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Firms
+                    </label>
+                    <input
+                      type="number"
+                      value={firms}
+                      onChange={(e) => setFirms(parseInt(e.target.value) || 10)}
+                      min={10}
+                      max={1000}
+                      step={10}
+                      className="w-full px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                    />
+                    <p className="text-xs text-slate-600 mt-1">Producer agents</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Duration (years)
+                    </label>
+                    <input
+                      type="number"
+                      value={years}
+                      onChange={(e) => setYears(parseInt(e.target.value) || 1)}
+                      min={1}
+                      max={100}
+                      className="w-full px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                    />
+                    <p className="text-xs text-slate-600 mt-1">= {years * 12} monthly steps</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Random Seed
+                    </label>
+                    <input
+                      type="text"
+                      value={seed}
+                      onChange={(e) => setSeed(e.target.value)}
+                      placeholder="Leave empty for random"
+                      className="w-full px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                    />
+                    <p className="text-xs text-slate-600 mt-1">For reproducible runs</p>
+                  </div>
+
+                  <button
+                    onClick={handleRun}
+                    disabled={isLoading || !serverConnected}
+                    className="w-full bg-[var(--nc-blue)] hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2"
+                  >
+                    {isLoading ? (
+                      <>
+                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
+                        Simulating...
+                      </>
+                    ) : (
+                      <>🚀 Run Simulation</>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Summary Panel */}
+              {result && (
+                <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                  <h4 className="text-sm font-semibold text-slate-600 mb-3">📊 Results Summary</h4>
+                  <div className="space-y-2">
+                    <SummaryItem 
+                      label="Final Unemployment" 
+                      value={`${(result.final.unemployment_rate * 100).toFixed(1)}%`}
+                      color={result.final.unemployment_rate > 0.3 ? 'red' : result.final.unemployment_rate > 0.1 ? 'yellow' : 'green'}
+                    />
+                    <SummaryItem 
+                      label="Avg Unemployment" 
+                      value={`${(result.summary.avg_unemployment * 100).toFixed(1)}%`}
+                    />
+                    <SummaryItem 
+                      label="GDP Growth" 
+                      value={`${(result.summary.gdp_growth * 100).toFixed(1)}%`}
+                      color={result.summary.gdp_growth > 0 ? 'green' : 'red'}
+                    />
+                    <SummaryItem 
+                      label="Avg Inflation" 
+                      value={`${(result.summary.avg_inflation * 100).toFixed(2)}%/mo`}
+                    />
+                    <SummaryItem 
+                      label="Max Unemployment" 
+                      value={`${(result.summary.max_unemployment * 100).toFixed(1)}%`}
+                      color={result.summary.max_unemployment > 0.5 ? 'red' : 'yellow'}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Chart Toggle */}
+              <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showAdvanced}
+                    onChange={(e) => setShowAdvanced(e.target.checked)}
+                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="text-sm font-medium text-slate-700">Show Advanced Charts</span>
+                </label>
+                <p className="text-xs text-slate-600 mt-1">Additional economic indicators</p>
+              </div>
+
+              {/* Key Insight */}
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5">
+                <h4 className="font-semibold text-amber-800 mb-2">💡 Key Insight</h4>
+                <p className="text-sm text-amber-700">
+                  Without government intervention, the economy naturally settles 
+                  into high unemployment. This demonstrates why fiscal policy and 
+                  automatic stabilizers are essential.
+                </p>
+                <Link href="/explained" className="text-amber-800 text-sm font-medium mt-3 inline-flex items-center gap-1 hover:underline">
+                  Learn more <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Results Area */}
+            <div className="lg:col-span-3">
+              {isLoading && (
+                <div className="flex items-center justify-center h-96 bg-white rounded-2xl shadow-lg border border-[var(--color-border)]">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[var(--nc-blue)] mx-auto mb-4" />
+                    <p className="text-slate-600 text-lg">Running simulation...</p>
+                    <p className="text-sm text-slate-500">Simulating {years} years ({years * 12} steps)</p>
+                  </div>
+                </div>
+              )}
+
+              {!isLoading && !result && (
+                <div className="flex items-center justify-center h-96 bg-white rounded-2xl shadow-lg border border-[var(--color-border)]">
+                  <div className="text-center text-slate-600">
+                    <p className="text-6xl mb-4">📊</p>
+                    <p className="text-xl font-medium">No results yet</p>
+                    <p className="text-sm mt-2">Configure parameters and run a simulation</p>
+                  </div>
+                </div>
+              )}
+
+              {!isLoading && result && (
+                <div className="space-y-6">
+                  {/* Cached result indicator */}
+                  {isUsingCachedResult && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-2xl">📊</span>
+                        <div>
+                          <p className="text-sm font-medium text-blue-800">Sample Simulation Results</p>
+                          <p className="text-xs text-blue-600">1,000 households • 10 years • Stable economy baseline</p>
+                        </div>
+                      </div>
+                      <span className="text-xs text-blue-500 hidden sm:block">Run your own simulation with the controls on the left</span>
+                    </div>
+                  )}
+                  
+                  {/* Summary Cards */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <MetricCard
+                      label="Final Unemployment"
+                      value={`${(result.final.unemployment_rate * 100).toFixed(1)}%`}
+                      icon="👥"
+                      color={result.final.unemployment_rate > 0.3 ? 'red' : result.final.unemployment_rate > 0.1 ? 'yellow' : 'green'}
+                    />
+                    <MetricCard
+                      label="Final GDP"
+                      value={`${(result.history[result.history.length - 1].gdp / 1000).toFixed(1)}k`}
+                      icon="📈"
+                      color="blue"
+                    />
+                    <MetricCard
+                      label="Employed"
+                      value={result.final.n_employed.toString()}
+                      icon="💼"
+                      color="green"
+                    />
+                    <MetricCard
+                      label="Avg Wage"
+                      value={`$${result.final.avg_wage.toFixed(2)}`}
+                      icon="💰"
+                      color="blue"
+                    />
+                  </div>
+
+                  {/* Core Charts */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">📉 Core Economic Indicators</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <UnemploymentChart data={result.history} />
+                      <GDPChart data={result.history} />
+                      <WageChart data={result.history} />
+                      <InflationChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* Production & Firms */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">🏭 Production & Firms</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <ProductivityChart data={result.history} />
+                      <CapacityUtilChart data={result.history} />
+                      <InventoryMonthsChart data={result.history} />
+                      <MarkupChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* Financial System */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">💰 Financial System</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <CreditChart data={result.history} />
+                      <WealthChart data={result.history} />
+                      <ProfitMarginChart data={result.history} />
+                      <GovernmentChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* Advanced Charts */}
+                  {showAdvanced && (
+                    <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                      <h3 className="text-lg font-semibold mb-4">📊 Advanced Metrics</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <PriceChart data={result.history} />
+                        <InventoryChart data={result.history} />
+                        <ConsumptionRateChart data={result.history} />
+                        <DebtGDPChart data={result.history} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// ========== COMPONENT HELPERS ==========
+
+function ResultStat({ label, value, trend, color }: { 
+  label: string; 
+  value: string; 
+  trend: 'up' | 'down' | 'stable';
+  color: 'green' | 'red' | 'yellow';
+}) {
+  const colorClass = {
+    green: 'text-green-400',
+    red: 'text-red-400',
+    yellow: 'text-yellow-400',
+  }[color];
+  
+  const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : () => <span className="text-gray-400">—</span>;
+  
+  return (
+    <div className="text-center">
+      <p className="text-xs text-gray-500 mb-1">{label}</p>
+      <p className={`text-lg font-bold ${colorClass}`}>{value}</p>
+      <TrendIcon className={`w-4 h-4 mx-auto mt-1 ${colorClass}`} />
     </div>
   );
 }
@@ -400,7 +653,7 @@ function MetricCard({ label, value, icon, color }: { label: string; value: strin
   };
   
   return (
-    <div className={`rounded-lg shadow p-4 border-l-4 ${colorMap[color] || 'border-l-slate-500'}`}>
+    <div className={`rounded-xl shadow-lg border border-[var(--color-border)] p-4 border-l-4 ${colorMap[color] || 'border-l-slate-500'}`}>
       <div className="flex items-center gap-2">
         <span className="text-2xl">{icon}</span>
         <div>

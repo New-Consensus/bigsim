@@ -31,7 +31,7 @@ export default function MethodologyPage() {
         <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--nc-violet)] opacity-10 rounded-full blur-3xl translate-x-1/2 -translate-y-1/2" />
         
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="inline-flex items-center gap-2 bg-[var(--nc-blue)] bg-opacity-20 px-4 py-1.5 rounded-full text-sm font-medium mb-6">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium mb-6" style={{ backgroundColor: 'rgba(150, 162, 255, 0.2)' }}>
             <FileText className="w-4 h-4" />
             <span>Technical Documentation</span>
           </div>
@@ -42,7 +42,7 @@ export default function MethodologyPage() {
           </p>
           <div className="flex flex-wrap gap-4">
             <a 
-              href="https://github.com/exzackley/beforeit-sim" 
+              href="https://github.com/New-Consensus/crashlab-simulator" 
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-primary flex items-center gap-2"
@@ -462,7 +462,7 @@ For each employed worker h with tenure > 3 months:
                   <tr>
                     <td>Representative agent</td>
                     <td>Single household, single firm</td>
-                    <td>1000 heterogeneous households, 100 firms</td>
+                    <td>1 million households, 50,000 firms, 3 banks, 1 government</td>
                   </tr>
                   <tr>
                     <td>Expectations</td>
@@ -585,7 +585,7 @@ function Section({ id, number, title, children, icon }: { id: string; number: st
   return (
     <section id={id} className="scroll-mt-20">
       <h2 className="text-2xl font-bold mb-6 pb-4 border-b-2 border-[var(--color-border)] flex items-center gap-3">
-        <span className="w-10 h-10 bg-[var(--nc-blue)] bg-opacity-15 rounded-xl flex items-center justify-center" style={{ color: '#3b82f6' }}>
+        <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(150, 162, 255, 0.15)', color: '#96a2ff' }}>
           {icon}
         </span>
         <span>{number}. {title}</span>

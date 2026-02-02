@@ -10,8 +10,11 @@ import {
   Github,
   Mail,
   ExternalLink,
-  Rocket
+  Rocket,
+  FlaskRound
 } from "lucide-react";
+// Note: Beaker, BookOpen, FileText, Info, FlaskRound also used in Footer
+import { NavLinks } from "./NavLinks";
 
 export const metadata: Metadata = {
   title: "CrashLab - Understanding AI's Economic Impact",
@@ -36,24 +39,7 @@ function Navigation() {
               <FlaskConical className="w-7 h-7 text-[var(--nc-yellow)] group-hover:rotate-12 transition-transform" />
               <span>CrashLab</span>
             </Link>
-            <div className="hidden md:flex items-center gap-6">
-              <Link href="/simulate" className="flex items-center gap-1.5 text-gray-300 hover:text-white transition">
-                <Beaker className="w-4 h-4" />
-                <span>Simulator</span>
-              </Link>
-              <Link href="/explained" className="flex items-center gap-1.5 text-gray-300 hover:text-white transition">
-                <BookOpen className="w-4 h-4" />
-                <span>How It Works</span>
-              </Link>
-              <Link href="/methodology" className="flex items-center gap-1.5 text-gray-300 hover:text-white transition">
-                <FileText className="w-4 h-4" />
-                <span>Methodology</span>
-              </Link>
-              <Link href="/about" className="flex items-center gap-1.5 text-gray-300 hover:text-white transition">
-                <Info className="w-4 h-4" />
-                <span>About</span>
-              </Link>
-            </div>
+            <NavLinks />
           </div>
           <div className="hidden md:flex items-center gap-4">
             <a 
@@ -65,7 +51,7 @@ function Navigation() {
               New Consensus
             </a>
             <a 
-              href="https://github.com/exzackley/beforeit-sim" 
+              href="https://github.com/New-Consensus/crashlab-simulator" 
               target="_blank"
               rel="noopener noreferrer"
               className="btn-primary px-4 py-2 rounded-lg text-sm flex items-center gap-2"
@@ -119,6 +105,12 @@ function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/scenarios" className="hover:text-white transition flex items-center gap-2">
+                  <FlaskRound className="w-4 h-4" />
+                  Scenarios
+                </Link>
+              </li>
+              <li>
                 <Link href="/explained" className="hover:text-white transition flex items-center gap-2">
                   <BookOpen className="w-4 h-4" />
                   How It Works
@@ -156,7 +148,7 @@ function Footer() {
                 </a>
               </li>
               <li>
-                <a href="https://github.com/exzackley/beforeit-sim" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-2">
+                <a href="https://github.com/New-Consensus/crashlab-simulator" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-2">
                   <Github className="w-4 h-4" />
                   GitHub Repository
                 </a>
@@ -183,7 +175,7 @@ function Footer() {
             <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition">
               newconsensus.com
             </a>
-            <a href="https://github.com/exzackley/beforeit-sim" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
+            <a href="https://github.com/New-Consensus/crashlab-simulator" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
               <Github className="w-4 h-4" />
               Source
             </a>

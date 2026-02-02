@@ -153,7 +153,7 @@ flowchart TB
             </p>
 
             <div className="bg-white rounded-2xl shadow-lg p-8 mb-8 border border-[var(--color-border)]">
-              <SpiralDiagram />
+              <DemandSpiralDiagram />
             </div>
 
             <Scenario 
@@ -400,7 +400,15 @@ function MermaidDiagram({ chart }: { chart: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    import('mermaid').then((mermaid) => {
+    import('mermaid').then(async (mermaid) => {
+      // Register Lucide icons for use in diagrams
+      mermaid.default.registerIconPacks([
+        {
+          name: 'lucide',
+          loader: () => import('@iconify-json/lucide').then((m) => m.icons),
+        },
+      ]);
+
       mermaid.default.initialize({
         startOnLoad: false,
         theme: 'default',
@@ -437,16 +445,17 @@ function MermaidDiagram({ chart }: { chart: string }) {
 }
 
 function Section({ icon, title, children, color }: { icon: React.ReactNode; title: string; children: React.ReactNode; color: string }) {
-  const colorMap: Record<string, string> = {
-    blue: 'bg-[var(--nc-blue)]',
-    green: 'bg-[var(--nc-green)]',
-    red: 'bg-[var(--nc-red)]',
-    violet: 'bg-[var(--nc-violet)]',
-    yellow: 'bg-[var(--nc-yellow)]'
+  // Use rgba for background opacity (bg-opacity-* doesn't work with CSS variables in Tailwind 4)
+  const bgColorMap: Record<string, string> = {
+    blue: 'rgba(150, 162, 255, 0.15)',
+    green: 'rgba(0, 176, 97, 0.15)',
+    red: 'rgba(238, 57, 46, 0.15)',
+    violet: 'rgba(124, 58, 237, 0.15)',
+    yellow: 'rgba(227, 255, 4, 0.15)'
   };
   const iconColorMap: Record<string, string> = {
-    blue: '#3b82f6',
-    green: '#22c55e',
+    blue: '#96a2ff',
+    green: '#00b061',
     red: '#ee392e',
     violet: '#7c3aed',
     yellow: '#191818'
@@ -456,10 +465,10 @@ function Section({ icon, title, children, color }: { icon: React.ReactNode; titl
     <section className="scroll-mt-20">
       <div className="flex items-center gap-4 mb-8">
         <div 
-          className={`w-14 h-14 ${colorMap[color]} bg-opacity-15 rounded-2xl flex items-center justify-center`}
-          style={{ color: iconColorMap[color] }}
+          className="w-14 h-14 rounded-2xl flex items-center justify-center"
+          style={{ backgroundColor: bgColorMap[color], color: iconColorMap[color] }}
         >
-          <span style={{ color: 'inherit' }}>{icon}</span>
+          {icon}
         </div>
         <h2 className="text-2xl md:text-3xl font-bold text-[var(--nc-dark)]">{title}</h2>
       </div>
@@ -562,15 +571,21 @@ function ActionCard({ icon, title, description, link, linkText, color, external 
   color: string;
   external?: boolean;
 }) {
-  const colorMap: Record<string, string> = {
+  const buttonColorMap: Record<string, string> = {
     yellow: 'bg-[var(--nc-yellow)] text-[var(--nc-dark)]',
     blue: 'bg-[var(--nc-blue)] text-white',
     green: 'bg-[var(--nc-green)] text-white',
   };
+  // Use rgba for icon background (bg-opacity-* doesn't work with CSS variables in Tailwind 4)
+  const iconBgMap: Record<string, string> = {
+    yellow: 'rgba(227, 255, 4, 0.15)',
+    blue: 'rgba(150, 162, 255, 0.15)',
+    green: 'rgba(0, 176, 97, 0.15)',
+  };
   const iconColorMap: Record<string, string> = {
-    yellow: 'text-[var(--nc-dark)]',
-    blue: 'text-[var(--nc-blue)]',
-    green: 'text-[var(--nc-green)]',
+    yellow: '#191818',
+    blue: '#96a2ff',
+    green: '#00b061',
   };
   
   const LinkComponent = external ? 'a' : Link;
@@ -578,14 +593,17 @@ function ActionCard({ icon, title, description, link, linkText, color, external 
   
   return (
     <div className="card flex flex-col">
-      <div className={`w-12 h-12 ${colorMap[color]} bg-opacity-15 rounded-xl flex items-center justify-center mb-4 ${iconColorMap[color]}`}>
+      <div 
+        className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
+        style={{ backgroundColor: iconBgMap[color], color: iconColorMap[color] }}
+      >
         {icon}
       </div>
       <h4 className="font-semibold text-lg mb-2">{title}</h4>
       <p className="text-[var(--nc-dark-70)] text-sm mb-4 flex-grow">{description}</p>
       <LinkComponent 
         href={link} 
-        className={`${colorMap[color]} px-4 py-3 rounded-lg font-semibold text-center transition hover:opacity-90`}
+        className={`${buttonColorMap[color]} px-4 py-3 rounded-lg font-semibold text-center transition hover:opacity-90`}
         {...extraProps}
       >
         {linkText} {external && '↗'}
@@ -637,118 +655,29 @@ function CircularFlowDiagram() {
   );
 }
 
-function SpiralDiagram() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) setIsOpen(false);
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [isOpen]);
-
-  const SpiralSvg = ({ className = '' }: { className?: string }) => (
-    <svg viewBox="-20 0 500 320" className={`overflow-visible ${className}`}>
-      {/* Spiral path */}
-      <path 
-        d="M 320 50 Q 350 100 320 150 Q 290 200 250 180 Q 210 160 210 120 Q 210 80 250 60 Q 290 40 320 50" 
-        fill="none" 
-        stroke="#ee392e" 
-        strokeWidth="3"
-        strokeDasharray="5,5"
-      />
-      <path 
-        d="M 250 60 Q 210 50 170 80 Q 130 110 150 150 Q 170 190 130 200 Q 90 210 70 180" 
-        fill="none" 
-        stroke="#ee392e" 
-        strokeWidth="3"
-      />
-      
-      {/* Labels - repositioned with proper margins */}
-      <text x="310" y="35" fill="#ee392e" fontSize="12" fontWeight="bold">Job Cuts</text>
-      <text x="345" y="160" fill="#ee392e" fontSize="12" fontWeight="bold">Less Income</text>
-      <text x="120" y="55" fill="#ee392e" fontSize="12" fontWeight="bold">Less Spending</text>
-      <text x="5" y="230" fill="#ee392e" fontSize="12" fontWeight="bold">Lower Demand</text>
-      
-      {/* Center - the bad equilibrium */}
-      <circle cx="70" cy="160" r="45" fill="#fee2e2" stroke="#ee392e" strokeWidth="2" />
-      <text x="70" y="152" textAnchor="middle" fill="#dc2626" fontSize="11" fontWeight="bold">High</text>
-      <text x="70" y="168" textAnchor="middle" fill="#dc2626" fontSize="11" fontWeight="bold">Unemployment</text>
-      
-      {/* Arrow showing spiral direction */}
-      <path d="M 310 100 L 330 100 L 320 115 Z" fill="#ee392e" />
-    </svg>
-  );
+function DemandSpiralDiagram() {
+  const spiralChart = `
+flowchart LR
+    A@{ icon: "lucide:scissors", label: "Job Cuts" }
+    B@{ icon: "lucide:wallet", label: "Less Income" }
+    C@{ icon: "lucide:shopping-cart", label: "Less Spending" }
+    D@{ icon: "lucide:trending-down", label: "Lower Demand" }
+    
+    A --> B --> C --> D --> A
+    
+    style A fill:#fee2e2,stroke:#dc2626,color:#991b1b
+    style B fill:#fee2e2,stroke:#dc2626,color:#991b1b
+    style C fill:#fee2e2,stroke:#dc2626,color:#991b1b
+    style D fill:#fee2e2,stroke:#dc2626,color:#991b1b
+`;
 
   return (
-    <div className="text-center overflow-visible">
-      <div 
-        onClick={isMobile ? () => setIsOpen(true) : undefined}
-        className={`relative ${isMobile ? 'cursor-pointer' : ''}`}
-      >
-        <SpiralSvg className="w-full max-w-lg mx-auto" />
-        
-        {/* Tap to expand hint on mobile */}
-        {isMobile && (
-          <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-            </svg>
-            Tap to expand
-          </div>
-        )}
-      </div>
-      
+    <div className="text-center">
+      <MermaidDiagram chart={spiralChart} />
       <p className="text-sm text-[var(--nc-dark-50)] mt-4">
         The demand death spiral: each round of job cuts leads to less spending, 
         which leads to more job cuts, until the economy settles at a high-unemployment equilibrium.
       </p>
-
-      {/* Fullscreen Modal */}
-      {isOpen && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Spiral diagram fullscreen view"
-        >
-          <div className="absolute inset-0 bg-black/90" onClick={() => setIsOpen(false)} />
-          
-          <button
-            onClick={() => setIsOpen(false)}
-            className="absolute top-4 right-4 z-10 bg-white/10 hover:bg-white/20 text-white p-2 rounded-full transition-colors"
-            aria-label="Close fullscreen"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-
-          <div className="relative w-full h-full flex items-center justify-center p-8">
-            <div className="bg-white rounded-lg p-6 shadow-2xl max-w-2xl w-full">
-              <SpiralSvg className="w-full" />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -37,8 +37,8 @@ export default function AboutPage() {
           {/* Mission */}
           <section>
             <div className="flex items-center gap-3 mb-8">
-              <div className="w-12 h-12 bg-[var(--nc-blue)] bg-opacity-20 rounded-xl flex items-center justify-center">
-                <Target className="w-6 h-6 text-[var(--nc-blue)]" />
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(150, 162, 255, 0.2)' }}>
+                <Target className="w-6 h-6 text-[#96a2ff]" />
               </div>
               <h2 className="text-3xl font-bold">Our Mission</h2>
             </div>
@@ -59,8 +59,8 @@ export default function AboutPage() {
             <div className="grid md:grid-cols-2 gap-6 mt-10">
               <div className="card group">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 bg-[var(--nc-violet)] bg-opacity-15 rounded-lg flex items-center justify-center group-hover:bg-opacity-25 transition">
-                    <Sparkles className="w-5 h-5 text-[var(--nc-violet)]" />
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center transition" style={{ backgroundColor: 'rgba(124, 58, 237, 0.15)' }}>
+                    <Sparkles className="w-5 h-5 text-[#7c3aed]" />
                   </div>
                   <h3 className="font-bold text-lg">Simulate Before Reality</h3>
                 </div>
@@ -72,8 +72,8 @@ export default function AboutPage() {
 
               <div className="card group">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 bg-[var(--nc-green)] bg-opacity-15 rounded-lg flex items-center justify-center group-hover:bg-opacity-25 transition">
-                    <Users className="w-5 h-5 text-[var(--nc-green)]" />
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center transition" style={{ backgroundColor: 'rgba(0, 176, 97, 0.15)' }}>
+                    <Users className="w-5 h-5 text-[#00b061]" />
                   </div>
                   <h3 className="font-bold text-lg">Open & Accessible</h3>
                 </div>
@@ -126,8 +126,8 @@ export default function AboutPage() {
           {/* Get Involved */}
           <section>
             <div className="flex items-center gap-3 mb-8">
-              <div className="w-12 h-12 bg-[var(--nc-yellow)] bg-opacity-30 rounded-xl flex items-center justify-center">
-                <Heart className="w-6 h-6 text-[var(--nc-dark)]" />
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(227, 255, 4, 0.3)' }}>
+                <Heart className="w-6 h-6 text-[#191818]" />
               </div>
               <h2 className="text-3xl font-bold">Get Involved</h2>
             </div>
@@ -142,7 +142,7 @@ export default function AboutPage() {
                 icon={<Github className="w-6 h-6" />}
                 title="Explore the Code"
                 description="View, fork, and contribute to the simulation engine."
-                href="https://github.com/exzackley/beforeit-sim"
+                href="https://github.com/New-Consensus/crashlab-simulator"
                 linkText="GitHub Repo"
                 color="violet"
                 external
@@ -227,10 +227,16 @@ function ActionCard({
     blue: 'bg-[var(--nc-blue)] text-white',
     green: 'bg-[var(--nc-green)] text-white'
   };
-  const iconBgClasses = {
-    violet: 'bg-[var(--nc-violet)] bg-opacity-15 text-[var(--nc-violet)]',
-    blue: 'bg-[var(--nc-blue)] bg-opacity-15 text-[var(--nc-blue)]',
-    green: 'bg-[var(--nc-green)] bg-opacity-15 text-[var(--nc-green)]'
+  // Use solid colors with inline opacity for proper rendering
+  const iconBgStyles = {
+    violet: { backgroundColor: 'rgba(124, 58, 237, 0.15)' },
+    blue: { backgroundColor: 'rgba(150, 162, 255, 0.15)' },
+    green: { backgroundColor: 'rgba(0, 176, 97, 0.15)' }
+  };
+  const iconTextClasses = {
+    violet: 'text-[#7c3aed]',
+    blue: 'text-[#96a2ff]',
+    green: 'text-[#00b061]'
   };
 
   const LinkComponent = external ? 'a' : Link;
@@ -238,7 +244,10 @@ function ActionCard({
   
   return (
     <div className="card flex flex-col h-full">
-      <div className={`w-12 h-12 ${iconBgClasses[color]} rounded-xl flex items-center justify-center mb-4`}>
+      <div 
+        className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${iconTextClasses[color]}`}
+        style={iconBgStyles[color]}
+      >
         {icon}
       </div>
       <h4 className="font-bold text-lg mb-2">{title}</h4>

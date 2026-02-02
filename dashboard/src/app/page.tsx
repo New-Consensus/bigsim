@@ -68,7 +68,7 @@ export default function LandingPage() {
       <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <div className="inline-flex items-center gap-2 bg-[var(--nc-red)] bg-opacity-10 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ color: '#ee392e' }}>
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ backgroundColor: 'rgba(238, 57, 46, 0.1)', color: '#ee392e' }}>
               <TrendingDown className="w-4 h-4" />
               The Problem
             </div>
@@ -163,30 +163,33 @@ export default function LandingPage() {
       <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <div className="inline-flex items-center gap-2 bg-[var(--nc-violet)] bg-opacity-10 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ color: '#7c3aed' }}>
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ backgroundColor: 'rgba(124, 58, 237, 0.1)', color: '#7c3aed' }}>
               <Lightbulb className="w-4 h-4" />
               The Model
             </div>
             <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
               Agent-Based Economics
             </h2>
-            <p className="text-xl text-[var(--nc-dark-70)]">
+            <p className="text-xl text-[var(--nc-dark-70)] mb-4">
               Unlike traditional models, CrashLab simulates individual households and firms 
               making decisions—then watches macroeconomic patterns emerge.
+            </p>
+            <p className="text-lg text-[var(--nc-dark-50)]">
+              <strong>Full simulation:</strong> 1 million households • 50,000 firms • 3 banks • 1 government
             </p>
           </div>
 
           <div className="grid md:grid-cols-4 gap-6">
             <AgentCard
               icon={<Users className="w-8 h-8" />}
-              count="1,000"
+              count="1M"
               title="Households"
               items={['Earn wages', 'Spend money', 'Save wealth', 'Search for jobs']}
               color="blue"
             />
             <AgentCard
               icon={<Factory className="w-8 h-8" />}
-              count="100"
+              count="50K"
               title="Firms"
               items={['Hire workers', 'Produce goods', 'Set prices', 'Can go bankrupt']}
               color="green"
@@ -200,9 +203,9 @@ export default function LandingPage() {
             />
             <AgentCard
               icon={<Banknote className="w-8 h-8" />}
-              count="1"
-              title="Banking"
-              items={['Provides credit', 'Holds deposits', 'Can be recapitalized']}
+              count="3"
+              title="Banks"
+              items={['Provide credit', 'Hold deposits', 'Can be recapitalized']}
               color="gold"
             />
           </div>
