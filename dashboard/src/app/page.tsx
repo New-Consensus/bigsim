@@ -195,18 +195,18 @@ export default function LandingPage() {
               color="green"
             />
             <AgentCard
-              icon={<Landmark className="w-8 h-8" />}
-              count="1"
-              title="Government"
-              items={['Collects taxes', 'Provides safety net', 'Counter-cyclical policy']}
-              color="violet"
-            />
-            <AgentCard
               icon={<Banknote className="w-8 h-8" />}
               count="3"
               title="Banks"
               items={['Provide credit', 'Hold deposits', 'Can be recapitalized']}
               color="gold"
+            />
+            <AgentCard
+              icon={<Landmark className="w-8 h-8" />}
+              count="1"
+              title="Government"
+              items={['Collects taxes', 'Provides safety net', 'Counter-cyclical policy']}
+              color="violet"
             />
           </div>
         </div>
