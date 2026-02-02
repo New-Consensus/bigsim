@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { 
   RefreshCcw, 
   TrendingDown, 
@@ -294,11 +294,11 @@ flowchart TD
                 <AlertTriangle className="w-5 h-5" />
                 Why AI is Different From Past Automation
               </h4>
-              <ul className="space-y-3 text-amber-700">
-                <li><strong>Universal Capability:</strong> When AI can do anything a human can do with a screen and keyboard, new firms will be staffed by AI, not humans.</li>
-                <li><strong>Management Too:</strong> Even managers and CEOs are replaceable. Entire companies will be run by AI (with human owners).</li>
-                <li><strong>Physical Work:</strong> Physical labor remains but is also being automated. And with knowledge workers laid off, demand for physical goods crashes.</li>
-                <li><strong>The Uncertainty:</strong> We're not sure how fast this transition may be. But we ARE sure AI will eventually make knowledge workers fully replaceable.</li>
+              <ul className="space-y-3 text-amber-700 list-none">
+                <li className="flex items-start gap-2"><span className="text-amber-500 mt-1">•</span><span><strong>Universal Capability:</strong> When AI can do anything a human can do with a screen and keyboard, new firms will be staffed by AI, not humans.</span></li>
+                <li className="flex items-start gap-2"><span className="text-amber-500 mt-1">•</span><span><strong>Management Too:</strong> Even managers and CEOs are replaceable. Entire companies will be run by AI (with human owners).</span></li>
+                <li className="flex items-start gap-2"><span className="text-amber-500 mt-1">•</span><span><strong>Physical Work:</strong> Physical labor remains but is also being automated. And with knowledge workers laid off, demand for physical goods crashes.</span></li>
+                <li className="flex items-start gap-2"><span className="text-amber-500 mt-1">•</span><span><strong>The Uncertainty:</strong> We're not sure how fast this transition may be. But we ARE sure AI will eventually make knowledge workers fully replaceable.</span></li>
               </ul>
             </div>
 
@@ -458,7 +458,7 @@ function Section({ icon, title, children, color }: { icon: React.ReactNode; titl
         <div className={`w-14 h-14 ${colorMap[color]} bg-opacity-15 rounded-2xl flex items-center justify-center ${textColorMap[color]}`}>
           {icon}
         </div>
-        <h2 className="text-3xl font-bold">{title}</h2>
+        <h2 className="text-2xl md:text-3xl font-bold text-[var(--nc-dark)]">{title}</h2>
       </div>
       {children}
     </section>
@@ -635,42 +635,117 @@ function CircularFlowDiagram() {
 }
 
 function SpiralDiagram() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) setIsOpen(false);
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isOpen]);
+
+  const SpiralSvg = ({ className = '' }: { className?: string }) => (
+    <svg viewBox="-20 0 500 320" className={`overflow-visible ${className}`}>
+      {/* Spiral path */}
+      <path 
+        d="M 320 50 Q 350 100 320 150 Q 290 200 250 180 Q 210 160 210 120 Q 210 80 250 60 Q 290 40 320 50" 
+        fill="none" 
+        stroke="#ee392e" 
+        strokeWidth="3"
+        strokeDasharray="5,5"
+      />
+      <path 
+        d="M 250 60 Q 210 50 170 80 Q 130 110 150 150 Q 170 190 130 200 Q 90 210 70 180" 
+        fill="none" 
+        stroke="#ee392e" 
+        strokeWidth="3"
+      />
+      
+      {/* Labels - repositioned with proper margins */}
+      <text x="310" y="35" fill="#ee392e" fontSize="12" fontWeight="bold">Job Cuts</text>
+      <text x="345" y="160" fill="#ee392e" fontSize="12" fontWeight="bold">Less Income</text>
+      <text x="120" y="55" fill="#ee392e" fontSize="12" fontWeight="bold">Less Spending</text>
+      <text x="5" y="230" fill="#ee392e" fontSize="12" fontWeight="bold">Lower Demand</text>
+      
+      {/* Center - the bad equilibrium */}
+      <circle cx="70" cy="160" r="45" fill="#fee2e2" stroke="#ee392e" strokeWidth="2" />
+      <text x="70" y="152" textAnchor="middle" fill="#dc2626" fontSize="11" fontWeight="bold">High</text>
+      <text x="70" y="168" textAnchor="middle" fill="#dc2626" fontSize="11" fontWeight="bold">Unemployment</text>
+      
+      {/* Arrow showing spiral direction */}
+      <path d="M 310 100 L 330 100 L 320 115 Z" fill="#ee392e" />
+    </svg>
+  );
+
   return (
     <div className="text-center overflow-visible">
-      <svg viewBox="0 0 450 300" className="w-full max-w-lg mx-auto overflow-visible">
-        {/* Spiral path */}
-        <path 
-          d="M 320 50 Q 350 100 320 150 Q 290 200 250 180 Q 210 160 210 120 Q 210 80 250 60 Q 290 40 320 50" 
-          fill="none" 
-          stroke="#ee392e" 
-          strokeWidth="3"
-          strokeDasharray="5,5"
-        />
-        <path 
-          d="M 250 60 Q 210 50 170 80 Q 130 110 150 150 Q 170 190 130 200 Q 90 210 70 180" 
-          fill="none" 
-          stroke="#ee392e" 
-          strokeWidth="3"
-        />
+      <div 
+        onClick={isMobile ? () => setIsOpen(true) : undefined}
+        className={`relative ${isMobile ? 'cursor-pointer' : ''}`}
+      >
+        <SpiralSvg className="w-full max-w-lg mx-auto" />
         
-        {/* Labels - repositioned for visibility */}
-        <text x="310" y="35" fill="#ee392e" fontSize="11" fontWeight="bold">Job Cuts</text>
-        <text x="340" y="160" fill="#ee392e" fontSize="11" fontWeight="bold">Less Income</text>
-        <text x="120" y="70" fill="#ee392e" fontSize="11" fontWeight="bold">Less Spending</text>
-        <text x="30" y="200" fill="#ee392e" fontSize="11" fontWeight="bold">Lower Demand</text>
-        
-        {/* Center - the bad equilibrium */}
-        <circle cx="70" cy="160" r="40" fill="#fee2e2" stroke="#ee392e" strokeWidth="2" />
-        <text x="70" y="155" textAnchor="middle" fill="#dc2626" fontSize="10" fontWeight="bold">High</text>
-        <text x="70" y="168" textAnchor="middle" fill="#dc2626" fontSize="10" fontWeight="bold">Unemployment</text>
-        
-        {/* Arrow showing spiral direction */}
-        <path d="M 310 100 L 330 100 L 320 115 Z" fill="#ee392e" />
-      </svg>
+        {/* Tap to expand hint on mobile */}
+        {isMobile && (
+          <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            Tap to expand
+          </div>
+        )}
+      </div>
+      
       <p className="text-sm text-[var(--nc-dark-50)] mt-4">
         The demand death spiral: each round of job cuts leads to less spending, 
         which leads to more job cuts, until the economy settles at a high-unemployment equilibrium.
       </p>
+
+      {/* Fullscreen Modal */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Spiral diagram fullscreen view"
+        >
+          <div className="absolute inset-0 bg-black/90" onClick={() => setIsOpen(false)} />
+          
+          <button
+            onClick={() => setIsOpen(false)}
+            className="absolute top-4 right-4 z-10 bg-white/10 hover:bg-white/20 text-white p-2 rounded-full transition-colors"
+            aria-label="Close fullscreen"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+
+          <div className="relative w-full h-full flex items-center justify-center p-8">
+            <div className="bg-white rounded-lg p-6 shadow-2xl max-w-2xl w-full">
+              <SpiralSvg className="w-full" />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
