@@ -261,8 +261,8 @@ function BaselineTab() {
           <Zap className="w-7 h-7 text-red-400" />
           The Death Spiral
         </h3>
-        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 overflow-x-auto">
-          <MermaidDiagram chart={causalChainDiagram} />
+        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6">
+          <ZoomableDiagram title="The Death Spiral" chart={causalChainDiagram} />
         </div>
       </div>
 
@@ -672,8 +672,8 @@ function UBITab() {
           <AlertCircle className="w-7 h-7 text-amber-400" />
           Failure Modes
         </h3>
-        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 overflow-x-auto">
-          <MermaidDiagram chart={failureFlowDiagram} />
+        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6">
+          <ZoomableDiagram title="UBI Failure Modes" chart={failureFlowDiagram} />
         </div>
       </div>
 
@@ -783,8 +783,8 @@ function PublicOwnershipTab() {
           <TrendingUp className="w-7 h-7 text-green-400" />
           The Flow Reversal: Why This Works
         </h3>
-        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 overflow-x-auto">
-          <MermaidDiagram chart={successFlowDiagram} />
+        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6">
+          <ZoomableDiagram title="The Flow Reversal" chart={successFlowDiagram} />
         </div>
       </div>
 
