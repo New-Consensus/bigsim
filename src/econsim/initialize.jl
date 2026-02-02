@@ -223,8 +223,10 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         f.expected_demand = mean(f.sales_history)
         f.sales = f.expected_demand
         
-        # Initial inventory = 2 months (buffer for demand variability)
-        f.inventory = f.expected_demand * 2.0
+        # Initial inventory = 4 months (buffer for demand variability and initial adjustment)
+        # Key insight: The first few periods often have demand spikes as the system stabilizes.
+        # Having adequate inventory prevents early supply shortages that cascade into firm failures.
+        f.inventory = f.expected_demand * 4.0
     end
     
     #==========================================================================

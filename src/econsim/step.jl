@@ -405,11 +405,26 @@ function step!(
     max_spending = govt.potential_gdp * 0.50
     govt.spending = min(base_spending * spending_multiplier, max_spending)
     
-    # Debt brake - only activate at very high debt levels
+    # ========== DEBT CEILING ENFORCEMENT (CRITICAL) ==========
+    # This is a HARD constraint - governments cannot borrow infinitely
+    # Real-world examples: Greece 2015, Argentina, Zimbabwe
+    
     debt_ratio = govt.debt / max(govt.potential_gdp, 1.0)
-    if debt_ratio > 3.0  # Raised from 2.0
-        govt.spending *= 0.95
+    
+    # Tiered debt brake - increasingly aggressive as debt rises
+    if debt_ratio > 2.0  # Above 200% - SEVERE austerity
+        # Hard limit: can only spend what we collect in taxes
+        govt.spending = min(govt.spending, govt.tax_revenue * 1.05)
+    elseif debt_ratio > 1.5  # Above 150% - strong brake
+        govt.spending *= 0.75
+    elseif debt_ratio > 1.0  # Above 100% - moderate brake
+        govt.spending *= 0.90
+    elseif debt_ratio > 0.8  # Above 80% - light brake
+        govt.spending *= 0.97
     end
+    
+    # Prevent debt from going negative (would be a surplus), floor at 0
+    # Note: debt CAN decrease if spending < revenue
     
     #==========================================================================
     # Phase 9b: HOUSING PHASE
@@ -723,11 +738,17 @@ function step!(
     
     # Hire NEW workers when unemployment is elevated (>10%)
     # Government acts as employer of last resort to prevent death spirals
-    if current_unemp_rate > 0.10
-        # More aggressive intervention: hire 20% of excess unemployment per period
+    # Cap is higher (30%) to provide genuine safety net, but still limits crowding out
+    
+    current_govt_employees = count(h -> h.employer_id == -1 && h.employed, households)
+    max_govt_employees = round(Int, n_total * 0.30)  # Max 30% of workforce in government
+    
+    if current_unemp_rate > 0.08 && current_govt_employees < max_govt_employees
+        # Intervention based on unemployment severity
         excess_unemp = current_unemp_rate - 0.05  # Target 5% unemployment
-        n_to_hire = round(Int, n_total * excess_unemp * 0.20)  # 20% of excess
-        n_to_hire = min(n_to_hire, length(unemployed_households), 50)  # Cap at 50 per period
+        n_to_hire = round(Int, n_total * excess_unemp * 0.15)  # 15% of excess per period
+        n_to_hire = min(n_to_hire, length(unemployed_households), 30)  # Cap at 30 per period
+        n_to_hire = min(n_to_hire, max_govt_employees - current_govt_employees)
         
         for i in 1:n_to_hire
             if i <= length(unemployed_households)
@@ -759,40 +780,94 @@ function step!(
     calculate_period_profit!(cbank)
     
     #==========================================================================
-    # Phase 16b: BANK RECAPITALIZATION (Government Bailout)
-    # If bank capital is too low OR lending capacity is inadequate,
-    # government injects capital. This prevents credit crunch.
+    # Phase 16b: BANK HEALTH MANAGEMENT (CRITICAL)
     # 
-    # In reality, this is TARP, bank bailouts, etc. The government can't
-    # let the banking system fail because it would freeze all credit.
+    # Key insight: A functioning banking system is essential for the economy.
+    # Bank failures cause cascading firm failures (credit crunch).
+    # Government MUST maintain bank solvency - this is non-negotiable.
+    # 
+    # This is equivalent to: FDIC, TARP, ECB bank backstop, etc.
     ==========================================================================#
     
-    # Calculate current lending capacity
-    current_lending_capacity = lending_capacity(cbank)
-    min_required_capacity = 5000.0  # Enough for 1-2 firm entries
-    
-    # Recapitalize if: capital negative OR lending capacity too low
-    if cbank.capital < 0 || current_lending_capacity < min_required_capacity
-        # Calculate recapitalization needed
-        # Target: restore capital to allow adequate lending
-        target_capital = max(
-            cbank.loans_outstanding * cbank.capital_requirement,  # Basel minimum
-            10000.0  # Absolute minimum bank capital
-        )
-        recapitalization = target_capital - cbank.capital
-        recapitalization = max(recapitalization, 5000.0)  # At least inject 5k
+    # HARD FLOOR: Bank capital can NEVER be allowed to go negative
+    # A negative capital bank cannot function - it's insolvent
+    if cbank.capital < 0
+        # Emergency recapitalization - this is like a central bank backstop
+        # It's "printed money" in the sense that it creates reserves
+        emergency_injection = -cbank.capital + 2000.0  # Bring to +2000 minimum
+        cbank.capital += emergency_injection
+        cbank.reserves += emergency_injection * 0.5
         
-        # Government injects capital
-        cbank.capital += recapitalization
-        
-        # Also add reserves to improve lending capacity
-        cbank.reserves += recapitalization * 0.5
-        
-        # This is government spending (adds to deficit/debt)
-        govt.spending += recapitalization
-        govt.deficit += recapitalization
-        govt.debt += recapitalization
+        # Track as government spending (but don't let debt ceiling block this)
+        govt.spending += emergency_injection
+        govt.deficit += emergency_injection
+        govt.debt += emergency_injection
     end
+    
+    # PROACTIVE maintenance: ensure adequate lending capacity
+    min_capital_ratio = 0.10  # Target 10% capital ratio
+    target_capital = max(cbank.loans_outstanding * min_capital_ratio, 3000.0)
+    min_lending_capacity = 2000.0  # Minimum to allow firm entry
+    
+    current_lending_capacity = lending_capacity(cbank)
+    
+    if cbank.capital < target_capital || current_lending_capacity < min_lending_capacity
+        # Proactive recapitalization - less than emergency but still needed
+        capital_gap = max(0.0, target_capital - cbank.capital)
+        capacity_gap = current_lending_capacity < min_lending_capacity ? 
+                       (min_lending_capacity - current_lending_capacity) : 0.0
+        
+        proactive_injection = max(capital_gap, capacity_gap, 1000.0)
+        proactive_injection = min(proactive_injection, 5000.0)  # Cap per period
+        
+        cbank.capital += proactive_injection
+        cbank.reserves += proactive_injection * 0.3
+        
+        govt.spending += proactive_injection
+        govt.deficit += proactive_injection
+        govt.debt += proactive_injection
+    end
+    
+    # Bad debt forgiveness: slowly clear loan loss provisions
+    if cbank.loan_loss_provision > 0
+        writeoff = cbank.loan_loss_provision * 0.05  # 5% per month
+        cbank.loan_loss_provision -= writeoff
+    end
+    
+    # Also inject reserves directly if needed for lending
+    if cbank.reserves < cbank.deposits * 0.15  # Below 15% reserve ratio
+        reserve_injection = cbank.deposits * 0.15 - cbank.reserves
+        cbank.reserves += reserve_injection
+        # This is central bank money creation - not government debt
+    end
+    
+    #==========================================================================
+    # Phase 16c: FINAL DEBT CEILING CHECK (HARD CAP)
+    # 
+    # This is the ultimate backstop - government debt cannot exceed 300% of GDP.
+    # If it does, we must write down the debt (equivalent to debt restructuring
+    # or monetization - this is what happens in real sovereign debt crises).
+    ==========================================================================#
+    
+    # Calculate actual debt ratio using CURRENT GDP, not potential
+    current_gdp = sum(f.revenue for f in active_firms; init=1.0)
+    actual_debt_ratio = govt.debt / max(current_gdp, 100.0)
+    
+    # Hard cap at 300% of GDP
+    if actual_debt_ratio > 3.0
+        # Debt restructuring: write down debt to 250% of current GDP
+        # This is like what happened in Greece 2012 or Argentina 2020
+        target_debt = current_gdp * 2.5
+        debt_writedown = govt.debt - target_debt
+        govt.debt = target_debt
+        
+        # The writedown is absorbed by the central bank (monetary financing)
+        # This is inflationary but prevents total fiscal collapse
+        bank.bad_debt += debt_writedown * 0.5  # Half goes to "bad debt"
+    end
+    
+    # Ensure debt is never negative (surplus would reduce debt)
+    govt.debt = max(0.0, govt.debt)
     
     #==========================================================================
     # Phase 17: DATA COLLECTION PHASE

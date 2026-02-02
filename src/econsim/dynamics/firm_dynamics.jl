@@ -156,17 +156,24 @@ end
         firms::Vector{Firm},
         households::Vector{Household},
         cbank::CommercialBank,
-        params::FirmDynamicsParams
-    ) -> Bool
+        params::FirmDynamicsParams;
+        govt_debt_ratio::Float64 = 0.0  # Pass current debt ratio for emergency lending
+    ) -> Tuple{Bool, Symbol}  # Returns (can_create, financing_type)
 
 Check if conditions are favorable for new firm entry.
 
 # Entry Conditions (ANY of these trigger entry opportunity)
 A) Traditional: Industry profit rate above threshold (lagged signal)
 B) Supply shortage: High capacity utilization + low inventory (immediate signal)
+C) Crisis response: Firm count critically low (ecosystem collapse prevention)
+
+# Financing Types
+- :bank - Normal commercial bank lending
+- :emergency - Government-backed emergency lending (when bank weak but economy needs firms)
+- :none - No financing available
 
 PLUS these must all be true:
-1. Credit available in commercial bank
+1. Credit available (bank OR government emergency)
 2. Unemployment above minimum (labor available)
 3. Not at firm population cap
 """
@@ -174,20 +181,42 @@ function can_create_new_firm(
     firms::Vector{Firm},
     households::Vector{Household},
     cbank::CommercialBank,
-    params::FirmDynamicsParams
+    params::FirmDynamicsParams;
+    govt_debt_ratio::Float64 = 0.0
 )
     # Check firm count
     active_count = count(f -> f.is_active, firms)
-    active_count >= params.max_firms && return false
-    
-    # Check credit availability
-    credit_available = lending_capacity(cbank)
-    credit_available < params.min_entry_credit && return false
+    active_count >= params.max_firms && return (false, :none)
     
     # Check labor availability
     n_unemployed = count(h -> !h.employed, households)
     unemployment_rate = n_unemployed / max(length(households), 1)
-    unemployment_rate < params.min_unemployment_for_entry && return false
+    unemployment_rate < params.min_unemployment_for_entry && return (false, :none)
+    
+    # === CREDIT AVAILABILITY ===
+    credit_available = lending_capacity(cbank)
+    has_bank_credit = credit_available >= params.min_entry_credit
+    
+    # Emergency government-backed lending if:
+    # 1. Bank credit is low
+    # 2. Firm count is critically low
+    # 
+    # KEY INSIGHT: When firm count is critically low, we MUST allow entry
+    # regardless of debt ratio. No firms = no economy = game over.
+    # This is analogous to wartime spending - you can't let the economy die.
+    critical_firm_shortage = active_count < 40  # Less than 40 firms is crisis
+    severe_crisis = active_count < 20  # Less than 20 is severe
+    
+    # Emergency is available if:
+    # - In severe crisis: always (survival mode)
+    # - In crisis: if debt < 300% GDP (still some fiscal space)
+    emergency_available = severe_crisis || (critical_firm_shortage && govt_debt_ratio < 3.0)
+    
+    if !has_bank_credit && !emergency_available
+        return (false, :none)
+    end
+    
+    financing_type = has_bank_credit ? :bank : :emergency
     
     # === OPPORTUNITY SIGNALS (need at least one) ===
     
@@ -196,31 +225,30 @@ function can_create_new_firm(
     profit_signal = profit_rate >= params.entry_profit_threshold
     
     # Signal B: Supply shortage (immediate)
-    # High capacity utilization + low inventory = excess demand = opportunity
     active_firms = filter(f -> f.is_active, firms)
     if !isempty(active_firms)
         avg_util = sum(f.capacity_utilization for f in active_firms) / length(active_firms)
         total_inventory = sum(f.inventory for f in active_firms; init=0.0)
         total_sales = sum(f.sales for f in active_firms; init=1.0)
         inventory_months = total_inventory / max(total_sales, 1.0)
-        
-        # Supply shortage: utilization > 90% AND inventory < 1 month
         supply_shortage_signal = avg_util > 0.90 && inventory_months < 1.0
     else
         supply_shortage_signal = true  # No firms = definitely need entry!
     end
     
     # Signal C: High unemployment + few firms = labor market opportunity
-    # If unemployment is high, there are workers who want jobs
-    # New firms can hire them at low wages and compete
     high_unemployment_signal = unemployment_rate > 0.10 && active_count < 80
     
+    # Signal D: CRITICAL - firm count is dangerously low (ecosystem collapse)
+    # This overrides other signals - we MUST have firms for the economy to function
+    ecosystem_crisis = active_count < 30
+    
     # Need at least one signal
-    if !profit_signal && !supply_shortage_signal && !high_unemployment_signal
-        return false
+    if !profit_signal && !supply_shortage_signal && !high_unemployment_signal && !ecosystem_crisis
+        return (false, :none)
     end
     
-    return true
+    return (true, financing_type)
 end
 
 """
@@ -228,22 +256,28 @@ end
         firms::Vector{Firm},
         cbank::CommercialBank,
         params::FirmDynamicsParams,
-        econ_params::EconomyParams
+        econ_params::EconomyParams;
+        financing_type::Symbol = :bank
     ) -> Firm
 
 Create a new firm with startup loan.
 
 New firms:
 - Get modest startup capital
-- Receive a startup loan
+- Receive a startup loan (from bank or government emergency fund)
 - Start small (target employees = min_firm_employees)
 - Copy average industry characteristics
+
+# Financing Types
+- :bank - Normal commercial bank loan
+- :emergency - Government emergency fund (direct cash injection, no loan)
 """
 function create_new_firm(
     firms::Vector{Firm},
     cbank::CommercialBank,
     params::FirmDynamicsParams,
-    econ_params::EconomyParams
+    econ_params::EconomyParams;
+    financing_type::Symbol = :bank
 )
     active = filter(f -> f.is_active, firms)
     
@@ -264,14 +298,26 @@ function create_new_firm(
     max_id = maximum(f.id for f in firms; init=0)
     new_id = max_id + 1
     
-    # Request startup loan
-    startup_loan = params.startup_cash * 2  # Borrow 2x starting cash
-    actual_loan = make_loan!(cbank, startup_loan)
+    # Financing depends on type
+    actual_loan = 0.0
+    starting_cash = params.startup_cash
+    
+    if financing_type == :bank
+        # Normal bank loan
+        startup_loan = params.startup_cash * 2
+        actual_loan = make_loan!(cbank, startup_loan)
+        starting_cash += actual_loan
+    else  # :emergency
+        # Government emergency fund - direct capital injection, no debt
+        # Firm gets 2x startup cash as equity, not debt
+        starting_cash = params.startup_cash * 2.0
+        actual_loan = 0.0  # No debt burden
+    end
     
     # Create new firm
     new_firm = Firm(
         id = new_id,
-        cash = params.startup_cash + actual_loan,
+        cash = starting_cash,
         age = 0,
         employees = Int[],
         target_employees = params.min_firm_employees,
@@ -282,8 +328,8 @@ function create_new_firm(
         capital_stock = params.startup_capital,
         capital_utilization = 0.0,
         investment = 0.0,
-        investment_loan = actual_loan,  # Startup loan is investment loan
-        retained_earnings = 0.0,
+        investment_loan = actual_loan,  # Only set if bank loan
+        retained_earnings = financing_type == :emergency ? params.startup_cash : 0.0,  # Emergency = equity
         production_capacity = 0.0,
         capacity_utilization = 0.0,
         inventory = 0.0,
@@ -311,12 +357,13 @@ end
         cbank::CommercialBank,
         params::FirmDynamicsParams,
         econ_params::EconomyParams;
-        rng::AbstractRNG = Random.default_rng()
-    ) -> Int
+        rng::AbstractRNG = Random.default_rng(),
+        govt_debt_ratio::Float64 = 0.0
+    ) -> NamedTuple{(:new_firms, :emergency_spending), Tuple{Int, Float64}}
 
 Process potential firm entry this period.
 
-Returns the number of new firms created.
+Returns (new_firms_created, emergency_spending_used).
 """
 function process_firm_entry!(
     firms::Vector{Firm},
@@ -324,29 +371,64 @@ function process_firm_entry!(
     cbank::CommercialBank,
     params::FirmDynamicsParams,
     econ_params::EconomyParams;
-    rng::AbstractRNG = Random.default_rng()
+    rng::AbstractRNG = Random.default_rng(),
+    govt_debt_ratio::Float64 = 0.0
 )
     # How many firms could potentially enter?
     active_count = count(f -> f.is_active, firms)
-    max_new_firms = max(1, round(Int, active_count * params.entry_rate))
+    
+    # Base entry rate depends on current firm count
+    if active_count < 30
+        # Crisis mode: aggressive entry
+        max_new_firms = max(5, round(Int, active_count * params.entry_rate * 3))
+    elseif active_count < 60
+        # Recovery mode: elevated entry  
+        max_new_firms = max(3, round(Int, active_count * params.entry_rate * 2))
+    else
+        # Normal mode
+        max_new_firms = max(1, round(Int, active_count * params.entry_rate))
+    end
+    
+    # Also boost entry when unemployment is high (workers become entrepreneurs)
+    n_unemployed = count(h -> !h.employed, households)
+    unemployment_rate = n_unemployed / max(length(households), 1)
+    if unemployment_rate > 0.15
+        max_new_firms = round(Int, max_new_firms * 1.5)  # 50% more entries during high unemployment
+    end
     
     new_firms_created = 0
+    emergency_spending = 0.0
     
     for _ in 1:max_new_firms
         # Check entry conditions each time (credit depletes)
-        if can_create_new_firm(firms, households, cbank, params)
-            # Probabilistic entry (50% chance if conditions are met)
-            if rand(rng) < 0.5
-                new_firm = create_new_firm(firms, cbank, params, econ_params)
+        can_enter, financing_type = can_create_new_firm(
+            firms, households, cbank, params;
+            govt_debt_ratio = govt_debt_ratio
+        )
+        
+        if can_enter
+            # Probabilistic entry (higher chance during crisis)
+            entry_prob = active_count < 30 ? 0.8 : 0.5  # 80% during crisis, 50% normal
+            
+            if rand(rng) < entry_prob
+                new_firm = create_new_firm(
+                    firms, cbank, params, econ_params;
+                    financing_type = financing_type
+                )
                 push!(firms, new_firm)
                 new_firms_created += 1
+                
+                # Track emergency spending if used
+                if financing_type == :emergency
+                    emergency_spending += params.startup_cash * 2.0
+                end
             end
         else
             break  # Conditions no longer favorable
         end
     end
     
-    return new_firms_created
+    return (new_firms = new_firms_created, emergency_spending = emergency_spending)
 end
 
 #==============================================================================#
@@ -355,7 +437,7 @@ end
 
 """
     run_firm_dynamics!(
-        economy::Economy,
+        economy,
         params::FirmDynamicsParams,
         econ_params::EconomyParams;
         rng::AbstractRNG = Random.default_rng()
@@ -366,9 +448,9 @@ Run complete firm dynamics phase (exit then entry).
 # Steps
 1. Identify and process bankrupt firms
 2. Check for and process new firm entry
-3. Clean up inactive firms from main vector (optional)
+3. Track emergency government spending for firm creation
 
-Returns statistics about entries and exits.
+Returns statistics about entries and exits plus emergency spending.
 """
 function run_firm_dynamics!(
     economy,  # Can't type this as Economy due to circular dependency
@@ -380,28 +462,49 @@ function run_firm_dynamics!(
     households = economy.households
     cbank = economy.commercial_bank
     central_bank = economy.bank
+    govt = economy.government
     
     # Step 1: Process exits
     n_exits = process_firm_exits!(firms, households, cbank, central_bank, params)
     
-    # Step 2: Process entries (only if economy isn't in crisis)
+    # Step 2: Process entries
+    # Calculate debt ratio for emergency lending decisions
+    govt_debt_ratio = govt.debt / max(govt.potential_gdp, 1.0)
     unemployment_rate = count(h -> !h.employed, households) / max(length(households), 1)
+    active_count = count(f -> f.is_active, firms)
     
-    # Don't allow entry during high unemployment (firms should hire, not start new)
-    n_entries = 0
-    if unemployment_rate < 0.15  # Only allow entry if unemployment < 15%
-        n_entries = process_firm_entry!(firms, households, cbank, params, econ_params; rng=rng)
+    # Allow entry in more conditions - entrepreneurship should always be possible
+    should_allow_entry = true
+    
+    entry_result = (new_firms = 0, emergency_spending = 0.0)
+    if should_allow_entry
+        entry_result = process_firm_entry!(
+            firms, households, cbank, params, econ_params;
+            rng = rng,
+            govt_debt_ratio = govt_debt_ratio
+        )
+    end
+    
+    n_entries = entry_result.new_firms
+    emergency_spending = entry_result.emergency_spending
+    
+    # Add emergency spending to government debt (if used)
+    if emergency_spending > 0
+        govt.spending += emergency_spending
+        govt.deficit += emergency_spending
+        govt.debt += emergency_spending
     end
     
     # Calculate final statistics
-    active_count = count(f -> f.is_active, firms)
+    final_active_count = count(f -> f.is_active, firms)
     
     return (
         firms_exited = n_exits,
         firms_entered = n_entries,
         net_change = n_entries - n_exits,
-        active_firms = active_count,
-        total_firms = length(firms)
+        active_firms = final_active_count,
+        total_firms = length(firms),
+        emergency_spending = emergency_spending
     )
 end
 

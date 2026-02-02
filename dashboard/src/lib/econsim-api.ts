@@ -1,8 +1,8 @@
 // API client for EconSim Julia server (NEW circular flow economy model)
 
-// Use relative URL in browser (nginx proxies /api to Julia server)
-// or localhost for server-side rendering
-const API_BASE = typeof window !== 'undefined' ? '' : (process.env.NEXT_PUBLIC_ECONSIM_API_URL || 'http://localhost:8181');
+// Local dev: .env.local sets NEXT_PUBLIC_ECONSIM_API_URL=http://localhost:8181
+// Production: nginx proxies /api/* to Julia, so leave unset (defaults to relative URL)
+const API_BASE = process.env.NEXT_PUBLIC_ECONSIM_API_URL || '';
 
 export interface EconSimConfig {
   n_households: number;

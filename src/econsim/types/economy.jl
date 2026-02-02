@@ -36,8 +36,8 @@ Core parameters for economy initialization and simulation.
     base_markup::Float64 = 0.20
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
-    initial_firm_cash::Float64 = 1000.0
-    output_buffer::Float64 = 0.1
+    initial_firm_cash::Float64 = 2000.0  # Increased from 1000 for better initial stability
+    output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
 end
 
 """
@@ -209,14 +209,14 @@ Parameters for firm entry and exit dynamics.
 - `entry_rate::Float64`: Max firms to create per period as % of current (default: 0.02)
 """
 @kwdef struct FirmDynamicsParams
-    entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (lowered)
-    exit_loss_months::Int = 12              # Exit after 12 months of losses (was 6)
-    min_entry_credit::Float64 = 1000.0      # Need 1k credit available (lowered for easier entry)
+    entry_profit_threshold::Float64 = 0.02  # 2% avg profit rate attracts entry (very low barrier)
+    exit_loss_months::Int = 18              # Exit after 18 months of losses (more forgiving)
+    min_entry_credit::Float64 = 500.0       # Need only 500 credit available (easier entry)
     startup_capital::Float64 = 500.0        # New firm capital
-    startup_cash::Float64 = 1000.0          # New firm cash
-    min_unemployment_for_entry::Float64 = 0.03  # Need 3% unemployed for labor (lowered)
-    max_firms::Int = 150                    # Population cap
-    entry_rate::Float64 = 0.03              # Max 3% of firms can enter per period (faster)
+    startup_cash::Float64 = 2000.0          # New firm cash (doubled for better survival)
+    min_unemployment_for_entry::Float64 = 0.02  # Need 2% unemployed for labor (very low)
+    max_firms::Int = 200                    # Population cap (raised)
+    entry_rate::Float64 = 0.05              # Max 5% of firms can enter per period (faster entry)
     min_firm_employees::Int = 5             # Minimum employees for viability
 end
 
