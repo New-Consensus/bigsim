@@ -30,6 +30,11 @@ import {
 // Dynamic import for Mermaid to avoid SSR issues
 const MermaidDiagram = dynamic(() => import('@/components/MermaidDiagram'), {
   ssr: false,
+  loading: () => <div className="h-48 flex items-center justify-center text-gray-500">Loading diagram...</div>
+});
+
+const ZoomableDiagram = dynamic(() => import('@/components/ZoomableDiagram'), {
+  ssr: false,
   loading: () => (
     <div className="bg-[var(--nc-dark-80)] rounded-lg p-8 animate-pulse flex items-center justify-center min-h-[200px]">
       <span className="text-gray-500">Loading diagram...</span>
@@ -525,8 +530,8 @@ function UBITab() {
           <p className="text-gray-400 text-sm mb-4">
             AI dramatically reduces costs. But so does your competitor's AI. The result? A race to the bottom on prices.
           </p>
-          <div className="overflow-x-auto mb-4">
-            <MermaidDiagram chart={`flowchart LR
+          <div className="mb-4">
+            <ZoomableDiagram title="Competition Death Spiral" chart={`flowchart LR
     A[🤖 AI Cuts<br/>Your Costs 90%] --> B[💡 Company A<br/>Lowers Prices]
     B --> C[📉 Competitors<br/>MUST Match]
     C --> D[🔄 Everyone Has<br/>Same AI]
@@ -559,8 +564,8 @@ function UBITab() {
           <p className="text-gray-400 text-sm mb-4">
             Even if some profits exist, companies can't raise prices to cover taxes. Too many escape routes for customers.
           </p>
-          <div className="overflow-x-auto mb-4">
-            <MermaidDiagram chart={`flowchart TB
+          <div className="mb-4">
+            <ZoomableDiagram title="Why You Can't Just Tax What's Left" chart={`flowchart TB
     A[🏛️ US Imposes<br/>Heavy AI Tax] --> B[💰 Company Tries<br/>To Raise Prices]
     
     B --> C[🌍 Foreign AI<br/>No US Tax]
@@ -610,8 +615,8 @@ function UBITab() {
           <p className="text-gray-400 text-sm mb-4">
             This is the core insight: <strong className="text-white">Profits require scarcity. AI creates abundance. You can't have both.</strong>
           </p>
-          <div className="overflow-x-auto mb-4">
-            <MermaidDiagram chart={`flowchart LR
+          <div className="mb-4">
+            <ZoomableDiagram title="The Profit Paradox" chart={`flowchart LR
     subgraph OLD["Old Economy"]
         A1[🏭 Scarce<br/>Production] --> A2[💰 High<br/>Prices]
         A2 --> A3[📈 Fat<br/>Profits]
