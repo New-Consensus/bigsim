@@ -32,14 +32,14 @@ export default function ExplainedPage() {
     <div className="min-h-screen bg-[var(--nc-cream)]">
       {/* Hero */}
       <div className="bg-gradient-to-br from-[var(--nc-dark)] to-[var(--nc-dark-80)] text-white py-20 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--nc-green)] opacity-10 rounded-full blur-3xl translate-x-1/2 -translate-y-1/2" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--nc-green)] opacity-5 rounded-full blur-3xl translate-x-1/2 -translate-y-1/2 pointer-events-none" />
         
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="inline-flex items-center gap-2 bg-[var(--nc-yellow)] text-[var(--nc-dark)] px-4 py-1.5 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
             <FlaskConical className="w-4 h-4" />
             <span>How It Works</span>
           </div>
-          <h1 className="heading-display text-4xl md:text-5xl mb-6">Simulate the Crash<br />Before It Happens</h1>
+          <h1 className="heading-display text-4xl md:text-5xl mb-6 text-white">Simulate the Crash<br />Before It Happens</h1>
           <p className="text-xl text-gray-300 max-w-2xl">
             A plain-English guide to CrashLab's economic model. Understand how money flows, 
             what can go wrong, and why AI makes everything more urgent.
@@ -636,36 +636,36 @@ function CircularFlowDiagram() {
 
 function SpiralDiagram() {
   return (
-    <div className="text-center">
-      <svg viewBox="0 0 400 300" className="w-full max-w-md mx-auto">
+    <div className="text-center overflow-visible">
+      <svg viewBox="0 0 450 300" className="w-full max-w-lg mx-auto overflow-visible">
         {/* Spiral path */}
         <path 
-          d="M 350 50 Q 380 100 350 150 Q 320 200 280 180 Q 240 160 240 120 Q 240 80 280 60 Q 320 40 350 50" 
+          d="M 320 50 Q 350 100 320 150 Q 290 200 250 180 Q 210 160 210 120 Q 210 80 250 60 Q 290 40 320 50" 
           fill="none" 
           stroke="#ee392e" 
           strokeWidth="3"
           strokeDasharray="5,5"
         />
         <path 
-          d="M 280 60 Q 240 50 200 80 Q 160 110 180 150 Q 200 190 160 200 Q 120 210 100 180" 
+          d="M 250 60 Q 210 50 170 80 Q 130 110 150 150 Q 170 190 130 200 Q 90 210 70 180" 
           fill="none" 
           stroke="#ee392e" 
           strokeWidth="3"
         />
         
-        {/* Labels */}
-        <text x="340" y="35" fill="#ee392e" fontSize="11" fontWeight="bold">Job Cuts</text>
-        <text x="360" y="160" fill="#ee392e" fontSize="11" fontWeight="bold">Less Income</text>
-        <text x="150" y="80" fill="#ee392e" fontSize="11" fontWeight="bold">Less Spending</text>
-        <text x="60" y="200" fill="#ee392e" fontSize="11" fontWeight="bold">Lower Demand</text>
+        {/* Labels - repositioned for visibility */}
+        <text x="310" y="35" fill="#ee392e" fontSize="11" fontWeight="bold">Job Cuts</text>
+        <text x="340" y="160" fill="#ee392e" fontSize="11" fontWeight="bold">Less Income</text>
+        <text x="120" y="70" fill="#ee392e" fontSize="11" fontWeight="bold">Less Spending</text>
+        <text x="30" y="200" fill="#ee392e" fontSize="11" fontWeight="bold">Lower Demand</text>
         
         {/* Center - the bad equilibrium */}
-        <circle cx="100" cy="160" r="40" fill="#fee2e2" stroke="#ee392e" strokeWidth="2" />
-        <text x="100" y="155" textAnchor="middle" fill="#dc2626" fontSize="10" fontWeight="bold">High</text>
-        <text x="100" y="168" textAnchor="middle" fill="#dc2626" fontSize="10" fontWeight="bold">Unemployment</text>
+        <circle cx="70" cy="160" r="40" fill="#fee2e2" stroke="#ee392e" strokeWidth="2" />
+        <text x="70" y="155" textAnchor="middle" fill="#dc2626" fontSize="10" fontWeight="bold">High</text>
+        <text x="70" y="168" textAnchor="middle" fill="#dc2626" fontSize="10" fontWeight="bold">Unemployment</text>
         
         {/* Arrow showing spiral direction */}
-        <path d="M 340 100 L 360 100 L 350 115 Z" fill="#ee392e" />
+        <path d="M 310 100 L 330 100 L 320 115 Z" fill="#ee392e" />
       </svg>
       <p className="text-sm text-[var(--nc-dark-50)] mt-4">
         The demand death spiral: each round of job cuts leads to less spending, 

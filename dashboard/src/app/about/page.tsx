@@ -18,12 +18,12 @@ export default function AboutPage() {
     <div className="min-h-screen bg-[var(--nc-cream)]">
       {/* Hero */}
       <div className="bg-[var(--nc-dark)] text-white py-20 relative overflow-hidden">
-        {/* Decorative gradient blob */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--nc-blue)] opacity-10 rounded-full blur-3xl translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-[var(--nc-yellow)] opacity-10 rounded-full blur-3xl -translate-x-1/2 translate-y-1/2" />
+        {/* Decorative gradient blob - behind content */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--nc-blue)] opacity-5 rounded-full blur-3xl translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-[var(--nc-yellow)] opacity-5 rounded-full blur-3xl -translate-x-1/2 translate-y-1/2 pointer-events-none" />
         
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <h1 className="heading-display text-4xl md:text-5xl mb-6">About CrashLab</h1>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <h1 className="heading-display text-4xl md:text-5xl mb-6 text-white">About CrashLab</h1>
           <p className="text-xl text-gray-300 max-w-2xl">
             Understanding AI's economic impact before it's too late. 
             Built by <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="text-[var(--nc-yellow)] hover:underline">New Consensus</a> to help humanity prepare.

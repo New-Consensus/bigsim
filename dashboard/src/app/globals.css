@@ -170,6 +170,16 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--color-ink);
 }
 
+/* Override heading color when explicitly set to white */
+h1.text-white,
+h2.text-white,
+h3.text-white,
+h4.text-white,
+h5.text-white,
+h6.text-white {
+  color: white !important;
+}
+
 /* ===========================================
    BUTTONS
    =========================================== */
@@ -224,6 +234,23 @@ h1, h2, h3, h4, h5, h6 {
 .btn-outline:hover {
   background: var(--color-ink);
   color: var(--nc-yellow);
+  transform: translateY(-2px);
+}
+
+/* Light variant for dark backgrounds */
+.btn-outline-light {
+  color: white;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-outline-light:hover {
+  background: white;
+  color: var(--color-ink);
+  border-color: white;
   transform: translateY(-2px);
 }
 

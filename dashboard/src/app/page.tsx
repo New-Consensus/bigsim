@@ -25,17 +25,17 @@ export default function LandingPage() {
     <div className="bg-[var(--nc-cream)]">
       {/* Hero Section */}
       <section className="relative bg-[var(--nc-dark)] text-white overflow-hidden">
-        {/* Decorative elements */}
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[var(--nc-blue)] opacity-10 rounded-full blur-[150px] translate-x-1/3 -translate-y-1/3"></div>
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[var(--nc-yellow)] opacity-10 rounded-full blur-[150px] -translate-x-1/3 translate-y-1/3"></div>
+        {/* Decorative elements - subtle background blobs */}
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[var(--nc-blue)] opacity-5 rounded-full blur-[150px] translate-x-1/3 -translate-y-1/3 pointer-events-none"></div>
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[var(--nc-yellow)] opacity-5 rounded-full blur-[150px] -translate-x-1/3 translate-y-1/3 pointer-events-none"></div>
         
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 bg-[var(--nc-yellow)] text-[var(--nc-dark)] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
               <FlaskConical className="w-4 h-4" />
               A project of New Consensus
             </div>
-            <h1 className="heading-display text-4xl md:text-6xl mb-6 leading-tight">
+            <h1 className="heading-display text-4xl md:text-6xl mb-6 leading-tight text-white">
               What happens when AI<br />can do{' '}
               <span className="text-[var(--nc-yellow)]">most jobs</span>{' '}
               better than humans?
@@ -54,7 +54,7 @@ export default function LandingPage() {
               </Link>
               <Link 
                 href="/explained" 
-                className="btn btn-outline border-white text-white hover:bg-white hover:text-[var(--nc-dark)] text-lg flex items-center gap-2"
+                className="btn btn-outline-light text-lg flex items-center gap-2"
               >
                 <BookOpen className="w-5 h-5" />
                 How It Works
@@ -127,7 +127,7 @@ export default function LandingPage() {
               <FlaskConical className="w-4 h-4" />
               The Solution
             </div>
-            <h2 className="text-3xl md:text-5xl font-bold mb-6">
+            <h2 className="text-3xl md:text-5xl font-bold mb-6 text-white">
               Simulation Before Reality
             </h2>
             <p className="text-xl text-gray-300">
@@ -245,10 +245,10 @@ export default function LandingPage() {
       {/* CTA Section */}
       <section className="py-24 bg-gradient-to-br from-[var(--nc-blue)] to-[var(--nc-violet)] text-white relative overflow-hidden">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
-          <h2 className="heading-display text-3xl md:text-5xl mb-6">
+          <h2 className="heading-display text-3xl md:text-5xl mb-6 text-white">
             Ready to Explore?
           </h2>
-          <p className="text-xl text-white text-opacity-80 mb-10 max-w-2xl mx-auto">
+          <p className="text-xl text-white/90 mb-10 max-w-2xl mx-auto">
             Whether you're a policymaker, researcher, or curious citizen—CrashLab 
             gives you the tools to understand our economic future.
           </p>
@@ -262,7 +262,7 @@ export default function LandingPage() {
             </Link>
             <Link 
               href="/methodology" 
-              className="btn btn-outline border-white text-white hover:bg-white hover:text-[var(--nc-violet)] text-lg flex items-center gap-2"
+              className="btn btn-outline-light text-lg flex items-center gap-2"
             >
               <BookOpen className="w-5 h-5" />
               Read the Docs
