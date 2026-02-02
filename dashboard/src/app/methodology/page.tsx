@@ -271,7 +271,7 @@ For each employed worker h with tenure > 3 months:
             <p>Consumers allocate spending across firms using a logit demand model:</p>
             <MathBlock>{`s_f = \\frac{\\exp(-\\beta \\times p_f)}{\\sum_j \\exp(-\\beta \\times p_j)}`}</MathBlock>
             <p>
-              where β = 2.0 is the price sensitivity parameter. This creates imperfect competition—
+              where <MathVar>\beta = 2.0</MathVar> is the price sensitivity parameter. This creates imperfect competition—
               lower prices attract more demand, but firms retain some market power.
             </p>
 
