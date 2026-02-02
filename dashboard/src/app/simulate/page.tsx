@@ -346,6 +346,47 @@ export default function SimulatorPage() {
                 </div>
                 
                 <div className="space-y-4">
+                  {/* Scenario Selector */}
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Scenario
+                    </label>
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer bg-green-50 border-green-300">
+                        <input type="radio" name="scenario" value="baseline" defaultChecked className="text-green-600" />
+                        <div className="flex-1">
+                          <p className="font-medium text-sm text-green-800">Stable Baseline</p>
+                          <p className="text-xs text-green-600">No disruption</p>
+                        </div>
+                        <CheckCircle className="w-4 h-4 text-green-600" />
+                      </label>
+                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-not-allowed bg-slate-50 border-slate-200 opacity-50">
+                        <input type="radio" name="scenario" value="bau" disabled className="text-slate-400" />
+                        <div className="flex-1">
+                          <p className="font-medium text-sm text-slate-500">Business As Usual</p>
+                          <p className="text-xs text-slate-400">AI + No policy change</p>
+                        </div>
+                        <span className="text-[10px] bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Coming Soon</span>
+                      </label>
+                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-not-allowed bg-slate-50 border-slate-200 opacity-50">
+                        <input type="radio" name="scenario" value="ubi" disabled className="text-slate-400" />
+                        <div className="flex-1">
+                          <p className="font-medium text-sm text-slate-500">Tax & UBI</p>
+                          <p className="text-xs text-slate-400">Redistribute profits</p>
+                        </div>
+                        <span className="text-[10px] bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Coming Soon</span>
+                      </label>
+                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-not-allowed bg-slate-50 border-slate-200 opacity-50">
+                        <input type="radio" name="scenario" value="public" disabled className="text-slate-400" />
+                        <div className="flex-1">
+                          <p className="font-medium text-sm text-slate-500">Public Ownership</p>
+                          <p className="text-xs text-slate-400">Shared prosperity</p>
+                        </div>
+                        <span className="text-[10px] bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Coming Soon</span>
+                      </label>
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">
                       Households
