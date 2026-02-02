@@ -158,7 +158,7 @@ export default function AboutPage() {
               <ActionCard 
                 icon={<Mail className="w-6 h-6" />}
                 title="Get in Touch"
-                description="Questions, feedback, or ideas? We'd love to hear from you."
+                description="Questions, feedback, or ideas? Reach us at team@newconsensus.org"
                 href="mailto:team@newconsensus.org"
                 linkText="Email Us"
                 color="green"
