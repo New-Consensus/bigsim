@@ -444,18 +444,18 @@ function Section({ icon, title, children, color }: { icon: React.ReactNode; titl
     violet: 'bg-[var(--nc-violet)]',
     yellow: 'bg-[var(--nc-yellow)]'
   };
-  const textColorMap: Record<string, string> = {
-    blue: 'text-[var(--nc-blue)]',
-    green: 'text-[var(--nc-green)]',
-    red: 'text-[var(--nc-red)]',
-    violet: 'text-[var(--nc-violet)]',
-    yellow: 'text-[var(--nc-dark)]'
+  const iconColorMap: Record<string, string> = {
+    blue: '#3b82f6',
+    green: '#22c55e',
+    red: '#ee392e',
+    violet: '#7c3aed',
+    yellow: '#191818'
   };
 
   return (
     <section className="scroll-mt-20">
       <div className="flex items-center gap-4 mb-8">
-        <div className={`w-14 h-14 ${colorMap[color]} bg-opacity-15 rounded-2xl flex items-center justify-center ${textColorMap[color]}`}>
+        <div className={`w-14 h-14 ${colorMap[color]} bg-opacity-15 rounded-2xl flex items-center justify-center`} style={{ color: iconColorMap[color] }}>
           {icon}
         </div>
         <h2 className="text-2xl md:text-3xl font-bold text-[var(--nc-dark)]">{title}</h2>
