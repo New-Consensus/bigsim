@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { InlineMath, BlockMath } from 'react-katex';
+import 'katex/dist/katex.min.css';
 import { 
   FileText, 
   Github, 
@@ -138,19 +140,19 @@ export default function MethodologyPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr><td><code>W_h</code></td><td>Wealth (savings)</td><td>LogNormal(μ=100, σ=0.5)</td></tr>
-                <tr><td><code>w_h</code></td><td>Wage (if employed)</td><td>Firm's posted wage</td></tr>
-                <tr><td><code>MPC_h</code></td><td>Marginal propensity to consume</td><td>Uniform[0.5, 0.95]</td></tr>
-                <tr><td><code>e_h</code></td><td>Employment status</td><td>{'{0, 1}'}</td></tr>
-                <tr><td><code>emp_h</code></td><td>Employer ID</td><td>Firm ID or null</td></tr>
+                <tr><td><MathVar>W_h</MathVar></td><td>Wealth (savings)</td><td>LogNormal(μ=100, σ=0.5)</td></tr>
+                <tr><td><MathVar>w_h</MathVar></td><td>Wage (if employed)</td><td>Firm's posted wage</td></tr>
+                <tr><td><MathVar>MPC_h</MathVar></td><td>Marginal propensity to consume</td><td>Uniform[0.5, 0.95]</td></tr>
+                <tr><td><MathVar>e_h</MathVar></td><td>Employment status</td><td>{'{0, 1}'}</td></tr>
+                <tr><td><MathVar>emp_h</MathVar></td><td>Employer ID</td><td>Firm ID or null</td></tr>
               </tbody>
             </table>
 
             <h4>Consumption Decision</h4>
             <p>Household consumption follows a linear rule with wealth draw:</p>
-            <MathBlock>{`C_h = MPC_h × Y_h + 0.02 × W_h`}</MathBlock>
+            <MathBlock>{`C_h = MPC_h \\times Y_h + 0.02 \\times W_h`}</MathBlock>
             <p>
-              where <em>Y_h</em> is total income (wages + dividends + landlord profits + transfer payments).
+              where <MathVar>Y_h</MathVar> is total income (wages + dividends + landlord profits + transfer payments).
               The 2% wealth draw prevents indefinite wealth accumulation.
             </p>
 
@@ -169,29 +171,29 @@ export default function MethodologyPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr><td><code>K_f</code></td><td>Capital stock</td><td>1000</td></tr>
-                <tr><td><code>L_f</code></td><td>Number of employees</td><td>H/F = 10</td></tr>
-                <tr><td><code>I_f</code></td><td>Inventory stock</td><td>2 × expected demand</td></tr>
-                <tr><td><code>p_f</code></td><td>Price</td><td>cost × (1 + μ_f)</td></tr>
-                <tr><td><code>w^p_f</code></td><td>Posted wage</td><td>Base wage × (1 ± 0.15)</td></tr>
-                <tr><td><code>μ_f</code></td><td>Markup</td><td>Uniform[0.15, 0.25]</td></tr>
-                <tr><td><code>A_f</code></td><td>Productivity (TFP)</td><td>1.0</td></tr>
-                <tr><td><code>cash_f</code></td><td>Cash holdings</td><td>1000</td></tr>
+                <tr><td><MathVar>K_f</MathVar></td><td>Capital stock</td><td>1000</td></tr>
+                <tr><td><MathVar>L_f</MathVar></td><td>Number of employees</td><td>H/F = 10</td></tr>
+                <tr><td><MathVar>I_f</MathVar></td><td>Inventory stock</td><td>2 × expected demand</td></tr>
+                <tr><td><MathVar>p_f</MathVar></td><td>Price</td><td><MathVar>{'\\text{cost} \\times (1 + \\mu_f)'}</MathVar></td></tr>
+                <tr><td><MathVar>w^p_f</MathVar></td><td>Posted wage</td><td>Base wage × (1 ± 0.15)</td></tr>
+                <tr><td><MathVar>\mu_f</MathVar></td><td>Markup</td><td>Uniform[0.15, 0.25]</td></tr>
+                <tr><td><MathVar>A_f</MathVar></td><td>Productivity (TFP)</td><td>1.0</td></tr>
+                <tr><td><MathVar>cash_f</MathVar></td><td>Cash holdings</td><td>1000</td></tr>
               </tbody>
             </table>
 
             <h4>Production Function</h4>
             <p>Output follows a Leontief (fixed proportions) technology:</p>
-            <MathBlock>{`Y_f = min(A_f × L_f, K_f / κ)`}</MathBlock>
+            <MathBlock>{`Y_f = \\min(A_f \\times L_f, K_f / \\kappa)`}</MathBlock>
             <p>
-              where <em>κ</em> is the capital-labor ratio. The Leontief form implies no factor substitution—both 
+              where <MathVar>\kappa</MathVar> is the capital-labor ratio. The Leontief form implies no factor substitution—both 
               labor and capital are essential, reflecting short-run production constraints.
             </p>
 
             <h4>Pricing Rule</h4>
             <p>Prices are set as a markup over unit labor costs with sticky adjustment:</p>
-            <MathBlock>{`p*_f = (w_f / A_f) × (1 + μ_f)`}</MathBlock>
-            <MathBlock>{`p_f(t+1) = p_f(t) + 0.03 × (p*_f - p_f(t))`}</MathBlock>
+            <MathBlock>{`p^*_f = \\frac{w_f}{A_f} \\times (1 + \\mu_f)`}</MathBlock>
+            <MathBlock>{`p_f(t+1) = p_f(t) + 0.03 \\times (p^*_f - p_f(t))`}</MathBlock>
             <p>
               The 3% adjustment speed creates price stickiness, preventing deflationary spirals when 
               productivity rises.
@@ -203,9 +205,9 @@ export default function MethodologyPage() {
             </h3>
             <p>The government sector collects taxes and provides transfers:</p>
             <ul>
-              <li>Income tax: τ_y = 16% of wage income</li>
-              <li>Corporate tax: τ_π = 10% of positive profits</li>
-              <li>Base spending: G_0 = 16% of potential GDP</li>
+              <li>Income tax: <MathVar>\tau_y</MathVar> = 16% of wage income</li>
+              <li>Corporate tax: <MathVar>\tau_\pi</MathVar> = 10% of positive profits</li>
+              <li>Base spending: <MathVar>G_0</MathVar> = 16% of potential GDP</li>
               <li>Counter-cyclical adjustment based on output gap</li>
             </ul>
 
@@ -256,7 +258,7 @@ For each employed worker h with tenure > 3 months:
 
             <h4>Hiring Decision</h4>
             <p>Target employment based on expected demand with asymmetric adjustment:</p>
-            <MathBlock>{`L*_f = E[D_f] × (1 + buffer) / A_f`}</MathBlock>
+            <MathBlock>{`L^*_f = \\frac{E[D_f] \\times (1 + \\text{buffer})}{A_f}`}</MathBlock>
             <ul>
               <li>Hiring: 85% smoothing, max +15%/period</li>
               <li>Firing: 60% smoothing, max -25%/period (faster cuts to prevent bleeding)</li>
@@ -267,7 +269,7 @@ For each employed worker h with tenure > 3 months:
               3.2 Goods Market
             </h3>
             <p>Consumers allocate spending across firms using a logit demand model:</p>
-            <MathBlock>{`s_f = exp(-β × p_f) / Σ_j exp(-β × p_j)`}</MathBlock>
+            <MathBlock>{`s_f = \\frac{\\exp(-\\beta \\times p_f)}{\\sum_j \\exp(-\\beta \\times p_j)}`}</MathBlock>
             <p>
               where β = 2.0 is the price sensitivity parameter. This creates imperfect competition—
               lower prices attract more demand, but firms retain some market power.
@@ -352,7 +354,7 @@ For each employed worker h with tenure > 3 months:
 
             <h3>4.3 Productivity Dynamics</h3>
             <p>Baseline total factor productivity (TFP) growth:</p>
-            <MathBlock>{`A(t+1) = A(t) × (1 + 0.0005)`}</MathBlock>
+            <MathBlock>{`A(t+1) = A(t) \\times (1 + 0.0005)`}</MathBlock>
             <p>
               This 0.05%/month growth represents ~0.6% annual productivity improvement, 
               consistent with historical averages. TFP is capped at 10× base to prevent runaway growth.
@@ -370,7 +372,7 @@ For each employed worker h with tenure > 3 months:
             </ul>
 
             <h3>5.2 Counter-cyclical Fiscal Policy</h3>
-            <MathBlock>{`G = G_0 × (1 + 0.5 × output_gap)`}</MathBlock>
+            <MathBlock>{`G = G_0 \\times (1 + 0.5 \\times \\text{output\\_gap})`}</MathBlock>
             <p>Government spending rises when GDP falls below potential, providing automatic demand support.</p>
 
             <h3>5.3 Bank Recapitalization</h3>
@@ -603,10 +605,14 @@ function CodeBlock({ language, children }: { language: string; children: string 
 
 function MathBlock({ children }: { children: string }) {
   return (
-    <div className="bg-[var(--nc-smoke)] rounded-xl p-4 my-4 text-center font-mono text-lg border border-[var(--color-border)]">
-      {children}
+    <div className="bg-[var(--nc-smoke)] rounded-xl p-4 my-4 text-center overflow-x-auto border border-[var(--color-border)]">
+      <BlockMath math={children} />
     </div>
   );
+}
+
+function MathVar({ children }: { children: string }) {
+  return <InlineMath math={children} />;
 }
 
 function Reference({ authors, year, title, journal }: { authors: string; year: string; title: string; journal: string }) {

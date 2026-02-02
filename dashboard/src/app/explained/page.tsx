@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { 
@@ -455,8 +456,8 @@ function Section({ icon, title, children, color }: { icon: React.ReactNode; titl
   return (
     <section className="scroll-mt-20">
       <div className="flex items-center gap-4 mb-8">
-        <div className={`w-14 h-14 ${colorMap[color]} bg-opacity-15 rounded-2xl flex items-center justify-center`} style={{ color: iconColorMap[color] }}>
-          {icon}
+        <div className={`w-14 h-14 ${colorMap[color]} bg-opacity-15 rounded-2xl flex items-center justify-center`}>
+          {React.cloneElement(icon as React.ReactElement, { style: { color: iconColorMap[color] } })}
         </div>
         <h2 className="text-2xl md:text-3xl font-bold text-[var(--nc-dark)]">{title}</h2>
       </div>
