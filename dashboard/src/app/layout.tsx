@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 // Note: Beaker, BookOpen, FileText, Info, FlaskRound also used in Footer
 import { NavLinks } from "./NavLinks";
+import { MobileMenu } from "./MobileMenu";
 
 export const metadata: Metadata = {
   title: "CrashLab - Understanding AI's Economic Impact",
@@ -60,13 +61,8 @@ function Navigation() {
               <span>GitHub</span>
             </a>
           </div>
-          {/* Mobile menu button */}
-          <div className="md:hidden">
-            <Link href="/simulate" className="btn-primary px-4 py-2 rounded-lg text-sm flex items-center gap-2">
-              <Beaker className="w-4 h-4" />
-              <span>Simulator</span>
-            </Link>
-          </div>
+          {/* Mobile menu */}
+          <MobileMenu />
         </div>
       </div>
     </nav>

@@ -522,16 +522,16 @@ function Scenario({ title, steps }: { title: string; steps: { icon: React.ReactN
       <h4 className="font-semibold text-lg mb-6">{title}</h4>
       <div className="space-y-4">
         {steps.map((step, i) => (
-          <div key={i} className="flex items-start gap-4">
-            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shrink-0 shadow-sm text-[var(--nc-dark-70)]">
-              {step.icon}
-            </div>
-            <div className="flex items-center gap-3 pt-2">
-              <span className="bg-[var(--nc-dark)] text-white px-2.5 py-0.5 rounded text-sm font-bold">
+          <div key={i} className="flex items-start gap-3">
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-[var(--nc-dark-70)]">
+                {step.icon}
+              </div>
+              <span className="bg-[var(--nc-dark)] text-white w-7 h-7 rounded flex items-center justify-center text-sm font-bold">
                 {i + 1}
               </span>
-              <span className="text-[var(--nc-dark-70)]">{step.text}</span>
             </div>
+            <span className="text-[var(--nc-dark-70)] pt-2">{step.text}</span>
           </div>
         ))}
       </div>
