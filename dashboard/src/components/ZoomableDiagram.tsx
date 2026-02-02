@@ -131,47 +131,29 @@ export default function ZoomableDiagram({ chart, title }: ZoomableDiagramProps) 
 
   return (
     <>
-      {/* Inline diagram preview - static, with expand button */}
+      {/* Inline diagram - full size on desktop, with expand button */}
       <div className="relative group">
-        <div className="overflow-hidden rounded-lg bg-white/5">
-          <div 
-            className="flex justify-center items-center min-h-[200px] max-h-[400px] overflow-hidden p-4"
-            style={{ 
-              maskImage: 'linear-gradient(to bottom, black 80%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, black 80%, transparent 100%)'
-            }}
-          >
+        <div className="overflow-x-auto rounded-lg bg-white/5">
+          <div className="flex justify-center items-center min-h-[200px] p-4">
             {!svgContent ? (
               <div className="animate-pulse text-slate-500">Loading diagram...</div>
             ) : (
-              <div 
-                className="transform scale-75 origin-top"
-                dangerouslySetInnerHTML={{ __html: svgContent }} 
-              />
+              <div dangerouslySetInnerHTML={{ __html: svgContent }} />
             )}
           </div>
         </div>
         
-        {/* Expand button overlay */}
+        {/* Expand button - top right corner */}
         {svgContent && (
           <button
             onClick={openFullscreen}
-            className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/40 transition-colors cursor-pointer group"
+            className="absolute top-2 right-2 bg-black/70 hover:bg-black/90 text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5 transition-colors shadow-lg z-10"
           >
-            <span className="bg-white/90 hover:bg-white text-gray-800 font-medium text-sm px-4 py-2 rounded-full flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-              </svg>
-              Expand & Zoom
-            </span>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            Fullscreen
           </button>
-        )}
-        
-        {/* Small hint at bottom */}
-        {svgContent && (
-          <div className="absolute bottom-2 right-2 text-xs text-gray-400 opacity-60">
-            Click to expand
-          </div>
         )}
       </div>
 
