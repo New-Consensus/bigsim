@@ -468,6 +468,36 @@ function UBITab() {
                 </div>
               </div>
             </div>
+            {/* Corporate Profits Reality Check */}
+            <div className="mt-6 p-4 bg-amber-900/20 border border-amber-500/30 rounded-lg">
+              <p className="text-amber-400 font-semibold text-sm mb-3">💰 "Just tax corporate profits!" — Let's check the math:</p>
+              <div className="grid md:grid-cols-2 gap-4 text-sm mb-3">
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Current US corporate profits (after tax):</span>
+                    <span className="text-white font-mono">~$3.2T/year</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Corporate profits (before tax):</span>
+                    <span className="text-white font-mono">~$4.2T/year</span>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">UBI cost to replace incomes:</span>
+                    <span className="text-red-400 font-mono">$6T/year</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-400">Taxable profit available:</span>
+                    <span className="text-amber-400 font-mono">$3.2T/year</span>
+                  </div>
+                </div>
+              </div>
+              <p className="text-amber-300 text-xs">
+                Even a <strong>100% corporate profit tax</strong> only covers half the UBI cost. And that's assuming profits stay constant...
+              </p>
+            </div>
+
             <p className="text-red-400 text-sm font-semibold mt-4 text-center">
               UBI alone would cost 136% of ALL current federal tax revenue — before funding anything else
             </p>
