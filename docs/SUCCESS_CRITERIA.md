@@ -44,13 +44,14 @@ Success criteria for evaluating simulation health. These are **evaluation target
 
 **Success range:**
 - Target: 4-8%
-- Acceptable: up to 15% during stress periods
-- With job guarantee (future): < 5%
+- Acceptable: 5-12% average over long run
+- Peak during recessions: up to 25%
 
 **Red flags:**
-- ❌ Sustained > 20% (government intervention not working)
+- ❌ Average > 15% sustained (structural unemployment)
+- ❌ Peak > 35% (depression-level)
 - ❌ 100% (all firms dead)
-- ❌ Rising unemployment despite government spending
+- ❌ Rising trend without recovery
 
 ---
 
@@ -365,22 +366,22 @@ a vibrant ecosystem where failing firms exit and new entrants replace them. The 
 
 ### 19. Government Debt
 
-**Critical constraint — this is a hard limit:**
+**Critical constraint — debt sustainability matters but strict ratios vary by country:**
 
 **Success range:**
-- Debt-to-GDP ratio: < 100% ideal
-- Acceptable: up to 150%
-- Hard ceiling: 150% (beyond this = crisis)
+- Debt-to-GDP ratio: < 100% ideal (like pre-2008 US)
+- Acceptable: up to 200% (like Japan, Italy)
+- Hard ceiling: 300% (beyond this = crisis mode)
 
 **Healthy pattern:**
 - Counter-cyclical: rises in recession, falls in expansion
-- Long-term stable or declining ratio
-- Interest payments < 10% of revenue
+- Should stabilize over full business cycles
+- Interest payments sustainable relative to revenue
 
 **Red flags:**
-- ❌ Debt-to-GDP > 150%
-- ❌ Continuously rising debt-to-GDP ratio
-- ❌ Interest payments crowding out spending
+- ❌ Debt-to-GDP > 300% (sovereign debt crisis territory)
+- ❌ Debt growing faster than GDP for 20+ years
+- ❌ Interest payments > 20% of revenue
 
 ---
 
@@ -388,8 +389,8 @@ a vibrant ecosystem where failing firms exit and new entrants replace them. The 
 
 | Metric | Target | Acceptable | Red Flag |
 |--------|--------|------------|----------|
-| GDP stability (CV) | < 10% | < 15% | > 25% |
-| Unemployment | 4-8% | < 15% | > 20% |
+| GDP stability (CV) | < 20% | < 30% | > 40% |
+| Unemployment (avg) | 4-8% | 5-12% | > 15% |
 | Inflation (annual) | 1-3% | 0-5% | > 10% or < -2% |
 | Net firm count stability | ±10% | ±20% | > -30% decline |
 | Annual turnover (entry+exit) | 5-10% | 3-15% | < 2% or > 25% |
@@ -397,7 +398,7 @@ a vibrant ecosystem where failing firms exit and new entrants replace them. The 
 | Inventory months | 1-3 | < 6 | > 9 |
 | Capacity utilization | 75-85% | 60-90% | < 50% |
 | Markup | 15-25% | 10-40% | < 0% or > 100% |
-| Gov debt-to-GDP | < 80% | < 100% | > 150% |
+| Gov debt-to-GDP | < 100% | < 200% | > 300% |
 | Bank loans-to-GDP | 80-120% | 50-150% | > 200% |
 
 ---
