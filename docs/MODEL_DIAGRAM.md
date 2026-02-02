@@ -471,6 +471,99 @@ flowchart TD
 
 ---
 
+---
+
+## Stability Mechanisms (NEW 2026-02-01)
+
+These are critical guardrails that prevent economic death spirals.
+
+### Bank Recapitalization (Phase 16b)
+
+```mermaid
+flowchart TD
+    subgraph Triggers["⚠️ RECAPITALIZATION TRIGGERS"]
+        Neg["Bank capital < 0<br/>(EMERGENCY)"]
+        LowCap["Lending capacity < $2,000<br/>(PROACTIVE)"]
+        LowRatio["Capital ratio < 10%<br/>(MAINTENANCE)"]
+    end
+    
+    subgraph Action["💰 GOVERNMENT BACKSTOP"]
+        Target["Calculate target capital:<br/>max(Basel minimum, $3,000)"]
+        Inject["Inject: target - current<br/>(min $1,000, max $5,000/period)"]
+        Reserves["Also add 30% to reserves"]
+    end
+    
+    subgraph Effects["📊 EFFECTS"]
+        Lending["✅ Lending capacity restored"]
+        Entry["✅ New firm entry enabled"]
+        Debt["➕ Added to government debt"]
+    end
+    
+    Neg --> Action
+    LowCap --> Action
+    LowRatio --> Action
+    Action --> Effects
+```
+
+**Why this matters:**
+- A bank with negative capital cannot lend → firms can't get working capital → firms fail → bank loses more → death spiral
+- Real-world equivalent: FDIC, TARP, ECB bank backstop, etc.
+- Government MUST maintain bank solvency — this is non-negotiable
+
+---
+
+### Debt Ceiling Enforcement (Phase 16c)
+
+```mermaid
+flowchart TD
+    subgraph Tiers["📊 TIERED BRAKE SYSTEM"]
+        T80["Debt > 80% GDP<br/>─────────<br/>Spending × 0.97<br/>(light tap)"]
+        T100["Debt > 100% GDP<br/>─────────<br/>Spending × 0.90<br/>(moderate brake)"]
+        T150["Debt > 150% GDP<br/>─────────<br/>Spending × 0.75<br/>(strong brake)"]
+        T200["Debt > 200% GDP<br/>─────────<br/>Spending ≤ Revenue × 1.05<br/>(near-balanced budget)"]
+    end
+    
+    subgraph HardCap["🚨 HARD CAP @ 300% GDP"]
+        Check{"Debt > 300%?"}
+        Restructure["Debt restructuring:<br/>Write down to 250% GDP"]
+        Absorb["Central bank absorbs<br/>50% as bad debt"]
+    end
+    
+    T80 --> T100 --> T150 --> T200 --> Check
+    Check -->|Yes| Restructure
+    Restructure --> Absorb
+```
+
+**Real-world parallels:**
+- Greece 2012, Argentina 2020: Debt restructuring when unsustainable
+- 300% is above Japan/Italy levels but provides hard backstop
+- Debt CAN decrease if spending < revenue (counter-cyclical policy works both ways)
+
+---
+
+### Government Employment Cap
+
+```mermaid
+flowchart TD
+    subgraph Policy["🏛️ EMPLOYMENT POLICY"]
+        Trigger["Unemployment > 8%"]
+        Hire["Hire 15% of excess workers<br/>above 5% target"]
+        Cap["MAX 30% of workforce<br/>in government jobs"]
+        Wage["Pay 60% of market wage<br/>(lower to encourage private sector)"]
+    end
+    
+    subgraph Rationale["📝 WHY CAP?"]
+        Crowd["Prevent crowding out:<br/>If govt hires everyone,<br/>no workers for private firms"]
+        Private["Private sector must survive<br/>for productive economy"]
+        Balance["Balance: stabilizer + market"]
+    end
+    
+    Trigger --> Hire --> Cap
+    Cap --> Rationale
+```
+
+---
+
 ## Current Status (2026-02-01)
 
 ### ✅ STABLE — Economy survives 1200+ steps (100 years)
@@ -487,12 +580,15 @@ flowchart TD
 3. **Deflation death spiral** — sticky prices + housing sector
 4. **Landlord income leak** — consumption uses total income
 5. **Vacancy count bug** — only counts active firms
-6. **Bank credit crunch** — proactive recapitalization (NEW)
-7. **Entry credit too high** — lowered to $1,000 (NEW)
-8. **Missing entry signals** — added supply shortage + high unemployment (NEW)
-9. **Labor adjustment too sticky** — asymmetric now: faster cuts (NEW)
-10. **Unmet demand invisible** — boost expected_demand when supply-constrained (NEW)
-11. **Government response too weak** — lower threshold, faster hiring (NEW)
+6. **Bank credit crunch** — proactive recapitalization
+7. **Entry credit too high** — lowered to $1,000
+8. **Missing entry signals** — added supply shortage + high unemployment
+9. **Labor adjustment too sticky** — asymmetric now: faster cuts
+10. **Unmet demand invisible** — boost expected_demand when supply-constrained
+11. **Government response too weak** — lower threshold, faster hiring
+12. **Bank capital going negative** — hard floor + emergency recapitalization
+13. **Debt spiral with no ceiling** — tiered debt brake (80/100/150/200%) + hard cap at 300%
+14. **Government employment crowding out** — 30% workforce cap
 
 ### 📊 Current Behavior
 - Economy grows initially (GDP 12k → 15k by year 25)

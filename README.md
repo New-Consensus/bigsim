@@ -13,24 +13,37 @@ Simulate what happens when AI causes mass layoffs:
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      EconSim Core                           │
-│  Households · Firms · Government · Central Bank · Comm Bank │
-└─────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                        EconSim Core                             │
+├─────────────────────────────────────────────────────────────────┤
+│  AGENTS                                                         │
+│  • Households (1000) — workers, consumers, landlords            │
+│  • Firms (100) — producers, employers                           │
+│  • Government — taxes, spending, debt, employment               │
+│  • Central Bank — working capital loans                         │
+│  • Commercial Bank — investment loans, deposits                 │
+│  • Housing Sector — rent, construction, landlord profits        │
+├─────────────────────────────────────────────────────────────────┤
+│  MARKETS                                                        │
+│  • Labor — hiring, firing, job search, wage dynamics            │
+│  • Goods — consumption, government purchases, investment        │
+│  • Credit — working capital, investment loans, bad debt         │
+├─────────────────────────────────────────────────────────────────┤
+│  STABILIZERS                                                    │
+│  • Unemployment Fund — contributions from payroll, benefits     │
+│  • Counter-cyclical Spending — rises when GDP falls             │
+│  • Bank Recapitalization — govt backstop prevents credit crunch │
+│  • Debt Ceiling — tiered brake (80-200%), hard cap @ 300%       │
+│  • Government Employment — up to 30% workforce cap              │
+└─────────────────────────────────────────────────────────────────┘
                               │
-              ┌───────────────┼───────────────┐
-              ▼               ▼               ▼
-         Labor Market    Goods Market    Credit Market
-              │               │               │
-              └───────────────┼───────────────┘
-                              ▼
                     Monthly Step Function
+                       (18 phases)
                               │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     Dashboard + API                         │
-│              crashlab.newconsensus.ai/econsim               │
-└─────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                      Dashboard + API                            │
+│              localhost:3434 (dashboard) / :8181 (api)           │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
 ## Current Status
