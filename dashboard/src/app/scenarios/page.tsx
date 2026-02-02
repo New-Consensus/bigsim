@@ -505,6 +505,162 @@ function UBITab() {
         </div>
       </div>
 
+      {/* Why Profits Will Collapse Section */}
+      <div>
+        <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
+          <TrendingDown className="w-7 h-7 text-red-400" />
+          Why Corporate Profits Will CRASH
+        </h3>
+        <p className="text-gray-400 mb-6">
+          Here's the fatal flaw in "just tax AI profits" — <strong className="text-amber-400">profits are going to collapse</strong>. 
+          Not because AI fails, but because it succeeds. Competition + abundance = no profits to tax.
+        </p>
+        
+        {/* Diagram 1: Competition Death Spiral */}
+        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 mb-6">
+          <h4 className="text-amber-400 font-bold mb-4 flex items-center gap-2">
+            <span className="bg-amber-400 text-black w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold">1</span>
+            The Competition Death Spiral
+          </h4>
+          <p className="text-gray-400 text-sm mb-4">
+            AI dramatically reduces costs. But so does your competitor's AI. The result? A race to the bottom on prices.
+          </p>
+          <div className="overflow-x-auto mb-4">
+            <MermaidDiagram chart={`flowchart LR
+    A[🤖 AI Cuts<br/>Your Costs 90%] --> B[💡 Company A<br/>Lowers Prices]
+    B --> C[📉 Competitors<br/>MUST Match]
+    C --> D[🔄 Everyone Has<br/>Same AI]
+    D --> E[⚔️ Price War<br/>To Win Customers]
+    E --> F[💸 Prices Fall to<br/>Marginal Cost]
+    F --> G[📊 Marginal Cost<br/>≈ $0 for AI]
+    G --> H[💀 PROFIT<br/>MARGINS → 0]
+    
+    style A fill:#f59e0b,stroke:#fff,color:#000
+    style H fill:#ee392e,stroke:#fff,color:#fff
+    style G fill:#ee392e,stroke:#fff,color:#fff`} />
+          </div>
+          <div className="bg-red-900/20 border border-red-500/30 rounded-lg p-4">
+            <p className="text-red-300 text-sm font-semibold mb-2">📚 This isn't theory — it's economic history:</p>
+            <ul className="text-gray-400 text-xs space-y-1">
+              <li>• <strong className="text-white">Airlines:</strong> Deregulation → brutal competition → industry has destroyed more value than it created</li>
+              <li>• <strong className="text-white">Telecom:</strong> Long distance calls went from $1/min to essentially free</li>
+              <li>• <strong className="text-white">Retail:</strong> Amazon's "your margin is my opportunity" decimated brick & mortar profits</li>
+              <li>• <strong className="text-white">Cloud computing:</strong> AWS, Azure, GCP in constant price war — margins shrinking yearly</li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Diagram 2: Why Companies Can't Pass Taxes */}
+        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 mb-6">
+          <h4 className="text-amber-400 font-bold mb-4 flex items-center gap-2">
+            <span className="bg-amber-400 text-black w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold">2</span>
+            Why You Can't Just Tax What's Left
+          </h4>
+          <p className="text-gray-400 text-sm mb-4">
+            Even if some profits exist, companies can't raise prices to cover taxes. Too many escape routes for customers.
+          </p>
+          <div className="overflow-x-auto mb-4">
+            <MermaidDiagram chart={`flowchart TB
+    A[🏛️ US Imposes<br/>Heavy AI Tax] --> B[💰 Company Tries<br/>To Raise Prices]
+    
+    B --> C[🌍 Foreign AI<br/>No US Tax]
+    B --> D[🏠 Run AI Locally<br/>Open Source Models]
+    B --> E[🤷 Don't Need It<br/>AI Does It Myself]
+    B --> F[🌑 Black Market<br/>Underground Services]
+    
+    C --> G[📉 US Companies<br/>Lose Customers]
+    D --> G
+    E --> H[📉 Demand<br/>Destruction]
+    F --> G
+    
+    G --> I[💸 LESS Revenue<br/>Not More]
+    H --> I
+    I --> J[💀 Tax Base<br/>COLLAPSES]
+    
+    style A fill:#f59e0b,stroke:#fff,color:#000
+    style J fill:#ee392e,stroke:#fff,color:#fff
+    style I fill:#ee392e,stroke:#fff,color:#fff`} />
+          </div>
+          <div className="grid md:grid-cols-2 gap-4 text-sm">
+            <div className="bg-amber-900/20 border border-amber-500/30 rounded-lg p-3">
+              <p className="text-amber-300 font-semibold text-xs mb-2">🌍 Foreign Competition</p>
+              <p className="text-gray-400 text-xs">Chinese AI companies, EU startups, offshore services — none pay US taxes. They'll undercut on price.</p>
+            </div>
+            <div className="bg-amber-900/20 border border-amber-500/30 rounded-lg p-3">
+              <p className="text-amber-300 font-semibold text-xs mb-2">🏠 Local AI Revolution</p>
+              <p className="text-gray-400 text-xs">Llama, Mistral, and other open models run on your laptop. No company needed. No tax possible.</p>
+            </div>
+            <div className="bg-amber-900/20 border border-amber-500/30 rounded-lg p-3">
+              <p className="text-amber-300 font-semibold text-xs mb-2">🤷 Demand Evaporates</p>
+              <p className="text-gray-400 text-xs">Why hire a lawyer when AI does your contracts? Why pay an accountant when AI files your taxes? Whole service categories disappear.</p>
+            </div>
+            <div className="bg-amber-900/20 border border-amber-500/30 rounded-lg p-3">
+              <p className="text-amber-300 font-semibold text-xs mb-2">🌑 Underground Economy</p>
+              <p className="text-gray-400 text-xs">Prohibition didn't stop alcohol. High taxes create black markets. AI services will be no different.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Diagram 3: The Profit Paradox */}
+        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 mb-6 border border-red-500/30">
+          <h4 className="text-red-400 font-bold mb-4 flex items-center gap-2">
+            <span className="bg-red-400 text-black w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold">3</span>
+            The Profit Paradox: Can't Tax What Doesn't Exist
+          </h4>
+          <p className="text-gray-400 text-sm mb-4">
+            This is the core insight: <strong className="text-white">Profits require scarcity. AI creates abundance. You can't have both.</strong>
+          </p>
+          <div className="overflow-x-auto mb-4">
+            <MermaidDiagram chart={`flowchart LR
+    subgraph OLD["Old Economy"]
+        A1[🏭 Scarce<br/>Production] --> A2[💰 High<br/>Prices]
+        A2 --> A3[📈 Fat<br/>Profits]
+        A3 --> A4[🏛️ Tax<br/>Revenue]
+    end
+    
+    subgraph NEW["AI Economy"]
+        B1[🤖 Abundant<br/>Production] --> B2[📉 Prices<br/>Collapse]
+        B2 --> B3[💸 Razor-Thin<br/>Margins]
+        B3 --> B4[❓ What's Left<br/>To Tax?]
+    end
+    
+    OLD --> |"AI<br/>Transition"| NEW
+    
+    style A3 fill:#00b061,stroke:#fff,color:#fff
+    style A4 fill:#00b061,stroke:#fff,color:#fff
+    style B3 fill:#ee392e,stroke:#fff,color:#fff
+    style B4 fill:#ee392e,stroke:#fff,color:#fff`} />
+          </div>
+          <div className="bg-red-900/30 border border-red-500/40 rounded-lg p-4">
+            <p className="text-red-300 font-bold mb-2">🎯 The Paradox in Plain English:</p>
+            <ul className="text-gray-300 text-sm space-y-2">
+              <li className="flex items-start gap-2">
+                <TrendingUp className="w-4 h-4 text-green-400 mt-1 flex-shrink-0" />
+                <span><strong className="text-green-400">Productivity SOARS</strong> — AI makes everything faster, cheaper, better</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <TrendingDown className="w-4 h-4 text-red-400 mt-1 flex-shrink-0" />
+                <span><strong className="text-red-400">Profits COLLAPSE</strong> — competition eliminates pricing power</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-400 mt-1 flex-shrink-0" />
+                <span><strong className="text-amber-400">The pie grows</strong> but the corporate slice shrinks to nearly zero</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <XCircle className="w-4 h-4 text-red-400 mt-1 flex-shrink-0" />
+                <span><strong className="text-red-400">You can't tax profits that don't exist</strong></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <Callout type="danger" title="The Tax & UBI Fantasy Collapses">
+          The "tax AI profits to fund UBI" plan assumes profits will exist to tax. But AI's greatest success — 
+          making everything abundant and cheap — is precisely what destroys the profits you were planning to tax. 
+          <strong> This is why you need public OWNERSHIP, not just public TAXATION.</strong>
+        </Callout>
+      </div>
+
       {/* Failure Flow Diagram */}
       <div>
         <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
