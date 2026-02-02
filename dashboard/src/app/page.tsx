@@ -73,7 +73,7 @@ export default function LandingPage() {
               The Problem
             </div>
             <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
-              The Demand Spiral
+              The demand spiral
             </h2>
             <p className="text-xl text-[var(--nc-dark-70)]">
               Our economy depends on workers earning wages and spending them. 
@@ -128,7 +128,7 @@ export default function LandingPage() {
               The Solution
             </div>
             <h2 className="text-3xl md:text-5xl font-bold mb-6 text-white">
-              Simulation Before Reality
+              Simulation before reality
             </h2>
             <p className="text-xl text-gray-300">
               CrashLab lets you test economic scenarios and policy interventions 
@@ -168,7 +168,7 @@ export default function LandingPage() {
               The Model
             </div>
             <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
-              Agent-Based Economics
+              Agent-based economics
             </h2>
             <p className="text-xl text-[var(--nc-dark-70)] mb-4">
               Unlike traditional models, CrashLab simulates individual households and firms 
@@ -249,7 +249,7 @@ export default function LandingPage() {
       <section className="py-24 bg-gradient-to-br from-[var(--nc-blue)] to-[var(--nc-violet)] text-white relative overflow-hidden">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
           <h2 className="heading-display text-3xl md:text-5xl mb-6 text-white">
-            Ready to Explore?
+            Ready to explore?
           </h2>
           <p className="text-xl text-white/90 mb-10 max-w-2xl mx-auto">
             Whether you're a policymaker, researcher, or curious citizen—CrashLab 

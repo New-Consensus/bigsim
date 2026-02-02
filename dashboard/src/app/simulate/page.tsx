@@ -137,6 +137,7 @@ export default function SimulatorPage() {
           </div>
 
           {/* Four Scenario Cards */}
+          <h2 className="text-2xl font-bold text-white text-center mb-8">Four possible futures:</h2>
           <div className="grid md:grid-cols-2 gap-6 max-w-6xl mx-auto">
             {/* Card 1: Stable Economy Baseline */}
             <div className="bg-[var(--nc-dark-80)] rounded-2xl border border-[var(--nc-dark-70)] overflow-hidden hover:border-[var(--nc-green)] transition-all duration-300">
@@ -157,10 +158,14 @@ export default function SimulatorPage() {
                   <div><p className="text-green-400 font-bold text-sm">4.2%</p><p className="text-[10px] text-gray-500">Unemployment</p></div>
                   <div><p className="text-green-400 font-bold text-sm">Stable</p><p className="text-[10px] text-gray-500">Economy</p></div>
                 </div>
-                <div className="relative h-20 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
-                  <svg viewBox="0 0 400 80" className="w-full h-full" preserveAspectRatio="none">
-                    <path d="M 0 55 Q 100 52 200 48 T 400 40" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.8"/>
-                    <path d="M 0 50 Q 100 48 200 45 T 400 38" fill="none" stroke="#3b82f6" strokeWidth="2" opacity="0.6"/>
+                <div className="relative h-24 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
+                  <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
+                    <path d="M 0 50 Q 100 47 200 43 T 400 35" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.8"/>
+                    <path d="M 0 45 Q 100 43 200 40 T 400 33" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.6"/>
+                    {/* Time axis */}
+                    <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
+                    <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
+                    <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
                   </svg>
                 </div>
               </div>
@@ -185,11 +190,15 @@ export default function SimulatorPage() {
                   <div><p className="text-red-400 font-bold text-sm">-50%</p><p className="text-[10px] text-gray-500">GDP</p></div>
                   <div><p className="text-red-400 font-bold text-sm">Collapse</p><p className="text-[10px] text-gray-500">Permanent</p></div>
                 </div>
-                <div className="relative h-20 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
-                  <svg viewBox="0 0 400 80" className="w-full h-full" preserveAspectRatio="none">
-                    <line x1="100" y1="0" x2="100" y2="80" stroke="#ef4444" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
-                    <path d="M 0 40 L 100 38 L 130 50 L 200 68 L 300 74 L 400 76" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.8"/>
-                    <path d="M 0 55 L 100 55 L 130 35 L 200 15 L 300 8 L 400 6" fill="none" stroke="#f97316" strokeWidth="2" opacity="0.6"/>
+                <div className="relative h-24 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
+                  <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
+                    <line x1="100" y1="0" x2="100" y2="85" stroke="#ef4444" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
+                    <path d="M 0 35 L 100 33 L 130 45 L 200 63 L 300 69 L 400 71" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.8"/>
+                    <path d="M 0 50 L 100 50 L 130 30 L 200 10 L 300 5 L 400 3" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.6"/>
+                    {/* Time axis */}
+                    <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
+                    <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
+                    <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
                   </svg>
                 </div>
               </div>
@@ -214,11 +223,15 @@ export default function SimulatorPage() {
                   <div><p className="text-yellow-400 font-bold text-sm">136%</p><p className="text-[10px] text-gray-500">of Tax Rev</p></div>
                   <div><p className="text-red-400 font-bold text-sm">Debt Spiral</p><p className="text-[10px] text-gray-500">Fails</p></div>
                 </div>
-                <div className="relative h-20 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
-                  <svg viewBox="0 0 400 80" className="w-full h-full" preserveAspectRatio="none">
-                    <line x1="100" y1="0" x2="100" y2="80" stroke="#eab308" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
-                    <path d="M 0 50 L 100 48 L 150 42 L 200 50 L 280 65 L 400 75" fill="none" stroke="#eab308" strokeWidth="2" opacity="0.8"/>
-                    <path d="M 0 60 L 100 60 L 150 50 L 200 55 L 280 70 L 400 78" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.6" strokeDasharray="4"/>
+                <div className="relative h-24 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
+                  <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
+                    <line x1="100" y1="0" x2="100" y2="85" stroke="#eab308" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
+                    <path d="M 0 45 L 100 43 L 150 37 L 200 45 L 280 60 L 400 70" fill="none" stroke="#eab308" strokeWidth="2" opacity="0.8"/>
+                    <path d="M 0 55 L 100 55 L 150 45 L 200 50 L 280 65 L 400 73" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.6" strokeDasharray="4"/>
+                    {/* Time axis */}
+                    <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
+                    <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
+                    <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
                   </svg>
                 </div>
               </div>
@@ -243,11 +256,15 @@ export default function SimulatorPage() {
                   <div><p className="text-blue-400 font-bold text-sm">+40%</p><p className="text-[10px] text-gray-500">GDP/capita</p></div>
                   <div><p className="text-green-400 font-bold text-sm">25hr</p><p className="text-[10px] text-gray-500">Work Week</p></div>
                 </div>
-                <div className="relative h-20 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
-                  <svg viewBox="0 0 400 80" className="w-full h-full" preserveAspectRatio="none">
-                    <line x1="100" y1="0" x2="100" y2="80" stroke="#3b82f6" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
-                    <path d="M 0 50 L 100 48 L 150 40 L 200 35 L 300 25 L 400 18" fill="none" stroke="#3b82f6" strokeWidth="2" opacity="0.8"/>
-                    <path d="M 0 55 L 100 55 L 150 50 L 200 45 L 300 40 L 400 38" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.6"/>
+                <div className="relative h-24 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
+                  <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
+                    <line x1="100" y1="0" x2="100" y2="85" stroke="#3b82f6" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
+                    <path d="M 0 45 L 100 43 L 150 35 L 200 30 L 300 20 L 400 13" fill="none" stroke="#3b82f6" strokeWidth="2" opacity="0.8"/>
+                    <path d="M 0 50 L 100 50 L 150 45 L 200 40 L 300 35 L 400 33" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.6"/>
+                    {/* Time axis */}
+                    <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
+                    <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
+                    <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
                   </svg>
                 </div>
               </div>

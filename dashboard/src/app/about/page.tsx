@@ -40,7 +40,7 @@ export default function AboutPage() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(150, 162, 255, 0.2)' }}>
                 <Target className="w-6 h-6 text-[#96a2ff]" />
               </div>
-              <h2 className="text-3xl font-bold">Our Mission</h2>
+              <h2 className="text-3xl font-bold">Our mission</h2>
             </div>
             
             <div className="prose prose-lg max-w-none">
@@ -62,7 +62,7 @@ export default function AboutPage() {
                   <div className="w-10 h-10 rounded-lg flex items-center justify-center transition" style={{ backgroundColor: 'rgba(124, 58, 237, 0.15)' }}>
                     <Sparkles className="w-5 h-5 text-[#7c3aed]" />
                   </div>
-                  <h3 className="font-bold text-lg">Simulate Before Reality</h3>
+                  <h3 className="font-bold text-lg">Simulate before reality</h3>
                 </div>
                 <p className="text-[var(--nc-dark-70)]">
                   Test economic policies in simulation before implementing them in the real world. 
@@ -75,7 +75,7 @@ export default function AboutPage() {
                   <div className="w-10 h-10 rounded-lg flex items-center justify-center transition" style={{ backgroundColor: 'rgba(0, 176, 97, 0.15)' }}>
                     <Users className="w-5 h-5 text-[#00b061]" />
                   </div>
-                  <h3 className="font-bold text-lg">Open & Accessible</h3>
+                  <h3 className="font-bold text-lg">Open >Open & Accessible< accessible</h3>
                 </div>
                 <p className="text-[var(--nc-dark-70)]">
                   CrashLab is open source. Anyone can explore the model, challenge our assumptions, 
@@ -87,7 +87,7 @@ export default function AboutPage() {
 
           {/* Partner orgs */}
           <section className="bg-white rounded-2xl p-8 border-2 border-[var(--color-border)]">
-            <h3 className="font-bold text-xl mb-6 text-center">Part of the New Consensus Family</h3>
+            <h3 className="font-bold text-xl mb-6 text-center">Part of the New Consensus family</h3>
             <div className="grid md:grid-cols-2 gap-6">
               <a 
                 href="https://newconsensus.com" 
@@ -129,7 +129,7 @@ export default function AboutPage() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(227, 255, 4, 0.3)' }}>
                 <Heart className="w-6 h-6 text-[#191818]" />
               </div>
-              <h2 className="text-3xl font-bold">Get Involved</h2>
+              <h2 className="text-3xl font-bold">Get involved</h2>
             </div>
             
             <p className="text-lg text-[var(--nc-dark-70)] mb-8">
@@ -149,7 +149,7 @@ export default function AboutPage() {
               />
               <ActionCard 
                 icon={<BookOpen className="w-6 h-6" />}
-                title="Learn How It Works"
+                title="Learn how it works"
                 description="Dive into the methodology and understand the model."
                 href="/methodology"
                 linkText="Read Docs"

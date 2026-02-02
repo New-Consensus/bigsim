@@ -57,7 +57,7 @@ export default function ExplainedPage() {
         <div className="space-y-20">
           
           {/* Section 1: The Circular Flow */}
-          <Section icon={<RefreshCcw className="w-6 h-6" />} title="The Economy is a Circle" color="blue">
+          <Section icon={<RefreshCcw className="w-6 h-6" />} title="The economy is a circle" color="blue">
             <p className="text-lg text-[var(--nc-dark-70)] mb-8">
               Think of the economy as a big loop. Money changes hands as a means of 
               facilitating economic relationships and making things happen. Money is a tool 
@@ -69,7 +69,7 @@ export default function ExplainedPage() {
             </div>
 
             <div className="grid md:grid-cols-2 gap-6 mb-8">
-              <InfoCard icon={<Users className="w-5 h-5" />} title="Households (That's You)" color="blue">
+              <InfoCard icon={<Users className="w-5 h-5" />} title="Households (that's you)" color="blue">
                 <ul className="space-y-2 text-[var(--nc-dark-70)]">
                   <li className="flex items-start gap-2"><ArrowRight className="w-4 h-4 mt-1 text-[var(--nc-blue)]" />You work for companies and earn wages</li>
                   <li className="flex items-start gap-2"><ArrowRight className="w-4 h-4 mt-1 text-[var(--nc-blue)]" />You use that money to buy things</li>
@@ -78,7 +78,7 @@ export default function ExplainedPage() {
                 </ul>
               </InfoCard>
               
-              <InfoCard icon={<Factory className="w-5 h-5" />} title="Firms (Companies)" color="green">
+              <InfoCard icon={<Factory className="w-5 h-5" />} title="Firms (companies)" color="green">
                 <ul className="space-y-2 text-[var(--nc-dark-70)]">
                   <li className="flex items-start gap-2"><ArrowRight className="w-4 h-4 mt-1 text-[var(--nc-green)]" />They hire workers to make products</li>
                   <li className="flex items-start gap-2"><ArrowRight className="w-4 h-4 mt-1 text-[var(--nc-green)]" />They pay wages out of their revenue</li>
@@ -97,7 +97,7 @@ export default function ExplainedPage() {
           </Section>
 
           {/* Full Model Diagram */}
-          <Section icon={<Layers className="w-6 h-6" />} title="The Complete Flow" color="violet">
+          <Section icon={<Layers className="w-6 h-6" />} title="The complete flow" color="violet">
             <p className="text-lg text-[var(--nc-dark-70)] mb-8">
               Our model implements a complete circular flow economy with households, firms, 
               government, and banks. Money flows between agents in a closed loop.
@@ -153,7 +153,7 @@ flowchart TB
           </Section>
 
           {/* Section 2: What Can Go Wrong */}
-          <Section icon={<TrendingDown className="w-6 h-6" />} title="What Happens When the Circle Breaks" color="red">
+          <Section icon={<TrendingDown className="w-6 h-6" />} title="What happens when the circle breaks" color="red">
             <p className="text-lg text-[var(--nc-dark-70)] mb-8">
               The circular flow can spiral downward. It starts small, but gets worse and worse.
             </p>
@@ -163,7 +163,7 @@ flowchart TB
             </div>
 
             <Scenario 
-              title="The Demand Death Spiral"
+              title="The demand death spiral"
               steps={[
                 { icon: <Briefcase className="w-5 h-5" />, text: "Companies start cutting jobs (maybe due to AI, recession, etc.)" },
                 { icon: <Wallet className="w-5 h-5" />, text: "Laid-off workers have no income" },
@@ -183,17 +183,21 @@ flowchart TB
           </Section>
 
           {/* Markets Section */}
-          <Section icon={<Cog className="w-6 h-6" />} title="How Markets Work" color="violet">
-            <p className="text-lg text-[var(--nc-dark-70)] mb-8">
-              Every step of the simulation, agents interact through markets. Here's how labor and goods markets work:
+          <Section icon={<Cog className="w-6 h-6" />} title="How markets work" color="violet">
+            <p className="text-lg text-[var(--nc-dark-70)] mb-4">
+              Every step of the simulation, agents interact through markets. The diagrams below show the mechanics our simulator uses to model these interactions.
+            </p>
+            <p className="text-sm text-[var(--nc-dark-50)] mb-8 italic">
+              These flowcharts illustrate the decision rules programmed into our agents. Arrows show information flow and actions; dashed lines show factors that influence behavior.
             </p>
 
             <div className="grid md:grid-cols-2 gap-6">
               <div className="bg-white rounded-2xl shadow-lg p-6 border border-[var(--color-border)]">
-                <h3 className="font-bold text-lg mb-4 text-[var(--nc-blue)] flex items-center gap-2">
+                <h3 className="font-bold text-lg mb-2 text-[var(--nc-blue)] flex items-center gap-2">
                   <Briefcase className="w-5 h-5" />
-                  Labor Market
+                  Labor market
                 </h3>
+                <p className="text-sm text-[var(--nc-dark-50)] mb-4">Workers search for jobs, firms hire and fire based on demand</p>
                 <MermaidDiagram chart={`
 flowchart TD
     W[👤 Worker] -->|"Search 3 firms"| M[Job Market]
@@ -209,10 +213,11 @@ flowchart TD
               </div>
 
               <div className="bg-white rounded-2xl shadow-lg p-6 border border-[var(--color-border)]">
-                <h3 className="font-bold text-lg mb-4 text-[var(--nc-green)] flex items-center gap-2">
+                <h3 className="font-bold text-lg mb-2 text-[var(--nc-green)] flex items-center gap-2">
                   <ShoppingCart className="w-5 h-5" />
-                  Goods Market
+                  Goods market
                 </h3>
+                <p className="text-sm text-[var(--nc-dark-50)] mb-4">Households spend, firms produce and set prices based on inventory</p>
                 <MermaidDiagram chart={`
 flowchart TD
     H[👥 Households] -->|"Spending"| GM[Goods Market]
@@ -230,7 +235,7 @@ flowchart TD
           </Section>
 
           {/* Section 3: Stabilizers */}
-          <Section icon={<Shield className="w-6 h-6" />} title="What Stops the Spiral in Real Life" color="green">
+          <Section icon={<Shield className="w-6 h-6" />} title="What stops the spiral in real life" color="green">
             <p className="text-lg text-[var(--nc-dark-70)] mb-4">
               Neoliberal economics claims that economies can reach equilibrium without intervention—that 
               markets naturally self-correct. But in all observed capitalist societies, equilibrium doesn't 
@@ -245,25 +250,25 @@ flowchart TD
             <div className="grid md:grid-cols-2 gap-6 mb-8">
               <StabilizerCard 
                 icon={<Building2 className="w-5 h-5" />}
-                title="Unemployment Insurance"
+                title="Unemployment insurance"
                 description="When you lose your job, you still get some income. You keep spending (less, but not zero), which keeps money flowing."
                 effect="Prevents spending from collapsing entirely"
               />
               <StabilizerCard 
                 icon={<CircleDollarSign className="w-5 h-5" />}
-                title="Progressive Taxation"
+                title="Progressive taxation"
                 description="When you earn less, you pay less tax. When companies lose money, they pay less tax. More money stays in people's pockets."
                 effect="Automatic tax cut during hard times"
               />
               <StabilizerCard 
                 icon={<Landmark className="w-5 h-5" />}
-                title="Counter-Cyclical Spending"
+                title="Counter-cyclical spending"
                 description="The government keeps spending even when the economy slows. This creates demand even when private demand falls."
                 effect="Guaranteed floor on demand"
               />
               <StabilizerCard 
                 icon={<Banknote className="w-5 h-5" />}
-                title="Bank Recapitalization"
+                title="Bank recapitalization"
                 description="Government injects capital when banks are struggling, preventing credit crunch spirals."
                 effect="Keeps credit available"
               />
@@ -277,7 +282,7 @@ flowchart TD
           </Section>
 
           {/* Section 4: The AI Challenge */}
-          <Section icon={<Bot className="w-6 h-6" />} title="Why AI Makes This Harder" color="violet">
+          <Section icon={<Bot className="w-6 h-6" />} title="Why AI makes this harder" color="violet">
             <p className="text-lg text-[var(--nc-dark-70)] mb-8">
               AI creates a new kind of problem: massive productivity gains that may 
               happen faster than our stabilizers can handle; and that will replace human 
@@ -285,7 +290,7 @@ flowchart TD
             </p>
 
             <Scenario 
-              title="The AI Displacement Scenario"
+              title="The AI displacement scenario"
               steps={[
                 { icon: <Bot className="w-5 h-5" />, text: "AI becomes capable of doing many jobs cheaper and better" },
                 { icon: <TrendingDown className="w-5 h-5" />, text: "Companies adopt AI rapidly (competition forces them to)" },
@@ -316,7 +321,7 @@ flowchart TD
           </Section>
 
           {/* Section 5: How Our Model Works */}
-          <Section icon={<FlaskConical className="w-6 h-6" />} title="How Our Simulation Works" color="yellow">
+          <Section icon={<FlaskConical className="w-6 h-6" />} title="How our simulation works" color="yellow">
             <p className="text-lg text-[var(--nc-dark-70)] mb-8">
               CrashLab simulates an economy with individual "agents" making their own decisions. 
               Big patterns emerge from millions of small interactions.
@@ -325,19 +330,19 @@ flowchart TD
             <div className="bg-white rounded-2xl shadow-lg p-8 mb-8 border border-[var(--color-border)]">
               <h4 className="font-semibold text-lg mb-6">A Month in the Simulated Economy</h4>
               <div className="space-y-4">
-                <SimStep number={1} title="Morning: Production">
+                <SimStep number={1} title="Morning: production">
                   Firms decide how much to produce based on what they expect to sell.
                   They make products and add them to inventory.
                 </SimStep>
-                <SimStep number={2} title="Midday: Labor Market">
+                <SimStep number={2} title="Midday: labor market">
                   Firms hire or fire workers based on their production needs.
                   Workers accept jobs that pay more than their "reservation wage."
                 </SimStep>
-                <SimStep number={3} title="Afternoon: Wages Paid">
+                <SimStep number={3} title="Afternoon: wages paid">
                   Employed workers receive their wages.
                   Unemployed workers receive benefits (if any).
                 </SimStep>
-                <SimStep number={4} title="Evening: Shopping">
+                <SimStep number={4} title="Evening: shopping">
                   Households decide how much to spend (based on their income and wealth).
                   They buy from firms with better prices.
                 </SimStep>
@@ -365,7 +370,7 @@ flowchart TD
           </Section>
 
           {/* Section 6: What Can You Do */}
-          <Section icon={<Rocket className="w-6 h-6" />} title="What You Can Do" color="yellow">
+          <Section icon={<Rocket className="w-6 h-6" />} title="What you can do" color="yellow">
             <div className="grid md:grid-cols-3 gap-6">
               <ActionCard 
                 icon={<FlaskConical className="w-6 h-6" />}
@@ -377,7 +382,7 @@ flowchart TD
               />
               <ActionCard 
                 icon={<Cog className="w-6 h-6" />}
-                title="Dive Deeper"
+                title="Dive deeper"
                 description="Read the technical methodology if you want to understand (or challenge) our model."
                 link="/methodology"
                 linkText="Read Methodology"

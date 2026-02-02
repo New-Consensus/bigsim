@@ -83,7 +83,7 @@ export default function MethodologyPage() {
         <div className="space-y-16 prose prose-slate max-w-none">
           
           {/* Section 1: Overview */}
-          <Section id="overview" number="1" title="Model Overview" icon={<Layers className="w-5 h-5" />}>
+          <Section id="overview" number="1" title="Model overview" icon={<Layers className="w-5 h-5" />}>
             <p>
               CrashLab implements a <strong>stock-flow consistent agent-based macroeconomic model</strong> (SFC-ABM) 
               following the research tradition of Delli Gatti et al. (2011), Caiani et al. (2016), and 
@@ -121,7 +121,7 @@ export default function MethodologyPage() {
           </Section>
 
           {/* Section 2: Agents */}
-          <Section id="agents" number="2" title="Agent Specification" icon={<Users className="w-5 h-5" />}>
+          <Section id="agents" number="2" title="Agent specification" icon={<Users className="w-5 h-5" />}>
             
             <h3 className="flex items-center gap-2">
               <Users className="w-5 h-5 text-[var(--nc-blue)]" />
@@ -224,7 +224,7 @@ export default function MethodologyPage() {
           </Section>
 
           {/* Section 3: Markets */}
-          <Section id="markets" number="3" title="Market Mechanisms" icon={<ShoppingCart className="w-5 h-5" />}>
+          <Section id="markets" number="3" title="Market mechanisms" icon={<ShoppingCart className="w-5 h-5" />}>
             
             <h3 className="flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-[var(--nc-blue)]" />
@@ -293,7 +293,7 @@ For each employed worker h with tenure > 3 months:
           </Section>
 
           {/* Section 4: Dynamics */}
-          <Section id="dynamics" number="4" title="Dynamic Processes" icon={<TrendingUp className="w-5 h-5" />}>
+          <Section id="dynamics" number="4" title="Dynamic processes" icon={<TrendingUp className="w-5 h-5" />}>
             
             <h3>4.1 Simulation Step Sequence</h3>
             <p>Each monthly step consists of 18 ordered phases:</p>
@@ -360,7 +360,7 @@ For each employed worker h with tenure > 3 months:
           </Section>
 
           {/* Section 5: Stabilizers */}
-          <Section id="stabilizers" number="5" title="Automatic Stabilizers" icon={<Shield className="w-5 h-5" />}>
+          <Section id="stabilizers" number="5" title="Automatic stabilizers" icon={<Shield className="w-5 h-5" />}>
             
             <h3>5.1 Unemployment Insurance Fund</h3>
             <ul>
@@ -407,7 +407,7 @@ For each employed worker h with tenure > 3 months:
           </Section>
 
           {/* Section 6: Parameters */}
-          <Section id="parameters" number="6" title="Parameter Values" icon={<Settings className="w-5 h-5" />}>
+          <Section id="parameters" number="6" title="Parameter values" icon={<Settings className="w-5 h-5" />}>
             <p>Key calibrated parameters (see <code>docs/PARAMETERS.md</code> for complete list):</p>
             
             <h3>Labor Market</h3>
