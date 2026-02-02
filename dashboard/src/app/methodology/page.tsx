@@ -105,12 +105,10 @@ export default function MethodologyPage() {
 │                        EconSim Core                             │
 ├─────────────────────────────────────────────────────────────────┤
 │  AGENTS                                                         │
-│  • Households (N=1000)  — workers, consumers, savers            │
-│  • Firms (N=100)        — producers, employers, investors       │
+│  • Households (N=1M)    — workers, consumers, savers            │
+│  • Firms (N=50K)        — producers, employers, investors       │
 │  • Government (N=1)     — fiscal authority                      │
-│  • Central Bank (N=1)   — lender of last resort                 │
-│  • Commercial Bank (N=1)— credit intermediary                   │
-│  • Housing Sector       — rent extraction, wealth distribution  │
+│  • Banks (N=3)          — credit intermediaries                 │
 ├─────────────────────────────────────────────────────────────────┤
 │  MARKETS                                                        │
 │  • Labor market         — decentralized matching, wage posting  │
@@ -499,7 +497,7 @@ For each employed worker h with tenure > 3 months:
               <li><strong>Simplified finance</strong>: Single commercial bank, no asset markets</li>
               <li><strong>No expectations heterogeneity</strong>: All agents use similar forecasting rules</li>
               <li><strong>Calibration uncertainty</strong>: Many parameters lack empirical micro-foundations</li>
-              <li><strong>Scale effects</strong>: 1000 households may not capture real distributional dynamics</li>
+              <li><strong>Scale effects</strong>: Even 1M households is 1/130th of the US economy</li>
             </ul>
           </Section>
 
