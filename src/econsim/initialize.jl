@@ -121,7 +121,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
             capital_utilization = 0.72,  # Warm-start: matches steady-state ~72.4%
             investment = 0.0,
             investment_loan = 0.0,
-            retained_earnings = params.initial_firm_cash * 1.5,  # BUG 28 FIX: Small retained earnings (firms start lean)
+            retained_earnings = params.initial_firm_cash * params.init_retained_earnings,
             production_capacity = 0.0,  # Will be calculated
             capacity_utilization = 0.0,
             inventory = 0.0,  # Will be set after equilibrium calculation
@@ -143,11 +143,8 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     #==========================================================================
     STEP 3: Assign workers to firms (near-full employment, even distribution)
     ==========================================================================#
-    # Warm-start: target 3.5% unemployment (slightly below steady-state 5-6%)
-    # This compensates for step-1 adjustments: 1.6% monthly separations +
-    # firms recalculating target_employees push unemployment up by ~2-3pp
-    # in the first few steps. Starting at 3.5% → settles to ~5-6%.
-    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.965))
+    # Warm-start: employment rate tunable via params.init_employment_rate
+    n_to_employ = min(params.n_households, round(Int, params.n_households * params.init_employment_rate))
     
     # Shuffle households for random assignment
     shuffled_indices = shuffle(rng, 1:params.n_households)
@@ -233,7 +230,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         # Too much inventory (was 4mo) → inflated sales → firms over-hire → 0% unemployment
         # Too little → supply shortages → firm failures
         # 2 months provides adequate buffer without distorting demand signals
-        f.inventory = f.expected_demand * 2.9
+        f.inventory = f.expected_demand * params.init_inventory_months
     end
     
     #==========================================================================
@@ -270,17 +267,19 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     STEP 6b: Initialize firms with working capital loans
     Simulates an economy mid-cycle where ~30% of firms have outstanding loans
     ==========================================================================#
-    n_firms_with_loans = max(1, round(Int, params.n_firms * 0.30))
+    n_firms_with_loans = max(1, round(Int, params.n_firms * params.init_loan_fraction))
     loan_firm_indices = shuffle(rng, 1:params.n_firms)[1:n_firms_with_loans]
     total_initial_loans = 0.0
     
     for i in loan_firm_indices
         f = firms[i]
-        # Loan = 1-3 months of wage bill
+        # Loan size tunable via params.init_loan_months (months of wage bill)
         wage_bill = length(f.employees) * f.wage_offer
-        loan_amount = wage_bill * (1.0 + 2.0 * rand(rng))  # 1-3 months
+        loan_amount = wage_bill * (params.init_loan_months * (0.5 + rand(rng)))
         
         f.loan_balance = loan_amount
+        # Borrowing firms may have less cash (tunable)
+        f.cash = f.cash * params.init_borrower_cash
         total_initial_loans += loan_amount
     end
     
@@ -321,7 +320,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     initial_spending = potential_gdp * 0.21
     
     # Start with small accumulated debt (simulates mid-cycle economy)
-    initial_debt = potential_gdp * 7.0  # Warm-start: matches month-60 debt level
+    initial_debt = potential_gdp * params.init_debt_multiplier
     
     government = Government(
         tax_revenue = expected_tax_revenue,  # Pre-populate with expected

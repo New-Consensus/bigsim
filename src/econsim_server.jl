@@ -96,15 +96,38 @@ function run_simulation_api(;
     n_households::Int = 1000,
     n_firms::Int = 80,
     periods::Int = 120,
-    seed::Union{Int, Nothing} = nothing
+    seed::Union{Int, Nothing} = nothing,
+    # Tunable init params (all optional, defaults in EconomyParams)
+    initial_wealth::Union{Float64, Nothing} = nothing,
+    initial_firm_cash::Union{Float64, Nothing} = nothing,
+    base_markup::Union{Float64, Nothing} = nothing,
+    wealth_inequality::Union{Float64, Nothing} = nothing,
+    output_buffer::Union{Float64, Nothing} = nothing,
+    init_employment_rate::Union{Float64, Nothing} = nothing,
+    init_inventory_months::Union{Float64, Nothing} = nothing,
+    init_debt_multiplier::Union{Float64, Nothing} = nothing,
+    init_loan_fraction::Union{Float64, Nothing} = nothing,
+    init_loan_months::Union{Float64, Nothing} = nothing,
+    init_retained_earnings::Union{Float64, Nothing} = nothing,
+    init_borrower_cash::Union{Float64, Nothing} = nothing,
 )
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
     
-    # Create parameters
-    params = EconomyParams(
-        n_households = n_households,
-        n_firms = n_firms,
-    )
+    # Create parameters with optional overrides
+    kwargs = Dict{Symbol, Any}(:n_households => n_households, :n_firms => n_firms)
+    !isnothing(initial_wealth) && (kwargs[:initial_wealth] = initial_wealth)
+    !isnothing(initial_firm_cash) && (kwargs[:initial_firm_cash] = initial_firm_cash)
+    !isnothing(base_markup) && (kwargs[:base_markup] = base_markup)
+    !isnothing(wealth_inequality) && (kwargs[:wealth_inequality] = wealth_inequality)
+    !isnothing(output_buffer) && (kwargs[:output_buffer] = output_buffer)
+    !isnothing(init_employment_rate) && (kwargs[:init_employment_rate] = init_employment_rate)
+    !isnothing(init_inventory_months) && (kwargs[:init_inventory_months] = init_inventory_months)
+    !isnothing(init_debt_multiplier) && (kwargs[:init_debt_multiplier] = init_debt_multiplier)
+    !isnothing(init_loan_fraction) && (kwargs[:init_loan_fraction] = init_loan_fraction)
+    !isnothing(init_loan_months) && (kwargs[:init_loan_months] = init_loan_months)
+    !isnothing(init_retained_earnings) && (kwargs[:init_retained_earnings] = init_retained_earnings)
+    !isnothing(init_borrower_cash) && (kwargs[:init_borrower_cash] = init_borrower_cash)
+    params = EconomyParams(; kwargs...)
     
     # Initialize economy
     economy = initialize_economy(params, rng)
@@ -187,20 +210,43 @@ function handle_simulate(req::HTTP.Request)
         # Support both 'periods' and 'steps' for backward compatibility
         n_households = get(body, :n_households, 1000)
         n_firms = get(body, :n_firms, 80)
-        periods = get(body, :periods, get(body, :steps, get(body, :months, 120)))  # Accept periods, steps, or months
+        periods = get(body, :periods, get(body, :steps, get(body, :months, 120)))
         seed = get(body, :seed, nothing)
         
-        # Validate
-        n_households = clamp(n_households, 100, 10000)
-        n_firms = clamp(n_firms, 10, 1000)
+        # Validate core params
+        n_households = clamp(n_households, 100, 100000)
+        n_firms = clamp(n_firms, 10, 10000)
         periods = clamp(periods, 12, 1200)  # 1-100 years
         
+        # Extract optional init tuning params
+        init_kwargs = Dict{Symbol, Any}()
+        for (key, jkey) in [
+            (:initial_wealth, :initial_wealth),
+            (:initial_firm_cash, :initial_firm_cash),
+            (:base_markup, :base_markup),
+            (:wealth_inequality, :wealth_inequality),
+            (:output_buffer, :output_buffer),
+            (:init_employment_rate, :init_employment_rate),
+            (:init_inventory_months, :init_inventory_months),
+            (:init_debt_multiplier, :init_debt_multiplier),
+            (:init_loan_fraction, :init_loan_fraction),
+            (:init_loan_months, :init_loan_months),
+            (:init_retained_earnings, :init_retained_earnings),
+            (:init_borrower_cash, :init_borrower_cash),
+        ]
+            val = get(body, jkey, nothing)
+            if !isnothing(val)
+                init_kwargs[key] = Float64(val)
+            end
+        end
+        
         # Run simulation
-        result = run_simulation_api(
+        result = run_simulation_api(;
             n_households = n_households,
             n_firms = n_firms,
             periods = periods,
             seed = seed,
+            init_kwargs...,
         )
         
         return HTTP.Response(200, cors_headers(), JSON3.write(result))

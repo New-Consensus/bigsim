@@ -36,8 +36,16 @@ Core parameters for economy initialization and simulation.
     base_markup::Float64 = 0.172  # Warm-start: matches steady-state avg markup
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
-    initial_firm_cash::Float64 = 1000.0  # BUG 28 FIX: Reduced from 2000 to ~2 months of wages (10 workers × 10 wage = 100/mo). Forces firms to use the banking system instead of self-financing everything.
+    initial_firm_cash::Float64 = 1000.0  # BUG 28 FIX: Reduced from 2000 to ~2 months of wages
     output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
+    # Warm-start initialization knobs (tunable via API)
+    init_employment_rate::Float64 = 0.965    # Initial fraction employed
+    init_inventory_months::Float64 = 2.9     # Initial inventory in months of demand
+    init_debt_multiplier::Float64 = 7.0      # Initial govt debt as multiple of monthly GDP
+    init_loan_fraction::Float64 = 0.30       # Fraction of firms with initial loans
+    init_loan_months::Float64 = 2.0          # Loan size in months of wage bill
+    init_retained_earnings::Float64 = 1.5    # Retained earnings as multiple of firm cash
+    init_borrower_cash::Float64 = 1.0        # Cash multiplier for borrowing firms (1.0 = no reduction)
 end
 
 """
