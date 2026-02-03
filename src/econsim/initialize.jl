@@ -143,9 +143,11 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     #==========================================================================
     STEP 3: Assign workers to firms (near-full employment, even distribution)
     ==========================================================================#
-    # Target realistic initial unemployment (~5%)
-    # Natural rate of unemployment in industrialized economies is 4-6%
-    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.95))
+    # Target realistic initial unemployment (~8%)
+    # Natural rate is 4-6% but initial conditions should be slightly above that
+    # to prevent the economy from instantly reaching 0% unemployment
+    # (frictional unemployment: people between jobs, searching, relocating)
+    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.92))
     
     # Shuffle households for random assignment
     shuffled_indices = shuffle(rng, 1:params.n_households)
@@ -223,10 +225,11 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         f.expected_demand = mean(f.sales_history)
         f.sales = f.expected_demand
         
-        # Initial inventory = 4 months (buffer for demand variability and initial adjustment)
-        # Key insight: The first few periods often have demand spikes as the system stabilizes.
-        # Having adequate inventory prevents early supply shortages that cascade into firm failures.
-        f.inventory = f.expected_demand * 4.0
+        # Initial inventory = 2 months (balanced buffer)
+        # Too much inventory (was 4mo) → inflated sales → firms over-hire → 0% unemployment
+        # Too little → supply shortages → firm failures
+        # 2 months provides adequate buffer without distorting demand signals
+        f.inventory = f.expected_demand * 2.0
     end
     
     #==========================================================================

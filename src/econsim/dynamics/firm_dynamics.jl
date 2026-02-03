@@ -184,32 +184,25 @@ function can_create_new_firm(
     params::FirmDynamicsParams;
     govt_debt_ratio::Float64 = 0.0
 )
-    # Check firm count
+    # Check firm count (hard cap)
     active_count = count(f -> f.is_active, firms)
     active_count >= params.max_firms && return (false, :none)
     
-    # Check labor availability
+    # Check labor availability — need enough unemployed to staff a new firm
     n_unemployed = count(h -> !h.employed, households)
     unemployment_rate = n_unemployed / max(length(households), 1)
     unemployment_rate < params.min_unemployment_for_entry && return (false, :none)
+    
+    # Must have enough actual unemployed workers to fill the firm
+    n_unemployed < params.min_firm_employees && return (false, :none)
     
     # === CREDIT AVAILABILITY ===
     credit_available = lending_capacity(cbank)
     has_bank_credit = credit_available >= params.min_entry_credit
     
-    # Emergency government-backed lending if:
-    # 1. Bank credit is low
-    # 2. Firm count is critically low
-    # 
-    # KEY INSIGHT: When firm count is critically low, we MUST allow entry
-    # regardless of debt ratio. No firms = no economy = game over.
-    # This is analogous to wartime spending - you can't let the economy die.
-    critical_firm_shortage = active_count < 40  # Less than 40 firms is crisis
-    severe_crisis = active_count < 20  # Less than 20 is severe
-    
-    # Emergency is available if:
-    # - In severe crisis: always (survival mode)
-    # - In crisis: if debt < 300% GDP (still some fiscal space)
+    # Emergency government-backed lending only for genuine crises
+    critical_firm_shortage = active_count < 40
+    severe_crisis = active_count < 20
     emergency_available = severe_crisis || (critical_firm_shortage && govt_debt_ratio < 3.0)
     
     if !has_bank_credit && !emergency_available
@@ -224,23 +217,24 @@ function can_create_new_firm(
     profit_rate = calculate_industry_profit_rate(firms)
     profit_signal = profit_rate >= params.entry_profit_threshold
     
-    # Signal B: Supply shortage (immediate)
+    # Signal B: Supply shortage (immediate) — TIGHTENED
+    # Requires STRONG supply shortage, not just marginal
     active_firms = filter(f -> f.is_active, firms)
     if !isempty(active_firms)
         avg_util = sum(f.capacity_utilization for f in active_firms) / length(active_firms)
         total_inventory = sum(f.inventory for f in active_firms; init=0.0)
         total_sales = sum(f.sales for f in active_firms; init=1.0)
         inventory_months = total_inventory / max(total_sales, 1.0)
-        supply_shortage_signal = avg_util > 0.90 && inventory_months < 1.0
+        supply_shortage_signal = avg_util > 0.95 && inventory_months < 0.5
     else
         supply_shortage_signal = true  # No firms = definitely need entry!
     end
     
-    # Signal C: High unemployment + few firms = labor market opportunity
-    high_unemployment_signal = unemployment_rate > 0.10 && active_count < 80
+    # Signal C: High unemployment + few firms
+    # Only when unemployment is genuinely high AND firm count is low
+    high_unemployment_signal = unemployment_rate > 0.12 && active_count < 70
     
     # Signal D: CRITICAL - firm count is dangerously low (ecosystem collapse)
-    # This overrides other signals - we MUST have firms for the economy to function
     ecosystem_crisis = active_count < 30
     
     # Need at least one signal
@@ -374,41 +368,49 @@ function process_firm_entry!(
     rng::AbstractRNG = Random.default_rng(),
     govt_debt_ratio::Float64 = 0.0
 )
-    # How many firms could potentially enter?
     active_count = count(f -> f.is_active, firms)
     
-    # Base entry rate depends on current firm count
+    # Base entry: at most 1-2 firms per period in normal times
+    # Only crisis modes allow more
     if active_count < 30
-        # Crisis mode: aggressive entry
-        max_new_firms = max(5, round(Int, active_count * params.entry_rate * 3))
-    elseif active_count < 60
-        # Recovery mode: elevated entry  
+        # Crisis mode: aggressive entry to rebuild
         max_new_firms = max(3, round(Int, active_count * params.entry_rate * 2))
+    elseif active_count < 60
+        # Recovery mode
+        max_new_firms = max(2, round(Int, active_count * params.entry_rate))
     else
-        # Normal mode
+        # Normal mode: slow, realistic entry (1-2 firms/month max)
         max_new_firms = max(1, round(Int, active_count * params.entry_rate))
     end
     
-    # Also boost entry when unemployment is high (workers become entrepreneurs)
-    n_unemployed = count(h -> !h.employed, households)
-    unemployment_rate = n_unemployed / max(length(households), 1)
-    if unemployment_rate > 0.15
-        max_new_firms = round(Int, max_new_firms * 1.5)  # 50% more entries during high unemployment
+    # Diminishing returns as firm count approaches capacity
+    # Harder to enter as market gets more crowded
+    n_households = length(households)
+    ideal_firm_count = n_households ÷ 10  # ~10 workers per firm is ideal
+    if active_count > ideal_firm_count
+        # Above ideal → reduce entry probability significantly
+        crowding_factor = max(0.1, 1.0 - (active_count - ideal_firm_count) / ideal_firm_count)
+        max_new_firms = max(1, round(Int, max_new_firms * crowding_factor))
     end
     
     new_firms_created = 0
     emergency_spending = 0.0
     
     for _ in 1:max_new_firms
-        # Check entry conditions each time (credit depletes)
         can_enter, financing_type = can_create_new_firm(
             firms, households, cbank, params;
             govt_debt_ratio = govt_debt_ratio
         )
         
         if can_enter
-            # Probabilistic entry (higher chance during crisis)
-            entry_prob = active_count < 30 ? 0.8 : 0.5  # 80% during crisis, 50% normal
+            # Entry probability — lower in normal times, higher in crisis
+            entry_prob = if active_count < 30
+                0.8  # Crisis: most attempts succeed
+            elseif active_count < 60
+                0.5  # Recovery: even odds
+            else
+                0.3  # Normal: only 30% of attempts succeed (realistic)
+            end
             
             if rand(rng) < entry_prob
                 new_firm = create_new_firm(
@@ -418,13 +420,12 @@ function process_firm_entry!(
                 push!(firms, new_firm)
                 new_firms_created += 1
                 
-                # Track emergency spending if used
                 if financing_type == :emergency
                     emergency_spending += params.startup_cash * 2.0
                 end
             end
         else
-            break  # Conditions no longer favorable
+            break
         end
     end
     

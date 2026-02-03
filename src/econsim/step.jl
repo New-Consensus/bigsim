@@ -174,20 +174,28 @@ function step!(
         # Cap productivity to prevent runaway
         firm.productivity = min(firm.productivity, productivity_params.max_productivity)
         
-        # --- 5b: DYNAMIC MARKUP (inventory-responsive pricing) ---
+        # --- 5b: DYNAMIC MARKUP (inventory-responsive + mean-reverting) ---
+        # Key fix: markup must mean-revert to prevent the "markup ratchet"
+        # where chronically low inventory pushes markup to max and kills real wages
         avg_sales = !isempty(firm.sales_history) ? 
             sum(firm.sales_history; init=0.0) / length(firm.sales_history) : 
             max(firm.expected_demand, 1.0)
         
         inventory_coverage = firm.inventory / max(avg_sales, 0.01)
         
+        # Inventory-based adjustment (only at extremes)
         if inventory_coverage > pricing_params.high_inventory_threshold
             # Too much inventory → cut prices (reduce markup)
             firm.markup -= pricing_params.markup_adjustment_speed
         elseif inventory_coverage < pricing_params.low_inventory_threshold
-            # Low inventory → raise prices (increase markup)
+            # Very low inventory → raise prices (increase markup)
             firm.markup += pricing_params.markup_adjustment_speed
         end
+        
+        # Mean-reversion: always pull markup toward the natural/target level
+        # This prevents the ratchet effect where markup drifts to max and stays
+        markup_gap = pricing_params.target_markup - firm.markup
+        firm.markup += markup_gap * pricing_params.markup_reversion_speed
         
         # Clamp markup to valid range
         firm.markup = clamp(firm.markup, pricing_params.min_markup, pricing_params.max_markup)
@@ -230,27 +238,21 @@ function step!(
         #   → Wages anchor prices, preventing deflation
         
         if firm.productivity > 0
-            # Target price based on AVERAGE wage-to-productivity ratio
-            # This creates stability: if everyone's productivity rises,
-            # prices don't fall (since wages will also rise)
+            # Price = cost-based with moderate adjustment speed
+            # Prices should track costs within a few months, not years.
+            # In reality, firms re-price quarterly. At 10%/month, price reaches
+            # ~72% of target within a year — realistic stickiness without death spiral.
             marginal_cost = firm.wage_offer / firm.productivity
             cost_based_price = marginal_cost * (1 + firm.markup)
             
-            # Price adjustment is SLOW (3% toward cost-based per period)
-            # This creates the "Mac effect" - prices stable, quality improves
-            price_adjustment_speed = 0.03
+            price_adjustment_speed = 0.10  # 10% per period (was 3% — way too sticky)
             
             if firm.price <= 0
                 firm.price = cost_based_price  # Initialize if needed
             else
-                # Move slowly toward cost-based price
                 firm.price = firm.price * (1 - price_adjustment_speed) + 
                              cost_based_price * price_adjustment_speed
             end
-            
-            # Also adjust based on inventory (supply/demand)
-            # High inventory → cut prices; Low inventory → raise prices
-            # This is already handled in markup adjustment above
         end
         
         # Increment firm age
@@ -523,7 +525,28 @@ function step!(
         end
     end
     
-    # Add revenue to firm cash (money flows from households, government, and inter-firm)
+    # ========== HOUSING MAINTENANCE SPENDING (Demand Recirculation) ==========
+    # Housing operating costs (maintenance, repairs, property services) flow to firms.
+    # Without this, 30% of all rent is DESTROYED — a massive demand leak.
+    housing_maintenance = housing.operating_costs_this_period
+    if housing_maintenance > 0 && !isempty(active_firms)
+        total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
+        
+        for f in active_firms
+            firm_capacity = length(f.employees) * f.productivity
+            firm_share = firm_capacity / total_capacity
+            maint_on_firm = housing_maintenance * firm_share
+            
+            units_demanded = maint_on_firm / max(f.price, 0.01)
+            units_bought = min(units_demanded, f.inventory)
+            
+            f.sales += units_bought
+            f.revenue += maint_on_firm  # Full spending as revenue
+            f.inventory -= units_bought
+        end
+    end
+    
+    # Add revenue to firm cash (money flows from households, government, inter-firm, and housing)
     for firm in active_firms
         firm.cash += firm.revenue
         

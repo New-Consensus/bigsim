@@ -381,7 +381,12 @@ function process_hiring!(
     
     # Match workers to firms
     for f in hiring_firms
-        vacancies = f.target_employees - length(f.employees)
+        total_vacancies = f.target_employees - length(f.employees)
+        
+        # Hiring friction: firms can fill at most 2 positions per month or 30% of vacancies
+        # Job search, interviews, onboarding take time — you can't hire instantly
+        max_hires_this_period = max(2, ceil(Int, total_vacancies * 0.30))
+        vacancies = min(total_vacancies, max_hires_this_period)
         
         for h in unemployed
             if vacancies <= 0

@@ -59,6 +59,9 @@ Housing serves several crucial functions:
     units_under_construction::Int = 0
     construction_spending::Float64 = 0.0    # Investment in new housing
     
+    # Operating costs (recirculated as demand)
+    operating_costs_this_period::Float64 = 0.0  # Flows to firms as maintenance spending
+    
     # Asset values
     land_value::Float64 = 0.0               # Total land value
     price_to_rent_ratio::Float64 = 200.0    # Home price = 200x monthly rent
@@ -164,8 +167,12 @@ function collect_rent!(
     housing.vacancy_rate = 1.0 - (housing.occupied_units / max(housing.total_units, 1))
     
     # === LANDLORD PROFIT ===
+    # Operating costs are real spending (maintenance, property tax, repairs)
+    # They flow BACK into the economy, not destroyed
+    # Tracked separately so step.jl can route them to firms as demand
     operating_costs = total_rent * housing.operating_costs_rate
     housing.landlord_profit = total_rent - operating_costs
+    housing.operating_costs_this_period = operating_costs  # Track for recirculation
     
     # === UPDATE LAND VALUE ===
     # Land value tracks rent levels

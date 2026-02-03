@@ -33,7 +33,7 @@ Core parameters for economy initialization and simulation.
     n_firms::Int = 100
     base_wage::Float64 = 10.0
     base_productivity::Float64 = 1.0
-    base_markup::Float64 = 0.20
+    base_markup::Float64 = 0.18  # Match PricingParams.target_markup
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
     initial_firm_cash::Float64 = 2000.0  # Increased from 1000 for better initial stability
@@ -186,11 +186,13 @@ Parameters for dynamic markup/pricing behavior.
 - `low_inventory_threshold::Float64`: Months of inventory to trigger price hikes (default: 1.0)
 """
 @kwdef struct PricingParams
-    min_markup::Float64 = 0.10              # Minimum 10% markup (was 5% - too low)
-    max_markup::Float64 = 0.30              # Maximum 30% markup (was 40% - too high)
-    markup_adjustment_speed::Float64 = 0.02 # 2% adjustment per period (was 1% - faster response)
-    high_inventory_threshold::Float64 = 2.0 # Cut prices above 2 months inventory (was 3)
-    low_inventory_threshold::Float64 = 1.0  # Raise prices below 1 month inventory
+    min_markup::Float64 = 0.10              # Minimum 10% markup
+    max_markup::Float64 = 0.30              # Maximum 30% markup
+    target_markup::Float64 = 0.18           # Natural/equilibrium markup (mean-reversion target)
+    markup_adjustment_speed::Float64 = 0.005 # 0.5% per period from inventory signal (weak)
+    markup_reversion_speed::Float64 = 0.10  # 10% of gap per period toward target (STRONG)
+    high_inventory_threshold::Float64 = 1.5 # Cut prices above 1.5 months inventory
+    low_inventory_threshold::Float64 = 0.1  # Only raise prices when inventory is near-zero
 end
 
 """
@@ -209,14 +211,14 @@ Parameters for firm entry and exit dynamics.
 - `entry_rate::Float64`: Max firms to create per period as % of current (default: 0.02)
 """
 @kwdef struct FirmDynamicsParams
-    entry_profit_threshold::Float64 = 0.02  # 2% avg profit rate attracts entry (very low barrier)
+    entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (realistic barrier)
     exit_loss_months::Int = 18              # Exit after 18 months of losses (more forgiving)
-    min_entry_credit::Float64 = 500.0       # Need only 500 credit available (easier entry)
+    min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
     startup_capital::Float64 = 500.0        # New firm capital
-    startup_cash::Float64 = 2000.0          # New firm cash (doubled for better survival)
-    min_unemployment_for_entry::Float64 = 0.02  # Need 2% unemployed for labor (very low)
-    max_firms::Int = 200                    # Population cap (raised)
-    entry_rate::Float64 = 0.05              # Max 5% of firms can enter per period (faster entry)
+    startup_cash::Float64 = 2000.0          # New firm cash
+    min_unemployment_for_entry::Float64 = 0.04  # Need 4% unemployed for labor (realistic)
+    max_firms::Int = 130                    # Population cap (30% above initial 100)
+    entry_rate::Float64 = 0.02              # Max 2% of firms can enter per period (realistic churn)
     min_firm_employees::Int = 5             # Minimum employees for viability
 end
 

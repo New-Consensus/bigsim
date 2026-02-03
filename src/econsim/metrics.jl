@@ -162,8 +162,8 @@ function collect_metrics(
     # Prices & Inflation
     ==========================================================================#
     
-    # Average price (could be supply-weighted, but simple average for now)
-    avg_price = isempty(firms) ? 1.0 : sum(f.price for f in firms) / length(firms)
+    # Average price across ACTIVE firms only (inactive firms have stale prices)
+    avg_price = isempty(active_firms) ? 1.0 : sum(f.price for f in active_firms) / length(active_firms)
     
     # Inflation vs last period
     inflation = if isnothing(last_metrics) || last_metrics.avg_price <= 0
