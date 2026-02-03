@@ -15,6 +15,7 @@ import {
   Bar,
 } from 'recharts';
 import { StepMetrics } from '@/lib/econsim-api';
+import { ChartCard } from './ChartCard';
 
 interface ChartProps {
   data: StepMetrics[];
@@ -32,8 +33,7 @@ export function UnemploymentChart({ data, title = 'Unemployment Rate' }: ChartPr
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'unemployment_pct']}>
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -60,7 +60,7 @@ export function UnemploymentChart({ data, title = 'Unemployment Rate' }: ChartPr
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -72,8 +72,7 @@ export function GDPChart({ data, title = 'GDP Over Time' }: ChartProps) {
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'gdp_k']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -99,7 +98,7 @@ export function GDPChart({ data, title = 'GDP Over Time' }: ChartProps) {
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -110,8 +109,7 @@ export function WageChart({ data, title = 'Average Wages' }: ChartProps) {
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'avg_wage']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -137,7 +135,7 @@ export function WageChart({ data, title = 'Average Wages' }: ChartProps) {
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -148,8 +146,7 @@ export function PriceChart({ data, title = 'Average Prices' }: ChartProps) {
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'avg_price']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -175,7 +172,7 @@ export function PriceChart({ data, title = 'Average Prices' }: ChartProps) {
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -187,8 +184,7 @@ export function InflationChart({ data, title = 'Monthly Inflation Rate' }: Chart
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'inflation_pct']}>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -211,7 +207,7 @@ export function InflationChart({ data, title = 'Monthly Inflation Rate' }: Chart
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -222,8 +218,7 @@ export function InventoryChart({ data, title = 'Total Inventory' }: ChartProps) 
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'total_inventory']}>
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -247,7 +242,7 @@ export function InventoryChart({ data, title = 'Total Inventory' }: ChartProps) 
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -260,8 +255,7 @@ export function CreditChart({ data, title = 'Bank Loans & Bad Debt' }: ChartProp
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'loans_k', 'bad_debt_k']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -296,7 +290,7 @@ export function CreditChart({ data, title = 'Bank Loans & Bad Debt' }: ChartProp
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -308,8 +302,7 @@ export function ProfitMarginChart({ data, title = 'Average Profit Margin' }: Cha
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'margin_pct']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -335,7 +328,7 @@ export function ProfitMarginChart({ data, title = 'Average Profit Margin' }: Cha
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -347,8 +340,7 @@ export function ProductivityChart({ data, title = 'Average Productivity' }: Char
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'productivity']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -374,7 +366,7 @@ export function ProductivityChart({ data, title = 'Average Productivity' }: Char
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -386,8 +378,7 @@ export function CapacityUtilChart({ data, title = 'Capacity Utilization' }: Char
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'capacity_pct']}>
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -414,7 +405,7 @@ export function CapacityUtilChart({ data, title = 'Capacity Utilization' }: Char
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -426,8 +417,7 @@ export function InventoryMonthsChart({ data, title = 'Inventory Coverage (Months
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'months']}>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -462,7 +452,7 @@ export function InventoryMonthsChart({ data, title = 'Inventory Coverage (Months
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -474,8 +464,7 @@ export function MarkupChart({ data, title = 'Average Markup' }: ChartProps) {
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'markup_pct']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -502,7 +491,7 @@ export function MarkupChart({ data, title = 'Average Markup' }: ChartProps) {
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -515,8 +504,7 @@ export function WealthChart({ data, title = 'Wealth & Cash' }: ChartProps) {
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'hh_wealth_k', 'firm_cash_k']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -551,7 +539,7 @@ export function WealthChart({ data, title = 'Wealth & Cash' }: ChartProps) {
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -565,8 +553,7 @@ export function GovernmentChart({ data, title = 'Government Finances' }: ChartPr
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'spending_k', 'revenue_k', 'debt_k']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -609,7 +596,7 @@ export function GovernmentChart({ data, title = 'Government Finances' }: ChartPr
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -621,8 +608,7 @@ export function ConsumptionRateChart({ data, title = 'Consumption Rate' }: Chart
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'rate_pct']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -649,6 +635,6 @@ export function ConsumptionRateChart({ data, title = 'Consumption Rate' }: Chart
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }

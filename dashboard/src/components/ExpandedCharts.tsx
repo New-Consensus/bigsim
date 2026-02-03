@@ -15,6 +15,7 @@ import {
   Bar,
 } from 'recharts';
 import { StepMetrics } from '@/lib/econsim-api';
+import { ChartCard } from './ChartCard';
 
 interface ChartProps {
   data: StepMetrics[];
@@ -30,8 +31,7 @@ export function DebtGDPChart({ data, title = 'Government Debt/GDP Ratio' }: Char
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'debt_gdp_ratio']} subtitle="Red dashed line: 100% debt/GDP threshold">
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -66,16 +66,12 @@ export function DebtGDPChart({ data, title = 'Government Debt/GDP Ratio' }: Char
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Red dashed line: 100% debt/GDP threshold
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
 // Firm Birth/Death Chart
 export function FirmBirthDeathChart({ data, title = 'Firm Dynamics' }: ChartProps) {
-  // Calculate firm births/deaths from active_firm_count changes
   const chartData = data.map((d, i) => {
     const prevCount = i > 0 ? data[i - 1].active_firm_count : d.active_firm_count;
     const change = d.active_firm_count - prevCount;
@@ -90,8 +86,7 @@ export function FirmBirthDeathChart({ data, title = 'Firm Dynamics' }: ChartProp
   });
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'firm_count', 'births', 'deaths']}>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -135,13 +130,12 @@ export function FirmBirthDeathChart({ data, title = 'Firm Dynamics' }: ChartProp
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
 // Wealth Distribution (Gini-like) Chart
 export function GiniWealthChart({ data, title = 'Wealth Concentration' }: ChartProps) {
-  // Since we don't have individual wealth data, show total vs firm cash
   const chartData = data.map((d) => ({
     ...d,
     year: d.step / 12,
@@ -153,8 +147,7 @@ export function GiniWealthChart({ data, title = 'Wealth Concentration' }: ChartP
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'hh_wealth', 'firm_cash', 'ratio']}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -189,13 +182,12 @@ export function GiniWealthChart({ data, title = 'Wealth Concentration' }: ChartP
           />
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
 // Real Wage Chart (wage adjusted for prices)
 export function RealWageChart({ data, title = 'Real Wages' }: ChartProps) {
-  // Calculate real wage: nominal wage / price level
   const basePrice = data[0]?.avg_price || 1;
   const chartData = data.map((d) => ({
     ...d,
@@ -206,8 +198,7 @@ export function RealWageChart({ data, title = 'Real Wages' }: ChartProps) {
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'nominal_wage', 'real_wage']} subtitle="Real wage = Nominal wage adjusted for price changes (base period = start)">
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -246,16 +237,12 @@ export function RealWageChart({ data, title = 'Real Wages' }: ChartProps) {
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Real wage = Nominal wage adjusted for price changes (base period = start)
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
 // Housing sector chart (if housing data exists)
 export function HousingChart({ data, title = 'Housing Sector' }: ChartProps) {
-  // Check if housing data exists
   const hasHousing = data.some((d) => d.housing_rent !== undefined);
   if (!hasHousing) {
     return null;
@@ -269,8 +256,7 @@ export function HousingChart({ data, title = 'Housing Sector' }: ChartProps) {
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'rent', 'vacancy']}>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -311,7 +297,7 @@ export function HousingChart({ data, title = 'Housing Sector' }: ChartProps) {
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -330,8 +316,7 @@ export function LaborTightnessChart({ data, title = 'Labor Market Tightness' }: 
   });
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'employed', 'unemployed', 'unemployment_pct']}>
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -364,7 +349,7 @@ export function LaborTightnessChart({ data, title = 'Labor Market Tightness' }: 
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -379,8 +364,7 @@ export function GDPComponentsChart({ data, title = 'GDP Components' }: ChartProp
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'consumption', 'govt_spending', 'gdp']}>
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -415,6 +399,6 @@ export function GDPComponentsChart({ data, title = 'GDP Components' }: ChartProp
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }

@@ -13,6 +13,7 @@ import {
   ReferenceArea,
 } from 'recharts';
 import { EconomySnapshot, Intervention } from '@/lib/api';
+import { ChartCard } from './ChartCard';
 
 interface TimeSeriesChartProps {
   data: EconomySnapshot[];
@@ -45,8 +46,7 @@ export function TimeSeriesChart({
   const interventionPeriods = new Set(interventions.map((i) => i.period));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{label}</h3>
+    <ChartCard title={label} data={chartData} columns={['year', dataKey as string]}>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -103,7 +103,7 @@ export function TimeSeriesChart({
           Red dashed lines indicate policy interventions ({interventions.length} total)
         </p>
       )}
-    </div>
+    </ChartCard>
   );
 }
 
@@ -201,7 +201,6 @@ export function FirmCountChart({
   data: EconomySnapshot[];
   interventions?: Intervention[];
 }) {
-  // Only show if we have active_firms data
   const hasData = data.some((d) => d.active_firms !== undefined);
   if (!hasData) return null;
 
@@ -225,7 +224,6 @@ export function ProductivityChart({
   data: EconomySnapshot[];
   interventions?: Intervention[];
 }) {
-  // Only show if we have productivity data
   const hasData = data.some((d) => d.avg_productivity !== undefined);
   if (!hasData) return null;
 
@@ -249,7 +247,6 @@ export function ProductivityGrowthChart({
   data: EconomySnapshot[];
   interventions?: Intervention[];
 }) {
-  // Only show if we have productivity growth data
   const hasData = data.some((d) => d.productivity_growth_pct !== undefined);
   if (!hasData) return null;
 
@@ -273,13 +270,11 @@ export function FirmDynamicsChart({
   data: EconomySnapshot[];
   interventions?: Intervention[];
 }) {
-  // Only show if we have exit/entry data
   const hasData = data.some(
     (d) => d.total_exits !== undefined || d.total_entries !== undefined
   );
   if (!hasData) return null;
 
-  // Convert periods to years and prepare data
   const chartData = data.map((d) => ({
     year: d.t / 4,
     exits: d.total_exits ?? 0,
@@ -288,8 +283,7 @@ export function FirmDynamicsChart({
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">Firm Births & Deaths (Cumulative)</h3>
+    <ChartCard title="Firm Births & Deaths (Cumulative)" data={chartData} columns={['year', 'entries', 'exits', 'net']} subtitle="Green = new firms entering, Red = firms exiting, Purple dashed = net change">
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -304,7 +298,6 @@ export function FirmDynamicsChart({
           />
           <Legend />
 
-          {/* Intervention markers */}
           {interventions.map((intervention, i) => (
             <ReferenceLine
               key={i}
@@ -342,10 +335,7 @@ export function FirmDynamicsChart({
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Green = new firms entering, Red = firms exiting, Purple dashed = net change
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -353,7 +343,7 @@ export function FirmDynamicsChart({
 // PHASE 5: AI Revolution Charts
 // ============================================================================
 
-// AI Adoption chart - shows AI adoption percentage over time
+// AI Adoption chart
 export function AIAdoptionChart({
   data,
   interventions = [],
@@ -361,7 +351,6 @@ export function AIAdoptionChart({
   data: EconomySnapshot[];
   interventions?: Intervention[];
 }) {
-  // Only show if we have AI data
   const hasData = data.some((d) => d.ai_adoption_pct !== undefined);
   if (!hasData) return null;
 
@@ -385,11 +374,9 @@ export function AIFirmsSplitChart({
   data: EconomySnapshot[];
   interventions?: Intervention[];
 }) {
-  // Only show if we have AI firm data
   const hasData = data.some((d) => d.ai_firms_count !== undefined);
   if (!hasData) return null;
 
-  // Convert periods to years and prepare data
   const chartData = data.map((d) => ({
     year: d.t / 4,
     ai_firms: d.ai_firms_count ?? 0,
@@ -398,8 +385,7 @@ export function AIFirmsSplitChart({
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">🤖 AI vs Non-AI Firms</h3>
+    <ChartCard title="🤖 AI vs Non-AI Firms" data={chartData} columns={['year', 'ai_firms', 'non_ai_firms', 'total']} subtitle="Red = AI-enabled firms, Gray = traditional firms">
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -414,7 +400,6 @@ export function AIFirmsSplitChart({
           />
           <Legend />
 
-          {/* Intervention markers */}
           {interventions.map((intervention, i) => (
             <ReferenceLine
               key={i}
@@ -452,10 +437,7 @@ export function AIFirmsSplitChart({
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Red = AI-enabled firms, Gray = traditional firms
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -467,11 +449,9 @@ export function AIEmploymentChart({
   data: EconomySnapshot[];
   interventions?: Intervention[];
 }) {
-  // Only show if we have AI employment data
   const hasData = data.some((d) => d.ai_employment !== undefined);
   if (!hasData) return null;
 
-  // Convert periods to years and prepare data
   const chartData = data.map((d) => ({
     year: d.t / 4,
     ai_employment: d.ai_employment ?? 0,
@@ -481,8 +461,7 @@ export function AIEmploymentChart({
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">👷 Employment by Firm Type</h3>
+    <ChartCard title="👷 Employment by Firm Type" data={chartData} columns={['year', 'ai_employment', 'non_ai_employment', 'total', 'unemployment_rate']} subtitle="Shows how employment shifts from traditional firms to AI firms (which need fewer workers)">
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -497,7 +476,6 @@ export function AIEmploymentChart({
           />
           <Legend />
 
-          {/* Intervention markers */}
           {interventions.map((intervention, i) => (
             <ReferenceLine
               key={i}
@@ -535,14 +513,11 @@ export function AIEmploymentChart({
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Shows how employment shifts from traditional firms to AI firms (which need fewer workers)
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
-// AI Productivity Gap chart - shows AI vs non-AI productivity
+// AI Productivity Gap chart
 export function AIProductivityGapChart({
   data,
   interventions = [],
@@ -550,11 +525,9 @@ export function AIProductivityGapChart({
   data: EconomySnapshot[];
   interventions?: Intervention[];
 }) {
-  // Only show if we have AI productivity data
   const hasData = data.some((d) => d.avg_ai_productivity !== undefined);
   if (!hasData) return null;
 
-  // Convert periods to years and prepare data
   const chartData = data.map((d) => ({
     year: d.t / 4,
     ai_productivity: d.avg_ai_productivity ?? 0,
@@ -562,8 +535,7 @@ export function AIProductivityGapChart({
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">⚡ AI vs Non-AI Productivity</h3>
+    <ChartCard title="⚡ AI vs Non-AI Productivity" data={chartData} columns={['year', 'ai_productivity', 'non_ai_productivity']} subtitle="AI firms have dramatically higher productivity due to automation">
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -579,7 +551,6 @@ export function AIProductivityGapChart({
           />
           <Legend />
 
-          {/* Intervention markers */}
           {interventions.map((intervention, i) => (
             <ReferenceLine
               key={i}
@@ -608,9 +579,6 @@ export function AIProductivityGapChart({
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        AI firms have dramatically higher productivity due to automation
-      </p>
-    </div>
+    </ChartCard>
   );
 }

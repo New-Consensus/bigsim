@@ -17,6 +17,7 @@ import {
   ReferenceArea,
 } from 'recharts';
 import { StepMetrics } from '@/lib/econsim-api';
+import { ChartCard } from './ChartCard';
 
 interface ChartProps {
   data: StepMetrics[];
@@ -25,13 +26,12 @@ interface ChartProps {
 
 // ===== MACROECONOMIC =====
 
-// 1. GDP Growth Rate — period-over-period % change with 12-month rolling average
+// 1. GDP Growth Rate
 export function GDPGrowthRateChart({ data, title = 'GDP Growth Rate' }: ChartProps) {
   const chartData = data.map((d, i) => {
     const prevGDP = i > 0 ? data[i - 1].gdp : d.gdp;
     const growth = prevGDP > 0 ? ((d.gdp - prevGDP) / prevGDP) * 100 : 0;
 
-    // 12-month rolling average
     let rollingSum = 0;
     let rollingCount = 0;
     for (let j = Math.max(0, i - 11); j <= i; j++) {
@@ -51,8 +51,7 @@ export function GDPGrowthRateChart({ data, title = 'GDP Growth Rate' }: ChartPro
   });
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'growth', 'rolling_avg']}>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -75,11 +74,11 @@ export function GDPGrowthRateChart({ data, title = 'GDP Growth Rate' }: ChartPro
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
-// 2. Real GDP (Total Production) alongside nominal GDP
+// 2. Real GDP vs Nominal GDP
 export function RealGDPChart({ data, title = 'Real GDP vs Nominal GDP' }: ChartProps) {
   const chartData = data.map((d) => ({
     year: d.step / 12,
@@ -88,8 +87,7 @@ export function RealGDPChart({ data, title = 'Real GDP vs Nominal GDP' }: ChartP
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'nominal_gdp', 'total_production']} subtitle="Nominal GDP = monetary value; Total Production = real output volume">
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -121,17 +119,13 @@ export function RealGDPChart({ data, title = 'Real GDP vs Nominal GDP' }: ChartP
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Nominal GDP = monetary value; Total Production = real output volume
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
-// 3. Annual Inflation — 12-month rolling compound inflation
+// 3. Annual Inflation
 export function AnnualInflationChart({ data, title = 'Annual Inflation (12-mo Rolling)' }: ChartProps) {
   const chartData = data.map((d, i) => {
-    // Compound monthly inflation over trailing 12 months
     let compounded = 1;
     for (let j = Math.max(0, i - 11); j <= i; j++) {
       compounded *= 1 + data[j].inflation;
@@ -145,8 +139,7 @@ export function AnnualInflationChart({ data, title = 'Annual Inflation (12-mo Ro
   });
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'annual_inflation']}>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -168,7 +161,7 @@ export function AnnualInflationChart({ data, title = 'Annual Inflation (12-mo Ro
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -182,8 +175,7 @@ export function SpendingGDPChart({ data, title = 'Government Spending / GDP' }: 
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'spending_gdp']} subtitle="Green band: 20-30% target range (monthly spending as % of monthly GDP)">
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -204,10 +196,7 @@ export function SpendingGDPChart({ data, title = 'Government Spending / GDP' }: 
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Green band: 20-30% target range (monthly spending as % of monthly GDP)
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -219,8 +208,7 @@ export function RevenueGDPChart({ data, title = 'Government Revenue / GDP' }: Ch
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'revenue_gdp']} subtitle="Green band: 18-28% target range (monthly revenue as % of monthly GDP)">
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -241,10 +229,7 @@ export function RevenueGDPChart({ data, title = 'Government Revenue / GDP' }: Ch
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Green band: 18-28% target range (monthly revenue as % of monthly GDP)
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -258,8 +243,7 @@ export function DeficitGDPChart({ data, title = 'Budget Deficit / GDP' }: ChartP
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'deficit_gdp']} subtitle="Positive = deficit (spending > revenue). Red lines: ±3% targets.">
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -282,10 +266,7 @@ export function DeficitGDPChart({ data, title = 'Budget Deficit / GDP' }: ChartP
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Positive = deficit (spending &gt; revenue). Red lines: ±3% targets.
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -299,8 +280,7 @@ export function LoansGDPChart({ data, title = 'Bank Loans / Annual GDP' }: Chart
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'loans_gdp']}>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -322,11 +302,11 @@ export function LoansGDPChart({ data, title = 'Bank Loans / Annual GDP' }: Chart
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
-// 8. Bad Debt/Loans Ratio (period change, not cumulative)
+// 8. Bad Debt/Loans Ratio
 export function BadDebtRatioChart({ data, title = 'Bad Debt / Outstanding Loans' }: ChartProps) {
   const chartData = data.map((d, i) => {
     const prevBadDebt = i > 0 ? data[i - 1].bad_debt : 0;
@@ -334,13 +314,12 @@ export function BadDebtRatioChart({ data, title = 'Bad Debt / Outstanding Loans'
     const ratio = d.bank_loans > 0 ? (periodBadDebt / d.bank_loans) * 100 : 0;
     return {
       year: d.step / 12,
-      bad_debt_ratio: Math.max(0, ratio), // clamp negative (if bad debt decreased)
+      bad_debt_ratio: Math.max(0, ratio),
     };
   });
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'bad_debt_ratio']} subtitle="New bad debt each period as % of outstanding loans">
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -354,10 +333,7 @@ export function BadDebtRatioChart({ data, title = 'Bad Debt / Outstanding Loans'
           <Bar dataKey="bad_debt_ratio" fill="#fca5a5" name="Period Bad Debt / Loans %" />
         </ComposedChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        New bad debt each period as % of outstanding loans
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -373,8 +349,7 @@ export function CreditGrowthChart({ data, title = 'Credit Growth (Loan Growth Ra
   });
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'credit_growth']}>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -388,13 +363,13 @@ export function CreditGrowthChart({ data, title = 'Credit Growth (Loan Growth Ra
           <Bar dataKey="credit_growth" fill="#93c5fd" name="Monthly Credit Growth %" />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
 // ===== HOUSEHOLDS =====
 
-// 11. Real Wealth — deflated by price index
+// 11. Real Wealth
 export function RealWealthChart({ data, title = 'Real vs Nominal Household Wealth' }: ChartProps) {
   const basePrice = data[0]?.avg_price || 1;
   const chartData = data.map((d) => {
@@ -407,8 +382,7 @@ export function RealWealthChart({ data, title = 'Real vs Nominal Household Wealt
   });
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'nominal_wealth', 'real_wealth']} subtitle="Real wealth = Nominal wealth deflated by price index (base period = start)">
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -441,17 +415,13 @@ export function RealWealthChart({ data, title = 'Real vs Nominal Household Wealt
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Real wealth = Nominal wealth deflated by price index (base period = start)
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
 // 12. Wealth/Income Ratio
 export function WealthIncomeChart({ data, title = 'Wealth / Income Ratio' }: ChartProps) {
   const chartData = data.map((d) => {
-    // Approximate monthly income from consumption / consumption_rate
     const monthlyIncome = d.consumption_rate > 0 ? d.total_consumption / d.consumption_rate : 0;
     const ratio = monthlyIncome > 0 ? d.total_household_wealth / monthlyIncome : 0;
     return {
@@ -461,8 +431,7 @@ export function WealthIncomeChart({ data, title = 'Wealth / Income Ratio' }: Cha
   });
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'wealth_income']} subtitle="How many months of income total household wealth represents">
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -484,10 +453,7 @@ export function WealthIncomeChart({ data, title = 'Wealth / Income Ratio' }: Cha
           />
         </LineChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        How many months of income total household wealth represents
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -501,8 +467,7 @@ export function PriceWageRatioChart({ data, title = 'Price / Wage Ratio' }: Char
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'price_wage']} subtitle="Green band: 0.5-1.0 target range. Lower = workers can afford more.">
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -523,10 +488,7 @@ export function PriceWageRatioChart({ data, title = 'Price / Wage Ratio' }: Char
           />
         </ComposedChart>
       </ResponsiveContainer>
-      <p className="text-xs text-gray-600 mt-2">
-        Green band: 0.5-1.0 target range. Lower = workers can afford more.
-      </p>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -538,8 +500,7 @@ export function DividendsChart({ data, title = 'Total Dividends' }: ChartProps) 
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'dividends']}>
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -559,7 +520,7 @@ export function DividendsChart({ data, title = 'Total Dividends' }: ChartProps) 
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
 
@@ -579,8 +540,7 @@ export function RentGrowthChart({ data, title = 'Housing Rent Growth' }: ChartPr
   }));
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+    <ChartCard title={title} data={chartData} columns={['year', 'rent_growth', 'landlord_profit']}>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -617,6 +577,6 @@ export function RentGrowthChart({ data, title = 'Housing Rent Growth' }: ChartPr
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartCard>
   );
 }
