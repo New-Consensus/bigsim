@@ -11,17 +11,8 @@ import {
 import {
   UnemploymentChart,
   GDPChart,
-  WageChart,
-  PriceChart,
-  InflationChart,
-  InventoryChart,
-  CreditChart,
-  ProfitMarginChart,
   ProductivityChart,
   CapacityUtilChart,
-  InventoryMonthsChart,
-  MarkupChart,
-  WealthChart,
   GovernmentChart,
   ConsumptionRateChart,
 } from '@/components/EconSimCharts';
@@ -38,19 +29,22 @@ import {
 import {
   GDPGrowthRateChart,
   RealGDPChart,
-  AnnualInflationChart,
-  SpendingGDPChart,
-  RevenueGDPChart,
-  DeficitGDPChart,
-  LoansGDPChart,
   BadDebtRatioChart,
   CreditGrowthChart,
-  RealWealthChart,
   WealthIncomeChart,
-  PriceWageRatioChart,
   DividendsChart,
   RentGrowthChart,
 } from '@/components/FullCharts';
+
+import {
+  WealthOverviewChart,
+  CreditOverviewChart,
+  InflationOverviewChart,
+  FiscalRatiosChart,
+  InventoryOverviewChart,
+  MarkupMarginChart,
+  PriceOverviewChart,
+} from '@/components/MergedCharts';
 
 import { 
   Sparkles, 
@@ -685,8 +679,7 @@ export default function SimulatorPage() {
                       <GDPChart data={result.history} />
                       <GDPGrowthRateChart data={result.history} />
                       <RealGDPChart data={result.history} />
-                      <InflationChart data={result.history} />
-                      <AnnualInflationChart data={result.history} />
+                      <InflationOverviewChart data={result.history} />
                     </div>
                   </div>
 
@@ -695,9 +688,7 @@ export default function SimulatorPage() {
                     <h3 className="text-lg font-semibold mb-4">🏛️ Government Sector</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <GovernmentChart data={result.history} />
-                      <SpendingGDPChart data={result.history} />
-                      <RevenueGDPChart data={result.history} />
-                      <DeficitGDPChart data={result.history} />
+                      <FiscalRatiosChart data={result.history} />
                       <DebtGDPChart data={result.history} />
                     </div>
                   </div>
@@ -706,8 +697,7 @@ export default function SimulatorPage() {
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">🏦 Banking & Credit</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <CreditChart data={result.history} />
-                      <LoansGDPChart data={result.history} />
+                      <CreditOverviewChart data={result.history} />
                       <BadDebtRatioChart data={result.history} />
                       <CreditGrowthChart data={result.history} />
                     </div>
@@ -719,11 +709,9 @@ export default function SimulatorPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <ProductivityChart data={result.history} />
                       <CapacityUtilChart data={result.history} />
-                      <InventoryMonthsChart data={result.history} />
-                      <MarkupChart data={result.history} />
-                      <ProfitMarginChart data={result.history} />
+                      <InventoryOverviewChart data={result.history} />
+                      <MarkupMarginChart data={result.history} />
                       <FirmBirthDeathChart data={result.history} />
-                      <InventoryChart data={result.history} />
                     </div>
                   </div>
 
@@ -731,10 +719,8 @@ export default function SimulatorPage() {
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">👥 Households</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <WageChart data={result.history} />
                       <RealWageChart data={result.history} />
-                      <RealWealthChart data={result.history} />
-                      <WealthChart data={result.history} />
+                      <WealthOverviewChart data={result.history} />
                       <WealthIncomeChart data={result.history} />
                       <ConsumptionRateChart data={result.history} />
                     </div>
@@ -744,8 +730,7 @@ export default function SimulatorPage() {
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">🏷️ Prices & Income</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <PriceChart data={result.history} />
-                      <PriceWageRatioChart data={result.history} />
+                      <PriceOverviewChart data={result.history} />
                       <DividendsChart data={result.history} />
                       <GDPComponentsChart data={result.history} />
                     </div>
