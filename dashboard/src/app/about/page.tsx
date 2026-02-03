@@ -75,7 +75,7 @@ export default function AboutPage() {
                   <div className="w-10 h-10 rounded-lg flex items-center justify-center transition" style={{ backgroundColor: 'rgba(0, 176, 97, 0.15)' }}>
                     <Users className="w-5 h-5 text-[#00b061]" />
                   </div>
-                  <h3 className="font-bold text-lg">Open >Open & Accessible< accessible</h3>
+                  <h3 className="font-bold text-lg">Open &amp; Accessible</h3>
                 </div>
                 <p className="text-[var(--nc-dark-70)]">
                   CrashLab is open source. Anyone can explore the model, challenge our assumptions, 

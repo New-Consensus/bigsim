@@ -29,10 +29,28 @@ import {
 import {
   DebtGDPChart,
   FirmBirthDeathChart,
-  GiniWealthChart,
   RealWageChart,
   HousingChart,
+  LaborTightnessChart,
+  GDPComponentsChart,
 } from '@/components/ExpandedCharts';
+
+import {
+  GDPGrowthRateChart,
+  RealGDPChart,
+  AnnualInflationChart,
+  SpendingGDPChart,
+  RevenueGDPChart,
+  DeficitGDPChart,
+  LoansGDPChart,
+  BadDebtRatioChart,
+  CreditGrowthChart,
+  RealWealthChart,
+  WealthIncomeChart,
+  PriceWageRatioChart,
+  DividendsChart,
+  RentGrowthChart,
+} from '@/components/FullCharts';
 
 import { 
   Sparkles, 
@@ -63,9 +81,6 @@ export default function SimulatorPage() {
   const [firms, setFirms] = useState(100);
   const [years, setYears] = useState(10);
   const [seed, setSeed] = useState<string>('');
-
-  // Chart visibility toggles
-  const [showAdvanced, setShowAdvanced] = useState(false);
 
   // Load cached simulation result on mount (so visitors see charts immediately)
   useEffect(() => {
@@ -162,7 +177,6 @@ export default function SimulatorPage() {
                   <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
                     <path d="M 0 50 Q 100 47 200 43 T 400 35" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.8"/>
                     <path d="M 0 45 Q 100 43 200 40 T 400 33" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.6"/>
-                    {/* Time axis */}
                     <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
                     <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
                     <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
@@ -195,7 +209,6 @@ export default function SimulatorPage() {
                     <line x1="100" y1="0" x2="100" y2="85" stroke="#ef4444" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
                     <path d="M 0 35 L 100 33 L 130 45 L 200 63 L 300 69 L 400 71" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.8"/>
                     <path d="M 0 50 L 100 50 L 130 30 L 200 10 L 300 5 L 400 3" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.6"/>
-                    {/* Time axis */}
                     <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
                     <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
                     <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
@@ -228,7 +241,6 @@ export default function SimulatorPage() {
                     <line x1="100" y1="0" x2="100" y2="85" stroke="#eab308" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
                     <path d="M 0 45 L 100 43 L 150 37 L 200 45 L 280 60 L 400 70" fill="none" stroke="#eab308" strokeWidth="2" opacity="0.8"/>
                     <path d="M 0 55 L 100 55 L 150 45 L 200 50 L 280 65 L 400 73" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.6" strokeDasharray="4"/>
-                    {/* Time axis */}
                     <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
                     <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
                     <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
@@ -261,7 +273,6 @@ export default function SimulatorPage() {
                     <line x1="100" y1="0" x2="100" y2="85" stroke="#3b82f6" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
                     <path d="M 0 45 L 100 43 L 150 35 L 200 30 L 300 20 L 400 13" fill="none" stroke="#3b82f6" strokeWidth="2" opacity="0.8"/>
                     <path d="M 0 50 L 100 50 L 150 45 L 200 40 L 300 35 L 400 33" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.6"/>
-                    {/* Time axis */}
                     <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
                     <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
                     <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
@@ -514,20 +525,6 @@ export default function SimulatorPage() {
                 </div>
               )}
 
-              {/* Chart Toggle */}
-              <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showAdvanced}
-                    onChange={(e) => setShowAdvanced(e.target.checked)}
-                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <span className="text-sm font-medium text-slate-700">Show Advanced Charts</span>
-                </label>
-                <p className="text-xs text-slate-600 mt-1">Additional economic indicators</p>
-              </div>
-
               {/* Key Insight */}
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5">
                 <h4 className="font-semibold text-amber-800 mb-2">💡 Key Insight</h4>
@@ -608,51 +605,89 @@ export default function SimulatorPage() {
                     />
                   </div>
 
-                  {/* Core Charts */}
+                  {/* ===== SECTION 1: Macroeconomic Overview ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">📉 Core Economic Indicators</h3>
+                    <h3 className="text-lg font-semibold mb-4">📈 Macroeconomic Overview</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <UnemploymentChart data={result.history} />
                       <GDPChart data={result.history} />
-                      <WageChart data={result.history} />
+                      <GDPGrowthRateChart data={result.history} />
+                      <RealGDPChart data={result.history} />
                       <InflationChart data={result.history} />
+                      <AnnualInflationChart data={result.history} />
                     </div>
                   </div>
 
-                  {/* Production & Firms */}
+                  {/* ===== SECTION 2: Government Sector ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">🏭 Production & Firms</h3>
+                    <h3 className="text-lg font-semibold mb-4">🏛️ Government Sector</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <GovernmentChart data={result.history} />
+                      <SpendingGDPChart data={result.history} />
+                      <RevenueGDPChart data={result.history} />
+                      <DeficitGDPChart data={result.history} />
+                      <DebtGDPChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 3: Banking & Credit ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">🏦 Banking & Credit</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <CreditChart data={result.history} />
+                      <LoansGDPChart data={result.history} />
+                      <BadDebtRatioChart data={result.history} />
+                      <CreditGrowthChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 4: Business Sector ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">🏭 Business Sector</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <ProductivityChart data={result.history} />
                       <CapacityUtilChart data={result.history} />
                       <InventoryMonthsChart data={result.history} />
                       <MarkupChart data={result.history} />
-                    </div>
-                  </div>
-
-                  {/* Financial System */}
-                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">💰 Financial System</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <CreditChart data={result.history} />
-                      <WealthChart data={result.history} />
                       <ProfitMarginChart data={result.history} />
-                      <GovernmentChart data={result.history} />
+                      <FirmBirthDeathChart data={result.history} />
+                      <InventoryChart data={result.history} />
                     </div>
                   </div>
 
-                  {/* Advanced Charts */}
-                  {showAdvanced && (
-                    <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                      <h3 className="text-lg font-semibold mb-4">📊 Advanced Metrics</h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <PriceChart data={result.history} />
-                        <InventoryChart data={result.history} />
-                        <ConsumptionRateChart data={result.history} />
-                        <DebtGDPChart data={result.history} />
-                      </div>
+                  {/* ===== SECTION 5: Households ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">👥 Households</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <WageChart data={result.history} />
+                      <RealWageChart data={result.history} />
+                      <RealWealthChart data={result.history} />
+                      <WealthChart data={result.history} />
+                      <WealthIncomeChart data={result.history} />
+                      <ConsumptionRateChart data={result.history} />
                     </div>
-                  )}
+                  </div>
+
+                  {/* ===== SECTION 6: Prices & Income ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">🏷️ Prices & Income</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <PriceChart data={result.history} />
+                      <PriceWageRatioChart data={result.history} />
+                      <DividendsChart data={result.history} />
+                      <GDPComponentsChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 7: Housing ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">🏠 Housing</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <HousingChart data={result.history} />
+                      <RentGrowthChart data={result.history} />
+                      <LaborTightnessChart data={result.history} />
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -664,29 +699,6 @@ export default function SimulatorPage() {
 }
 
 // ========== COMPONENT HELPERS ==========
-
-function ResultStat({ label, value, trend, color }: { 
-  label: string; 
-  value: string; 
-  trend: 'up' | 'down' | 'stable';
-  color: 'green' | 'red' | 'yellow';
-}) {
-  const colorClass = {
-    green: 'text-green-400',
-    red: 'text-red-400',
-    yellow: 'text-yellow-400',
-  }[color];
-  
-  const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : () => <span className="text-gray-400">—</span>;
-  
-  return (
-    <div className="text-center">
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className={`text-lg font-bold ${colorClass}`}>{value}</p>
-      <TrendIcon className={`w-4 h-4 mx-auto mt-1 ${colorClass}`} />
-    </div>
-  );
-}
 
 function SummaryItem({ label, value, color }: { label: string; value: string; color?: 'red' | 'green' | 'yellow' }) {
   const colorClass = 

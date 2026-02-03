@@ -416,9 +416,39 @@ function process_hiring!(
     
     # ECONOMY-WIDE HIRING CAP: Limit total hires per month
     # In reality, matching takes time — HR processes, interviews, onboarding.
-    # Even in a hot labor market, only ~2% of the workforce changes jobs per month.
-    # This creates a natural frictional unemployment floor of ~4-5%.
-    max_hires_economy = max(10, round(Int, length(households) * 0.015))  # 1.5% of workforce
+    # BUG 23 FIX: The cap must be counter-cyclical. In a slack labor market
+    # (high unemployment), there are many applicants per vacancy — matching is
+    # FASTER, not the same speed. Firms receive more applications, can be
+    # pickier, and fill positions more quickly. In a tight labor market,
+    # candidates are scarce and hiring takes longer.
+    # Without counter-cyclical cap, recovery from recession is artificially slow:
+    # 15 hires/month - 13 separations/month = only 2 net hires/month,
+    # meaning recovery from 10% to 5% unemployment takes 2+ years.
+    n_unemployed_now = count(h -> !h.employed, households)
+    unemp_rate_now = n_unemployed_now / max(length(households), 1)
+    
+    if unemp_rate_now > 0.09
+        # High unemployment: many candidates, faster matching
+        cap_rate = 0.020  # 2.0% of workforce
+    elseif unemp_rate_now > 0.07
+        # Moderate slack: linear interpolation 1.5% → 2.0%
+        cap_rate = 0.015 + (unemp_rate_now - 0.07) / 0.02 * 0.005
+    elseif unemp_rate_now < 0.032
+        # BUG 24 FIX: Near frictional floor — almost no hiring allowed
+        # At 3%, the economy has essentially zero slack. Any hiring creates
+        # labor hoarding and eventually inflationary wage spirals.
+        cap_rate = 0.005  # 0.5% — almost frozen
+    elseif unemp_rate_now < 0.04
+        # Extremely tight: severe matching friction
+        cap_rate = 0.008  # 0.8% — very few candidates available
+    elseif unemp_rate_now < 0.045
+        # Very tight labor: harder to find candidates  
+        cap_rate = 0.010  # 1.0% — reduced matching speed
+    else
+        # Normal labor market
+        cap_rate = 0.015  # 1.5% of workforce
+    end
+    max_hires_economy = max(10, round(Int, length(households) * cap_rate))
     total_hired = 0
     
     # Match workers to firms
@@ -528,17 +558,12 @@ function run_labor_market!(
     
     for h in households
         if h.employed && h.employer_id !== nothing && h.employer_id > 0  # Not govt
-            if rand(rng) < 0.013  # 1.3% monthly separation rate ≈ 14.4% annual
-                # BUG 17 FIX: Increased from 1.0% to 1.3%. With 1% separations,
-                # the 3-month pipeline only creates ~30 unhireable workers (3% floor),
-                # but the hiring cap (1.5% = 15/month) exceeds separations (10/month),
-                # so the available pool drains faster than it fills, pushing unemployment
-                # below the pipeline size to 1.9%. At 1.3%, ~13 separations/month
-                # creates a pipeline of ~39 workers (3.9% floor), plus hiring friction
-                # gives a ~4-5% practical floor. Tested with 5 seeds — min unemployment
-                # stays above 3% hard limit across all seeds.
-                # US JOLTS data shows ~3.5% monthly separation rate — 1.3% is
-                # conservative for an ABM with only natural separations.
+            if rand(rng) < 0.016  # 1.6% monthly separation rate ≈ 17.6% annual
+                # BUG 17 FIX: Originally 1.0%, then 1.3%, 1.4%.
+                # BUG 24 FIX: Increased to 1.6%. With inventory-aware production,
+                # the economy runs more efficiently (lower unemployment avg).
+                # 1.6% creates ~15 separations/month with 3-month pipeline = ~45
+                # unhireable (4.5% floor). US JOLTS shows ~3.5% monthly — still conservative.
                 # Remove from firm's employee list
                 if haskey(firm_by_id, h.employer_id)
                     emp_list = firm_by_id[h.employer_id].employees

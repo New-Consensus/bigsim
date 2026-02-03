@@ -194,7 +194,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     total_wages = sum(length(f.employees) * f.wage_offer for f in firms)
     
     # 1. Household consumption
-    after_tax_wages = total_wages * (1.0 - 0.18)  # Match income_tax_rate
+    after_tax_wages = total_wages * (1.0 - 0.22)  # Match income_tax_rate (BUG 24 FIX: 20%→22%)
     avg_mpc = sum(h.mpc for h in households) / length(households)
     household_consumption = after_tax_wages * avg_mpc
     
@@ -307,11 +307,13 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     potential_gdp = total_wages
     
     # Expected tax revenue at initialization
-    expected_tax_revenue = total_wages * 0.18  # Income tax on wages (matches new rate)
+    expected_tax_revenue = total_wages * 0.22  # Income tax on wages (matches new rate)
     
-    # FIX: Start with spending ABOVE revenue (demand injection)
-    # This prevents the initial demand gap from causing deflation spiral
-    initial_spending = potential_gdp * 0.16  # 16% vs 18% tax — slight deficit from counter-cyclical
+    # FIX: Start with spending matching base_spending parameter
+    # BUG 24 FIX: With inventory-aware production, unemployment is lower (~5%)
+    # and the economy is more efficient. To match US spending/GDP (~22%),
+    # base_spending increased to 20%. Income tax increased to 22% for balance.
+    initial_spending = potential_gdp * 0.20
     
     # Start with small accumulated debt (simulates mid-cycle economy)
     initial_debt = potential_gdp * 0.5  # 50% debt-to-GDP (realistic)
@@ -319,20 +321,20 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     government = Government(
         tax_revenue = expected_tax_revenue,  # Pre-populate with expected
         spending = initial_spending,         # Spending > revenue initially
-        deficit = initial_spending - expected_tax_revenue,  # ~2% of GDP deficit
+        deficit = initial_spending - expected_tax_revenue,
         debt = initial_debt,                 # Start with existing debt
-        income_tax_rate = 0.18,            # 18% income tax (BUG 16b FIX: was 16%, structural deficit)
-        corporate_tax_rate = 0.12,         # 12% corporate tax (was 10%)
-        base_spending = 0.14,              # 14% of potential GDP (was 16% — caused structural deficit)
+        income_tax_rate = 0.22,            # 22% income tax (BUG 24 FIX: from 20%, matches higher spending)
+        corporate_tax_rate = 0.12,         # 12% corporate tax
+        base_spending = 0.20,              # 20% of potential GDP (BUG 24 FIX: from 16%, matches US ~22%)
         target_unemployment = 0.05,        # 5% natural rate
-        spending_response = 10.0,           # +10% spending per 1pp above target (gap is decimal, so 10*0.01=0.10)
+        spending_response = 10.0,           # +10% spending per 1pp above target
         potential_gdp = potential_gdp      # Remember initial potential GDP
     )
-    # BUG 16b FIX: The old parameters had a STRUCTURAL deficit:
-    # - Revenue: income_tax (16% of wages ≈ 11% of GDP) + corp_tax (10% of profits ≈ 1% GDP) = ~12% GDP
-    # - Spending: base_spending (16% of potential GDP) = ~16% GDP
-    # - Structural deficit: ~4% of GDP EVERY YEAR even in boom times
-    # New parameters: revenue ~14% GDP, spending ~14% GDP = balanced at full employment
+    # BUG 24 FIX: Raised base_spending from 16% to 20% and income_tax from 20% to 22%.
+    # US government spending is ~22% of GDP. With lower unemployment from inventory fix,
+    # the government needs higher base spending to be in target range (20-30%).
+    # Revenue: 22% income tax on wages (~80% GDP) = ~17.6% + corp_tax ~2% = ~19.6% GDP.
+    # At full employment: small deficit (~0.4% GDP), counter-cyclical in recessions.
     
     #==========================================================================
     Assign some firms as government contractors (Phase D: Multiplier Fix)

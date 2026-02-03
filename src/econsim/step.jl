@@ -95,6 +95,19 @@ function step!(
     # (Observation is implicit - last_metrics passed in)
     
     #==========================================================================
+    # Phase 1b: RESET HOUSEHOLD INCOME (BUG 18 FIX)
+    # Income must be reset each period to avoid accumulation.
+    # Previously, only firm employees got income reset (h.income = wage in Phase 8).
+    # Government workers and unemployed never got reset, causing income to
+    # accumulate across months — after 24 months, govt workers had income of 149
+    # instead of ~8, inflating total income by 3x and making consumption/income
+    # look like 30% instead of ~70%.
+    ==========================================================================#
+    for h in households
+        h.income = 0.0
+    end
+    
+    #==========================================================================
     # Phase 2: BANKING PHASE
     # - Reset commercial bank period accounting
     # - Transfer household savings to commercial bank deposits
@@ -200,7 +213,24 @@ function step!(
         # Clamp markup to valid range
         firm.markup = clamp(firm.markup, pricing_params.min_markup, pricing_params.max_markup)
         
-        # --- 5c: PRODUCTION (demand-responsive) ---
+        # --- 5c: PRODUCTION (inventory-aware, demand-responsive) ---
+        # BUG 24 FIX: Production must account for current inventory level.
+        # Previously: output = min(capacity, 1.2 * expected_demand)
+        # Since expected_demand tracked sales ≈ production ≈ capacity,
+        # firms ALWAYS produced at full capacity → 99% utilization, zero inventory.
+        #
+        # In reality, firms produce to meet expected demand AND maintain a
+        # target inventory buffer. If inventory is already at target, they
+        # only need to replace what they expect to sell, creating natural slack.
+        #
+        # Production target = expected_demand + inventory_replenishment
+        # Where replenishment = (target_inventory - current_inventory) * speed
+        #
+        # This creates:
+        # - Capacity utilization 75-85% in normal times (healthy slack)
+        # - Positive inventory (1-3 months of sales as buffer)
+        # - Natural inventory cycle (build in downturns, deplete in upturns)
+        
         # Calculate production capacity (limited by labor OR capital)
         labor_output = length(firm.employees) * firm.productivity
         capital_output = firm.capital_stock * investment_params.capital_productivity
@@ -208,16 +238,24 @@ function step!(
         # Leontief production: output limited by scarcest factor
         potential_output = min(labor_output, capital_output)
         
-        # Cap output at expected demand + buffer (don't overproduce)
-        demand_cap = firm.expected_demand * (1.0 + params.output_buffer)
-        output = min(potential_output, demand_cap)
+        # Inventory-aware production targeting
+        target_inventory = firm.expected_demand * inventory_params.target_months
+        inventory_gap = target_inventory - firm.inventory
         
-        # Ensure minimum output - relative to DEMAND, not capacity
-        # Firms won't produce below 50% of expected demand (don't shut down completely)
-        # But also never exceed capacity
-        min_output = firm.expected_demand * 0.5
-        output = max(output, min_output)
-        output = min(output, potential_output)
+        # Replenishment: rebuild inventory toward target (30% of gap per period)
+        # Positive gap = need more inventory → produce extra
+        # Negative gap = too much inventory → produce less  
+        replenishment = inventory_gap * 0.30
+        
+        # Production target = expected demand + inventory replenishment + small buffer
+        production_target = firm.expected_demand + replenishment + firm.expected_demand * 0.05
+        
+        # Don't produce below 50% of expected demand (keep factory running)
+        production_target = max(production_target, firm.expected_demand * 0.50)
+        
+        # Can't exceed capacity
+        output = min(potential_output, production_target)
+        output = max(output, 0.0)  # Non-negative
         
         # Update capacity metrics
         firm.production_capacity = potential_output
@@ -294,6 +332,61 @@ function step!(
     update_wages!(active_firms, households, wage_params)
     
     #==========================================================================
+    # Phase 6b: COST-OF-LIVING ADJUSTMENT (COLA) — BUG 21 FIX
+    # 
+    # Missing mechanism: In real economies, workers expect and receive
+    # cost-of-living adjustments based on inflation expectations. This
+    # creates a self-fulfilling baseline inflation rate (~2%/year).
+    # It's the expectations-augmented Phillips curve: even at equilibrium
+    # unemployment, wages grow by productivity + expected_inflation.
+    #
+    # Without COLA, our model converges to ~0.4% inflation because
+    # productivity growth (~0.9%/yr) almost exactly offsets wage growth
+    # (~1.1%/yr), yielding negligible unit labor cost increases.
+    #
+    # Impact of missing COLA:
+    #   - Inflation 0.4% instead of target 1-3%
+    #   - Low nominal GDP growth → low tax revenue growth
+    #   - Persistent structural deficit (revenue/GDP stuck at 17%)
+    #
+    # Implementation: All firms adjust wages upward by expected inflation.
+    # COLA scales with labor market conditions — full at equilibrium,
+    # reduced during high unemployment (employers have bargaining power),
+    # enhanced during tight labor markets.
+    ==========================================================================#
+    
+    # Inflation expectations: anchored at ~1.75%/year ≈ 0.00145/month
+    # In a credible monetary regime, expectations stay near target
+    # even when actual inflation temporarily deviates.
+    # BUG 24 FIX: Reduced from 2.0% (0.00165) to 1.75% (0.00145).
+    # With inventory-aware production, markup is stable at target (18%)
+    # instead of being eroded. The higher markup pass-through means
+    # COLA of 2% pushed inflation to 3.3% (above target). 1.75% COLA
+    # brings inflation to ~2.5-3.0%, within target range.
+    target_cola_monthly = 0.00145  # 1.75%/year inflation target
+    
+    # Scale COLA by labor market conditions
+    cola_rate = target_cola_monthly
+    if current_unemp > 0.10
+        # Severe slack: employers largely eliminate COLA (30% retained —
+        # reflects union contracts, minimum wage adjustments, and some
+        # firms still competing for scarce skilled workers)
+        cola_rate *= 0.30
+    elseif current_unemp > 0.07
+        # Moderate slack: linear reduction from 100% to 30%
+        cola_rate *= 1.0 - 0.70 * (current_unemp - 0.07) / 0.03
+    elseif current_unemp < 0.04
+        # Very tight labor: COLA + catch-up (1.5× target)
+        cola_rate *= 1.5
+    end
+    
+    # Apply COLA to all firm wages
+    for f in active_firms
+        f.wage_offer *= (1.0 + cola_rate)
+        f.posted_wage *= (1.0 + cola_rate)
+    end
+    
+    #==========================================================================
     # Phase 7: LABOR MARKET PHASE
     # - Update expected demand (EMA of sales history)
     # - Calculate target employees
@@ -320,8 +413,8 @@ function step!(
             if haskey(household_by_id, emp_id)
                 h = household_by_id[emp_id]
                 
-                # Pay wage
-                h.income = firm.wage_offer
+                # Pay wage (income already reset to 0 at step start — BUG 18 FIX)
+                h.income += firm.wage_offer
                 h.wealth += firm.wage_offer
                 h.wage = firm.wage_offer
                 
@@ -414,10 +507,13 @@ function step!(
         # Low unemployment: reduce spending to build fiscal surplus
         # This is crucial for debt sustainability — the government must save
         # during booms to fund spending during recessions.
-        # At 3% unemployment (2% below target): mult = 1.0 + (-0.02) × 3 = 0.94
-        # At 0% unemployment (5% below target): mult = 1.0 + (-0.05) × 3 = 0.85
-        spending_multiplier = 1.0 + unemployment_gap * 3.0
-        spending_multiplier = max(0.75, spending_multiplier)  # Floor at 75% of base (was 85%)
+        # BUG 18 FIX required stronger surplus: fixing income accumulation removed
+        # artificial demand, making recessions deeper and debt higher. Stronger
+        # boom surplus compensates by building larger fiscal buffers during expansions.
+        # At 3% unemployment (2% below target): mult = 1.0 + (-0.02) × 5 = 0.90
+        # At 0% unemployment (5% below target): mult = 1.0 + (-0.05) × 5 = 0.75
+        spending_multiplier = 1.0 + unemployment_gap * 5.0
+        spending_multiplier = max(0.70, spending_multiplier)  # Floor at 70% of base (was 75%)
     end
     
     # Max spending cap scales with MONTHLY potential GDP
@@ -519,28 +615,38 @@ function step!(
     # ========== INVESTMENT SPENDING (Inter-firm demand) ==========
     # Investment creates demand for capital goods from other firms
     # This is the KEY mechanism that closes the savings→investment leak
+    #
+    # BUG 24 FIX: Investment spending represents ORDERS for capital goods,
+    # which are produced to order, not drawn from retail inventory.
+    # Revenue and sales are tracked (for demand signals and money flow),
+    # but physical inventory is NOT depleted. This is consistent with how
+    # capital goods work in reality: a factory orders a new machine, the
+    # machine manufacturer builds it to spec, it doesn't sit on a shelf.
     
     if total_investment > 0 && !isempty(active_firms)
-        # Investment spending goes to all firms (capital goods producers)
         total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
         
         for f in active_firms
-            # Each firm sells capital goods proportional to their size
             firm_capacity = length(f.employees) * f.productivity
             firm_share = firm_capacity / total_capacity
             inv_spending_on_firm = total_investment * firm_share
             
             units_demanded = inv_spending_on_firm / max(f.price, 0.01)
-            units_bought = min(units_demanded, f.inventory)
-            
-            f.sales += units_bought
-            f.revenue += inv_spending_on_firm  # Full spending as revenue (like govt)
-            f.inventory -= units_bought
+            # Capital goods are produced to order, not from retail inventory
+            f.sales += units_demanded
+            f.revenue += inv_spending_on_firm
+            # NOTE: inventory NOT depleted (produced to order)
         end
     end
     
     # ========== GOVERNMENT SPENDING (Simple Distribution) ==========
     # Government buys from all firms proportionally (simplified)
+    #
+    # BUG 24 FIX: Government procurement is produced to order (defense
+    # contracts, infrastructure, services). It generates revenue and
+    # demand signals but doesn't deplete consumer goods inventory.
+    # In reality, government spending goes through procurement contracts
+    # with months/years of lead time — it's not buying off the shelf.
     
     if govt.spending > 0 && !isempty(active_firms)
         total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
@@ -551,17 +657,19 @@ function step!(
             govt_spending_on_firm = govt.spending * firm_share
             
             units_demanded = govt_spending_on_firm / max(f.price, 0.01)
-            units_bought = min(units_demanded, f.inventory)
-            
-            f.sales += units_bought
-            f.revenue += units_bought * f.price
-            f.inventory -= units_bought
+            # Government contracts: produced to order
+            f.sales += units_demanded
+            f.revenue += govt_spending_on_firm
+            # NOTE: inventory NOT depleted (produced to order)
         end
     end
     
     # ========== HOUSING MAINTENANCE SPENDING (Demand Recirculation) ==========
     # Housing operating costs (maintenance, repairs, property services) flow to firms.
     # Without this, 30% of all rent is DESTROYED — a massive demand leak.
+    #
+    # BUG 24 FIX: Maintenance services are performed on-site, not drawn
+    # from retail inventory. Revenue flows but no inventory depletion.
     housing_maintenance = housing.operating_costs_this_period
     if housing_maintenance > 0 && !isempty(active_firms)
         total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
@@ -572,11 +680,10 @@ function step!(
             maint_on_firm = housing_maintenance * firm_share
             
             units_demanded = maint_on_firm / max(f.price, 0.01)
-            units_bought = min(units_demanded, f.inventory)
-            
-            f.sales += units_bought
-            f.revenue += maint_on_firm  # Full spending as revenue
-            f.inventory -= units_bought
+            # Services: no physical inventory consumed
+            f.sales += units_demanded
+            f.revenue += maint_on_firm
+            # NOTE: inventory NOT depleted (services, not physical goods)
         end
     end
     

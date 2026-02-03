@@ -128,8 +128,13 @@ function collect_metrics(
     # Output & Activity
     ==========================================================================#
     
-    # Total consumption from households
-    total_consumption = sum((h.consumption for h in households); init=0.0)
+    # Total consumption from households (goods + housing)
+    # BUG 20 FIX: Include housing rent in consumption metric.
+    # Housing is ~30% of household spending but was invisible in the metric.
+    # In national accounts (PCE), rent is the largest consumption category.
+    goods_consumption = sum((h.consumption for h in households); init=0.0)
+    housing_consumption = economy.housing.landlord_income
+    total_consumption = goods_consumption + housing_consumption
     
     # Total production = employees * productivity for all firms
     active_firms = filter(f -> f.is_active, firms)
@@ -182,21 +187,27 @@ function collect_metrics(
     # Active firm count (firms with at least 1 employee or positive cash)
     active_firm_count = count(f -> length(f.employees) > 0 || f.cash > 0, firms)
     
-    # Average profit margin: (revenue - costs) / revenue
-    # Only consider firms with positive revenue
-    firms_with_revenue = filter(f -> f.revenue > 0, firms)
+    # Average profit margin: revenue-weighted average of (revenue - costs) / revenue
+    # Revenue-weighting prevents tiny firms with near-zero revenue from producing
+    # extreme outliers (e.g., a firm with revenue=0.01 and costs=33 gives -3299% margin,
+    # which drags the unweighted average to absurd values like -3237%).
+    firms_with_revenue = filter(f -> f.revenue > 0, active_firms)
     avg_profit_margin = if isempty(firms_with_revenue)
         0.0
     else
-        margins = [(f.revenue - f.costs) / f.revenue for f in firms_with_revenue]
-        sum(margins) / length(margins)
+        total_rev = sum(f.revenue for f in firms_with_revenue)
+        total_profit = sum(f.revenue - f.costs for f in firms_with_revenue)
+        total_profit / max(total_rev, 1.0)
     end
     
     #==========================================================================
     # Financial
     ==========================================================================#
     
-    bank_loans = bank.loans_outstanding
+    # BUG 19 FIX: Use commercial bank loans, not central bank loans.
+    # The central bank's loans_outstanding can go negative (net payments exceed new loans).
+    # The commercial bank tracks the actual credit in the economy.
+    bank_loans = economy.commercial_bank.loans_outstanding
     bad_debt = bank.bad_debt
     
     #==========================================================================

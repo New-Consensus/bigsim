@@ -37,6 +37,11 @@ export interface StepMetrics {
   government_spending: number;
   government_revenue: number;
   government_debt: number;
+  // Housing sector
+  housing_rent?: number;
+  housing_vacancy?: number;
+  housing_rent_growth?: number;
+  landlord_profit?: number;
 }
 
 export interface SimulationSummary {

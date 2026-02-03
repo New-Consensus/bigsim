@@ -313,8 +313,9 @@ function update_posted_wages!(
         # Without this, wages outpace productivity during booms, creating a profit squeeze
         # that eventually causes recession with no recovery (wages ratchet up permanently).
         # In reality, wage growth is anchored to productivity + inflation.
-        # Monthly max: ~0.3% ≈ 3.6%/year (matches typical productivity + 2% inflation target)
-        max_sustainable_wage = current_posted * 1.003
+        # Monthly max: ~0.4% ≈ 4.8%/year (matches typical productivity ~1% + 2% inflation + margin)
+        # BUG 21 FIX: Raised from 0.3% to 0.4% to accommodate COLA (~0.165%/month)
+        max_sustainable_wage = current_posted * 1.004
         if new_posted > max_sustainable_wage
             new_posted = max_sustainable_wage
         end

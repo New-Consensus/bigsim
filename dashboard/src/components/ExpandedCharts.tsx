@@ -256,16 +256,16 @@ export function RealWageChart({ data, title = 'Real Wages' }: ChartProps) {
 // Housing sector chart (if housing data exists)
 export function HousingChart({ data, title = 'Housing Sector' }: ChartProps) {
   // Check if housing data exists
-  const hasHousing = data.some((d: StepMetrics & { housing_rent?: number }) => d.housing_rent !== undefined);
+  const hasHousing = data.some((d) => d.housing_rent !== undefined);
   if (!hasHousing) {
     return null;
   }
 
-  const chartData = data.map((d: StepMetrics & { housing_rent?: number; vacancy_rate?: number }) => ({
+  const chartData = data.map((d) => ({
     ...d,
     year: d.step / 12,
     rent: d.housing_rent || 0,
-    vacancy: (d.vacancy_rate || 0) * 100,
+    vacancy: (d.housing_vacancy || 0) * 100,
   }));
 
   return (

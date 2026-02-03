@@ -191,8 +191,12 @@ Parameters for dynamic markup/pricing behavior.
     target_markup::Float64 = 0.18           # Natural/equilibrium markup (mean-reversion target)
     markup_adjustment_speed::Float64 = 0.005 # 0.5% per period from inventory signal (weak)
     markup_reversion_speed::Float64 = 0.10  # 10% of gap per period toward target (STRONG)
-    high_inventory_threshold::Float64 = 1.5 # Cut prices above 1.5 months inventory
-    low_inventory_threshold::Float64 = 0.1  # Only raise prices when inventory is near-zero
+    high_inventory_threshold::Float64 = 3.5 # Cut prices above 3.5 months inventory
+    # BUG 24 FIX: With inventory-aware production, firms now maintain ~2 months
+    # of inventory (target_months=2.0). The old thresholds (1.5 high, 0.1 low)
+    # were calibrated for zero-inventory regime where firms sold everything.
+    # New thresholds: neutral zone is 1.0-3.5 months (around the 2.0 target).
+    low_inventory_threshold::Float64 = 1.0  # Raise prices below 1 month inventory
 end
 
 """
