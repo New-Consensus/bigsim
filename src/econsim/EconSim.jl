@@ -252,4 +252,13 @@ export step!
 export run_simulation
 export run_simulation_with_economy
 
+#==============================================================================#
+# Scenario Integration (Phase 5)
+#==============================================================================#
+
+include("scenario_simulation.jl")
+
+export run_scenario_simulation
+export run_scenario_experiment
+
 end # module
