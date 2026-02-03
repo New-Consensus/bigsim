@@ -34,9 +34,9 @@ Core parameters for economy initialization and simulation.
     base_wage::Float64 = 10.0
     base_productivity::Float64 = 1.0
     base_markup::Float64 = 0.172  # Warm-start: matches steady-state avg markup
-    initial_wealth::Float64 = 125.0  # Warm-start: matches steady-state ~124k total
+    initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
-    initial_firm_cash::Float64 = 1300.0  # Warm-start: matches steady-state ~130k total firm cash
+    initial_firm_cash::Float64 = 1000.0  # BUG 28 FIX: Reduced from 2000 to ~2 months of wages (10 workers × 10 wage = 100/mo). Forces firms to use the banking system instead of self-financing everything.
     output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
 end
 

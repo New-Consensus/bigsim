@@ -121,7 +121,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
             capital_utilization = 0.72,  # Warm-start: matches steady-state ~72.4%
             investment = 0.0,
             investment_loan = 0.0,
-            retained_earnings = params.initial_firm_cash * 2.0,  # Warm-start: higher retained earnings for realistic profit margins
+            retained_earnings = params.initial_firm_cash * 1.5,  # BUG 28 FIX: Small retained earnings (firms start lean)
             production_capacity = 0.0,  # Will be calculated
             capacity_utilization = 0.0,
             inventory = 0.0,  # Will be set after equilibrium calculation
@@ -229,16 +229,6 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         f.expected_demand = mean(f.sales_history)
         f.sales = f.expected_demand
         
-        # Warm-start: pre-populate revenue, costs, profit for realistic profit margins
-        # Steady-state profit margin is ~10%. Revenue = sales × price, costs = wages + depreciation
-        f.revenue = firm_revenue
-        wage_costs = length(f.employees) * f.wage_offer
-        depreciation = f.capital_stock * 0.02  # ~2% monthly depreciation
-        f.costs = wage_costs + depreciation
-        f.profit = f.revenue - f.costs
-        # Pre-populate profit history (3 periods matching init)
-        f.profit_history = [f.profit * (1.0 + 0.05 * randn(rng)) for _ in 1:3]
-        
         # Warm-start: initial inventory = 2.9 months (matches steady-state ~2.87)
         # Too much inventory (was 4mo) → inflated sales → firms over-hire → 0% unemployment
         # Too little → supply shortages → firm failures
@@ -277,27 +267,20 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     )
     
     #==========================================================================
-    STEP 6b: Initialize firms with investment loans
-    Simulates an economy mid-cycle where ~40% of firms have outstanding loans
-    Steady-state total loans ≈ 2500 with 100 firms, so avg ~25/firm, ~63/borrower
+    STEP 6b: Initialize firms with working capital loans
+    Simulates an economy mid-cycle where ~30% of firms have outstanding loans
     ==========================================================================#
-    n_firms_with_loans = max(1, round(Int, params.n_firms * 0.40))
+    n_firms_with_loans = max(1, round(Int, params.n_firms * 0.30))
     loan_firm_indices = shuffle(rng, 1:params.n_firms)[1:n_firms_with_loans]
     total_initial_loans = 0.0
     
-    # Loans must be large relative to firm cash to persist (repayment = 10% of excess).
-    # With cash=400 and loan=500: excess = 400-50 = 350, payment = 35/month → ~14 months to repay
-    # This creates realistic loan duration and prevents instant repayment.
     for i in loan_firm_indices
         f = firms[i]
-        # Investment loans: 3-6 months of wage bill (large capital purchases)
+        # Loan = 1-3 months of wage bill
         wage_bill = length(f.employees) * f.wage_offer
-        loan_amount = wage_bill * (3.0 + 3.0 * rand(rng))
+        loan_amount = wage_bill * (1.0 + 2.0 * rand(rng))  # 1-3 months
         
         f.loan_balance = loan_amount
-        f.investment_loan = loan_amount
-        # Borrowing firms recently invested — low cash (they spent it on capital)
-        f.cash = f.cash * 0.3  # Much lower cash → can't instantly repay
         total_initial_loans += loan_amount
     end
     
