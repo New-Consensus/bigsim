@@ -376,6 +376,52 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     ==========================================================================#
     initialize_job_search_state!(households, firms)
     
+    #==========================================================================
+    STEP 10: Pre-populate "previous step" lookback values
+    
+    Without these, the first simulation step behaves differently from all 
+    subsequent steps because many mechanisms check values from the previous
+    period (profit history, capacity utilization, revenue/costs, job tenure,
+    posted wages). This is the "initialization bias" problem in simulation
+    methodology — the first step must have the same inputs as any other step.
+    ==========================================================================#
+    
+    # --- Firm-level lookback values ---
+    for f in firms
+        # Estimate equilibrium revenue and profit
+        employment_share = length(f.employees) / max(n_to_employ, 1)
+        eq_revenue = total_demand * employment_share
+        eq_wage_bill = length(f.employees) * f.wage_offer
+        eq_profit = eq_revenue - eq_wage_bill  # Simplified (excludes depreciation/interest)
+        
+        # Pre-populate profit and revenue (so profit-based hiring floor activates)
+        f.revenue = eq_revenue
+        f.costs = eq_wage_bill
+        f.profit = eq_profit
+        
+        # Pre-populate profit history (avg_profit needs this for hiring decisions)
+        f.profit_history = [eq_profit * (1.0 + 0.02 * randn(rng)) for _ in 1:6]
+        
+        # Set posted_wage to match wage_offer (init doesn't set this)
+        f.posted_wage = f.wage_offer
+        
+        # Capacity utilization from actual production potential
+        labor_output = length(f.employees) * f.productivity
+        capital_output = f.capital_stock * 0.5  # capital_productivity default
+        potential = min(labor_output, capital_output)
+        # In equilibrium, firms produce at ~72% capacity
+        f.capacity_utilization = 0.72
+        f.production_capacity = potential
+    end
+    
+    # --- Household lookback values ---
+    for h in households
+        if h.employed
+            # Workers have been at their jobs for a while (not all brand new)
+            h.months_at_job = 3 + rand(rng, 0:12)  # Random tenure 3-15 months
+        end
+    end
+    
     return economy
 end
 
