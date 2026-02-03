@@ -1,30 +1,26 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { 
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
   Menu,
   X,
-  Beaker, 
-  BookOpen, 
-  FileText, 
+  Beaker,
+  BookOpen,
+  FileText,
   Info,
   FlaskRound,
   Github,
   ExternalLink,
-  Network,
-  ListChecks
 } from "lucide-react";
 
 const navItems = [
-  { href: '/simulate', label: 'Simulator', icon: Beaker },
-  { href: '/scenarios', label: 'Scenarios', icon: FlaskRound },
-  { href: '/explained', label: 'How It Works', icon: BookOpen },
-  { href: '/diagram', label: 'Diagram', icon: Network },
-  { href: '/specification', label: 'Specification', icon: ListChecks },
-  { href: '/methodology', label: 'Methodology', icon: FileText },
-  { href: '/about', label: 'About', icon: Info },
+  { href: "/simulate", label: "Simulator", icon: Beaker },
+  { href: "/scenarios", label: "Scenarios", icon: FlaskRound },
+  { href: "/explained", label: "How It Works", icon: BookOpen },
+  { href: "/methodology", label: "Methodology", icon: FileText },
+  { href: "/about", label: "About", icon: Info },
 ];
 
 export function MobileMenu() {
@@ -33,7 +29,6 @@ export function MobileMenu() {
 
   return (
     <div className="md:hidden">
-      {/* Hamburger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="p-2 text-gray-300 hover:text-white transition"
@@ -42,16 +37,13 @@ export function MobileMenu() {
         {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
       </button>
 
-      {/* Mobile Menu Overlay */}
       {isOpen && (
         <>
-          {/* Backdrop */}
-          <div 
+          <div
             className="fixed inset-0 bg-black/50 z-40"
             onClick={() => setIsOpen(false)}
           />
-          
-          {/* Menu Panel */}
+
           <div className="fixed top-16 left-0 right-0 bg-[var(--nc-dark)] border-t border-gray-800 z-50 shadow-xl">
             <div className="max-w-7xl mx-auto px-4 py-4">
               <div className="space-y-1">
@@ -63,9 +55,9 @@ export function MobileMenu() {
                       href={href}
                       onClick={() => setIsOpen(false)}
                       className={`flex items-center gap-3 px-4 py-3 rounded-lg transition ${
-                        isActive 
-                          ? 'bg-[var(--nc-yellow)] text-[var(--nc-dark)] font-medium' 
-                          : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                        isActive
+                          ? "bg-[var(--nc-yellow)] text-[var(--nc-dark)] font-medium"
+                          : "text-gray-300 hover:bg-gray-800 hover:text-white"
                       }`}
                     >
                       <Icon className="w-5 h-5" />
@@ -74,8 +66,7 @@ export function MobileMenu() {
                   );
                 })}
               </div>
-              
-              {/* External Links */}
+
               <div className="mt-4 pt-4 border-t border-gray-800 space-y-1">
                 <a
                   href="https://newconsensus.com"

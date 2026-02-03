@@ -1,25 +1,21 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { 
-  Beaker, 
-  BookOpen, 
-  FileText, 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Beaker,
+  BookOpen,
+  FileText,
   Info,
   FlaskRound,
-  Network,
-  ListChecks
 } from "lucide-react";
 
 const navItems = [
-  { href: '/simulate', label: 'Simulator', icon: Beaker },
-  { href: '/scenarios', label: 'Scenarios', icon: FlaskRound },
-  { href: '/explained', label: 'How It Works', icon: BookOpen },
-  { href: '/diagram', label: 'Diagram', icon: Network },
-  { href: '/specification', label: 'Spec', icon: ListChecks },
-  { href: '/methodology', label: 'Methodology', icon: FileText },
-  { href: '/about', label: 'About', icon: Info },
+  { href: "/simulate", label: "Simulator", icon: Beaker },
+  { href: "/scenarios", label: "Scenarios", icon: FlaskRound },
+  { href: "/explained", label: "How It Works", icon: BookOpen },
+  { href: "/methodology", label: "Methodology", icon: FileText },
+  { href: "/about", label: "About", icon: Info },
 ];
 
 export function NavLinks() {
@@ -30,16 +26,16 @@ export function NavLinks() {
       {navItems.map(({ href, label, icon: Icon }) => {
         const isActive = pathname === href;
         return (
-          <Link 
+          <Link
             key={href}
-            href={href} 
+            href={href}
             className={`flex items-center gap-1.5 transition ${
-              isActive 
-                ? 'text-[var(--nc-yellow)] font-medium' 
-                : 'text-gray-300 hover:text-white'
+              isActive
+                ? "text-[var(--nc-yellow)] font-medium"
+                : "text-gray-300 hover:text-white"
             }`}
           >
-            <Icon className={`w-4 h-4 ${isActive ? 'text-[var(--nc-yellow)]' : ''}`} />
+            <Icon className={`w-4 h-4 ${isActive ? "text-[var(--nc-yellow)]" : ""}`} />
             <span>{label}</span>
           </Link>
         );

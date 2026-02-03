@@ -19,7 +19,7 @@ module.exports = {
     {
       name: 'econsim-dashboard',
       script: 'npm',
-      args: 'start -- -p 3004',
+      args: 'start -- -p 3434',
       cwd: '/home/zack/repos/beforeit-sim/dashboard',
       env: {
         NODE_ENV: 'production',

@@ -20,7 +20,9 @@ import {
   GitCompare,
   BookMarked,
   ArrowRight,
-  ExternalLink
+  ExternalLink,
+  Network,
+  ListChecks
 } from 'lucide-react';
 
 export default function MethodologyPage() {
@@ -77,6 +79,8 @@ export default function MethodologyPage() {
             <TOCLink href="#parameters" icon={<Settings className="w-4 h-4" />}>6. Parameter Values</TOCLink>
             <TOCLink href="#comparison" icon={<GitCompare className="w-4 h-4" />}>7. Comparison to DSGE</TOCLink>
             <TOCLink href="#references" icon={<BookOpen className="w-4 h-4" />}>8. References</TOCLink>
+            <TOCLink href="/diagram" icon={<Network className="w-4 h-4" />}>Full System Diagram</TOCLink>
+            <TOCLink href="/specification" icon={<ListChecks className="w-4 h-4" />}>Detailed Specification</TOCLink>
           </div>
         </nav>
 
