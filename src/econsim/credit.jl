@@ -209,8 +209,12 @@ function process_loan_payments!(cbank::CommercialBank, firms::Vector{Firm})
     end
     
     # Record interest income on the commercial bank
+    # BUG 34 FIX: Only track income, do NOT add to reserves.
+    # Interest payments from firms destroy money in the private sector.
+    # The bank records income which flows to capital via period profit.
+    # Previously, adding to reserves created a money trap: 260K accumulated
+    # over 20 years, draining 112% of private sector wealth growth.
     cbank.interest_income += total_interest_collected
-    cbank.reserves += total_interest_collected
     
     return (
         total_interest_collected = total_interest_collected,

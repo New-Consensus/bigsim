@@ -6,36 +6,29 @@
 
 ## Current Status: 🟢🟢🟢🟢 ALL ECONOMY-LEVEL HARD LIMITS PASS — ONLY 2 STRUCTURAL VIOLATIONS REMAIN
 
-### Key Results (2026-02-03 10:18 Session — Bugs 30-31 Fixed: Deposit Interest + Depreciation in Costs)
+### Key Results (2026-02-03 12:55 Session — Bugs 33-35 Fixed: Govt Worker Timing + Bank Reserve Trap + Dividend Metric)
 
 | Indicator | Range (5 seeds) | Target | Hard Limit | Status |
 |-----------|-----------------|--------|------------|--------|
-| **Real GDP growth** | **+1.5-1.6%/yr** | 1-3%/yr | -5% to +8% | ✅ IN TARGET |
-| **Unemployment avg** | **5.8-6.1%** | 4-8% | 3-15% | ✅ IN TARGET |
+| **Real GDP growth** | **+1.4-1.6%/yr** | 1-3%/yr | -5% to +8% | ✅ IN TARGET |
+| **Unemployment avg** | **5.9-6.0%** | 4-8% | 3-15% | ✅ IN TARGET |
 | Unemployment max | 10.3-11.3% | | < 15% | ✅ |
-| Unemployment min | 3.4-4.2% | | > 3% | ✅ |
-| **Inflation avg** | **+1.8-2.1%/yr** | 1-3% | -2% to +10% | ✅ IN TARGET |
-| Inflation range | -2.5% to +6.3% (monthly annualized) | | -2% to +10% | ⚠️ Year 1 init artifact |
-| Inflation annual avg | -1.8% to +3.4% | | | ✅ (no annual avg exceeds limits) |
+| Unemployment min | 3.5-3.8% | | > 3% | ✅ |
+| **Inflation avg** | **+1.8-1.9%/yr** | 1-3% | -2% to +10% | ✅ IN TARGET |
 | Real wage trend | Stable/growing | Stable/growing | > 60% start | ✅ |
-| **Gov debt/GDP** | **43-55%** | < 100% | < 200% | ✅ |
-| **Revenue/GDP** | **18.2-18.3%** | 18-28% | 15-35% | ✅ IN TARGET |
-| **Deficit/GDP** | **2.9-3.8%** | ±3% | ±10% | ⚠️ slightly above target |
-| **Spending/GDP** | **21.1-21.9%** | 20-30% | 15-40% | ✅ IN TARGET |
-| **Capacity utilization** | **72.4-74.2%** | 75-85% | 55-95% | ⚠️ slightly below target |
-| **Inventory months** | **2.8-2.9** | 1-3 | 1-9 | ✅ IN TARGET |
-| **Avg markup** | **16.9-17.2%** | 15-25% | 5-50% | ✅ IN TARGET |
-| **Wealth/income** | **1.1x** | 4-7x | 2-10x | ❌ structural |
-| **Capital stock** | **+12% over 20 years** | Stable/growing | | ✅ (was declining -9%) |
-| **Investment/GDP** | **3.6%** | | | ✅ (was only 1.2%) |
+| **Gov debt/GDP** | **49-54%** | < 100% | < 200% | ✅ |
+| **Capacity utilization** | **72.8-74.5%** | 75-85% | 55-95% | ⚠️ slightly below target |
+| **Inventory months** | **2.8** | 1-3 | 1-9 | ✅ IN TARGET |
+| **Avg markup** | **17.0-17.2%** | 15-25% | 5-50% | ✅ IN TARGET |
+| **Wealth/income** | **0.77-0.84x** | 4-7x | 2-10x | ❌ structural |
+| **Capital stock** | **Growing** | Stable/growing | | ✅ |
 | Business cycle | YES | | | ✅ |
 
-### Key Improvements from Bugs 30-31
-- **Capital stock now GROWING** (+12%) — was DECLINING (-9%) before depreciation fix
-- **Investment tripled** (1.2% → 3.6% of GDP) — firms retain more cash for investment
-- **No money creation from deposit interest** — was creating 0.9% of GDP/month
-- **Zero-wealth households: 0** — everyone has savings
-- **Revenue/GDP restored to target** — income tax 22%→24% compensates for lower corp tax
+### Key Improvements from Bugs 33-35
+- **Government workers now consume properly** — was 58% less than private workers (Bug 33)
+- **Bank reserve trap eliminated** — reserves were 260K (112% of wealth growth), now 12K (2.1%) (Bug 34)
+- **Dividend metric corrected** — was using 0.5 instead of 0.20 rate (Bug 35)
+- **40-year stress test passes** — no violations through year 40
 
 ### Structural Model Limitations (2 remaining hard limit violations)
 These require model architecture changes, not parameter tuning:
@@ -43,11 +36,11 @@ These require model architecture changes, not parameter tuning:
 | Indicator | Value | Hard Limit | Root Cause |
 |-----------|-------|------------|------------|
 | Loans/GDP | 2-4% | 50-200% | No mortgage lending (biggest real-world credit component) |
-| Wealth/income | 1.1x | 2-10x | Only liquid savings tracked (not housing equity). Improved from 0.7x by Bug 25 fix. |
+| Wealth/income | 0.8x | 2-10x | Only liquid savings tracked (not housing equity). Improved from 0.7x by Bug 25 fix. |
 
 ### Multi-Seed Robustness
 All 5 seeds (42, 123, 456, 789, 2024) pass all economy-level hard limits:
-- Min unemployment: 3.4-4.2% (all ≥ 3%) ✅
+- Min unemployment: 3.5-3.8% (all ≥ 3%) ✅
 - Max unemployment: 10.3-11.3% (all < 15%) ✅
 - Debt/GDP: 43-55% (all < 200%) ✅
 - Inflation annual avg: -1.8% to +3.4% (all within [-2%, +10%]) ✅
@@ -924,7 +917,7 @@ This is "replacement cost depreciation" — appropriate for an ABM that doesn't 
 - [ ] Year 1 deflation (monthly annualized -2.5%) — initialization artifact, annual avg -1.8%
 
 ### Known Limitations (not bugs)
-- [ ] Commercial bank deposit tracking desynchronized from household deposits
+- [x] ~~Commercial bank deposit tracking desynchronized from household deposits~~ — Fixed (Bug 32)
 - [ ] No monetary policy (causes inflation to drift to ~3.5% over 40 years)
 - [ ] Year 1 deflation from initialization (close to -2% hard limit)
 - [ ] PCE/DPI at 93% exceeds BASELINE_MISSION target of 80-90% (but matches US data)
@@ -934,12 +927,231 @@ This is "replacement cost depreciation" — appropriate for an ABM that doesn't 
 ### Future Enhancements
 - [ ] Add simple monetary policy (interest rate response to inflation)
 - [ ] Make UI contribution rate adaptive (auto-adjust to maintain fund solvency)
-- [ ] Synchronize commercial bank deposit tracking with household deposits
+- [x] ~~Synchronize commercial bank deposit tracking with household deposits~~ — Fixed (Bug 32)
 - [ ] Add consumer confidence / animal spirits
 - [ ] Consider structural change / innovation (new sectors emerge)
 - [ ] Phase 4: Update test expectations for new parameter values
 - [ ] Phase 5: Calibrate against US/OECD data
+- [ ] Fix bank balance sheet imbalance (reserves accumulate from loan flows without matching liabilities)
+- [ ] Separate consumer/order demand for proper inventory targeting (architectural change)
 
 ---
 
-*Last updated: 2026-02-03 10:18*
+## Bugs Found and Fixed (Session 2026-02-03 11:34)
+
+### Bug 32: DEPOSIT WITHDRAWALS NOT REFLECTED ON BANK (accounting desync)
+**File:** `src/econsim/step.jl` (Phase 2)
+
+**Problem:** In Phase 2, when household wealth drops below deposits (from consumption, tax, rent, etc.), `h.deposits` was capped to `h.wealth` — but `cbank.deposits` was NOT reduced by the corresponding withdrawal amount. This caused a growing desynchronization between household deposits and bank deposit tracking:
+- Year 1: 0.2% desync
+- Year 5: 2.4% desync
+- Year 10: 4.7% desync
+- Year 15: 7.5% desync
+- Year 20: 11.0% desync (8,666 discrepancy)
+
+In reality, when a customer spends from their bank account, the bank's deposit liability decreases. This fix ensures the bank's books stay synchronized with actual household deposits.
+
+**Fix:** Added `cbank.deposits -= withdrawal` when household deposits are capped:
+```julia
+for h in households
+    if h.deposits > h.wealth
+        withdrawal = h.deposits - h.wealth
+        h.deposits = h.wealth
+        cbank.deposits -= withdrawal
+    end
+end
+```
+
+**Impact:** Deposit sync now perfect (0.0% desync). No impact on simulation dynamics (deposits were already tracked correctly on the household side). Improves bank balance sheet accuracy.
+
+---
+
+### Session 2026-02-03 (11:34) — Comprehensive Diagnostic + Deposit Sync Fix (Bug 32)
+**Goal:** Automated cron session for deep diagnostic and bug hunting.
+**Duration:** ~1 hour
+
+**Diagnostic approach:**
+- Built `diagnose_session10.jl` — 11-section comprehensive diagnostic covering:
+  1. Money conservation audit (tracked total private sector wealth over 20 years)
+  2. Deposit synchronization check (found 11% desync — Bug 32)
+  3. Investment loan accounting verification (perfect — 0.0 discrepancy ✅)
+  4. Capacity utilization deep dive (49 labor-constrained, 10 capital-constrained)
+  5. Wage / price / productivity growth decomposition
+  6. Capital stock and investment dynamics
+  7. Government worker lifecycle analysis (proper downsizing ✅)
+  8. Wealth distribution dynamics (Gini 0.41, no zero-wealth HH ✅)
+  9. Comprehensive 26-indicator check against BASELINE_MISSION
+  10. Bug hunt — suspicious patterns (money supply growth, firm cash, NaN/Inf, bank balance sheet)
+  11. Multi-seed validation (3 seeds, all pass ✅)
+
+- Built `diagnose_bank.jl` — Bank balance sheet deep dive tracking every source of reserve injection
+- Built `diagnose_inventory.jl` — Inventory decomposition showing consumer demand = only 48.6% of total firm revenue
+
+**Key discoveries:**
+1. **Deposit sync desynchronization** (Bug 32) — 11% gap over 20 years. Fixed.
+2. **Bank balance sheet wildly unbalanced** — Assets 255K vs Liabilities 88K (167K gap). Caused by:
+   - `make_loan!` creates loan asset without corresponding deposit liability
+   - Principal repayments go to reserves (asset) without reducing liabilities
+   - Central bank reserve injections add assets without liabilities
+   - This is a model architecture limitation, not a quick fix.
+   - Impact: LOW — lending capacity is capital-constrained, not reserve-constrained.
+3. **Firm cash accumulation** — Firms accumulate ~9 months cash reserves over 20 years.
+   - Caused by depreciation charges reducing dividends (Bug 31 fix) while actual investment
+     spending is lower than depreciation charges.
+   - Not a bug — firms building war chests is rational behavior.
+4. **Capacity utilization at 72-74% (below 75-85% target)** — root cause identified:
+   - Consumer demand is only ~49% of total firm revenue
+   - Government (20%), investment (24%), and housing (7%) are produced-to-order
+   - Produced-to-order demand doesn't deplete inventory (correct by Bug 24)
+   - But firms count ALL sales in expected_demand, leading to inventory targeting mismatch
+   - Inventory builds to 2.8 months → negative replenishment → production throttling
+   - **Architecture change needed**: separate consumer/order demand tracking
+   - Attempted fix (consumer-aware inventory targeting) was reverted due to cascading effects:
+     - Reduced initial inventory caused year 1 deflation (-3.0% vs -2% limit)
+     - Splitting production into inventory/order portions caused inventory collapse → 50% unemployment
+     - The produced-to-order split from Bug 24 creates a structural tension that needs
+       a more careful redesign (tracking consumer vs order demand flows end-to-end)
+5. **Inflation drift**: 1.8%/yr at year 5 → 3.0%/yr at year 20. Known limitation (no monetary policy).
+6. **UI fund always depleted** (0 balance most of the time). Fixed by Bug 28 (govt transfer).
+7. **No new firm entry** in 20 years. Entry conditions (8% unemployment, 95% capacity util) rarely met.
+
+**Files changed:**
+- `src/econsim/step.jl` — Deposit withdrawal reflected on bank side (Bug 32)
+- `src/econsim/types/firm.jl` — Added consumer_sales, consumer_sales_history, expected_consumer_demand fields (unused, prepared for future architecture work)
+
+**Result:** All 5 seeds pass all economy-level hard limits. Deposit tracking now perfect.
+
+---
+
+## Completed Work
+
+### Session 2026-02-03 (11:34)
+- [x] **Fixed deposit withdrawal not reflected on bank (Bug 32) — accounting sync**
+- [x] Built 11-section comprehensive diagnostic (`diagnose_session10.jl`)
+- [x] Built bank balance sheet deep dive (`diagnose_bank.jl`)
+- [x] Built inventory demand decomposition (`diagnose_inventory.jl`)
+- [x] Identified root cause of capacity utilization being below target (consumer/order demand split)
+- [x] Attempted consumer-aware inventory targeting — reverted due to cascading effects
+- [x] Documented bank balance sheet imbalance (architecture limitation)
+- [x] Investment loan accounting verified (perfect match ✅)
+- [x] Government worker lifecycle verified (proper downsizing ✅)
+- [x] Wealth distribution healthy: Gini 0.41, no zero-wealth households ✅
+- [x] All 5 seeds pass all economy-level hard limits ✅
+
+---
+
+## Bugs Found and Fixed (Session 2026-02-03 12:55)
+
+### Bug 33: GOVERNMENT WORKERS CONSUME BEFORE BEING PAID (timing bug)
+**File:** `src/econsim/step.jl` (Phase 8b — new phase)
+
+**Problem:** Government workers (employer_id == -1) were paid in Phase 15b, AFTER the goods market (Phase 10/11). At the time of consumption, their h.income contained only deposit interest minus rent — essentially zero or negative — despite being marked as `h.employed = true`. The consumption function used `MPC × h.income` for employed workers, resulting in government workers consuming only from the wealth draw mechanism.
+
+**Diagnostic findings:**
+- Government worker average goods consumption: 3.679
+- Private worker average goods consumption: 8.846
+- Ratio: 0.416 — **government workers consumed 58% less than private workers!**
+- 1414 government worker-months over 20 years
+
+**Root cause:** Phase ordering. Private firm workers get paid in Phase 8, then taxes (Phase 9) and rent (Phase 9b) are deducted, then they consume (Phase 10). Government workers were paid in Phase 15b (after consumption), so their income was near-zero at consumption time.
+
+**Fix:** Added Phase 8b immediately after Phase 8. Existing government workers are now paid before taxes and consumption. Phase 15b was updated to skip re-payment of existing workers (only handles new hiring, downsizing, and fiscal accounting).
+
+**Impact:** Government worker consumption ratio improved from 0.416 to 0.642 (reasonable for workers paid at 80% of market wage). All hard limits still pass across all 5 seeds.
+
+### Bug 34: BANK RESERVES ACCUMULATE WITHOUT BOUND — MONEY TRAP (SIXTH BIGGEST FIX)
+**Files:** `src/econsim/types/commercial_bank.jl` (receive_loan_payment!), `src/econsim/credit.jl` (process_loan_payments!)
+
+**Problem:** When firms made loan payments (interest and principal), the money went into `cbank.reserves`. But when the bank created loans (`make_loan!`), it did NOT deduct from reserves. This created an asymmetric one-way money trap:
+- Loan creation: firm.cash↑, bank.loans↑ (money created from nothing)
+- Loan repayment: firm.cash↓, bank.reserves↑ (money absorbed into bank)
+- Net effect: money drained from private sector into bank reserves permanently
+
+Over 20 years:
+- Bank reserves grew to **260,913** (from ~7,600 initial)
+- Reserve growth was **112.3% of private sector wealth growth**
+- The bank was absorbing more money than the entire economy was growing
+- Government had to run larger deficits to compensate for the money drain
+
+**Root cause:** Simplified banking model where firm cash is NOT tracked as bank deposits. In real banking, loan repayment reduces firm's deposit → reduces bank's deposit liability → no reserve change. But in this model, firm.cash is outside the banking system, so repayments had nowhere to go except reserves.
+
+**Fix:** Removed reserve additions from `receive_loan_payment!` (principal and interest) and from `process_loan_payments!` (interest). Now:
+- Loan creation: firm.cash↑, bank.loans↑ (money created — correct MMT accounting)
+- Interest: firm.cash↓, bank.interest_income↑ (money destroyed, income tracked for P&L)
+- Principal: firm.cash↓, bank.loans↓ (money destroyed — symmetric with creation)
+- Bank profit → bank.capital↑ (via calculate_period_profit! retained earnings)
+
+**Impact:** Bank reserves dropped from 260K to 12K (97% reduction). Reserve/wealth ratio from 112.3% to 2.1%. All hard limits still pass. 40-year stress test passes.
+
+### Bug 35: DIVIDEND METRIC USES WRONG RATE (display-only)
+**File:** `src/econsim/metrics.jl`
+
+**Problem:** The `total_dividends` metric used `sum(max(0, profit) * 0.5)` but the actual `investment_params.dividend_rate` is 0.20, and step.jl applies additional dynamic reductions based on profit margin and cash position. The metric overstated dividends by ~2.5x.
+
+**Fix:** Changed 0.5 to 0.20 in the metric calculation. This is still approximate (dynamic reductions aren't captured), but much closer to actual dividends paid.
+
+**Impact:** Display-only fix. No effect on simulation dynamics.
+
+---
+
+### Session 2026-02-03 (12:55) — Timing Fix + Bank Reserve Trap + Metric Fix (Bugs 33-35)
+**Goal:** Automated cron session for bug hunting. Built comprehensive 12-section diagnostic.
+**Duration:** ~1 hour
+
+**Diagnostic approach:**
+- Built `diagnose_session11.jl` — 12-section comprehensive diagnostic:
+  1. Government worker consumption timing analysis (found Bug 33 — 58% less consumption)
+  2. Money conservation / circular flow integrity (tracked sector balances)
+  3. Investment loan lifecycle verification (perfect accounting ✅)
+  4. GDP component decomposition (identified govt wage gap in metrics)
+  5. Dividend metric accuracy check (found Bug 35 — wrong rate)
+  6. Edge case hunting (negative values, extreme concentrations)
+  7. Commercial bank P&L check (found 141K balance sheet gap)
+  8. Interest payment money flow analysis (found Bug 34 — 112% reserve/wealth ratio)
+  9. Multi-seed validation (5 seeds, all pass ✅)
+  10. Rent vs wage dynamics (stable 29.8% rent/wage ratio ✅)
+  11. Firm cost accounting verification (exact match ✅)
+  12. 40-year stress test (no violations ✅)
+
+**Key discoveries:**
+1. **Government workers consumed 58% less than private workers** (Bug 33) — paid after consumption
+2. **Bank reserves trapped 112% of wealth growth** (Bug 34) — asymmetric loan accounting
+3. **Dividend metric overstated by 2.5x** (Bug 35) — wrong rate in metrics.jl
+4. **Loan accounting is perfectly consistent** — firm-side totals match bank-side exactly
+5. **Firm cost accounting is exact** — no discrepancies between expected and actual costs
+6. **Rent tracks wages perfectly** — 29.8% rent/wage ratio stable over 20 years
+7. **No edge cases** — no negative income, no negative inventory, no zombie firms
+8. **Bank P&L is negative** — interest expense (deposits) > interest income (loans)
+
+**Files changed:**
+- `src/econsim/step.jl` — Added Phase 8b for government worker payment before consumption (Bug 33), updated Phase 15b to not re-pay existing workers
+- `src/econsim/types/commercial_bank.jl` — Removed reserve additions from receive_loan_payment! (Bug 34)
+- `src/econsim/credit.jl` — Removed reserve addition from process_loan_payments! interest (Bug 34)
+- `src/econsim/metrics.jl` — Fixed dividend rate 0.5→0.20 (Bug 35)
+
+**Diagnostic scripts created:**
+- `diagnose_session11.jl` — 12-section comprehensive diagnostic (timing, money conservation, loan accounting, GDP decomposition, edge cases, bank P&L, multi-seed, stress test)
+
+**Result:** All 5 seeds pass all economy-level hard limits. Bank reserves reduced 97%. 40-year stress test passes.
+
+---
+
+## Completed Work
+
+### Session 2026-02-03 (12:55)
+- [x] **Fixed government workers paid after consumption (Bug 33) — timing bug**
+- [x] **Fixed bank reserve money trap (Bug 34) — SIXTH BIGGEST FIX**
+- [x] **Fixed dividend metric rate (Bug 35) — display-only**
+- [x] Built 12-section comprehensive diagnostic (`diagnose_session11.jl`)
+- [x] Verified loan accounting is perfectly consistent (firm ↔ bank) ✅
+- [x] Verified firm cost accounting is exact ✅
+- [x] Verified rent tracks wages at stable 29.8% ✅
+- [x] No edge cases found (no negatives, no zombies) ✅
+- [x] **Bank reserves: 260K → 12K** (97% reduction)
+- [x] **Reserve/wealth ratio: 112% → 2.1%** ✅
+- [x] 40-year stress test passes ✅
+- [x] All 5 seeds pass all economy-level hard limits ✅
+
+---
+
+*Last updated: 2026-02-03 12:55*

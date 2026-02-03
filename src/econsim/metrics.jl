@@ -241,9 +241,11 @@ function collect_metrics(
     total_sales = sum(f.sales for f in active_firms; init=0.001)
     inventory_months = total_inventory / max(total_sales, 0.001)
     
-    # Total dividends (estimated from profits * dividend rate)
-    # Note: actual dividend calculation is more complex, this is approximate
-    total_dividends = sum(max(0.0, f.profit) * 0.5 for f in active_firms; init=0.0)
+    # Total dividends (estimated from profits * base dividend rate)
+    # Note: actual dividend rate is 0.20 with dynamic reductions in step.jl.
+    # This metric uses the base rate as an approximation.
+    # BUG 35 FIX: Was using 0.5 (50%), but actual dividend_rate is 0.20 (20%).
+    total_dividends = sum(max(0.0, f.profit) * 0.20 for f in active_firms; init=0.0)
     
     # Average markup
     avg_markup = if isempty(active_firms)

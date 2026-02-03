@@ -123,10 +123,16 @@ function step!(
     # We don't need to transfer - just track that deposits <= wealth
     
     # Ensure deposits don't exceed wealth
+    # BUG 32 FIX: When household wealth drops below deposits (from consumption,
+    # tax, rent, etc.), the excess deposits must be withdrawn. Previously, only
+    # h.deposits was capped but cbank.deposits was NOT reduced, creating a
+    # growing desynchronization (~11% over 20 years). In reality, when a customer
+    # spends from their bank account, the bank's deposit liability decreases.
     for h in households
         if h.deposits > h.wealth
-            # Withdraw excess back to cash (reduce deposits to match wealth)
+            withdrawal = h.deposits - h.wealth
             h.deposits = h.wealth
+            cbank.deposits -= withdrawal
         end
     end
     
@@ -264,6 +270,7 @@ function step!(
         replenishment = inventory_gap * 0.30
         
         # Production target = expected demand + inventory replenishment + small buffer
+        # Note: total expected_demand used for production (serves all demand types)
         production_target = firm.expected_demand + replenishment + firm.expected_demand * 0.05
         
         # Don't produce below 50% of expected demand (keep factory running)
@@ -446,6 +453,41 @@ function step!(
     end
     
     # Note: Deposit interest already paid in Banking Phase
+    
+    #==========================================================================
+    # Phase 8b: GOVERNMENT WORKER WAGE PAYMENT (BUG 33 FIX)
+    # 
+    # Previously, government workers were paid in Phase 15b — AFTER the
+    # goods market (Phase 10/11). At consumption time, their h.income was
+    # just deposit_interest - rent (near zero or negative), despite being
+    # marked h.employed = true. This caused them to consume 58% less than
+    # private workers, undermining the demand impact of government employment.
+    #
+    # Fix: Pay EXISTING government workers here (Phase 8b), before taxes and
+    # consumption. New hiring still happens in Phase 15b (after unemployment
+    # is computed), but newly hired workers are unemployed at consumption
+    # time and correctly use the unemployed consumption path.
+    #
+    # The government wage bill is tracked here and added to govt.spending
+    # later in Phase 15b (where the fiscal accounting happens).
+    ==========================================================================#
+    
+    # Calculate avg_wage for government pay (80% of private sector average)
+    employed_private_wages = [h.wage for h in households if h.employed && h.employer_id != -1]
+    avg_wage_for_govt = isempty(employed_private_wages) ? wage_params.base_wage :
+                        sum(employed_private_wages) / length(employed_private_wages)
+    govt_wage_rate_early = avg_wage_for_govt * 0.80
+    
+    # Pay existing government workers (hired in previous periods)
+    govt_wage_bill_early = 0.0
+    for h in households
+        if h.employer_id == -1 && h.employed
+            h.wage = govt_wage_rate_early
+            h.income += govt_wage_rate_early
+            h.wealth += govt_wage_rate_early
+            govt_wage_bill_early += govt_wage_rate_early
+        end
+    end
     
     #==========================================================================
     # Phase 9: GOVERNMENT FISCAL PHASE
@@ -968,19 +1010,11 @@ function step!(
     n_total = length(households)
     current_unemp_rate = 1.0 - (n_employed_now / n_total)
     
-    # Pay existing government workers first (hired in previous periods)
-    # They need to be paid each period, just like firm employees
+    # BUG 33 FIX: Existing government workers are now paid in Phase 8b
+    # (before consumption), so they consume at normal levels.
+    # We use the wage bill from Phase 8b for fiscal accounting.
     govt_wage_rate = avg_wage * 0.80  # Government pays 80% of market wage (realistic public sector)
-    govt_wage_bill = 0.0
-    
-    for h in households
-        if h.employer_id == -1 && h.employed
-            h.wage = govt_wage_rate
-            h.income += govt_wage_rate
-            h.wealth += govt_wage_rate
-            govt_wage_bill += govt_wage_rate
-        end
-    end
+    govt_wage_bill = govt_wage_bill_early  # From Phase 8b
     
     # Hire NEW workers when unemployment is elevated (>10%)
     # Government acts as employer of last resort to prevent death spirals

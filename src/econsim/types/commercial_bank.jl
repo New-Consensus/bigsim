@@ -261,17 +261,39 @@ end
     receive_loan_payment!(bank::CommercialBank, principal::Float64, interest::Float64)
 
 Process a loan repayment (principal + interest).
+
+BUG 34 FIX: Previously, principal and interest were added to bank.reserves.
+Since loan creation (make_loan!) does NOT deduct from reserves, this created
+an asymmetric money trap: money created from nothing when lending, then
+absorbed into reserves on repayment. Over 20 years, reserves accumulated
+260K (112% of private sector wealth growth), permanently draining money
+from the circular flow.
+
+In the model, firm cash exists outside the banking system (firms don't have
+deposit accounts). Loan creation creates money (firm.cash↑, bank.loans↑).
+Loan repayment should DESTROY that money (firm.cash↓, bank.loans↓).
+Interest payments transfer from firms to bank income (firm.cash↓,
+bank.interest_income↑), which flows to capital via period profit.
+
+Reserves should only change through:
+- Household deposit/withdrawal flows
+- Central bank monetary policy operations
+- Deposit interest payments
 """
 function receive_loan_payment!(bank::CommercialBank, principal::Float64, interest::Float64)
-    # Principal reduces loans outstanding
+    # Principal reduces loans outstanding (money destruction)
     actual_principal = min(principal, bank.loans_outstanding)
     bank.loans_outstanding -= actual_principal
     bank.loan_repayments_this_period += actual_principal
-    bank.reserves += actual_principal
+    # BUG 34 FIX: Do NOT add principal to reserves.
+    # The money was created from nothing (make_loan!), so repayment destroys it.
     
-    # Interest is income
+    # Interest is income (tracked for P&L, flows to capital via period profit)
     bank.interest_income += interest
-    bank.reserves += interest
+    # BUG 34 FIX: Do NOT add interest to reserves.
+    # Interest payment: firm.cash↓, bank.interest_income↑.
+    # The money leaves the private sector. Bank records income which becomes
+    # capital via calculate_period_profit! (retained earnings).
 end
 
 """

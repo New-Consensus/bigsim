@@ -82,9 +82,6 @@ function update_expected_demand!(f::Firm)
     weights = Vector{Float64}(undef, n)
     
     for i in 1:n
-        # Newer observations (higher i) get higher weight
-        # When i = n (newest), exponent = 0, so weight = α * 1 = α
-        # When i = 1 (oldest), exponent = n-1, so weight = α * (1-α)^(n-1)
         weights[i] = α * (1 - α)^(n - i)
     end
     
