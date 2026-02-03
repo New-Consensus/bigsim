@@ -216,7 +216,8 @@ function run_with_params(overrides::Dict{Symbol, Float64};
     
     # Run simulation
     history = Vector{StepMetrics}(undef, n_steps)
-    last_metrics = nothing
+    # Step-0 metrics: ensures step 1 has complete lookback
+    last_metrics = collect_metrics(economy, nothing)
     
     for step in 1:n_steps
         metrics = step!(

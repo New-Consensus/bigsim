@@ -60,8 +60,9 @@ function run_scenario_simulation(
         println("  Policies: $(length(scenario.policies))")
     end
     
-    # Run simulation
-    last_metrics = nothing
+    # Create step-0 metrics from initialized economy (complete lookback)
+    # Ensures step 1 has equilibrium values for inflation calc and govt.potential_gdp
+    last_metrics = collect_metrics(economy, nothing)
     
     for step in 1:n_steps
         # Apply scenario modifications BEFORE the step

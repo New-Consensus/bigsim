@@ -1268,8 +1268,12 @@ function run_simulation(
     # Pre-allocate history
     history = Vector{StepMetrics}(undef, n_steps)
     
-    # Run simulation
-    last_metrics = nothing
+    # Create step-0 metrics from initialized economy (complete lookback)
+    # Without this, step 1 is the ONLY step where last_metrics is nothing,
+    # causing: (a) inflation = 0.0 (no previous avg_price reference),
+    # (b) govt.potential_gdp update skipped. This ensures step 1 behaves
+    # exactly like any other step — it has equilibrium values for everything.
+    last_metrics = collect_metrics(economy, nothing)
     
     for step in 1:n_steps
         metrics = step!(
@@ -1332,7 +1336,12 @@ function run_simulation_with_economy(
     economy = initialize_economy(params, rng)
     
     history = Vector{StepMetrics}(undef, n_steps)
-    last_metrics = nothing
+    # Create step-0 metrics from initialized economy (complete lookback)
+    # Without this, step 1 is the ONLY step where last_metrics is nothing,
+    # causing: (a) inflation = 0.0 (no previous avg_price reference),
+    # (b) govt.potential_gdp update skipped. This ensures step 1 behaves
+    # exactly like any other step — it has equilibrium values for everything.
+    last_metrics = collect_metrics(economy, nothing)
     
     for step in 1:n_steps
         metrics = step!(

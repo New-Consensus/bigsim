@@ -137,7 +137,8 @@ function run_simulation_api(;
     
     # Run simulation and collect history
     history = StepMetrics[]
-    last_metrics = nothing
+    # Step-0 metrics: ensures step 1 has complete lookback (inflation, potential_gdp)
+    last_metrics = collect_metrics(economy, nothing)
     
     for t in 1:periods
         metrics = step!(economy, params; rng=rng, last_metrics=last_metrics)
