@@ -81,6 +81,21 @@ export default function SimulatorPage() {
   const [firms, setFirms] = useState(100);
   const [years, setYears] = useState(10);
   const [seed, setSeed] = useState<string>('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Advanced init params (undefined = use server defaults)
+  const [initialWealth, setInitialWealth] = useState<string>('');
+  const [initialFirmCash, setInitialFirmCash] = useState<string>('');
+  const [baseMarkup, setBaseMarkup] = useState<string>('');
+  const [initEmploymentRate, setInitEmploymentRate] = useState<string>('');
+  const [initInventoryMonths, setInitInventoryMonths] = useState<string>('');
+  const [initDebtMultiplier, setInitDebtMultiplier] = useState<string>('');
+  const [initLoanFraction, setInitLoanFraction] = useState<string>('');
+  const [initLoanMonths, setInitLoanMonths] = useState<string>('');
+  const [initRetainedEarnings, setInitRetainedEarnings] = useState<string>('');
+  const [initBorrowerCash, setInitBorrowerCash] = useState<string>('');
+  const [outputBuffer, setOutputBuffer] = useState<string>('');
+  const [wealthInequality, setWealthInequality] = useState<string>('');
 
   // Load cached simulation result on mount (so visitors see charts immediately)
   useEffect(() => {
@@ -117,6 +132,18 @@ export default function SimulatorPage() {
         n_firms: firms,
         periods: years * 12,
         seed: seed ? parseInt(seed, 10) : undefined,
+        ...(initialWealth ? { initial_wealth: parseFloat(initialWealth) } : {}),
+        ...(initialFirmCash ? { initial_firm_cash: parseFloat(initialFirmCash) } : {}),
+        ...(baseMarkup ? { base_markup: parseFloat(baseMarkup) } : {}),
+        ...(wealthInequality ? { wealth_inequality: parseFloat(wealthInequality) } : {}),
+        ...(outputBuffer ? { output_buffer: parseFloat(outputBuffer) } : {}),
+        ...(initEmploymentRate ? { init_employment_rate: parseFloat(initEmploymentRate) } : {}),
+        ...(initInventoryMonths ? { init_inventory_months: parseFloat(initInventoryMonths) } : {}),
+        ...(initDebtMultiplier ? { init_debt_multiplier: parseFloat(initDebtMultiplier) } : {}),
+        ...(initLoanFraction ? { init_loan_fraction: parseFloat(initLoanFraction) } : {}),
+        ...(initLoanMonths ? { init_loan_months: parseFloat(initLoanMonths) } : {}),
+        ...(initRetainedEarnings ? { init_retained_earnings: parseFloat(initRetainedEarnings) } : {}),
+        ...(initBorrowerCash ? { init_borrower_cash: parseFloat(initBorrowerCash) } : {}),
       };
       const res = await runEconSimulation(config);
       setResult(res);
@@ -474,6 +501,51 @@ export default function SimulatorPage() {
                       className="w-full px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
                     />
                     <p className="text-xs text-slate-600 mt-1">For reproducible runs</p>
+                  </div>
+
+                  {/* Advanced Parameters (collapsible) */}
+                  <div className="border-t pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowAdvanced(!showAdvanced)}
+                      className="text-sm text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
+                    >
+                      {showAdvanced ? '▼' : '▶'} Advanced Init Parameters
+                    </button>
+                    {showAdvanced && (
+                      <div className="mt-3 space-y-3 bg-slate-50 rounded-lg p-3">
+                        <p className="text-xs text-slate-500 mb-2">Leave blank for defaults. These control initial economic conditions.</p>
+                        
+                        <div className="grid grid-cols-2 gap-3">
+                          {[
+                            { label: 'Household Wealth', state: initialWealth, setter: setInitialWealth, default_: '100', hint: 'Mean starting wealth' },
+                            { label: 'Firm Cash', state: initialFirmCash, setter: setInitialFirmCash, default_: '500', hint: 'Starting cash per firm' },
+                            { label: 'Base Markup', state: baseMarkup, setter: setBaseMarkup, default_: '0.172', hint: 'Firm price markup' },
+                            { label: 'Employment Rate', state: initEmploymentRate, setter: setInitEmploymentRate, default_: '0.965', hint: 'Initial % employed' },
+                            { label: 'Inventory (months)', state: initInventoryMonths, setter: setInitInventoryMonths, default_: '2.9', hint: 'Starting inventory' },
+                            { label: 'Debt Multiplier', state: initDebtMultiplier, setter: setInitDebtMultiplier, default_: '7.0', hint: 'Govt debt / monthly GDP' },
+                            { label: 'Loan Fraction', state: initLoanFraction, setter: setInitLoanFraction, default_: '0.30', hint: '% of firms with loans' },
+                            { label: 'Loan Size (months)', state: initLoanMonths, setter: setInitLoanMonths, default_: '2.0', hint: 'Loan = N × wage bill' },
+                            { label: 'Retained Earnings', state: initRetainedEarnings, setter: setInitRetainedEarnings, default_: '1.5', hint: 'Multiple of firm cash' },
+                            { label: 'Borrower Cash', state: initBorrowerCash, setter: setInitBorrowerCash, default_: '1.0', hint: 'Cash mult for borrowers' },
+                            { label: 'Output Buffer', state: outputBuffer, setter: setOutputBuffer, default_: '0.2', hint: 'Extra production margin' },
+                            { label: 'Wealth Inequality', state: wealthInequality, setter: setWealthInequality, default_: '0.5', hint: 'Log-normal std dev' },
+                          ].map(({ label, state, setter, default_, hint }) => (
+                            <div key={label}>
+                              <label className="block text-xs font-medium text-slate-600">{label}</label>
+                              <input
+                                type="text"
+                                value={state}
+                                onChange={(e) => setter(e.target.value)}
+                                placeholder={default_}
+                                className="w-full px-2 py-1 text-sm border rounded focus:ring-blue-500 focus:border-blue-500"
+                              />
+                              <p className="text-[10px] text-slate-400">{hint}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <button

@@ -9,6 +9,19 @@ export interface EconSimConfig {
   n_firms: number;
   periods: number;
   seed?: number | null;
+  // Tunable init params
+  initial_wealth?: number;
+  initial_firm_cash?: number;
+  base_markup?: number;
+  wealth_inequality?: number;
+  output_buffer?: number;
+  init_employment_rate?: number;
+  init_inventory_months?: number;
+  init_debt_multiplier?: number;
+  init_loan_fraction?: number;
+  init_loan_months?: number;
+  init_retained_earnings?: number;
+  init_borrower_cash?: number;
 }
 
 export interface StepMetrics {
