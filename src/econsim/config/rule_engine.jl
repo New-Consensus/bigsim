@@ -1,9 +1,11 @@
 # Rule Engine for CrashLab Declarative Model
 # Part of Phase 2: Evaluates conditions and executes actions from rules.yaml
+# Updated in Phase 2.5: Now supports expression parsing
 
 module RuleEngine
 
 using ..ConfigSchema
+using ..Expressions
 
 export evaluate_condition, execute_action, run_rules_for_phase, run_all_phases
 export execute_rule, evaluate_conditions, execute_actions
@@ -170,8 +172,7 @@ end
     resolve_value(value, ctx::EntityContext) -> Any
 
 Resolve a value that might be a literal or an expression string.
-For Phase 2, we handle literals and simple field references.
-Complex expressions will be added in Phase 2.5.
+Phase 2.5: Now uses the full expression parser for string values.
 """
 function resolve_value(value, ctx::EntityContext)
     # If it's already a number, return it
@@ -179,31 +180,108 @@ function resolve_value(value, ctx::EntityContext)
         return value
     end
     
-    # If it's a boolean, return it
+    # If it's a boolean, return it (convert to 0/1 for comparisons)
     if value isa Bool
-        return value
+        return value ? 1.0 : 0.0
     end
     
-    # If it's a string, try to parse as expression
+    # If it's a string, use the expression parser
     if value isa String
-        # Check if it's a simple field reference
-        field_val = get_field(ctx, value)
-        if field_val !== nothing
-            return field_val
-        end
-        
-        # Try to parse as number
         try
-            return parse(Float64, value)
-        catch
-            # It's a complex expression - for now, warn and return nothing
-            # Phase 2.5 will add expression parsing
-            @debug "Complex expression not yet supported: $value"
+            # Build expression context from entity fields
+            expr_ctx = build_expression_context(ctx)
+            return evaluate(value, expr_ctx)
+        catch e
+            @warn "Failed to evaluate expression '$value': $e"
             return nothing
         end
     end
     
     return value
+end
+
+"""
+    build_expression_context(ctx::EntityContext) -> ExpressionContext
+
+Convert an EntityContext to an ExpressionContext for expression evaluation.
+"""
+function build_expression_context(ctx::EntityContext)::ExpressionContext
+    fields = Dict{String, Float64}()
+    entity = ctx.entity
+    
+    # Copy globals
+    for (k, v) in ctx.globals
+        if v isa Number
+            fields[k] = Float64(v)
+        elseif v isa Bool
+            fields[k] = v ? 1.0 : 0.0
+        end
+    end
+    
+    # Extract fields from entity
+    for fname in fieldnames(typeof(entity))
+        val = getfield(entity, fname)
+        if val isa Number
+            fields[string(fname)] = Float64(val)
+        elseif val isa Bool
+            fields[string(fname)] = val ? 1.0 : 0.0
+        end
+    end
+    
+    # Add computed fields based on entity type
+    if ctx.entity_type == :firm
+        add_firm_computed_fields!(fields, entity)
+    elseif ctx.entity_type == :household
+        add_household_computed_fields!(fields, entity)
+    end
+    
+    return ExpressionContext(fields)
+end
+
+"""
+Add computed fields for firms to the expression context.
+"""
+function add_firm_computed_fields!(fields::Dict{String, Float64}, firm)
+    # Employee count
+    if hasproperty(firm, :employees)
+        fields["employee_count"] = Float64(length(firm.employees))
+    end
+    
+    # Labor gap
+    if hasproperty(firm, :expected_demand) && hasproperty(firm, :productivity) && hasproperty(firm, :employees)
+        target = firm.expected_demand / max(firm.productivity, 0.01)
+        fields["labor_gap"] = target - length(firm.employees)
+    end
+    
+    # Inventory months
+    if hasproperty(firm, :inventory) && hasproperty(firm, :sales_history) && hasproperty(firm, :expected_demand)
+        avg_sales = !isempty(firm.sales_history) ? 
+            sum(firm.sales_history) / length(firm.sales_history) : 
+            max(firm.expected_demand, 1.0)
+        fields["inventory_months"] = firm.inventory / max(avg_sales, 0.01)
+    end
+    
+    # Wage bill
+    if hasproperty(firm, :employees) && hasproperty(firm, :wage_offer)
+        fields["wage_bill"] = length(firm.employees) * firm.wage_offer
+    end
+    
+    # Target price
+    if hasproperty(firm, :wage_offer) && hasproperty(firm, :productivity) && hasproperty(firm, :markup)
+        marginal_cost = firm.wage_offer / max(firm.productivity, 0.01)
+        fields["target_price"] = marginal_cost * (1 + firm.markup)
+        fields["unit_cost"] = marginal_cost
+    end
+end
+
+"""
+Add computed fields for households to the expression context.
+"""
+function add_household_computed_fields!(fields::Dict{String, Float64}, household)
+    # Previous wage (fallback to current wage)
+    if hasproperty(household, :wage)
+        fields["previous_wage"] = household.wage
+    end
 end
 
 """

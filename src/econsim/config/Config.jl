@@ -26,7 +26,14 @@ include("parser.jl")
 using .ConfigParser
 export load_rules, load_entities, load_criteria, load_scenarios, load_config
 
-# Rule engine
+# Expression parser (Phase 2.5) - must come before rule_engine
+include("expressions.jl")
+using .Expressions
+export parse_expression, evaluate_expression, ExpressionContext
+export Expr, NumberLiteral, FieldRef, BinaryOp, UnaryOp, FunctionCall
+export evaluate  # convenience function
+
+# Rule engine (uses expressions)
 include("rule_engine.jl")
 using .RuleEngine
 export evaluate_condition, execute_action, run_rules_for_phase, run_all_phases
