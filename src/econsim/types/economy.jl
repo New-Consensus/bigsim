@@ -30,13 +30,13 @@ Core parameters for economy initialization and simulation.
 """
 @kwdef struct EconomyParams
     n_households::Int = 1000
-    n_firms::Int = 100
+    n_firms::Int = 80
     base_wage::Float64 = 10.0
     base_productivity::Float64 = 1.0
-    base_markup::Float64 = 0.18  # Match PricingParams.target_markup
+    base_markup::Float64 = 0.172  # Warm-start: matches steady-state avg markup
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
-    initial_firm_cash::Float64 = 200.0  # BUG 28 FIX: Reduced from 2000 to ~2 months of wages (10 workers × 10 wage = 100/mo). Forces firms to use the banking system instead of self-financing everything.
+    initial_firm_cash::Float64 = 1000.0  # BUG 28 FIX: Reduced from 2000 to ~2 months of wages (10 workers × 10 wage = 100/mo). Forces firms to use the banking system instead of self-financing everything.
     output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
 end
 
@@ -188,7 +188,7 @@ Parameters for dynamic markup/pricing behavior.
 @kwdef struct PricingParams
     min_markup::Float64 = 0.10              # Minimum 10% markup
     max_markup::Float64 = 0.30              # Maximum 30% markup
-    target_markup::Float64 = 0.18           # Natural/equilibrium markup (mean-reversion target)
+    target_markup::Float64 = 0.172           # Natural/equilibrium markup (mean-reversion target)
     markup_adjustment_speed::Float64 = 0.005 # 0.5% per period from inventory signal (weak)
     markup_reversion_speed::Float64 = 0.10  # 10% of gap per period toward target (STRONG)
     high_inventory_threshold::Float64 = 3.0 # Cut prices above 3.0 months inventory
@@ -218,9 +218,9 @@ Parameters for firm entry and exit dynamics.
     exit_loss_months::Int = 18              # Exit after 18 months of losses (more forgiving)
     min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
     startup_capital::Float64 = 500.0        # New firm capital
-    startup_cash::Float64 = 200.0          # BUG 28 FIX: New firm cash (matches initial_firm_cash reduction)
+    startup_cash::Float64 = 800.0          # BUG 28 FIX: New firm cash (matches initial_firm_cash reduction)
     min_unemployment_for_entry::Float64 = 0.08  # Need 8% unemployed — entry at full employment fragments market
-    max_firms::Int = 115                    # Population cap (15% above initial 100 — tighter)
+    max_firms::Int = 95                    # Population cap (~19% above initial 80)
     entry_rate::Float64 = 0.01              # Max 1% of firms can enter per period (conservative)
     min_firm_employees::Int = 5             # Minimum employees for viability
 end

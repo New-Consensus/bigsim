@@ -118,10 +118,10 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
             productivity = productivity,
             markup = markup,
             capital_stock = capital,
-            capital_utilization = 0.8,  # Start at 80% utilization
+            capital_utilization = 0.72,  # Warm-start: matches steady-state ~72.4%
             investment = 0.0,
             investment_loan = 0.0,
-            retained_earnings = params.initial_firm_cash * 0.3,  # BUG 28 FIX: Small retained earnings (firms start lean)
+            retained_earnings = params.initial_firm_cash * 1.5,  # BUG 28 FIX: Small retained earnings (firms start lean)
             production_capacity = 0.0,  # Will be calculated
             capacity_utilization = 0.0,
             inventory = 0.0,  # Will be set after equilibrium calculation
@@ -143,11 +143,11 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     #==========================================================================
     STEP 3: Assign workers to firms (near-full employment, even distribution)
     ==========================================================================#
-    # Target realistic initial unemployment (~8%)
+    # Warm-start: target 5.5% unemployment (matches steady-state)
     # Natural rate is 4-6% but initial conditions should be slightly above that
     # to prevent the economy from instantly reaching 0% unemployment
     # (frictional unemployment: people between jobs, searching, relocating)
-    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.92))
+    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.945))
     
     # Shuffle households for random assignment
     shuffled_indices = shuffle(rng, 1:params.n_households)
@@ -198,8 +198,8 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     avg_mpc = sum(h.mpc for h in households) / length(households)
     household_consumption = after_tax_wages * avg_mpc
     
-    # 2. Government spending (16% of GDP initially, matches our deficit injection)
-    govt_spending = total_wages * 0.16
+    # 2. Government spending (21% of GDP, matches steady-state ~20.76%)
+    govt_spending = total_wages * 0.21
     
     # 3. Investment demand (estimate ~5% of GDP from retained earnings + loans)
     investment_demand = total_wages * 0.05
@@ -211,6 +211,10 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     total_wealth = sum(h.wealth for h in households)
     wealth_consumption = total_wealth * 0.02  # ~2% of wealth per month
     total_demand += wealth_consumption
+    
+    # Warm-start: Include housing maintenance recirculation in demand estimate
+    housing_maintenance = total_wages * 0.30 * 0.30  # rent (~30% wages) × operating cost rate (30%)
+    total_demand += housing_maintenance
     
     for f in firms
         # Revenue share proportional to employment share
@@ -225,11 +229,11 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         f.expected_demand = mean(f.sales_history)
         f.sales = f.expected_demand
         
-        # Initial inventory = 2 months (balanced buffer)
+        # Warm-start: initial inventory = 2.9 months (matches steady-state ~2.87)
         # Too much inventory (was 4mo) → inflated sales → firms over-hire → 0% unemployment
         # Too little → supply shortages → firm failures
         # 2 months provides adequate buffer without distorting demand signals
-        f.inventory = f.expected_demand * 2.0
+        f.inventory = f.expected_demand * 2.9
     end
     
     #==========================================================================
@@ -314,10 +318,10 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     # BUG 24 FIX: With inventory-aware production, unemployment is lower (~5%)
     # and the economy is more efficient. To match US spending/GDP (~22%),
     # base_spending increased to 20%. Income tax increased to 22% for balance.
-    initial_spending = potential_gdp * 0.20
+    initial_spending = potential_gdp * 0.21
     
     # Start with small accumulated debt (simulates mid-cycle economy)
-    initial_debt = potential_gdp * 0.5  # 50% debt-to-GDP (realistic)
+    initial_debt = potential_gdp * 7.0  # Warm-start: matches month-60 debt level
     
     government = Government(
         tax_revenue = expected_tax_revenue,  # Pre-populate with expected
