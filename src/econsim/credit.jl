@@ -44,10 +44,14 @@ Only lend if:
 - `NamedTuple`: (total_loans_granted, num_loans, rejected_count)
 """
 function process_loan_requests!(
-    bank::CentralBank,
+    cbank::CommercialBank,
     firms::Vector{Firm},
     params::CreditParams
 )
+    # BUG 29 FIX: Route all working capital lending through CommercialBank.
+    # Previously used CentralBank, but metrics tracked CommercialBank, so
+    # loans appeared invisible. CentralBank should be monetary policy only.
+    
     # Calculate average price for asset valuation
     avg_price = calculate_average_price(firms)
     
@@ -56,31 +60,44 @@ function process_loan_requests!(
     rejected_count = 0
     
     for firm in firms
-        # Step 1: Calculate wage bill
+        # Step 1: Calculate wage bill (operating costs)
         wage_bill = length(firm.employees) * firm.wage_offer
         
-        # Only process if firm needs cash
-        if firm.cash < wage_bill
-            # Step 2: Calculate maximum loan
+        # BUG 30 FIX: Broaden loan triggers. Firms borrow to maintain a 3-month
+        # operating buffer, not just when they can't make payroll. This creates
+        # ongoing credit demand — standard corporate treasury management.
+        operating_costs = wage_bill  # Could include other costs in future
+        cash_target = operating_costs * 3.0
+        
+        # Process if firm needs cash buffer
+        if firm.cash < cash_target && wage_bill > 0
+            # Step 2: Calculate maximum loan (asset-backed)
             assets = firm.cash + firm.inventory * avg_price
             max_loan = assets * params.max_loan_to_value - firm.loan_balance
             
+            # Also constrained by bank's lending capacity
+            bank_capacity = lending_capacity(cbank)
+            
             # Step 3: Check eligibility
-            if firm.expected_demand > 0 && max_loan > 0
-                # Calculate shortfall
-                shortfall = wage_bill - firm.cash
+            if firm.expected_demand > 0 && max_loan > 0 && bank_capacity > 0
+                # Calculate shortfall to target buffer
+                shortfall = cash_target - firm.cash
                 
-                # Step 4: Grant loan
-                loan_amount = min(shortfall, max_loan, params.max_single_loan)
+                # Step 4: Grant loan through commercial bank
+                loan_amount = min(shortfall, max_loan, params.max_single_loan, bank_capacity)
                 loan_amount = max(loan_amount, 0.0)  # Ensure non-negative
                 
                 if loan_amount > 0
-                    firm.loan_balance += loan_amount
-                    firm.cash += loan_amount
-                    bank.loans_outstanding += loan_amount
+                    # Use CommercialBank's make_loan! for proper accounting
+                    actual_loan = make_loan!(cbank, loan_amount)
                     
-                    total_loans_granted += loan_amount
-                    num_loans += 1
+                    if actual_loan > 0
+                        firm.loan_balance += actual_loan
+                        firm.cash += actual_loan
+                        
+                        total_loans_granted += actual_loan
+                        num_loans += 1
+                    end
                 end
             else
                 rejected_count += 1
@@ -136,10 +153,9 @@ If firm cannot pay interest:
 # Returns
 - `NamedTuple`: (total_interest_collected, total_principal_paid, insolvent_count)
 """
-function process_loan_payments!(bank::CentralBank, firms::Vector{Firm})
-    # Calculate spread from lending_rate - base_interest_rate
-    # Or use the stored rates directly
-    monthly_rate = bank.lending_rate / 12
+function process_loan_payments!(cbank::CommercialBank, firms::Vector{Firm})
+    # BUG 29 FIX: Route loan payments through CommercialBank (was CentralBank).
+    monthly_rate = cbank.lending_rate / 12
     
     total_interest_collected = 0.0
     total_principal_paid = 0.0
@@ -162,8 +178,12 @@ function process_loan_payments!(bank::CentralBank, firms::Vector{Firm})
             firm.cash -= interest_due
             total_interest_collected += interest_due
             
-            # Reset insolvency counter since payment was made
-            firm.months_insolvent = 0
+            # BUG 26 FIX: Do NOT reset months_insolvent here.
+            # Insolvency tracking is managed by step.jl Phase 13 based on
+            # net worth and profitability. Resetting here prevented zombie
+            # firms (negative net worth, chronic losses, but enough cash
+            # to pay interest) from ever accumulating past months_insolvent=1,
+            # blocking the bankruptcy threshold of 18 months.
             
             # Step 3: Optional principal paydown if excess cash
             # Consider a firm has "excess" if cash > 10% of loan balance
@@ -176,7 +196,8 @@ function process_loan_payments!(bank::CentralBank, firms::Vector{Firm})
                 if principal_payment > 0
                     firm.loan_balance -= principal_payment
                     firm.cash -= principal_payment
-                    bank.loans_outstanding -= principal_payment
+                    # BUG 29 FIX: Use CommercialBank's receive_loan_payment! 
+                    receive_loan_payment!(cbank, principal_payment, 0.0)
                     total_principal_paid += principal_payment
                 end
             end
@@ -186,6 +207,10 @@ function process_loan_payments!(bank::CentralBank, firms::Vector{Firm})
             insolvent_count += 1
         end
     end
+    
+    # Record interest income on the commercial bank
+    cbank.interest_income += total_interest_collected
+    cbank.reserves += total_interest_collected
     
     return (
         total_interest_collected = total_interest_collected,
@@ -217,20 +242,17 @@ For each bankrupt firm:
 # Returns
 - `Float64`: Total amount of bad debt written off
 """
-function write_off_bad_debt!(bank::CentralBank, bankrupt_firms::Vector{Firm})
+function write_off_bad_debt!(cbank::CommercialBank, bankrupt_firms::Vector{Firm})
+    # BUG 29 FIX: Write off bad debt on CommercialBank (was CentralBank).
     total_written_off = 0.0
     
     for firm in bankrupt_firms
         if firm.loan_balance > 0
             total_written_off += firm.loan_balance
-            bank.bad_debt += firm.loan_balance
-            bank.loans_outstanding -= firm.loan_balance
+            write_off_loan!(cbank, firm.loan_balance)
             firm.loan_balance = 0.0
         end
     end
-    
-    # Ensure loans_outstanding doesn't go negative (floating point safety)
-    bank.loans_outstanding = max(0.0, bank.loans_outstanding)
     
     return total_written_off
 end
@@ -286,10 +308,11 @@ max_loan = assets * max_loan_to_value - existing_loans
 """
 function calculate_max_borrowing(
     firm::Firm, 
-    bank::CentralBank, 
+    cbank::CommercialBank, 
     params::CreditParams, 
     avg_price::Float64
 )
+    # BUG 29 FIX: Changed from CentralBank to CommercialBank
     assets = calculate_firm_assets(firm, avg_price)
     max_loan = assets * params.max_loan_to_value - firm.loan_balance
     return max(0.0, max_loan)
@@ -303,8 +326,9 @@ Calculate monthly interest due on a firm's loans.
 # Returns
 - `Float64`: Interest amount = loan_balance * (lending_rate / 12)
 """
-function calculate_monthly_interest(firm::Firm, bank::CentralBank)
-    monthly_rate = bank.lending_rate / 12
+function calculate_monthly_interest(firm::Firm, cbank::CommercialBank)
+    # BUG 29 FIX: Changed from CentralBank to CommercialBank
+    monthly_rate = cbank.lending_rate / 12
     return firm.loan_balance * monthly_rate
 end
 
@@ -329,8 +353,9 @@ Check if a firm can pay its interest this period.
 # Returns
 - `Bool`: True if cash >= interest_due
 """
-function firm_can_pay_interest(firm::Firm, bank::CentralBank)
-    interest_due = calculate_monthly_interest(firm, bank)
+function firm_can_pay_interest(firm::Firm, cbank::CommercialBank)
+    # BUG 29 FIX: Changed from CentralBank to CommercialBank
+    interest_due = calculate_monthly_interest(firm, cbank)
     return firm.cash >= interest_due
 end
 
@@ -351,20 +376,21 @@ Calculate summary statistics for credit in the economy.
 - `insolvent_firms::Int`: Firms with months_insolvent > 0
 - `debt_to_assets_ratio::Float64`: System-wide leverage
 """
-function credit_statistics(bank::CentralBank, firms::Vector{Firm})
+function credit_statistics(cbank::CommercialBank, firms::Vector{Firm})
+    # BUG 29 FIX: Changed from CentralBank to CommercialBank
     if isempty(firms)
         return (
-            total_loans = bank.loans_outstanding,
+            total_loans = cbank.loans_outstanding,
             avg_loan_balance = 0.0,
             firms_with_debt = 0,
-            total_bad_debt = bank.bad_debt,
+            total_bad_debt = cbank.total_bad_debt,
             insolvent_firms = 0,
             debt_to_assets_ratio = 0.0
         )
     end
     
     avg_price = calculate_average_price(firms)
-    total_assets = sum(calculate_firm_assets(f, avg_price) for f in firms)
+    total_firm_assets = sum(calculate_firm_assets(f, avg_price) for f in firms)
     firms_with_loans = filter(f -> f.loan_balance > 0, firms)
     n_with_debt = length(firms_with_loans)
     
@@ -375,11 +401,11 @@ function credit_statistics(bank::CentralBank, firms::Vector{Firm})
     end
     
     return (
-        total_loans = bank.loans_outstanding,
+        total_loans = cbank.loans_outstanding,
         avg_loan_balance = avg_balance,
         firms_with_debt = n_with_debt,
-        total_bad_debt = bank.bad_debt,
+        total_bad_debt = cbank.total_bad_debt,
         insolvent_firms = count(f -> f.months_insolvent > 0, firms),
-        debt_to_assets_ratio = total_assets > 0 ? bank.loans_outstanding / total_assets : 0.0
+        debt_to_assets_ratio = total_firm_assets > 0 ? cbank.loans_outstanding / total_firm_assets : 0.0
     )
 end

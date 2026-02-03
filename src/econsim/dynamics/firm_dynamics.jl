@@ -37,6 +37,20 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
             continue
         end
         
+        # BUG 29 FIX: Zero-employee firms that persist as passive inventory sellers.
+        # A firm with 0 employees has no productive capacity — it can't produce,
+        # can't hire (it has no revenue from production to fund wages), and will
+        # slowly sell off remaining inventory until it's a shell with just cash.
+        # These firms show up as "profitable" (revenue from old inventory, zero
+        # costs) and "solvent" (positive cash + net worth), so they never trigger
+        # any other exit condition. In reality, a firm without workers either
+        # hires people quickly or liquidates. We give them 6 months to recover
+        # (re-hire through the labor market), then force exit if still empty.
+        if length(f.employees) == 0 && f.age > 6
+            push!(bankrupt, f)
+            continue
+        end
+        
         # Chronically unviable firms: too small to sustain themselves
         # If a firm has fewer than 3 workers for 24+ months AND is losing money,
         # it should close. Prevents indefinite market fragmentation.
@@ -86,10 +100,10 @@ function process_bankruptcy!(
     end
     empty!(firm.employees)
     
-    # Write off working capital loans (central bank)
+    # BUG 29 FIX: Write off working capital loans through CommercialBank (was CentralBank).
+    # All lending now flows through CommercialBank.
     if firm.loan_balance > 0
-        central_bank.bad_debt += firm.loan_balance
-        central_bank.loans_outstanding -= min(firm.loan_balance, central_bank.loans_outstanding)
+        write_off_loan!(cbank, firm.loan_balance)
         firm.loan_balance = 0.0
     end
     
@@ -97,6 +111,22 @@ function process_bankruptcy!(
     if firm.investment_loan > 0
         write_off_loan!(cbank, firm.investment_loan)
         firm.investment_loan = 0.0
+    end
+    
+    # BUG 29 FIX: Liquidate remaining assets to shareholders (households).
+    # Previously, firm cash was simply zeroed out — destroyed from the
+    # circular flow. In reality, when a firm liquidates, remaining cash
+    # after debt repayment goes to shareholders. This prevents money
+    # destruction and keeps the circular flow intact.
+    liquidation_value = max(0.0, firm.cash - firm.loan_balance)
+    if liquidation_value > 0 && !isempty(households)
+        # Distribute to all households proportionally to wealth (shareholders)
+        total_hh_wealth = sum((max(h.wealth, 1.0) for h in households); init=1.0)
+        for h in households
+            share = max(h.wealth, 1.0) / total_hh_wealth
+            payout = liquidation_value * share
+            h.wealth += payout
+        end
     end
     
     # Zero out firm

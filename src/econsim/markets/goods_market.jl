@@ -26,9 +26,12 @@ function calculate_desired_consumption(
         # Use h.income instead of h.wage - income includes all sources
         base_consumption = h.mpc * h.income
         # Wealth effect: households spend from accumulated savings 
-        # (maintenance, durables, lifestyle). 4%/month of non-consumed wealth
+        # (maintenance, durables, lifestyle). 6%/month of non-consumed wealth
         # prevents savings glut / paradox of thrift.
-        wealth_draw = (1 - h.mpc) * h.wealth * 0.04
+        # BUG 25 compensation: with income now reflecting disposable (after tax
+        # and rent), goods demand dropped. Increasing wealth draw from 4% to 6%
+        # partially compensates by channeling savings into spending.
+        wealth_draw = (1 - h.mpc) * h.wealth * 0.055
         return max(0.0, base_consumption + wealth_draw)
     else
         # Unemployed: CONSUMPTION SMOOTHING

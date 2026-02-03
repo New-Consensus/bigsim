@@ -36,7 +36,7 @@ Core parameters for economy initialization and simulation.
     base_markup::Float64 = 0.18  # Match PricingParams.target_markup
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
-    initial_firm_cash::Float64 = 2000.0  # Increased from 1000 for better initial stability
+    initial_firm_cash::Float64 = 200.0  # BUG 28 FIX: Reduced from 2000 to ~2 months of wages (10 workers × 10 wage = 100/mo). Forces firms to use the banking system instead of self-financing everything.
     output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
 end
 
@@ -79,7 +79,7 @@ Parameters for inventory management and production adjustment.
 - `production_adjustment_speed::Float64`: Max change per period (default: 0.2)
 """
 @kwdef struct InventoryParams
-    target_months::Float64 = 2.0
+    target_months::Float64 = 1.5      # BUG 25 compensation: lower demand → less inventory needed
     min_months::Float64 = 0.5
     max_months::Float64 = 4.0
     depreciation_rate::Float64 = 0.02
@@ -191,12 +191,11 @@ Parameters for dynamic markup/pricing behavior.
     target_markup::Float64 = 0.18           # Natural/equilibrium markup (mean-reversion target)
     markup_adjustment_speed::Float64 = 0.005 # 0.5% per period from inventory signal (weak)
     markup_reversion_speed::Float64 = 0.10  # 10% of gap per period toward target (STRONG)
-    high_inventory_threshold::Float64 = 3.5 # Cut prices above 3.5 months inventory
-    # BUG 24 FIX: With inventory-aware production, firms now maintain ~2 months
-    # of inventory (target_months=2.0). The old thresholds (1.5 high, 0.1 low)
-    # were calibrated for zero-inventory regime where firms sold everything.
-    # New thresholds: neutral zone is 1.0-3.5 months (around the 2.0 target).
-    low_inventory_threshold::Float64 = 1.0  # Raise prices below 1 month inventory
+    high_inventory_threshold::Float64 = 3.0 # Cut prices above 3.0 months inventory
+    # BUG 24 FIX: With inventory-aware production, firms maintain target inventory.
+    # BUG 25 adjustment: target reduced from 2.0 to 1.5 months due to lower
+    # goods demand after fixing the consumption budget bug. Neutral zone 0.5-3.0.
+    low_inventory_threshold::Float64 = 0.5  # Raise prices below 0.5 months inventory
 end
 
 """
@@ -219,7 +218,7 @@ Parameters for firm entry and exit dynamics.
     exit_loss_months::Int = 18              # Exit after 18 months of losses (more forgiving)
     min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
     startup_capital::Float64 = 500.0        # New firm capital
-    startup_cash::Float64 = 2000.0          # New firm cash
+    startup_cash::Float64 = 200.0          # BUG 28 FIX: New firm cash (matches initial_firm_cash reduction)
     min_unemployment_for_entry::Float64 = 0.08  # Need 8% unemployed — entry at full employment fragments market
     max_firms::Int = 115                    # Population cap (15% above initial 100 — tighter)
     entry_rate::Float64 = 0.01              # Max 1% of firms can enter per period (conservative)

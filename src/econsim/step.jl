@@ -131,14 +131,27 @@ function step!(
     end
     
     # Pay deposit interest to households (from commercial bank)
+    # BUG 30 FIX: Previously, deposit interest was added to household wealth
+    # but NOT deducted from the bank. This created money from nothing —
+    # ~165/month ≈ 0.9% of GDP. Over 20 years, 39,658 in phantom money.
+    # In reality, deposit interest is paid from the bank's net interest margin
+    # (loan interest earned minus deposit interest paid). The bank's reserves
+    # must be decremented, and interest_expense tracked for P&L.
     deposit_rate_monthly = cbank.deposit_rate / 12
+    total_deposit_interest = 0.0
     for h in households
         interest_earned = h.deposits * deposit_rate_monthly
         # Interest adds to both wealth and deposits
         h.income += interest_earned
         h.wealth += interest_earned
         h.deposits += interest_earned
+        total_deposit_interest += interest_earned
     end
+    # Deduct from bank: interest paid comes from reserves
+    cbank.reserves -= total_deposit_interest
+    cbank.interest_expense += total_deposit_interest
+    # Also update bank's aggregate deposit tracking
+    cbank.deposits += total_deposit_interest
     
     #==========================================================================
     # Phase 3: CREDIT PHASE (Working Capital)
@@ -146,11 +159,14 @@ function step!(
     # - Process interest and principal payments on existing loans
     ==========================================================================#
     
+    # BUG 29 FIX: Route all lending through CommercialBank (was CentralBank).
+    # CentralBank should be monetary policy / lender of last resort only.
+    
     # Process loan payments first (so firms know their obligations)
-    process_loan_payments!(bank, active_firms)
+    process_loan_payments!(cbank, active_firms)
     
     # Then process new loan requests from cash-strapped firms
-    process_loan_requests!(bank, active_firms, credit_params)
+    process_loan_requests!(cbank, active_firms, credit_params)
     
     #==========================================================================
     # Phase 4: INVESTMENT PHASE
@@ -447,11 +463,19 @@ function step!(
     total_wages_paid = sum((h.wage for h in households if h.employed); init=0.0)
     income_tax = total_wages_paid * govt.income_tax_rate
     
-    # Deduct taxes from household wealth
+    # Deduct taxes from household wealth AND income
+    # BUG 25 FIX: Income must reflect disposable income (after tax) for the
+    # consumption function to work correctly. Previously, h.income = gross wage,
+    # but tax and rent were deducted separately from h.wealth. The consumption
+    # function used MPC × h.income = MPC × gross_wage for goods consumption.
+    # With tax (22%) + rent (30%) + MPC × gross (75%) = 127% of wage,
+    # households couldn't save anything — 75% had zero wealth by year 5.
+    # Fix: deduct tax from h.income so consumption uses disposable income.
     for h in households
         if h.employed
             tax = h.wage * govt.income_tax_rate
             h.wealth -= tax
+            h.income -= tax  # BUG 25: income is now post-tax (disposable)
             h.wealth = max(0.0, h.wealth)
         end
     end
@@ -720,12 +744,34 @@ function step!(
         # Calculate wage bill
         wage_bill = length(firm.employees) * firm.wage_offer
         
-        # Total costs = wages + working capital interest + investment loan interest
+        # Total costs = wages + working capital interest + investment loan interest + depreciation
         wc_interest = firm.interest_due
         inv_interest = firm.investment_loan * (investment_params.investment_loan_rate / 12)
-        firm.costs = wage_bill + wc_interest + inv_interest
         
-        # Profit = revenue - costs
+        # BUG 31 FIX: Include depreciation as a cost in profit calculation.
+        # Previously, depreciation was only applied physically (capital_stock reduced)
+        # but NOT counted as a cost. This overstated profits by ~75%, causing:
+        # - Excess dividends (~5% of GDP/month flowing to households from thin air)
+        # - Excess corporate taxes
+        # - Insufficient cash for maintenance investment
+        # - Capital stock declining 9% over 20 years
+        #
+        # In real accounting (GAAP/IFRS), depreciation is ALWAYS a cost. It's a
+        # non-cash charge (the actual cash outflow is via maintenance investment
+        # in the investment phase), but it reduces reported profit, which in turn
+        # reduces dividends and corporate taxes — keeping more cash in the firm
+        # for actual capital maintenance.
+        #
+        # Depreciation charge = physical depreciation × current replacement cost
+        # This is "replacement cost depreciation" — appropriate for ABM where
+        # we don't track historical cost per unit of capital.
+        depreciation_units = firm.capital_stock * investment_params.depreciation_rate
+        capital_cost_per_unit = max(firm.wage_offer * 10, 10.0)
+        depreciation_charge = depreciation_units * capital_cost_per_unit
+        
+        firm.costs = wage_bill + wc_interest + inv_interest + depreciation_charge
+        
+        # Profit = revenue - costs (now includes depreciation)
         firm.profit = firm.revenue - firm.costs
         
         # Update profit history
@@ -860,26 +906,45 @@ function step!(
                sum(employed_wages) / length(employed_wages)
     
     # Collect contributions from employed (payroll tax)
+    # BUG 27 FIX: UI contributions must be deducted from household wealth.
+    # Previously, contributions were added to the fund but NOT deducted from
+    # households — the payroll tax was "free money" appearing from nowhere.
     total_wages_for_ui = sum(employed_wages; init=0.0)
     contributions = total_wages_for_ui * fund.contribution_rate
     fund.balance += contributions
+    
+    # Deduct UI contributions from each employed household
+    for h in households
+        if h.employed
+            ui_tax = h.wage * fund.contribution_rate
+            h.wealth -= ui_tax
+            h.wealth = max(0.0, h.wealth)
+        end
+    end
     
     # Pay benefits to unemployed
     benefit_per_person = avg_wage * fund.benefit_rate
     unemployed_households = filter(h -> !h.employed, households)
     total_benefits_needed = benefit_per_person * length(unemployed_households)
     
-    # Pay from fund (or central bank backstop if depleted)
+    # Pay from fund, with government transfer if depleted
+    # BUG 28 FIX: Previously, when the fund was depleted, a "central bank 
+    # backstop" created money from nothing to pay benefits. This was hidden
+    # money creation — the fund was depleted 84% of the time, creating ~0.3%
+    # of GDP per month in new money. In reality, when UI trust funds are
+    # depleted, the GOVERNMENT covers the shortfall through borrowing (e.g.,
+    # US states borrow from the federal UI trust fund, which borrows from
+    # Treasury). This must be an explicit fiscal cost, not money printing.
     if fund.balance >= total_benefits_needed
         actual_benefits_paid = total_benefits_needed
         fund.balance -= total_benefits_needed
     else
-        # Fund depleted - pay what we have, central bank provides backstop
-        actual_benefits_paid = fund.balance
+        # Fund depleted — government transfers the shortfall
+        actual_benefits_paid = total_benefits_needed
+        govt_ui_transfer = total_benefits_needed - fund.balance
         fund.balance = 0.0
-        # Central bank backstop: pay the remainder
-        # (In reality this would be government borrowing, but simplified here)
-        actual_benefits_paid += (total_benefits_needed - actual_benefits_paid)
+        # Government covers the gap: adds to spending and debt
+        govt.spending += govt_ui_transfer
     end
     
     # Distribute benefits to unemployed

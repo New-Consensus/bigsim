@@ -258,9 +258,14 @@ function collect_metrics(
     # Total household wealth
     total_household_wealth = sum(h.wealth for h in households; init=0.0)
     
-    # Consumption rate (consumption / income)
-    total_income = sum(h.income for h in households; init=0.001)
-    consumption_rate = total_consumption / max(total_income, 0.001)
+    # Consumption rate: PCE / Disposable Personal Income
+    # BUG 25 FIX: h.income is now disposable after tax AND rent.
+    # To compute the standard PCE/DPI ratio (where DPI = income - tax, before rent):
+    #   DPI = sum(h.income) + total_rent = (wages - tax - rent) + rent = wages - tax
+    # PCE = goods_consumption + housing_consumption
+    # consumption_rate = PCE / DPI
+    total_disposable_income = sum(h.income for h in households; init=0.001) + housing_consumption
+    consumption_rate = total_consumption / max(total_disposable_income, 0.001)
     
     #==========================================================================
     # Housing Sector

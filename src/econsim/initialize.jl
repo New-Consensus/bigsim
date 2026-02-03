@@ -121,7 +121,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
             capital_utilization = 0.8,  # Start at 80% utilization
             investment = 0.0,
             investment_loan = 0.0,
-            retained_earnings = params.initial_firm_cash * 0.5,  # Some retained earnings
+            retained_earnings = params.initial_firm_cash * 0.3,  # BUG 28 FIX: Small retained earnings (firms start lean)
             production_capacity = 0.0,  # Will be calculated
             capacity_utilization = 0.0,
             inventory = 0.0,  # Will be set after equilibrium calculation
@@ -194,7 +194,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     total_wages = sum(length(f.employees) * f.wage_offer for f in firms)
     
     # 1. Household consumption
-    after_tax_wages = total_wages * (1.0 - 0.22)  # Match income_tax_rate (BUG 24 FIX: 20%→22%)
+    after_tax_wages = total_wages * (1.0 - 0.24)  # Match income_tax_rate (BUG 31 FIX: 22%→24%)
     avg_mpc = sum(h.mpc for h in households) / length(households)
     household_consumption = after_tax_wages * avg_mpc
     
@@ -286,9 +286,10 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     commercial_bank.reserves = total_deposits * 0.15 - total_initial_loans * 0.10
     commercial_bank.reserves = max(commercial_bank.reserves, total_deposits * 0.05)  # Min 5% reserves
     
-    # Update central bank money supply to reflect loans
+    # BUG 29 FIX: CentralBank no longer tracks individual firm loans.
+    # It's monetary policy only. No need to set loans_outstanding here.
     bank.money_supply = total_deposits + total_initial_loans
-    bank.loans_outstanding = total_initial_loans * 0.1  # CB backs some fraction
+    bank.loans_outstanding = 0.0  # CB is monetary policy only, not direct lending
     
     #==========================================================================
     STEP 7: Initialize unemployment fund with buffer
@@ -323,18 +324,18 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         spending = initial_spending,         # Spending > revenue initially
         deficit = initial_spending - expected_tax_revenue,
         debt = initial_debt,                 # Start with existing debt
-        income_tax_rate = 0.22,            # 22% income tax (BUG 24 FIX: from 20%, matches higher spending)
+        income_tax_rate = 0.24,            # 24% income tax (BUG 31 FIX: from 22%, compensates for lower corp tax from depreciation)
         corporate_tax_rate = 0.12,         # 12% corporate tax
         base_spending = 0.20,              # 20% of potential GDP (BUG 24 FIX: from 16%, matches US ~22%)
         target_unemployment = 0.05,        # 5% natural rate
         spending_response = 10.0,           # +10% spending per 1pp above target
         potential_gdp = potential_gdp      # Remember initial potential GDP
     )
-    # BUG 24 FIX: Raised base_spending from 16% to 20% and income_tax from 20% to 22%.
-    # US government spending is ~22% of GDP. With lower unemployment from inventory fix,
-    # the government needs higher base spending to be in target range (20-30%).
-    # Revenue: 22% income tax on wages (~80% GDP) = ~17.6% + corp_tax ~2% = ~19.6% GDP.
-    # At full employment: small deficit (~0.4% GDP), counter-cyclical in recessions.
+    # BUG 31 FIX: Income tax raised from 22% to 24% to compensate for lower corporate
+    # tax revenue after depreciation was included in firm costs. Depreciation reduces
+    # reported profits by ~75%, which dramatically lowers corporate tax revenue.
+    # Revenue: 24% income tax on wages (~80% GDP) = ~19.2% + corp_tax ~0.7% = ~19.9% GDP.
+    # At full employment: near-balanced, counter-cyclical in recessions.
     
     #==========================================================================
     Assign some firms as government contractors (Phase D: Multiplier Fix)
