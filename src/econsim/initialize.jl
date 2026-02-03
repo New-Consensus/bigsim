@@ -285,19 +285,19 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     loan_firm_indices = shuffle(rng, 1:params.n_firms)[1:n_firms_with_loans]
     total_initial_loans = 0.0
     
-    # Target: total loans ≈ 2.5 × n_firms (matches steady-state ~2500 for 100 firms)
-    target_total_loans = params.n_firms * 25.0
-    loan_per_borrower = target_total_loans / n_firms_with_loans
-    
+    # Loans must be large relative to firm cash to persist (repayment = 10% of excess).
+    # With cash=400 and loan=500: excess = 400-50 = 350, payment = 35/month → ~14 months to repay
+    # This creates realistic loan duration and prevents instant repayment.
     for i in loan_firm_indices
         f = firms[i]
-        # Investment loans: vary around target with some randomness
-        loan_amount = loan_per_borrower * (0.5 + rand(rng))  # 50-150% of average
+        # Investment loans: 3-6 months of wage bill (large capital purchases)
+        wage_bill = length(f.employees) * f.wage_offer
+        loan_amount = wage_bill * (3.0 + 3.0 * rand(rng))
         
         f.loan_balance = loan_amount
-        f.investment_loan = loan_amount  # Track as investment loan
-        # Borrowing firms have less cash (they borrowed because they needed to)
-        f.cash = f.cash * 0.6
+        f.investment_loan = loan_amount
+        # Borrowing firms recently invested — low cash (they spent it on capital)
+        f.cash = f.cash * 0.3  # Much lower cash → can't instantly repay
         total_initial_loans += loan_amount
     end
     
