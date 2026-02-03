@@ -62,4 +62,11 @@ export create_runner, apply_scenario_step!, reset_runner!
 export apply_shock!, apply_policy!
 export ScenarioState, ShockState, PolicyState, calculate_intensity
 
+# Experiment runner (Phase 5)
+include("runner.jl")
+using .ExperimentRunner
+export run_experiment, run_single_scenario
+export ExperimentConfig, ExperimentResult, ScenarioResult
+export format_results_table, format_results_markdown, save_results_json
+
 end # module
