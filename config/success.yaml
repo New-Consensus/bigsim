@@ -1,0 +1,108 @@
+# CrashLab Economic Model - Success Criteria
+# Defines what constitutes a successful simulation outcome
+
+criteria:
+
+  stable_economy:
+    description: "Economy maintains healthy equilibrium over the long run"
+    metrics:
+      unemployment:
+        target: 0.04
+        min: 0.02
+        max: 0.08
+        weight: 0.30
+      gdp_growth_annual:
+        target: 0.02
+        min: 0.00
+        max: 0.05
+        weight: 0.20
+      inflation_annual:
+        target: 0.02
+        min: -0.01
+        max: 0.04
+        weight: 0.20
+      gini_coefficient:
+        target: 0.35
+        min: 0.25
+        max: 0.45
+        weight: 0.15
+      debt_to_gdp:
+        target: 0.60
+        min: 0.00
+        max: 1.50
+        weight: 0.15
+    hard_constraints:
+      - "unemployment < 0.50"
+      - "gdp > 0"
+
+  no_collapse:
+    description: "Economy doesn't spiral into depression"
+    metrics:
+      unemployment:
+        target: 0.10
+        min: 0.00
+        max: 0.30
+        weight: 0.50
+      gdp_vs_peak:
+        target: 1.0
+        min: 0.50
+        max: 2.0
+        weight: 0.50
+    hard_constraints:
+      - "unemployment < 0.30"
+      - "gdp > 0.50 * peak_gdp"
+      - "bank_failures == 0 OR banks_recapitalized"
+
+  shared_prosperity:
+    description: "AI benefits are broadly shared across population"
+    metrics:
+      median_income_growth:
+        target: 0.03
+        min: 0.00
+        max: 0.10
+        weight: 0.35
+      bottom_quintile_growth:
+        target: 0.03
+        min: 0.00
+        max: 0.10
+        weight: 0.35
+      work_hours_reduction:
+        target: -0.20
+        min: -0.40
+        max: 0.00
+        weight: 0.15
+      leisure_increase:
+        target: 0.20
+        min: 0.00
+        max: 0.50
+        weight: 0.15
+    hard_constraints:
+      - "bottom_quintile_income >= initial_bottom_quintile_income"
+      - "gini_coefficient <= 0.50"
+
+  transition_success:
+    description: "Successful transition through AI disruption"
+    metrics:
+      peak_unemployment:
+        target: 0.10
+        min: 0.04
+        max: 0.20
+        weight: 0.25
+      recovery_years:
+        target: 3.0
+        min: 1.0
+        max: 10.0
+        weight: 0.25
+      final_gdp_per_capita:
+        target: 1.50
+        min: 0.80
+        max: 3.00
+        weight: 0.25
+      final_work_hours:
+        target: 25.0
+        min: 15.0
+        max: 40.0
+        weight: 0.25
+    hard_constraints:
+      - "final_unemployment < 0.10"
+      - "no_sustained_depression"

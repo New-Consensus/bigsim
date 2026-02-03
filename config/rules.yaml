@@ -1,0 +1,186 @@
+# CrashLab Economic Model - Rule Definitions
+# These rules define agent behaviors in a declarative format
+
+rules:
+
+  #============================================================================
+  # HOUSEHOLD RULES
+  #============================================================================
+  
+  household_consumption:
+    description: "Households consume based on income and wealth"
+    phase: evening
+    applies_to: household
+    priority: 10
+    # No conditions - always fires
+    actions:
+      - target: consumption
+        operation: set
+        value: "mpc * income + 0.02 * wealth"
+
+  household_wealth_update:
+    description: "Update wealth after consumption"
+    phase: evening
+    applies_to: household
+    priority: 20
+    actions:
+      - target: wealth
+        operation: add
+        value: "income - consumption"
+
+  #============================================================================
+  # FIRM RULES - LABOR
+  #============================================================================
+
+  firm_wage_increase:
+    description: "Raise wages when turnover is high"
+    phase: midday
+    applies_to: firm
+    priority: 10
+    conditions:
+      - field: turnover_rate
+        operator: ">"
+        value: 0.10
+    actions:
+      - target: posted_wage
+        operation: multiply
+        value: 1.005  # +0.5% max
+
+  firm_wage_decrease:
+    description: "Lower wages (slowly) when applicants are abundant"
+    phase: midday
+    applies_to: firm
+    priority: 11
+    conditions:
+      - field: applicant_ratio
+        operator: ">"
+        value: 3.0
+      - field: turnover_rate
+        operator: "<"
+        value: 0.02
+    actions:
+      - target: posted_wage
+        operation: multiply
+        value: 0.9985  # -0.15% max (sticky downward)
+
+  firm_hiring:
+    description: "Hire workers when understaffed"
+    phase: midday
+    applies_to: firm
+    priority: 20
+    conditions:
+      - field: labor_gap
+        operator: ">"
+        value: 0
+    actions:
+      - target: hiring_target
+        operation: set
+        value: "min(labor_gap * 0.15, employee_count * 0.15)"
+
+  firm_firing:
+    description: "Fire workers when overstaffed and cash-strapped"
+    phase: midday
+    applies_to: firm
+    priority: 21
+    conditions:
+      - field: labor_gap
+        operator: "<"
+        value: 0
+      - field: cash
+        operator: "<"
+        value: "wage_bill * 2"
+    actions:
+      - target: firing_target
+        operation: set
+        value: "min(-labor_gap * 0.40, employee_count * 0.25)"
+
+  #============================================================================
+  # FIRM RULES - PRICING
+  #============================================================================
+
+  firm_markup_increase:
+    description: "Raise markup when inventory is low"
+    phase: morning
+    applies_to: firm
+    priority: 10
+    conditions:
+      - field: inventory_months
+        operator: "<"
+        value: 1.0
+    actions:
+      - target: markup
+        operation: multiply
+        value: 1.02
+
+  firm_markup_decrease:
+    description: "Lower markup when inventory is high"
+    phase: morning
+    applies_to: firm
+    priority: 11
+    conditions:
+      - field: inventory_months
+        operator: ">"
+        value: 2.0
+    actions:
+      - target: markup
+        operation: multiply
+        value: 0.98
+
+  firm_price_adjustment:
+    description: "Adjust price toward target (3% speed)"
+    phase: morning
+    applies_to: firm
+    priority: 20
+    actions:
+      - target: price
+        operation: set
+        value: "price + 0.03 * (target_price - price)"
+
+  #============================================================================
+  # GOVERNMENT RULES
+  #============================================================================
+
+  unemployment_benefits:
+    description: "Pay benefits to unemployed households"
+    phase: afternoon
+    applies_to: household
+    priority: 10
+    conditions:
+      - field: employed
+        operator: "=="
+        value: false
+      - field: months_unemployed
+        operator: "<="
+        value: 6
+    actions:
+      - target: transfer_income
+        operation: set
+        value: "previous_wage * 0.50"
+
+  counter_cyclical_spending:
+    description: "Increase government spending when output gap widens"
+    phase: afternoon
+    applies_to: government
+    priority: 10
+    actions:
+      - target: spending
+        operation: set
+        value: "base_spending * (1 + 0.5 * output_gap)"
+
+  #============================================================================
+  # BANK RULES
+  #============================================================================
+
+  bank_recapitalization:
+    description: "Government rescues insolvent banks"
+    phase: evening
+    applies_to: bank
+    priority: 100
+    conditions:
+      - field: equity
+        operator: "<"
+        value: 0
+    actions:
+      - target: equity
+        operation: set
+        value: "capital_requirement * assets"

@@ -12,13 +12,17 @@ import {
   Info,
   FlaskRound,
   Github,
-  ExternalLink
+  ExternalLink,
+  Network,
+  ListChecks
 } from "lucide-react";
 
 const navItems = [
   { href: '/simulate', label: 'Simulator', icon: Beaker },
   { href: '/scenarios', label: 'Scenarios', icon: FlaskRound },
   { href: '/explained', label: 'How It Works', icon: BookOpen },
+  { href: '/diagram', label: 'Diagram', icon: Network },
+  { href: '/specification', label: 'Specification', icon: ListChecks },
   { href: '/methodology', label: 'Methodology', icon: FileText },
   { href: '/about', label: 'About', icon: Info },
 ];

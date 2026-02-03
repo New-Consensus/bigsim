@@ -7,13 +7,17 @@ import {
   BookOpen, 
   FileText, 
   Info,
-  FlaskRound
+  FlaskRound,
+  Network,
+  ListChecks
 } from "lucide-react";
 
 const navItems = [
   { href: '/simulate', label: 'Simulator', icon: Beaker },
   { href: '/scenarios', label: 'Scenarios', icon: FlaskRound },
   { href: '/explained', label: 'How It Works', icon: BookOpen },
+  { href: '/diagram', label: 'Diagram', icon: Network },
+  { href: '/specification', label: 'Spec', icon: ListChecks },
   { href: '/methodology', label: 'Methodology', icon: FileText },
   { href: '/about', label: 'About', icon: Info },
 ];
