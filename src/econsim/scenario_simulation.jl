@@ -178,7 +178,8 @@ end
 """
     apply_productivity_shock_to_economy!(ss::ShockState, economy::Economy)
 
-AI/automation shock - increases productivity, reduces labor needs.
+AI/automation shock - increases productivity AND reduces labor needs.
+This is the key mechanism: AI lets firms produce same output with fewer workers.
 """
 function apply_productivity_shock_to_economy!(ss::ShockState, economy::Economy)
     shock = ss.shock
@@ -190,21 +191,49 @@ function apply_productivity_shock_to_economy!(ss::ShockState, economy::Economy)
     
     for firm in economy.firms
         if firm.id in ss.affected_ids && firm.is_active
-            # Apply productivity boost incrementally
-            # Target: prod_mult over the shock duration
-            # Apply a small increment each month
+            # Calculate target productivity based on intensity
+            # intensity ramps from 0 to 1 over the shock period
+            target_productivity = 1.0 + (prod_mult - 1.0) * intensity
             
-            # Calculate target productivity (relative to baseline)
-            target_boost = (prod_mult - 1.0) * intensity
-            
-            # Apply increment (converge toward target)
-            current_boost = firm.productivity / 1.0 - 1.0  # Assuming baseline = 1.0
-            increment = (target_boost - current_boost) * 0.1  # 10% adjustment per step
-            
-            firm.productivity *= (1.0 + increment * 0.01)  # Small incremental change
+            # Gradually move toward target (10% per month)
+            firm.productivity += (target_productivity - firm.productivity) * 0.1
             
             # Cap productivity
-            firm.productivity = min(firm.productivity, prod_mult * 2)
+            firm.productivity = min(firm.productivity, prod_mult * 1.5)
+            
+            # CRITICAL: Reduce labor requirements
+            # This is how AI causes layoffs: firms need fewer workers for same output
+            # Target: keep same output but with fewer workers
+            
+            # Calculate target workforce reduction
+            # labor_mult = 0.25 means need only 25% of previous workers
+            target_labor_mult = 1.0 + (labor_mult - 1.0) * intensity
+            
+            # How many workers should this firm have?
+            # If productivity doubles, labor need halves for same output
+            current_employees = count(h -> h.employer_id == firm.id && h.employed, economy.households)
+            
+            # Target employees based on labor multiplier
+            # At full intensity with labor_mult=0.25, firm needs only 25% of workers
+            target_employees = round(Int, current_employees * target_labor_mult)
+            
+            # Fire excess workers
+            # Use params to control speed: default 50% of excess per month (fast but not instant)
+            excess = current_employees - target_employees
+            fire_rate = Float64(get(shock.params, "fire_rate_per_month", 0.50))
+            if excess > 0
+                to_fire = max(1, round(Int, excess * fire_rate))
+                
+                # Find employees of this firm and fire some
+                firm_employees = filter(h -> h.employer_id == firm.id && h.employed, economy.households)
+                for i in 1:min(to_fire, length(firm_employees))
+                    h = firm_employees[i]
+                    h.employed = false
+                    h.employer_id = 0
+                    h.wage = 0.0
+                    h.months_unemployed = 0
+                end
+            end
         end
     end
 end
