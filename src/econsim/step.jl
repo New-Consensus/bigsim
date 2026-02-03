@@ -377,12 +377,22 @@ function step!(
     
     govt.tax_revenue = income_tax + corporate_tax
     
-    # Update potential GDP estimate (tracks actual GDP with smoothing)
-    # This makes government spending scale with the economy
+    # Update potential GDP estimate (structural capacity of the economy)
+    # CRITICAL: Potential GDP must be ASYMMETRIC — fast up, very slow down.
+    # If it tracks actual GDP downward, government spending becomes pro-cyclical:
+    # recession → lower potential → lower base spending → deeper recession → death spiral.
+    # In reality, potential GDP represents max output at full employment, which doesn't
+    # shrink just because of a demand shortfall.
     if last_metrics !== nothing
         actual_gdp = last_metrics.gdp
-        # Slow adjustment to smooth out fluctuations (10% per period toward actual)
-        govt.potential_gdp = govt.potential_gdp * 0.9 + actual_gdp * 0.1
+        if actual_gdp > govt.potential_gdp
+            # Economy growing beyond potential: adjust up quickly (10%/period)
+            govt.potential_gdp = govt.potential_gdp * 0.9 + actual_gdp * 0.1
+        else
+            # Economy below potential (recession): adjust down VERY slowly (1%/period)
+            # Potential GDP represents structural capacity, not current output
+            govt.potential_gdp = govt.potential_gdp * 0.99 + actual_gdp * 0.01
+        end
     end
     
     # Calculate counter-cyclical government spending
@@ -392,37 +402,61 @@ function step!(
     unemployment_gap = current_unemployment - govt.target_unemployment
     
     if unemployment_gap > 0
-        # High unemployment: increase spending AGGRESSIVELY
-        # Response is +50% per 1% above target, so at 15% unemp = +500%
+        # High unemployment: increase spending counter-cyclically
+        # With spending_response=10, gap as decimal:
+        #   5% unemp (target 5%): gap=0.0, no change
+        #   8% unemp: gap=0.03, mult=1.30 (+30%)
+        #   10% unemp: gap=0.05, mult=1.50 (+50%)
+        #   15% unemp: gap=0.10, mult=2.00 (doubled)
         spending_multiplier = 1.0 + govt.spending_response * unemployment_gap
-        spending_multiplier = min(spending_multiplier, 3.0)  # Cap at 3× (up from 1.5×)
+        spending_multiplier = min(spending_multiplier, 2.5)  # Cap at 2.5× (was 3×)
     else
-        # Low unemployment: slightly reduce spending
-        spending_multiplier = 1.0 + unemployment_gap * 0.5
-        spending_multiplier = max(0.85, spending_multiplier)
+        # Low unemployment: reduce spending to build fiscal surplus
+        # This is crucial for debt sustainability — the government must save
+        # during booms to fund spending during recessions.
+        # At 3% unemployment (2% below target): mult = 1.0 + (-0.02) × 3 = 0.94
+        # At 0% unemployment (5% below target): mult = 1.0 + (-0.05) × 3 = 0.85
+        spending_multiplier = 1.0 + unemployment_gap * 3.0
+        spending_multiplier = max(0.75, spending_multiplier)  # Floor at 75% of base (was 85%)
     end
     
-    # Max spending cap scales with potential GDP
-    # Allow up to 50% of GDP during crisis (up from 30%)
+    # Max spending cap scales with MONTHLY potential GDP
+    # Allow up to 50% of monthly GDP during crisis
     max_spending = govt.potential_gdp * 0.50
     govt.spending = min(base_spending * spending_multiplier, max_spending)
     
     # ========== DEBT CEILING ENFORCEMENT (CRITICAL) ==========
     # This is a HARD constraint - governments cannot borrow infinitely
     # Real-world examples: Greece 2015, Argentina, Zimbabwe
+    # NOTE: potential_gdp is MONTHLY. Debt ratios are conventionally measured
+    # against ANNUAL GDP, so we multiply by 12.
     
-    debt_ratio = govt.debt / max(govt.potential_gdp, 1.0)
+    annual_potential_gdp = govt.potential_gdp * 12
+    debt_ratio = govt.debt / max(annual_potential_gdp, 1.0)
     
-    # Tiered debt brake - increasingly aggressive as debt rises
-    if debt_ratio > 2.0  # Above 200% - SEVERE austerity
-        # Hard limit: can only spend what we collect in taxes
-        govt.spending = min(govt.spending, govt.tax_revenue * 1.05)
-    elseif debt_ratio > 1.5  # Above 150% - strong brake
-        govt.spending *= 0.75
-    elseif debt_ratio > 1.0  # Above 100% - moderate brake
+    # Mild fiscal consolidation when debt is elevated.
+    # This is NOT a hard brake (which would be pro-cyclical and destabilizing).
+    # Instead, it's a gentle bias toward smaller deficits when debt is high.
+    # In reality, governments face political pressure to consolidate when debt 
+    # is elevated — not a hard constraint, but a tendency.
+    # This prevents debt from ratcheting up across business cycles.
+    if debt_ratio > 1.0  # Above 100% of GDP
+        # Moderate fiscal consolidation: reduce spending by up to 10%
+        # Scales linearly: 100% → 0%, 200% → 10% reduction
+        consolidation = min(0.10, (debt_ratio - 1.0) * 0.10)
+        govt.spending *= (1.0 - consolidation)
+    elseif debt_ratio > 0.60  # Above 60% of GDP
+        # Mild consolidation: reduce spending by up to 5%
+        # Scales linearly: 60% → 0%, 100% → 5% reduction
+        consolidation = min(0.05, (debt_ratio - 0.60) * 0.125)
+        govt.spending *= (1.0 - consolidation)
+    end
+    
+    # Hard brake only at extreme levels (sovereign debt crisis):
+    if debt_ratio > 3.0  # Above 300% - approaching crisis territory
+        govt.spending = min(govt.spending, govt.tax_revenue * 1.10)
+    elseif debt_ratio > 2.5  # Above 250% - severe fiscal stress
         govt.spending *= 0.90
-    elseif debt_ratio > 0.8  # Above 80% - light brake
-        govt.spending *= 0.97
     end
     
     # Prevent debt from going negative (would be a surplus), floor at 0
@@ -764,7 +798,7 @@ function step!(
     
     # Pay existing government workers first (hired in previous periods)
     # They need to be paid each period, just like firm employees
-    govt_wage_rate = avg_wage * 0.60  # Government pays 60% of market wage
+    govt_wage_rate = avg_wage * 0.80  # Government pays 80% of market wage (realistic public sector)
     govt_wage_bill = 0.0
     
     for h in households
@@ -781,9 +815,9 @@ function step!(
     # Cap is higher (30%) to provide genuine safety net, but still limits crowding out
     
     current_govt_employees = count(h -> h.employer_id == -1 && h.employed, households)
-    max_govt_employees = round(Int, n_total * 0.30)  # Max 30% of workforce in government
+    max_govt_employees = round(Int, n_total * 0.15)  # Max 15% of workforce (was 30% — too much crowding)
     
-    if current_unemp_rate > 0.08 && current_govt_employees < max_govt_employees
+    if current_unemp_rate > 0.10 && current_govt_employees < max_govt_employees
         # Intervention based on unemployment severity
         excess_unemp = current_unemp_rate - 0.05  # Target 5% unemployment
         n_to_hire = round(Int, n_total * excess_unemp * 0.15)  # 15% of excess per period
@@ -800,6 +834,38 @@ function step!(
                 h.wealth += govt_wage_rate
                 h.months_unemployed = 0
                 govt_wage_bill += govt_wage_rate
+            end
+        end
+    end
+    
+    # ========== GOVERNMENT DOWNSIZING (BUG 15 FIX) ==========
+    # When unemployment drops, government should release workers back to
+    # the private sector. Without this, government employment ratchets up
+    # permanently after each recession — 150 workers hired during a crisis
+    # stay forever, costing ~11% of GDP in perpetual wages.
+    # In reality, government programs are temporary (WPA ended, CARES expired).
+    # Release workers gradually when unemployment is below 7%.
+    if current_unemp_rate < 0.07 && current_govt_employees > 0
+        # How many to release: 5% of government workers per month
+        # Gentle enough to not cause a shock, but ensures drawdown
+        n_to_release = max(1, round(Int, current_govt_employees * 0.05))
+        
+        # More aggressive release when unemployment is very low
+        if current_unemp_rate < 0.05
+            n_to_release = max(2, round(Int, current_govt_employees * 0.10))
+        end
+        
+        released = 0
+        for h in households
+            if released >= n_to_release
+                break
+            end
+            if h.employer_id == -1 && h.employed
+                h.employed = false
+                h.employer_id = nothing
+                h.wage = 0.0
+                h.months_unemployed = 0  # Fresh start for job search
+                released += 1
             end
         end
     end
@@ -838,13 +904,19 @@ function step!(
         cbank.capital += emergency_injection
         cbank.reserves += emergency_injection * 0.5
         
-        # Track as government spending (but don't let debt ceiling block this)
-        govt.spending += emergency_injection
-        govt.deficit += emergency_injection
-        govt.debt += emergency_injection
+        # BUG 16 FIX: Emergency bank recapitalization is CENTRAL BANK money creation,
+        # not government fiscal spending. When the Fed bailed out banks in 2008-2009,
+        # it created reserves on its own balance sheet — this did NOT add to the
+        # national debt. The Treasury's TARP was separate and much smaller.
+        # Only count half as government debt (the fiscal backstop portion).
+        govt.debt += emergency_injection * 0.5
     end
     
     # PROACTIVE maintenance: ensure adequate lending capacity
+    # BUG 16 FIX: Only inject what's ACTUALLY needed (removed 1000 minimum floor).
+    # Previously, `max(capital_gap, capacity_gap, 1000.0)` meant at least 1000/month
+    # was injected even when the bank was fine — 12,000/year = ~6% of GDP going
+    # straight to government debt every month!
     min_capital_ratio = 0.10  # Target 10% capital ratio
     target_capital = max(cbank.loans_outstanding * min_capital_ratio, 3000.0)
     min_lending_capacity = 2000.0  # Minimum to allow firm entry
@@ -852,20 +924,22 @@ function step!(
     current_lending_capacity = lending_capacity(cbank)
     
     if cbank.capital < target_capital || current_lending_capacity < min_lending_capacity
-        # Proactive recapitalization - less than emergency but still needed
+        # Only inject the actual gap — no arbitrary minimum
         capital_gap = max(0.0, target_capital - cbank.capital)
         capacity_gap = current_lending_capacity < min_lending_capacity ? 
                        (min_lending_capacity - current_lending_capacity) : 0.0
         
-        proactive_injection = max(capital_gap, capacity_gap, 1000.0)
+        proactive_injection = max(capital_gap, capacity_gap)
         proactive_injection = min(proactive_injection, 5000.0)  # Cap per period
         
-        cbank.capital += proactive_injection
-        cbank.reserves += proactive_injection * 0.3
-        
-        govt.spending += proactive_injection
-        govt.deficit += proactive_injection
-        govt.debt += proactive_injection
+        if proactive_injection > 0
+            cbank.capital += proactive_injection
+            cbank.reserves += proactive_injection * 0.3
+            
+            # Central bank money creation — does NOT add to government debt.
+            # This is monetary policy (like QE), not fiscal policy.
+            # The central bank's balance sheet expands, but government debt doesn't.
+        end
     end
     
     # Bad debt forgiveness: slowly clear loan loss provisions
@@ -889,15 +963,16 @@ function step!(
     # or monetization - this is what happens in real sovereign debt crises).
     ==========================================================================#
     
-    # Calculate actual debt ratio using CURRENT GDP, not potential
-    current_gdp = sum(f.revenue for f in active_firms; init=1.0)
-    actual_debt_ratio = govt.debt / max(current_gdp, 100.0)
+    # Calculate actual debt ratio using CURRENT annual GDP, not potential
+    current_monthly_gdp = sum(f.revenue for f in active_firms; init=1.0)
+    current_annual_gdp = current_monthly_gdp * 12
+    actual_debt_ratio = govt.debt / max(current_annual_gdp, 100.0)
     
-    # Hard cap at 300% of GDP
+    # Hard cap at 300% of annual GDP
     if actual_debt_ratio > 3.0
-        # Debt restructuring: write down debt to 250% of current GDP
+        # Debt restructuring: write down debt to 250% of annual GDP
         # This is like what happened in Greece 2012 or Argentina 2020
-        target_debt = current_gdp * 2.5
+        target_debt = current_annual_gdp * 2.5
         debt_writedown = govt.debt - target_debt
         govt.debt = target_debt
         

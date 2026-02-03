@@ -34,6 +34,14 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # Zombie firms: no employees, no cash, no activity
         if length(f.employees) == 0 && f.cash <= 0 && f.capital_stock <= 0
             push!(bankrupt, f)
+            continue
+        end
+        
+        # Chronically unviable firms: too small to sustain themselves
+        # If a firm has fewer than 3 workers for 24+ months AND is losing money,
+        # it should close. Prevents indefinite market fragmentation.
+        if length(f.employees) <= 2 && f.age > 24 && avg_profit(f) < 0
+            push!(bankrupt, f)
         end
     end
     
@@ -385,12 +393,18 @@ function process_firm_entry!(
     
     # Diminishing returns as firm count approaches capacity
     # Harder to enter as market gets more crowded
+    # Key insight: More firms don't create more demand — they fragment it.
+    # Each new firm steals demand from existing ones, making all firms smaller.
     n_households = length(households)
     ideal_firm_count = n_households ÷ 10  # ~10 workers per firm is ideal
-    if active_count > ideal_firm_count
-        # Above ideal → reduce entry probability significantly
-        crowding_factor = max(0.1, 1.0 - (active_count - ideal_firm_count) / ideal_firm_count)
-        max_new_firms = max(1, round(Int, max_new_firms * crowding_factor))
+    if active_count > ideal_firm_count * 0.9  # Start throttling at 90% of ideal
+        # Strong crowding: quadratic penalty as firm count exceeds ideal
+        excess_ratio = (active_count - ideal_firm_count * 0.9) / (ideal_firm_count * 0.5)
+        crowding_factor = max(0.0, 1.0 - excess_ratio^2)
+        max_new_firms = max(0, round(Int, max_new_firms * crowding_factor))
+        if max_new_firms == 0
+            return (new_firms = 0, emergency_spending = 0.0)
+        end
     end
     
     new_firms_created = 0
@@ -409,7 +423,7 @@ function process_firm_entry!(
             elseif active_count < 60
                 0.5  # Recovery: even odds
             else
-                0.3  # Normal: only 30% of attempts succeed (realistic)
+                0.10  # Normal: only 10% of attempts succeed (high barrier)
             end
             
             if rand(rng) < entry_prob

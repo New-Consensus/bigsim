@@ -61,7 +61,9 @@ function update_expected_demand!(f::Firm)
         popfirst!(f.sales_history)
     end
     
-    # Calculate EMA
+    # Calculate EMA with asymmetric responsiveness
+    # Faster adjustment to rising sales (catch recovery signals early)
+    # Slower adjustment to falling sales (don't panic from one bad month)
     n = length(f.sales_history)
     
     if n == 0
@@ -72,9 +74,11 @@ function update_expected_demand!(f::Firm)
         return
     end
     
-    # Calculate weights: w_i = α * (1-α)^(n-i) for i = 1..n
-    # Position i=1 is oldest, i=n is newest (most recent)
-    α = EMA_ALPHA
+    # Determine if trend is rising or falling
+    recent = n >= 2 ? f.sales_history[end] : f.sales_history[1]
+    older = n >= 2 ? f.sales_history[end-1] : f.sales_history[1]
+    α = recent >= older ? 0.40 : EMA_ALPHA  # Faster response to rising sales
+    
     weights = Vector{Float64}(undef, n)
     
     for i in 1:n
@@ -91,16 +95,24 @@ function update_expected_demand!(f::Firm)
     # Calculate weighted average
     base_demand = sum(f.sales_history .* weights)
     
-    # === UNMET DEMAND ADJUSTMENT (BUG FIX) ===
+    # === UNMET DEMAND ADJUSTMENT (CRITICAL FOR RECOVERY) ===
     # When at full capacity with no inventory, sales don't reflect true demand.
-    # There's likely UNSATISFIED demand we can't observe directly.
-    # Signal to expand: capacity_utilization ≈ 100% AND inventory ≈ 0
+    # The firm is SUPPLY-CONSTRAINED: it sells everything it produces but can't
+    # see how much MORE it could sell. Using past sales as demand forecast
+    # creates a trap: low production → low sales → low expected demand → 
+    # low hiring → low production → ...
+    #
+    # Fix: When supply-constrained, set expected demand to AT LEAST current
+    # production capacity. The firm knows demand >= what it sold (which = what
+    # it could produce). True demand is likely even higher.
     
-    if f.capacity_utilization > 0.95 && f.inventory < 1.0
-        # We're supply-constrained, not demand-constrained!
-        # Assume true demand is at least 10% higher than what we could sell
-        unmet_demand_boost = 1.10
-        f.expected_demand = base_demand * unmet_demand_boost
+    if f.capacity_utilization > 0.90 && f.inventory < 1.0
+        # Supply-constrained: expected demand is at least production capacity
+        production_capacity = length(f.employees) * f.productivity
+        # Assume true demand is 20% above what we could produce
+        # (we know demand > supply, just not by how much)
+        capacity_demand = production_capacity * 1.20
+        f.expected_demand = max(base_demand, capacity_demand)
     else
         f.expected_demand = base_demand
     end
@@ -210,6 +222,29 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
     
     # Apply distress factor to raw target
     raw_target = max(min_employees, round(Int, raw_target * distress_factor))
+    
+    # === PROFITABILITY-BASED HIRING FLOOR (RECOVERY MECHANISM) ===
+    # Profitable firms with cash should maintain or grow their workforce,
+    # even if expected_demand hasn't caught up yet (EMA lags reality).
+    # This creates the virtuous cycle: more hiring → more wages → more demand.
+    # Without this, recessions become permanent because demand-driven targets
+    # ratchet down and never recover.
+    if f.profit > 0 && f.cash > 0
+        wage_bill = length(f.employees) * f.wage_offer
+        months_of_cash = wage_bill > 0 ? f.cash / wage_bill : 10.0
+        
+        if months_of_cash > 3.0  # Healthy cash position
+            # Maintain at least 95% of current workforce
+            cash_floor = max(min_employees, round(Int, length(f.employees) * 0.95))
+            raw_target = max(raw_target, cash_floor)
+        end
+        
+        if months_of_cash > 6.0 && avg_profit(f) > 0  # Very healthy
+            # Expand: target 5% above current (invest in growth)
+            growth_target = round(Int, length(f.employees) * 1.05)
+            raw_target = max(raw_target, growth_target)
+        end
+    end
     
     # Current target (or current employees if no target set)
     current_target = f.target_employees > 0 ? f.target_employees : max(min_employees, length(f.employees))
@@ -379,6 +414,13 @@ function process_hiring!(
     # Track which workers have been hired this round
     hired_set = Set{Int}()
     
+    # ECONOMY-WIDE HIRING CAP: Limit total hires per month
+    # In reality, matching takes time — HR processes, interviews, onboarding.
+    # Even in a hot labor market, only ~2% of the workforce changes jobs per month.
+    # This creates a natural frictional unemployment floor of ~4-5%.
+    max_hires_economy = max(10, round(Int, length(households) * 0.015))  # 1.5% of workforce
+    total_hired = 0
+    
     # Match workers to firms
     for f in hiring_firms
         total_vacancies = f.target_employees - length(f.employees)
@@ -400,6 +442,22 @@ function process_hiring!(
             
             # Worker accepts if wage >= reservation wage
             if f.wage_offer >= h.reservation_wage
+                # FRICTIONAL UNEMPLOYMENT: Workers need time between jobs
+                # Newly unemployed (< 3 months) are still searching, interviewing,
+                # or relocating. In reality, average job search takes 3-6 months.
+                # This creates a natural ~4-5% frictional unemployment floor,
+                # preventing the economy from overheating with zero unemployment
+                # (which causes unsustainable wage growth).
+                if h.months_unemployed < 3
+                    continue  # Still in job transition — not available yet
+                end
+                
+                # HIRING FRICTION: Not every match succeeds (interviews, skill mismatches)
+                match_prob = 0.50  # 50% of eligible matches hire
+                if rand(rng) > match_prob
+                    continue  # Match failed — try next worker
+                end
+                
                 # Hire the worker
                 push!(f.employees, h.id)
                 h.employed = true
@@ -409,6 +467,12 @@ function process_hiring!(
                 
                 push!(hired_set, h.id)
                 vacancies -= 1
+                total_hired += 1
+                
+                # Economy-wide hiring cap reached
+                if total_hired >= max_hires_economy
+                    return  # Stop all hiring this period
+                end
             end
         end
     end
@@ -453,6 +517,45 @@ function run_labor_market!(
     params::EconomyParams;
     rng::AbstractRNG = Random.default_rng()
 )
+    # Phase 0: NATURAL SEPARATIONS (frictional unemployment source)
+    # Even in a booming economy, ~1% of workers are separated each month:
+    # firm restructuring, geographic moves, contract endings, personal reasons.
+    # Without this, unemployment hits 0% during booms, causing unsustainable
+    # wage growth. This creates a constant inflow into unemployment,
+    # maintaining the ~4-5% frictional floor.
+    household_by_id = Dict(h.id => h for h in households)
+    firm_by_id = Dict(f.id => f for f in firms)
+    
+    for h in households
+        if h.employed && h.employer_id !== nothing && h.employer_id > 0  # Not govt
+            if rand(rng) < 0.013  # 1.3% monthly separation rate ≈ 14.4% annual
+                # BUG 17 FIX: Increased from 1.0% to 1.3%. With 1% separations,
+                # the 3-month pipeline only creates ~30 unhireable workers (3% floor),
+                # but the hiring cap (1.5% = 15/month) exceeds separations (10/month),
+                # so the available pool drains faster than it fills, pushing unemployment
+                # below the pipeline size to 1.9%. At 1.3%, ~13 separations/month
+                # creates a pipeline of ~39 workers (3.9% floor), plus hiring friction
+                # gives a ~4-5% practical floor. Tested with 5 seeds — min unemployment
+                # stays above 3% hard limit across all seeds.
+                # US JOLTS data shows ~3.5% monthly separation rate — 1.3% is
+                # conservative for an ABM with only natural separations.
+                # Remove from firm's employee list
+                if haskey(firm_by_id, h.employer_id)
+                    emp_list = firm_by_id[h.employer_id].employees
+                    idx = findfirst(==(h.id), emp_list)
+                    if idx !== nothing
+                        deleteat!(emp_list, idx)
+                    end
+                end
+                h.employed = false
+                h.employer_id = nothing
+                h.wage = 0.0
+                h.months_unemployed = 0
+                h.months_at_job = 0
+            end
+        end
+    end
+    
     # Phase 1: Update expected demand for all firms
     for f in firms
         update_expected_demand!(f)

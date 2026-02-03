@@ -140,36 +140,41 @@ function update_firm_wages!(
         current_wage = f.wage_offer
         adjusted_wage = current_wage
         
-        # Determine market conditions using BOTH tightness AND unemployment
-        # Tight conditions: Low unemployment (<5%) with any positive tightness, OR high tightness
-        is_tight = (unemployment_rate < 0.05 && tightness > 0.5) || tightness > 1.0
+        # CONTINUOUS wage dynamics: always responsive to labor market conditions
+        # No dead zone between 5-10% unemployment — wages adjust proportionally
+        # to distance from natural rate (5%)
+        natural_rate = 0.05
+        unemp_gap = unemployment_rate - natural_rate  # Positive = slack, negative = tight
         
-        # Slack conditions: High unemployment (>10%) AND low tightness
-        # This prevents wage cuts when unemployment is low but vacancies are also low (equilibrium)
-        is_slack = unemployment_rate > 0.10 && tightness < 0.5
-        
-        if is_tight
-            # Tight market: wage pressure upward
-            # Base adjustment on how tight the market is
+        if unemp_gap < 0
+            # Below natural rate: upward wage pressure (tight market)
+            # Stronger pressure when unemployment is very low
+            tight_strength = min(abs(unemp_gap) / natural_rate, 1.0)  # 0-1 scale
+            adjustment = params.wage_adjustment_speed * tight_strength
+            
+            # Extra boost from high vacancy-to-unemployed ratio
             if tightness > 1.0
-                adjustment = params.wage_adjustment_speed * (tightness - 1.0)
-            else
-                # Low unemployment but not many vacancies - mild upward pressure
-                adjustment = params.wage_adjustment_speed * (0.05 - unemployment_rate) * 2.0
-                adjustment = max(0.0, adjustment)
+                adjustment += params.wage_adjustment_speed * (tightness - 1.0) * 0.5
             end
+            
             adjustment = min(adjustment, params.max_wage_increase)
             adjusted_wage = current_wage * (1.0 + adjustment)
             
-        elseif is_slack
-            # Slack market: wage pressure downward (but sticky)
-            # Only cut wages when unemployment is genuinely high
-            slack_severity = min(unemployment_rate - 0.05, 0.15)  # Cap at 15% contribution
-            adjustment = params.wage_adjustment_speed * slack_severity * params.downward_stickiness
+        elseif unemp_gap > 0.02  # Above natural rate + 2pp buffer
+            # Above natural rate: downward wage pressure (sticky but present)
+            # Proportional to how far above natural rate
+            slack_strength = min(unemp_gap / 0.10, 1.0)  # 0-1 scale, maxes at 15% unemp
+            adjustment = params.wage_adjustment_speed * slack_strength * params.downward_stickiness
+            
+            # Firms with negative profits cut more aggressively
+            if f.profit < 0
+                adjustment *= 2.0  # Double the cut speed when losing money
+            end
+            
             adjustment = min(adjustment, params.max_wage_decrease)
             adjusted_wage = current_wage * (1.0 - adjustment)
         end
-        # else: equilibrium - no wage adjustment
+        # 0-2pp buffer around natural rate: no adjustment (actual equilibrium)
         
         # Calculate productivity-based maximum wage
         # Can't pay more than 90% of revenue per worker

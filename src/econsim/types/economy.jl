@@ -154,7 +154,7 @@ Parameters for firm investment decisions.
     max_leverage::Float64 = 0.8             # Max debt/equity ratio (more borrowing)
     internal_finance_rate::Float64 = 0.20   # 20% from retained earnings
     investment_loan_rate::Float64 = 0.05    # 5% annual on investment loans
-    dividend_rate::Float64 = 0.50           # 50% of profits as dividends (balanced)
+    dividend_rate::Float64 = 0.20           # 20% of profits as dividends (retain more for stability)
 end
 
 """
@@ -216,9 +216,9 @@ Parameters for firm entry and exit dynamics.
     min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
     startup_capital::Float64 = 500.0        # New firm capital
     startup_cash::Float64 = 2000.0          # New firm cash
-    min_unemployment_for_entry::Float64 = 0.04  # Need 4% unemployed for labor (realistic)
-    max_firms::Int = 130                    # Population cap (30% above initial 100)
-    entry_rate::Float64 = 0.02              # Max 2% of firms can enter per period (realistic churn)
+    min_unemployment_for_entry::Float64 = 0.08  # Need 8% unemployed — entry at full employment fragments market
+    max_firms::Int = 115                    # Population cap (15% above initial 100 — tighter)
+    entry_rate::Float64 = 0.01              # Max 1% of firms can enter per period (conservative)
     min_firm_employees::Int = 5             # Minimum employees for viability
 end
 

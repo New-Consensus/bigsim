@@ -25,7 +25,10 @@ function calculate_desired_consumption(
         # This is crucial: landlord income must flow into consumption or we get demand leak
         # Use h.income instead of h.wage - income includes all sources
         base_consumption = h.mpc * h.income
-        wealth_draw = (1 - h.mpc) * h.wealth * 0.02  # 2% of non-consumed wealth
+        # Wealth effect: households spend from accumulated savings 
+        # (maintenance, durables, lifestyle). 4%/month of non-consumed wealth
+        # prevents savings glut / paradox of thrift.
+        wealth_draw = (1 - h.mpc) * h.wealth * 0.04
         return max(0.0, base_consumption + wealth_draw)
     else
         # Unemployed: CONSUMPTION SMOOTHING

@@ -68,13 +68,25 @@ function run_job_search!(
     Phase 1: Workers decide to search and sample firms
     ==========================================================================#
     
+    # Calculate unemployment rate to modulate search intensity
+    n_unemployed = count(h -> !h.employed, households)
+    unemp_rate = n_unemployed / max(length(households), 1)
+    
     for h in households
         # Determine if worker searches this period
         if h.employed
             # Employed workers search with some probability
             # Don't search if very new to job (building tenure)
             if h.months_at_job >= params.min_tenure_to_quit
-                h.searching = rand(rng) < params.employed_search_prob
+                # Search intensity decreases with unemployment — workers are more cautious
+                # when jobs are scarce, and fewer firms are posting attractive wages
+                search_prob = params.employed_search_prob
+                if unemp_rate > 0.05
+                    # Reduce search by up to 70% at high unemployment
+                    caution_factor = max(0.3, 1.0 - (unemp_rate - 0.05) / 0.10)
+                    search_prob *= caution_factor
+                end
+                h.searching = rand(rng) < search_prob
             end
         else
             # Unemployed always search
@@ -261,17 +273,15 @@ function update_posted_wages!(
             adjustment += params.wage_posting_adjustment * vacancy_pressure * 0.5
         end
         
-        # Factor 3: TIGHT LABOR MARKET PRESSURE (NEW!)
-        # Even without turnover, low unemployment creates upward wage pressure
-        # This is the key mechanism that was missing!
+        # Factor 3: Labor market pressure (continuous, no dead zone)
         if unemployment_rate < 0.05
-            # Very tight labor market - preemptive raises
+            # Tight labor market - preemptive raises
             tight_pressure = (0.05 - unemployment_rate) / 0.05  # 0-1 scale
             adjustment += params.wage_posting_adjustment * tight_pressure * 0.5
-        elseif unemployment_rate > 0.10
-            # Slack labor market - can cut wages
-            slack_pressure = min((unemployment_rate - 0.10) / 0.10, 1.0)
-            adjustment -= params.wage_posting_adjustment * slack_pressure * 0.3
+        elseif unemployment_rate > 0.07
+            # Slack labor market - cut posted wages (starts at 7%, not 10%)
+            slack_pressure = min((unemployment_rate - 0.07) / 0.08, 1.0)  # 0-1 by 15%
+            adjustment -= params.wage_posting_adjustment * slack_pressure * 0.5
         end
         
         # Factor 4: Profitability constraint (STRENGTHENED)
@@ -299,17 +309,31 @@ function update_posted_wages!(
         max_wage = f.price * f.productivity * 0.9
         new_posted = min(new_posted, max_wage)
         
+        # SUSTAINABLE GROWTH CAP: wage growth can't consistently exceed productivity growth
+        # Without this, wages outpace productivity during booms, creating a profit squeeze
+        # that eventually causes recession with no recovery (wages ratchet up permanently).
+        # In reality, wage growth is anchored to productivity + inflation.
+        # Monthly max: ~0.3% ≈ 3.6%/year (matches typical productivity + 2% inflation target)
+        max_sustainable_wage = current_posted * 1.003
+        if new_posted > max_sustainable_wage
+            new_posted = max_sustainable_wage
+        end
+        
         f.posted_wage = new_posted
         
-        # ALWAYS raise existing employee wages toward posted wage
+        # Raise existing employee wages toward posted wage
         # This is how wage increases spread through the economy
         if f.posted_wage > f.wage_offer
             gap = f.posted_wage - f.wage_offer
             f.wage_offer += gap * params.existing_wage_catch_up
+            # Cap the increase at the sustainable growth rate
+            f.wage_offer = min(f.wage_offer, f.wage_offer * 1.003)
         else
-            # Posted wage fell - existing wages are sticky (don't cut immediately)
+            # Posted wage fell - existing wages adjust downward
+            # Faster cuts for unprofitable firms (survival mode)
             gap = f.wage_offer - f.posted_wage
-            f.wage_offer -= gap * params.existing_wage_catch_up * 0.2  # Very slow cuts
+            cut_speed = f.profit < 0 ? 0.5 : 0.2
+            f.wage_offer -= gap * params.existing_wage_catch_up * cut_speed
         end
     end
 end
