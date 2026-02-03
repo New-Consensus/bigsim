@@ -48,4 +48,11 @@ export RuleEnabledSimulation, load_simulation_config
 export run_step_with_rules!, run_phase_rules!
 export build_entity_dict, build_globals
 
+# Success criteria evaluation (Phase 3)
+include("success.jl")
+using .SuccessEvaluation
+export evaluate_criteria, evaluate_all_criteria, aggregate_metrics, score_metric
+export CriteriaResult, AggregatedMetrics, EvaluationReport
+export format_result, format_report, check_constraint, get_metric_value
+
 end # module
