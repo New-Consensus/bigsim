@@ -475,9 +475,9 @@ function process_hiring!(
                 # This creates a natural ~4-5% frictional unemployment floor,
                 # preventing the economy from overheating with zero unemployment
                 # (which causes unsustainable wage growth).
-                if h.months_unemployed < 3
-                    continue  # Still in job transition — not available yet
-                end
+#                 if h.months_unemployed < 3
+#                     continue  # Still in job transition — not available yet
+#                 end
                 
                 # HIRING FRICTION: Not every match succeeds (interviews, skill mismatches)
                 match_prob = 0.50  # 50% of eligible matches hire
