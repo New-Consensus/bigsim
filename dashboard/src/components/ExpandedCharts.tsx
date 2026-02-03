@@ -26,7 +26,7 @@ export function DebtGDPChart({ data, title = 'Government Debt/GDP Ratio' }: Char
   const chartData = data.map((d) => ({
     ...d,
     year: d.step / 12,
-    debt_gdp_ratio: d.gdp > 0 ? (d.government_debt / d.gdp) * 100 : 0,
+    debt_gdp_ratio: d.gdp > 0 ? (d.government_debt / (d.gdp * 12)) * 100 : 0,
   }));
 
   return (

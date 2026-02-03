@@ -143,11 +143,11 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     #==========================================================================
     STEP 3: Assign workers to firms (near-full employment, even distribution)
     ==========================================================================#
-    # Warm-start: target 5.5% unemployment (matches steady-state)
-    # Natural rate is 4-6% but initial conditions should be slightly above that
-    # to prevent the economy from instantly reaching 0% unemployment
-    # (frictional unemployment: people between jobs, searching, relocating)
-    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.945))
+    # Warm-start: target 3.5% unemployment (slightly below steady-state 5-6%)
+    # This compensates for step-1 adjustments: 1.6% monthly separations +
+    # firms recalculating target_employees push unemployment up by ~2-3pp
+    # in the first few steps. Starting at 3.5% → settles to ~5-6%.
+    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.965))
     
     # Shuffle households for random assignment
     shuffled_indices = shuffle(rng, 1:params.n_households)

@@ -422,13 +422,13 @@ export default function SimulatorPage() {
                     <input
                       type="number"
                       value={households}
-                      onChange={(e) => setHouseholds(Math.min(parseInt(e.target.value) || 100, 1000))}
+                      onChange={(e) => setHouseholds(Math.min(parseInt(e.target.value) || 100, 100000))}
                       min={100}
-                      max={1000}
+                      max={100000}
                       step={100}
                       className="w-full px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
                     />
-                    <p className="text-xs text-slate-600 mt-1">Worker/consumer agents (max 1,000)</p>
+                    <p className="text-xs text-slate-600 mt-1">Worker/consumer agents (max 100,000)</p>
                   </div>
 
                   <div>
@@ -440,11 +440,11 @@ export default function SimulatorPage() {
                       value={firms}
                       onChange={(e) => setFirms(parseInt(e.target.value) || 10)}
                       min={10}
-                      max={1000}
+                      max={10000}
                       step={10}
                       className="w-full px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
                     />
-                    <p className="text-xs text-slate-600 mt-1">Producer agents</p>
+                    <p className="text-xs text-slate-600 mt-1">Producer agents (max 10,000)</p>
                   </div>
 
                   <div>
