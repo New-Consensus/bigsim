@@ -55,4 +55,11 @@ export evaluate_criteria, evaluate_all_criteria, aggregate_metrics, score_metric
 export CriteriaResult, AggregatedMetrics, EvaluationReport
 export format_result, format_report, check_constraint, get_metric_value
 
+# Scenario runner (Phase 4)
+include("scenarios.jl")
+using .ScenarioRunner
+export create_runner, apply_scenario_step!, reset_runner!
+export apply_shock!, apply_policy!
+export ScenarioState, ShockState, PolicyState, calculate_intensity
+
 end # module
