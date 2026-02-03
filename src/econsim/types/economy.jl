@@ -36,7 +36,7 @@ Core parameters for economy initialization and simulation.
     base_markup::Float64 = 0.172  # Warm-start: matches steady-state avg markup
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
-    initial_firm_cash::Float64 = 1000.0  # BUG 28 FIX: Reduced from 2000 to ~2 months of wages
+    initial_firm_cash::Float64 = 500.0   # Sweep-optimized: forces firms to use banking system from start
     output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
     # Warm-start initialization knobs (tunable via API)
     init_employment_rate::Float64 = 0.965    # Initial fraction employed
@@ -226,7 +226,7 @@ Parameters for firm entry and exit dynamics.
     exit_loss_months::Int = 18              # Exit after 18 months of losses (more forgiving)
     min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
     startup_capital::Float64 = 500.0        # New firm capital
-    startup_cash::Float64 = 800.0          # BUG 28 FIX: New firm cash (matches initial_firm_cash reduction)
+    startup_cash::Float64 = 500.0          # Matches initial_firm_cash
     min_unemployment_for_entry::Float64 = 0.08  # Need 8% unemployed — entry at full employment fragments market
     max_firms::Int = 95                    # Population cap (~19% above initial 80)
     entry_rate::Float64 = 0.01              # Max 1% of firms can enter per period (conservative)

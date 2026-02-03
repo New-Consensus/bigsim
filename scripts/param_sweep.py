@@ -12,7 +12,8 @@ Usage:
 import json
 import sys
 import time
-import requests
+import urllib.request
+import urllib.error
 from copy import deepcopy
 from datetime import datetime
 
@@ -93,9 +94,15 @@ SEARCH_SPACE = {
 def run_sim(params):
     """Run a simulation and return the history."""
     try:
-        r = requests.post(f"{API_URL}/api/simulate", json=params, timeout=300)
-        r.raise_for_status()
-        return r.json()["history"]
+        data = json.dumps(params).encode("utf-8")
+        req = urllib.request.Request(
+            f"{API_URL}/api/simulate",
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            return json.loads(resp.read())["history"]
     except Exception as e:
         print(f"  ERROR: {e}")
         return None
