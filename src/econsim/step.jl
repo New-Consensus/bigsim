@@ -578,13 +578,30 @@ function step!(
             firm.retained_earnings = max(0.0, firm.retained_earnings)
         end
         
-        # Update insolvency tracking
+        # Update insolvency tracking (nuanced to give recovering firms a chance)
         net_worth = firm_net_worth(firm)
-        if net_worth < 0 || firm.cash < 0
+        
+        if net_worth < 0 && firm.profit < 0
+            # Truly distressed: negative net worth AND currently losing money
             firm.months_insolvent += 1
+        elseif net_worth < 0 && firm.profit >= 0
+            # Recovering: still negative net worth but now profitable
+            # Hold the counter steady - give them a chance
+            # (Don't increase, don't reset - they're working their way out)
+        elseif firm.cash < 0 && firm.profit < 0
+            # Cash negative and losing money: count as distressed
+            firm.months_insolvent += 1
+        elseif firm.cash < 0 && firm.profit >= 0
+            # Cash negative but profitable: recovering, reduce counter slowly
+            firm.months_insolvent = max(0, firm.months_insolvent - 1)
         else
-            # Solvent - reset counter
-            firm.months_insolvent = 0
+            # Fully solvent: positive cash and positive net worth
+            # Reset counter (but gradually if it was high)
+            if firm.months_insolvent > 6
+                firm.months_insolvent = max(0, firm.months_insolvent - 2)
+            else
+                firm.months_insolvent = 0
+            end
         end
     end
     

@@ -143,9 +143,9 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     #==========================================================================
     STEP 3: Assign workers to firms (near-full employment, even distribution)
     ==========================================================================#
-    # Target >95% employment, but leave a few unemployed for realism
-    # We'll employ 98% to leave buffer
-    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.98))
+    # Target realistic initial unemployment (~5%)
+    # Natural rate of unemployment in industrialized economies is 4-6%
+    n_to_employ = min(params.n_households, round(Int, params.n_households * 0.95))
     
     # Shuffle households for random assignment
     shuffled_indices = shuffle(rng, 1:params.n_households)

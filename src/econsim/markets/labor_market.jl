@@ -147,26 +147,26 @@ end
 """
     calculate_target_employees(f::Firm, params::EconomyParams) -> Int
 
-Calculate the target number of employees based on expected demand.
+Calculate the target number of employees based on expected demand AND financial health.
 
 # Algorithm
 1. Desired output = expected_demand * (1 + output_buffer)
 2. Raw target = desired_output / productivity
-3. Smooth adjustment: max 10% change from current target
-4. Minimum: 3 employees (firms maintain core workforce)
+3. **NEW: Apply financial distress factor** - firms bleeding cash cut more aggressively
+4. Smooth adjustment: max 10% change from current target
+5. Minimum: 3 employees (but lower for severely distressed firms)
 
-# Formula
-```
-raw_target = ceil(expected_demand * (1 + buffer) / productivity)
-new_target = 0.9 * old_target + 0.1 * raw_target  (clamped to ±10%)
-```
+# Financial Distress Response
+- Firms with negative cash: reduce target by 10-30% based on severity
+- Firms with months_insolvent > 6: aggressive cost cutting mode
+- This prevents firms from slowly bleeding to death without responding
 
 # Arguments
 - `f::Firm`: The firm to calculate target for
 - `params::EconomyParams`: Parameters including output_buffer
 
 # Returns
-The smoothed target number of employees (Int, minimum 3).
+The smoothed target number of employees (Int, minimum 1-3 based on distress).
 """
 function calculate_target_employees(f::Firm, params::EconomyParams)
     # Calculate desired output based on expected demand with buffer
@@ -179,16 +179,54 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
     raw_target_float = min(raw_target_float, 500.0)
     raw_target = max(5, ceil(Int, raw_target_float))  # Minimum 5 employees per firm
     
+    # === FINANCIAL DISTRESS ADJUSTMENT (BUG FIX) ===
+    # Firms in financial trouble should cut workers to survive, not maintain
+    # workforce while bleeding to death.
+    
+    distress_factor = 1.0
+    min_employees = 3  # Default minimum
+    
+    if f.cash < 0
+        # Negative cash: reduce target based on severity
+        # Mild distress (cash > -500): reduce by 10%
+        # Severe distress (cash < -500): reduce by 30%
+        cash_severity = min(1.0, abs(f.cash) / 1000.0)  # 0 to 1 scale
+        distress_factor *= (1.0 - 0.30 * cash_severity)  # 10-30% reduction
+    end
+    
+    if f.months_insolvent > 6
+        # Long-term insolvency: emergency cost cutting mode
+        # More months insolvent = more aggressive cuts
+        insolvency_severity = min(1.0, (f.months_insolvent - 6) / 12.0)
+        distress_factor *= (1.0 - 0.40 * insolvency_severity)  # Up to 40% more cuts
+        
+        # Allow lower minimum for severely distressed firms
+        if f.months_insolvent > 12
+            min_employees = 1  # Skeleton crew
+        else
+            min_employees = 2
+        end
+    end
+    
+    # Apply distress factor to raw target
+    raw_target = max(min_employees, round(Int, raw_target * distress_factor))
+    
     # Current target (or current employees if no target set)
-    current_target = f.target_employees > 0 ? f.target_employees : max(5, length(f.employees))
+    current_target = f.target_employees > 0 ? f.target_employees : max(min_employees, length(f.employees))
     
     # Smooth adjustment: blend old and new target
     # Asymmetric: MUCH faster adjustment DOWN (firms must cut costs to survive)
     # Slower adjustment UP (hiring takes time)
     if raw_target < current_target
         # Cutting: aggressive (60%/40%) - firms must shed labor to survive
-        blended = 0.60 * current_target + 0.40 * raw_target
-        max_change_rate = 0.25  # 25% max cut per period
+        # Even more aggressive if distressed
+        if f.months_insolvent > 6
+            blended = 0.40 * current_target + 0.60 * raw_target  # Very aggressive
+            max_change_rate = 0.40  # 40% max cut per period for distressed firms
+        else
+            blended = 0.60 * current_target + 0.40 * raw_target
+            max_change_rate = 0.25  # 25% max cut per period
+        end
     else
         # Growing: slower (85%/15%) - hiring takes time
         blended = 0.85 * current_target + 0.15 * raw_target
@@ -204,8 +242,8 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
         smoothed = max(blended, current_target - max_change)
     end
     
-    # Minimum 3 employees (firms maintain core workforce)
-    return max(3, round(Int, smoothed))
+    # Apply minimum (which may be lower for distressed firms)
+    return max(min_employees, round(Int, smoothed))
 end
 
 #==============================================================================#

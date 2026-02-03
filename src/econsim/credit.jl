@@ -181,8 +181,8 @@ function process_loan_payments!(bank::CentralBank, firms::Vector{Firm})
                 end
             end
         else
-            # Step 4: Can't pay interest - mark as insolvent
-            firm.months_insolvent += 1
+            # Step 4: Can't pay interest - track for metrics
+            # NOTE: insolvency tracking moved to step.jl for consolidation
             insolvent_count += 1
         end
     end

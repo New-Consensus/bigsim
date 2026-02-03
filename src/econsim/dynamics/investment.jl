@@ -260,8 +260,8 @@ function process_investment_loan_payments!(
             receive_loan_payment!(cbank, 0.0, interest_due)
             total_interest += interest_due
         else
-            # Can't even pay interest - track as distressed
-            f.months_insolvent += 1
+            # Can't even pay interest - distressed
+            # NOTE: insolvency tracking moved to step.jl for consolidation
         end
     end
     
