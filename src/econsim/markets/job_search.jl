@@ -86,6 +86,22 @@ function run_job_search!(
                     caution_factor = max(0.3, 1.0 - (unemp_rate - 0.05) / 0.10)
                     search_prob *= caution_factor
                 end
+                
+                # Phase 4: Non-private workers search much less frequently
+                # Government workers have job security/pensions, nonprofits are
+                # mission-driven, religious workers are vocational. They value
+                # stability and purpose over wages.
+                if h.employer_id !== nothing && haskey(firm_by_id, h.employer_id)
+                    emp_sector = firm_by_id[h.employer_id].sector
+                    if emp_sector == :government
+                        search_prob *= 0.2  # 80% less likely to search
+                    elseif emp_sector == :nonprofit
+                        search_prob *= 0.25  # 75% less likely
+                    elseif emp_sector == :religious
+                        search_prob *= 0.1  # 90% less likely (vocational)
+                    end
+                end
+                
                 h.searching = rand(rng) < search_prob
             end
         else

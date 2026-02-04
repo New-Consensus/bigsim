@@ -555,7 +555,23 @@ function run_labor_market!(
     
     for h in households
         if h.employed && h.employer_id !== nothing && h.employer_id > 0  # Not govt
-            if rand(rng) < 0.016  # 1.6% monthly separation rate ≈ 17.6% annual
+            # Phase 4: Determine separation rate based on sector
+            # Non-private workers have much lower turnover (job security, mission-driven,
+            # benefits, pensions). Government turnover ~1%/month, nonprofit ~0.8%/month,
+            # religious ~0.5%/month (vs private sector ~1.6%/month).
+            sep_rate = 0.016  # Default private sector
+            if haskey(firm_by_id, h.employer_id)
+                emp_sector = firm_by_id[h.employer_id].sector
+                if emp_sector == :government
+                    sep_rate = 0.01  # Government: very stable employment
+                elseif emp_sector == :nonprofit
+                    sep_rate = 0.008  # Nonprofits: mission-driven retention
+                elseif emp_sector == :religious
+                    sep_rate = 0.005  # Religious: extremely stable (vocational)
+                end
+            end
+            
+            if rand(rng) < sep_rate
                 # BUG 17 FIX: Originally 1.0%, then 1.3%, 1.4%.
                 # BUG 24 FIX: Increased to 1.6%. With inventory-aware production,
                 # the economy runs more efficiently (lower unemployment avg).
@@ -578,20 +594,25 @@ function run_labor_market!(
         end
     end
     
-    # Phase 1: Update expected demand for all firms
-    for f in firms
+    # Phase 4: Filter firms for market-driven labor dynamics
+    # Non-private firms (government, nonprofit, religious) are managed in their
+    # own specialized phases (15b, 15c, 15d) — they don't respond to market demand.
+    private_sector_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), firms)
+    
+    # Phase 1: Update expected demand for private sector firms only
+    for f in private_sector_firms
         update_expected_demand!(f)
     end
     
-    # Phase 2: Calculate target employees for all firms
-    for f in firms
+    # Phase 2: Calculate target employees for private sector firms only
+    for f in private_sector_firms
         f.target_employees = calculate_target_employees(f, params)
     end
     
-    # Phase 3: Process layoffs (before hiring, so laid-off can be rehired)
-    process_layoffs!(firms, households)
+    # Phase 3: Process layoffs (private sector only)
+    process_layoffs!(private_sector_firms, households)
     
-    # Phase 4: Process hiring
+    # Phase 4: Process hiring (ALL firms — non-private can hire from unemployed pool)
     process_hiring!(firms, households, params; rng=rng)
 end
 

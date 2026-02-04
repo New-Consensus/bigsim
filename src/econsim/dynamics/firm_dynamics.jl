@@ -24,6 +24,29 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # Already inactive
         !f.is_active && continue
         
+        # === Phase 4: SECTOR-BASED BANKRUPTCY PROTECTION ===
+        # Government firms: cannot go bankrupt (publicly funded, essential services)
+        if f.sector == :government
+            continue
+        end
+        
+        # Religious orgs: cannot go bankrupt (community-sustained institutions)
+        # They may shrink but never close entirely
+        if f.sector == :religious
+            continue
+        end
+        
+        # Nonprofits: extremely hard to bankrupt
+        # Only if zero employees AND zero cash for 12+ consecutive months
+        if f.sector == :nonprofit
+            if length(f.employees) == 0 && f.cash <= 0 && f.months_insolvent >= 12
+                push!(bankrupt, f)
+            end
+            continue  # Skip all other bankruptcy checks for nonprofits
+        end
+        
+        # === Standard bankruptcy checks (private, contractor, self_employed) ===
+        
         # Check bankruptcy conditions
         if f.months_insolvent >= params.exit_loss_months
             if firm_net_worth(f) < 0

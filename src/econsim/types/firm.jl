@@ -123,6 +123,8 @@ They can borrow for working capital (short-term) or investment (long-term).
     # Sector
     sector::Symbol = :private
     govt_contract_share::Float64 = 0.0    # Fraction of revenue from govt contracts
+    grant_budget::Float64 = 0.0           # Fixed grant allocation for nonprofits (Phase 4)
+    initial_employees::Int = 0            # Initial headcount at creation (Phase 4: stable grant basis)
     
     # Flags
     is_contractor::Bool = false  # DEPRECATED: use sector == :contractor instead

@@ -714,12 +714,18 @@ function step!(
     end
     
     # --- Grants: Revenue allocated to nonprofit establishments ---
+    # Phase 4 FIX: Allocate grants based on INITIAL establishment size, not current
+    # workers. This breaks the death spiral where losing workers → less funding → more losses.
+    # Each nonprofit's grant_budget is set proportional to its initial headcount.
     nonprofit_firms_9a = filter(f -> f.sector == :nonprofit && f.is_active, firms)
-    total_np_workers_9a = sum(length(f.employees) for f in nonprofit_firms_9a; init=1)
+    total_np_initial = sum(max(f.initial_employees, 1) for f in nonprofit_firms_9a; init=1)
     for f in nonprofit_firms_9a
-        worker_share = length(f.employees) / total_np_workers_9a
-        f.cash += gf.grants * worker_share  # Grant allocation
-        f.revenue += gf.grants * worker_share  # Counts as revenue for metrics
+        # Grant share based on initial establishment size (stable, not current workers)
+        initial_share = max(f.initial_employees, 1) / total_np_initial
+        grant_amount = gf.grants * initial_share
+        f.grant_budget = grant_amount  # Track for reference
+        f.cash += grant_amount  # Budget allocation
+        f.revenue += grant_amount  # Counts as revenue for metrics
     end
     
     # --- Contracts: Revenue to contractor firms ---
@@ -743,6 +749,67 @@ function step!(
         if h.id in recipient_set
             h.income += transfer_per_person
             h.wealth += transfer_per_person
+        end
+    end
+    
+    #==========================================================================
+    # Phase 9a2: HOUSEHOLD DONATIONS (Phase 4: Nonprofit & Religious Funding)
+    # - Employed households donate ~1% of disposable income to nonprofits
+    # - ~30% of households donate ~0.3% to religious organizations
+    # - Donations are stable income that supplements grants
+    # - This models charitable giving and tithing behavior
+    ==========================================================================#
+    
+    employed_hh = filter(h -> h.employed, households)
+    
+    if !isempty(employed_hh) && !isempty(nonprofit_firms_9a)
+        # --- Nonprofit donations: 1% of employed household disposable income ---
+        total_np_donations = 0.0
+        for h in employed_hh
+            donation = h.income * 0.01  # 1% of income
+            donation = min(donation, h.wealth * 0.05)  # Safety: max 5% of wealth
+            h.wealth -= donation
+            h.wealth = max(0.0, h.wealth)
+            total_np_donations += donation
+        end
+        
+        # Distribute to nonprofits proportional to initial size
+        if total_np_donations > 0
+            for f in nonprofit_firms_9a
+                initial_share = max(f.initial_employees, 1) / total_np_initial
+                donation_income = total_np_donations * initial_share
+                f.cash += donation_income
+                f.revenue += donation_income
+            end
+        end
+    end
+    
+    # --- Religious donations: ~30% of households tithe ~2% of income ---
+    # Real tithing: 10% for devout members. We model ~30% of households as
+    # "congregation members" donating ~2% of income (weighted average of
+    # devout tithers + casual contributors). This funds ~13 religious workers.
+    religious_firms_9a = filter(f -> f.sector == :religious && f.is_active, firms)
+    if !isempty(employed_hh) && !isempty(religious_firms_9a)
+        total_rel_donations = 0.0
+        # Approximately 30% of employed households are "congregation members"
+        # Use household ID mod to get a stable subset (deterministic, not random)
+        for h in employed_hh
+            if h.id % 10 <= 2  # ~30% of households
+                donation = h.income * 0.02  # 2% of income (tithing)
+                donation = min(donation, h.wealth * 0.05)  # Safety cap
+                h.wealth -= donation
+                h.wealth = max(0.0, h.wealth)
+                total_rel_donations += donation
+            end
+        end
+        
+        # Distribute evenly among religious organizations
+        if total_rel_donations > 0
+            per_org = total_rel_donations / length(religious_firms_9a)
+            for f in religious_firms_9a
+                f.cash += per_org
+                f.revenue += per_org
+            end
         end
     end
     
@@ -930,7 +997,17 @@ function step!(
             firm.profit = 0.0
             update_profit_history!(firm)
             firm.retained_earnings = 0.0
-            firm.months_insolvent = 0  # Non-private firms can't go insolvent
+            # Phase 4: Track insolvency for nonprofits (needed for extreme bankruptcy check)
+            # Government and religious: always reset (cannot go bankrupt)
+            if firm.sector == :nonprofit
+                if length(firm.employees) == 0 && firm.cash <= 0
+                    firm.months_insolvent += 1
+                else
+                    firm.months_insolvent = 0
+                end
+            else
+                firm.months_insolvent = 0  # Government/religious can't go insolvent
+            end
             continue
         end
         
@@ -1176,9 +1253,13 @@ function step!(
         # budget > 0 means we had enough. budget < -wage_bill*0.1 means shortfall.
         if budget >= -wage_bill * 0.1  # 90% threshold — don't fire over small shortfalls
             # Budget sufficient — maybe hire if we have surplus
-            if budget > f.wage_offer * 2  # Can afford 2+ new workers
+            # Phase 4 FIX: Cap hiring at initial_employees to prevent runaway growth.
+            # Government establishments maintain mission-sized headcount, not grow unbounded.
+            max_headcount = max(f.initial_employees, length(f.employees))
+            headroom = max_headcount - length(f.employees)
+            if budget > f.wage_offer * 2 && headroom > 0  # Can afford 2+ new workers AND below cap
                 # Hire slowly (government hiring speed multiplier)
-                n_can_hire = floor(Int, budget / f.wage_offer)
+                n_can_hire = min(headroom, floor(Int, budget / f.wage_offer))
                 n_to_hire = max(1, round(Int, n_can_hire * sp_15b.government_hiring_speed * 0.1))  # Very slow
                 
                 unemployed_for_govt = filter(h -> !h.employed, households)
@@ -1218,6 +1299,109 @@ function step!(
             h.employer_id = nothing
             h.wage = 0.0
         end
+    end
+    
+    #==========================================================================
+    # Phase 15c: NONPROFIT ESTABLISHMENT LABOR MANAGEMENT (Phase 4)
+    # Nonprofits adjust staffing based on budget (grants + donations + fees).
+    # Similar to government establishments but with different funding sources.
+    # Hiring and firing are slow (mission-driven, not market-driven).
+    ==========================================================================#
+    
+    nonprofit_firms_15c = filter(f -> f.sector == :nonprofit && f.is_active, firms)
+    sp_15c = params.sector_params
+    
+    for f in nonprofit_firms_15c
+        budget = f.cash
+        wage_bill = length(f.employees) * f.wage_offer
+        
+        if budget >= -wage_bill * 0.1  # 90% threshold
+            # Budget sufficient — maybe hire if surplus but cap at initial headcount
+            max_headcount = f.initial_employees
+            headroom = max_headcount - length(f.employees)
+            if budget > f.wage_offer * 2 && headroom > 0
+                n_can_hire = min(headroom, floor(Int, budget / f.wage_offer))
+                n_to_hire = max(1, round(Int, n_can_hire * sp_15c.nonprofit_hiring_speed * 0.15))
+                
+                unemployed_for_np = filter(h -> !h.employed, households)
+                for i in 1:min(n_to_hire, length(unemployed_for_np))
+                    h = unemployed_for_np[i]
+                    h.employed = true
+                    h.employer_id = f.id
+                    h.wage = f.wage_offer
+                    h.months_unemployed = 0
+                    push!(f.employees, h.id)
+                end
+            end
+        else
+            # Budget shortfall — very slow layoffs
+            shortfall_ratio = -budget / max(wage_bill, 1.0)
+            if shortfall_ratio > 0.3 && length(f.employees) > 1
+                n_to_fire = max(1, round(Int, length(f.employees) * shortfall_ratio * sp_15c.nonprofit_firing_speed * 0.05))
+                for i in 1:min(n_to_fire, length(f.employees) - 1)  # Keep at least 1
+                    emp_id = pop!(f.employees)
+                    if haskey(household_by_id, emp_id)
+                        h = household_by_id[emp_id]
+                        h.employed = false
+                        h.employer_id = nothing
+                        h.wage = 0.0
+                        h.months_unemployed = 0
+                    end
+                end
+            end
+        end
+        
+        f.target_employees = length(f.employees)
+    end
+    
+    #==========================================================================
+    # Phase 15d: RELIGIOUS ESTABLISHMENT LABOR MANAGEMENT (Phase 4)
+    # Religious orgs adjust staffing based on donations.
+    # Very slow dynamics — community institutions are extremely stable.
+    # Minimum 1 employee always maintained (pastor/priest).
+    ==========================================================================#
+    
+    religious_firms_15d = filter(f -> f.sector == :religious && f.is_active, firms)
+    sp_15d = params.sector_params
+    
+    for f in religious_firms_15d
+        budget = f.cash
+        wage_bill = length(f.employees) * f.wage_offer
+        
+        if budget >= -wage_bill * 0.1
+            # Budget OK — hire slowly if surplus and below initial size
+            max_headcount = f.initial_employees
+            headroom = max_headcount - length(f.employees)
+            if budget > f.wage_offer * 2 && headroom > 0
+                n_to_hire = 1  # Religious orgs hire very slowly
+                
+                unemployed_for_rel = filter(h -> !h.employed, households)
+                for i in 1:min(n_to_hire, length(unemployed_for_rel))
+                    h = unemployed_for_rel[i]
+                    h.employed = true
+                    h.employer_id = f.id
+                    h.wage = f.wage_offer
+                    h.months_unemployed = 0
+                    push!(f.employees, h.id)
+                end
+            end
+        else
+            # Budget shortfall — extremely slow layoffs, minimum 1 employee
+            shortfall_ratio = -budget / max(wage_bill, 1.0)
+            if shortfall_ratio > 0.5 && length(f.employees) > 1
+                # Fire at most 1 person per period (religious orgs are very sticky)
+                emp_id = pop!(f.employees)
+                if haskey(household_by_id, emp_id)
+                    h = household_by_id[emp_id]
+                    h.employed = false
+                    h.employer_id = nothing
+                    h.wage = 0.0
+                    h.months_unemployed = 0
+                end
+            end
+        end
+        
+        f.target_employees = length(f.employees)
     end
     
     # NOTE: Government wages are NOT added to govt.spending here.

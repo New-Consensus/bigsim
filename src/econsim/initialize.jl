@@ -390,6 +390,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         end
         
         f.target_employees = length(f.employees)
+        f.initial_employees = length(f.employees)  # Phase 4: record initial headcount for grant stability
     end
     
     # Remaining households are unemployed
