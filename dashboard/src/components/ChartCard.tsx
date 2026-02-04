@@ -17,7 +17,7 @@ export function ChartCard({ title, data, columns, subtitle, children }: ChartCar
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold">{title}</h3>
         {data && data.length > 0 && (
-          <CopyChartData data={data} columns={columns} />
+          <CopyChartData data={data} columns={columns} title={title} subtitle={subtitle} />
         )}
       </div>
       {subtitle && (
