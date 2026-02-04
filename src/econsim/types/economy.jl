@@ -29,10 +29,10 @@ Parameters for multi-sector economy (private, contractor, nonprofit, government,
     self_employed_share::Float64 = 0.014          # ~13/950
 
     # Government spending flow allocation (must sum to 1.0)
-    govt_direct_payroll_share::Float64 = 0.40   # 40% → government establishments
-    govt_grants_share::Float64 = 0.25           # 25% → nonprofit grants
+    govt_direct_payroll_share::Float64 = 0.50   # 50% → government establishments (was 40%, underfunded payroll)
+    govt_grants_share::Float64 = 0.20           # 20% (was 25%, reduced to fund payroll)           # 25% → nonprofit grants
     govt_contracts_share::Float64 = 0.20        # 20% → contractor firms
-    govt_transfers_share::Float64 = 0.15        # 15% → household transfers
+    govt_transfers_share::Float64 = 0.10        # 10% (was 15%, reduced to fund payroll)        # 15% → household transfers
 
     # Wage multipliers relative to market
     private_wage_mult::Float64 = 1.0

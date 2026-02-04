@@ -186,14 +186,22 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
     
     # Cap to reasonable bounds to prevent overflow (max 500 employees per firm)
     raw_target_float = min(raw_target_float, 500.0)
-    raw_target = max(5, ceil(Int, raw_target_float))  # Minimum 5 employees per firm
+    
+    # BUG FIX: Self-employed firms are 1-person operations. The minimum of 5
+    # was forcing them to grow from 1 to 3+ employees, absorbing 28+ workers
+    # from the hiring pool and competing with firms that actually need workers.
+    if f.sector == :self_employed
+        raw_target = max(1, ceil(Int, raw_target_float))  # Self-employed: min 1
+    else
+        raw_target = max(5, ceil(Int, raw_target_float))  # Other firms: min 5
+    end
     
     # === FINANCIAL DISTRESS ADJUSTMENT (BUG FIX) ===
     # Firms in financial trouble should cut workers to survive, not maintain
     # workforce while bleeding to death.
     
     distress_factor = 1.0
-    min_employees = 3  # Default minimum
+    min_employees = f.sector == :self_employed ? 1 : 3  # Self-employed: 1, others: 3
     
     if f.cash < 0
         # Negative cash: reduce target based on severity
@@ -210,8 +218,8 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
         distress_factor *= (1.0 - 0.40 * insolvency_severity)  # Up to 40% more cuts
         
         # Allow lower minimum for severely distressed firms
-        if f.months_insolvent > 12
-            min_employees = 1  # Skeleton crew
+        if f.months_insolvent > 12 || f.sector == :self_employed
+            min_employees = 1  # Skeleton crew / self-employed
         else
             min_employees = 2
         end
@@ -434,28 +442,28 @@ function process_hiring!(
     n_unemployed_now = count(h -> !h.employed, households)
     unemp_rate_now = n_unemployed_now / max(length(households), 1)
     
+    # BUG FIX: Hiring cap must offset natural separations (~15/month).
+    # With 50% match probability, need >= 30 attempts to replace separations.
+    # Old cap of 4-10 at low unemployment created structural drift to 7-9%.
+    # But cap must also tighten at very low unemployment to maintain frictional floor.
     if unemp_rate_now > 0.09
-        # High unemployment: many candidates, faster matching
-        cap_rate = 0.020  # 2.0% of workforce
+        cap_rate = 0.025  # High unemployment: many candidates
     elseif unemp_rate_now > 0.07
-        # Moderate slack: linear interpolation 1.5% → 2.0%
-        cap_rate = 0.015 + (unemp_rate_now - 0.07) / 0.02 * 0.005
+        cap_rate = 0.020 + (unemp_rate_now - 0.07) / 0.02 * 0.005
+    elseif unemp_rate_now < 0.025
+        # Very low unemployment: tighten to maintain frictional floor
+        cap_rate = 0.010
     elseif unemp_rate_now < 0.035
-        # Phase 5 FIX: Near frictional floor — almost no hiring allowed
-        # At 3.5%, the economy has essentially zero slack. Any hiring creates
-        # labor hoarding and eventually inflationary wage spirals.
-        cap_rate = 0.004  # 0.4% — almost frozen (Phase 5: tighter)
+        # Near frictional floor: allow replacement but not expansion
+        cap_rate = 0.012
     elseif unemp_rate_now < 0.045
-        # Extremely tight: severe matching friction
-        cap_rate = 0.007  # 0.7% — very few candidates available
-    elseif unemp_rate_now < 0.045
-        # Very tight labor: harder to find candidates  
-        cap_rate = 0.010  # 1.0% — reduced matching speed
+        cap_rate = 0.015
+    elseif unemp_rate_now < 0.06
+        cap_rate = 0.018
     else
-        # Normal labor market
-        cap_rate = 0.015  # 1.5% of workforce
+        cap_rate = 0.020  # Moderate slack
     end
-    max_hires_economy = max(10, round(Int, length(households) * cap_rate))
+    max_hires_economy = max(12, round(Int, length(households) * cap_rate))
     total_hired = 0
     
     # Match workers to firms

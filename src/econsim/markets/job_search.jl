@@ -392,7 +392,7 @@ Without dispersion, all firms offer the same wage and workers have no incentive 
 function initialize_job_search_state!(
     households::Vector{Household},
     firms::Vector{Firm};
-    wage_dispersion::Float64 = 0.15
+    wage_dispersion::Float64 = 0.10
 )
     for h in households
         h.best_outside_offer = 0.0
@@ -401,23 +401,44 @@ function initialize_job_search_state!(
         h.months_at_job = h.employed ? 12 : 0  # Existing workers have tenure
     end
     
-    # Calculate base wage (average of current wage offers)
-    base_wage = isempty(firms) ? 10.0 : sum(f.wage_offer for f in firms) / length(firms)
+    # BUG FIX: Create wage dispersion WITHIN each sector, preserving sector wage structure.
+    # Previously, all firms got wages based on linear variation from the GLOBAL average,
+    # which destroyed sector-specific multipliers (govt 0.90x, nonprofit 0.85x,
+    # religious 0.70x). After init, religious orgs paid MORE than private firms!
+    # Fix: group by sector, create dispersion within each sector around that sector's
+    # own average wage (which was already set correctly in initialize.jl STEP 2).
     
+    # Group firms by sector
+    sector_firms = Dict{Symbol, Vector{Int}}()  # sector => [firm indices]
     for (i, f) in enumerate(firms)
-        # Create wage dispersion: some firms pay more, some pay less
-        # Use firm index to create deterministic variation
-        variation = (i / length(firms) - 0.5) * 2 * wage_dispersion  # Range: [-dispersion, +dispersion]
-        f.posted_wage = base_wage * (1.0 + variation)
-        f.posted_wage = max(f.posted_wage, 5.0)  # Floor
+        sec = f.sector
+        if !haskey(sector_firms, sec)
+            sector_firms[sec] = Int[]
+        end
+        push!(sector_firms[sec], i)
+    end
+    
+    for (sec, indices) in sector_firms
+        n = length(indices)
+        # Calculate THIS sector's average wage (preserving the multiplier from init)
+        sec_avg_wage = sum(firms[i].wage_offer for i in indices) / n
         
-        # Also adjust wage_offer for existing employees to match
-        f.wage_offer = f.posted_wage
-        
-        f.turnover_rate = 0.02        # Assume 2% normal turnover
-        f.quits_this_period = 0
-        f.applicants_this_period = 0
-        f.vacancies = max(0, f.target_employees - length(f.employees))
+        for (rank, idx) in enumerate(indices)
+            f = firms[idx]
+            # Create within-sector dispersion: +/-wage_dispersion around sector average
+            variation = (rank / n - 0.5) * 2 * wage_dispersion
+            f.posted_wage = sec_avg_wage * (1.0 + variation)
+            f.posted_wage = max(f.posted_wage, 5.0)
+            
+            # Small dispersion in wage_offer too (half of posted)
+            f.wage_offer = sec_avg_wage * (1.0 + variation * 0.5)
+            f.wage_offer = max(f.wage_offer, 5.0)
+            
+            f.turnover_rate = 0.02
+            f.quits_this_period = 0
+            f.applicants_this_period = 0
+            f.vacancies = max(0, f.target_employees - length(f.employees))
+        end
     end
     
     # Update household wages to match their employer's new wage
