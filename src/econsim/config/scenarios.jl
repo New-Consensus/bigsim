@@ -406,8 +406,8 @@ function apply_job_guarantee!(ps::PolicyState, economy)
     n_total = length(economy.households)
     max_jobs = round(Int, n_total * max_enrollment)
     
-    # Count current government employees
-    current_govt = count(h -> h.employer_id == -1 && h.employed, economy.households)
+    # Count current government employees (sector-based check)
+    current_govt = sum(length(f.employees) for f in filter(f -> f.sector == :government, economy.firms); init=0)
     
     # Find unemployed
     unemployed = filter(h -> !h.employed, economy.households)
@@ -416,16 +416,27 @@ function apply_job_guarantee!(ps::PolicyState, economy)
     n_to_hire = min(length(unemployed), max_jobs - current_govt)
     n_to_hire = max(0, n_to_hire)
     
+    # Find government firms to assign new hires to
+    govt_firms_scenario = filter(f -> f.sector == :government && f.is_active, economy.firms)
+    
     cost = 0.0
     for i in 1:n_to_hire
         h = unemployed[i]
         h.employed = true
-        h.employer_id = -1  # Government
-        h.wage = wage
-        h.income += wage
-        h.wealth += wage
+        # Assign to government firm with fewest employees (load balance)
+        if !isempty(govt_firms_scenario)
+            target_firm = govt_firms_scenario[argmin([length(f.employees) for f in govt_firms_scenario])]
+            h.employer_id = target_firm.id
+            h.wage = target_firm.wage_offer
+            push!(target_firm.employees, h.id)
+        else
+            h.employer_id = nothing  # Fallback if no govt firms
+            h.wage = wage
+        end
+        h.income += h.wage
+        h.wealth += h.wage
         h.months_unemployed = 0
-        cost += wage
+        cost += h.wage
     end
     
     ps.cumulative_cost += cost

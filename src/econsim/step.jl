@@ -4,6 +4,29 @@
 using Random
 
 #==============================================================================#
+# Helper Functions
+#==============================================================================#
+
+"""
+    is_govt_worker(h::Household, firms::Vector{Firm}) -> Bool
+
+Check if a household works for a government-sector firm.
+"""
+function is_govt_worker(h::Household, firms::Vector{Firm})
+    !h.employed && return false
+    h.employer_id === nothing && return false
+    # Legacy check
+    h.employer_id == -1 && return true
+    # New sector-based check
+    for f in firms
+        if f.id == h.employer_id && f.sector == :government
+            return true
+        end
+    end
+    return false
+end
+
+#==============================================================================#
 # Step Function
 #==============================================================================#
 
@@ -88,6 +111,24 @@ function step!(
     
     # Sector-filtered firm lists (goods market, investment, govt spending = private only)
     private_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
+    
+    # Build firm lookup for sector checks
+    firm_by_id = Dict{Int, Firm}()
+    for f in firms
+        firm_by_id[f.id] = f
+    end
+    
+    # Helper: get sector for a household's employer
+    function get_employer_sector(h::Household)
+        h.employer_id === nothing && return :unemployed
+        h.employer_id == -1 && return :government  # legacy
+        f = get(firm_by_id, h.employer_id, nothing)
+        f === nothing && return :unknown
+        return f.sector
+    end
+    
+    # Government spending flow tracker
+    gf = economy.govt_spending_flow
     
     #==========================================================================
     # Phase 1: OBSERVATION (collect metrics from last period)
@@ -491,39 +532,19 @@ function step!(
     # Note: Deposit interest already paid in Banking Phase
     
     #==========================================================================
-    # Phase 8b: GOVERNMENT WORKER WAGE PAYMENT (BUG 33 FIX)
+    # Phase 8b: NON-PRIVATE SECTOR WAGE PAYMENT (Sector Refactor)
     # 
-    # Previously, government workers were paid in Phase 15b — AFTER the
-    # goods market (Phase 10/11). At consumption time, their h.income was
-    # just deposit_interest - rent (near zero or negative), despite being
-    # marked h.employed = true. This caused them to consume 58% less than
-    # private workers, undermining the demand impact of government employment.
+    # Phase 8 now pays ALL workers through active_firms (including government,
+    # nonprofit, and religious workers), since these are now real Firm objects.
+    # No additional payment needed here.
     #
-    # Fix: Pay EXISTING government workers here (Phase 8b), before taxes and
-    # consumption. New hiring still happens in Phase 15b (after unemployment
-    # is computed), but newly hired workers are unemployed at consumption
-    # time and correctly use the unemployed consumption path.
-    #
-    # The government wage bill is tracked here and added to govt.spending
-    # later in Phase 15b (where the fiscal accounting happens).
+    # Government and nonprofit firm budgets are replenished in Phase 9a
+    # (Government Spending Flow Allocation) from govt.spending channels.
+    # The wage payment in Phase 8 deducts from firm.cash first; Phase 9a
+    # then injects budget to cover those costs.
     ==========================================================================#
     
-    # Calculate avg_wage for government pay (80% of private sector average)
-    employed_private_wages = [h.wage for h in households if h.employed && h.employer_id != -1]
-    avg_wage_for_govt = isempty(employed_private_wages) ? wage_params.base_wage :
-                        sum(employed_private_wages) / length(employed_private_wages)
-    govt_wage_rate_early = avg_wage_for_govt * 0.80
-    
-    # Pay existing government workers (hired in previous periods)
-    govt_wage_bill_early = 0.0
-    for h in households
-        if h.employer_id == -1 && h.employed
-            h.wage = govt_wage_rate_early
-            h.income += govt_wage_rate_early
-            h.wealth += govt_wage_rate_early
-            govt_wage_bill_early += govt_wage_rate_early
-        end
-    end
+    # (No action needed — all workers paid in Phase 8 through their firms)
     
     #==========================================================================
     # Phase 9: GOVERNMENT FISCAL PHASE
@@ -661,6 +682,71 @@ function step!(
     # Note: debt CAN decrease if spending < revenue
     
     #==========================================================================
+    # Phase 9a: GOVERNMENT SPENDING FLOW ALLOCATION
+    # Split total government spending into channels per the proxy government model.
+    # This is THE key mechanism for how government cuts become private-sector job losses.
+    #
+    # govt.spending (total)
+    # ├── 40% → Direct payroll (government establishment wage bills)
+    # ├── 25% → Grants (nonprofit establishment revenue)
+    # ├── 20% → Contracts (contractor firm revenue — flows in Phase 11)
+    # └── 15% → Transfer payments (direct to households)
+    ==========================================================================#
+    
+    sp = params.sector_params
+    
+    # Total spending available for allocation
+    total_govt_spend = govt.spending
+    
+    # Channel allocation
+    gf.total = total_govt_spend
+    gf.direct_payroll = total_govt_spend * sp.govt_direct_payroll_share    # 40%
+    gf.grants = total_govt_spend * sp.govt_grants_share                    # 25%
+    gf.contracts = total_govt_spend * sp.govt_contracts_share              # 20%
+    gf.transfers = total_govt_spend * sp.govt_transfers_share              # 15%
+    
+    # --- Direct Payroll: Budget allocated to government establishments ---
+    govt_firms_9a = filter(f -> f.sector == :government && f.is_active, firms)
+    total_govt_workers_9a = sum(length(f.employees) for f in govt_firms_9a; init=1)
+    for f in govt_firms_9a
+        worker_share = length(f.employees) / total_govt_workers_9a
+        f.cash += gf.direct_payroll * worker_share  # Budget allocation
+    end
+    
+    # --- Grants: Revenue allocated to nonprofit establishments ---
+    nonprofit_firms_9a = filter(f -> f.sector == :nonprofit && f.is_active, firms)
+    total_np_workers_9a = sum(length(f.employees) for f in nonprofit_firms_9a; init=1)
+    for f in nonprofit_firms_9a
+        worker_share = length(f.employees) / total_np_workers_9a
+        f.cash += gf.grants * worker_share  # Grant allocation
+        f.revenue += gf.grants * worker_share  # Counts as revenue for metrics
+    end
+    
+    # --- Contracts: Revenue to contractor firms ---
+    # This flows through goods market in Phase 11 (replaces old govt spending distribution)
+    
+    # --- Transfers: Direct to households ---
+    # Social Security analog, supplemental income, etc.
+    # Distribute to unemployed + bottom 50% of wealth (progressive targeting)
+    transfer_recipients = sort(collect(households), by=h->h.wealth)
+    n_recipients = max(1, round(Int, length(households) * 0.50))  # bottom 50%
+    # Also include all unemployed
+    recipient_set = Set{Int}()
+    for h in filter(h -> !h.employed, households)
+        push!(recipient_set, h.id)
+    end
+    for i in 1:n_recipients
+        push!(recipient_set, transfer_recipients[i].id)
+    end
+    transfer_per_person = gf.transfers / max(length(recipient_set), 1)
+    for h in households
+        if h.id in recipient_set
+            h.income += transfer_per_person
+            h.wealth += transfer_per_person
+        end
+    end
+    
+    #==========================================================================
     # Phase 9b: HOUSING PHASE
     # - Collect rent from all households (non-tradable sector)
     # - Rent rises with wages (inflation anchor)
@@ -706,6 +792,18 @@ function step!(
         firm.sales = 0.0
     end
     
+    # Re-establish synthetic demand signals for non-private firms AFTER reset.
+    # These firms don't sell goods but need stable demand signals to prevent
+    # the labor market from shrinking them. Their sales_history drives
+    # expected_demand which drives target_employees.
+    for f in active_firms
+        if f.sector ∉ (:private, :contractor, :self_employed)
+            synthetic_output = length(f.employees) * f.productivity
+            f.sales = synthetic_output
+            f.revenue = length(f.employees) * f.wage_offer
+        end
+    end
+    
     # Clear the goods market (household demand)
     clear_goods_market!(
         private_firms, 
@@ -741,28 +839,29 @@ function step!(
         end
     end
     
-    # ========== GOVERNMENT SPENDING (Simple Distribution) ==========
-    # Government buys from all firms proportionally (simplified)
+    # ========== GOVERNMENT CONTRACT SPENDING (Proxy Government Model) ==========
+    # Government contracts flow to contractor firms (sector == :contractor).
+    # These firms also sell on the private market, so contract revenue is additive.
+    # When govt contracts shrink → contractor revenue drops → normal private-sector
+    # firing dynamics kick in (fast). This is the key transmission mechanism.
     #
-    # BUG 24 FIX: Government procurement is produced to order (defense
-    # contracts, infrastructure, services). It generates revenue and
-    # demand signals but doesn't deplete consumer goods inventory.
-    # In reality, government spending goes through procurement contracts
-    # with months/years of lead time — it's not buying off the shelf.
+    # Only the CONTRACT portion (20%) of govt.spending flows here.
+    # Direct payroll (40%) and grants (25%) were allocated in Phase 9a.
+    # Transfers (15%) went directly to households in Phase 9a.
     
-    if govt.spending > 0 && !isempty(private_firms)
-        total_capacity = sum(length(f.employees) * f.productivity for f in private_firms; init=1.0)
+    contractor_firms = filter(f -> f.sector == :contractor && f.is_active, firms)
+    if gf.contracts > 0 && !isempty(contractor_firms)
+        total_contractor_capacity = sum(length(f.employees) * f.productivity for f in contractor_firms; init=1.0)
         
-        for f in private_firms
+        for f in contractor_firms
             firm_capacity = length(f.employees) * f.productivity
-            firm_share = firm_capacity / total_capacity
-            govt_spending_on_firm = govt.spending * firm_share
+            firm_share = firm_capacity / total_contractor_capacity
+            contract_spending = gf.contracts * firm_share
             
-            units_demanded = govt_spending_on_firm / max(f.price, 0.01)
-            # Government contracts: produced to order
+            units_demanded = contract_spending / max(f.price, 0.01)
             f.sales += units_demanded
-            f.revenue += govt_spending_on_firm
-            # NOTE: inventory NOT depleted (produced to order)
+            f.revenue += contract_spending
+            # Contracts are produced to order, not from inventory
         end
     end
     
@@ -790,8 +889,13 @@ function step!(
     end
     
     # Add revenue to firm cash (money flows from households, government, inter-firm, and housing)
+    # Non-private firms (government, nonprofit, religious) already receive cash
+    # from Phase 9a budget allocations. Their "revenue" is synthetic (for demand signals)
+    # and should NOT be added to cash again (that would create money from nothing).
     for firm in active_firms
-        firm.cash += firm.revenue
+        if firm.sector in (:private, :contractor, :self_employed)
+            firm.cash += firm.revenue
+        end
         
         # Safety bounds to prevent numerical explosion
         firm.cash = clamp(firm.cash, -1e9, 1e9)
@@ -1049,83 +1153,76 @@ function step!(
     end
     
     #==========================================================================
-    # Phase 15b: GOVERNMENT DIRECT EMPLOYMENT (minimal)
-    # Only intervene if unemployment is critically high (>15%)
-    # Banking/investment should handle normal stabilization
+    # Phase 15b: GOVERNMENT ESTABLISHMENT LABOR MANAGEMENT
+    # Government firms adjust staffing based on budget allocation.
+    # Hiring is VERY slow (bureaucratic inertia). Firing is VERY slow.
+    # This is fundamentally different from private sector dynamics.
+    #
+    # Budget was allocated in Phase 9a from govt.spending channels.
+    # Wages were already paid in Phase 8 (deducted from firm.cash).
+    # So firm.cash now reflects: budget_injection - wage_bill + any prior cash.
     ==========================================================================#
     
-    n_employed_now = count(h -> h.employed, households)
-    n_total = length(households)
-    current_unemp_rate = 1.0 - (n_employed_now / n_total)
+    govt_firms_15b = filter(f -> f.sector == :government && f.is_active, firms)
+    sp_15b = params.sector_params
     
-    # BUG 33 FIX: Existing government workers are now paid in Phase 8b
-    # (before consumption), so they consume at normal levels.
-    # We use the wage bill from Phase 8b for fiscal accounting.
-    govt_wage_rate = avg_wage * 0.80  # Government pays 80% of market wage (realistic public sector)
-    govt_wage_bill = govt_wage_bill_early  # From Phase 8b
-    
-    # Hire NEW workers when unemployment is elevated (>10%)
-    # Government acts as employer of last resort to prevent death spirals
-    # Cap is higher (30%) to provide genuine safety net, but still limits crowding out
-    
-    current_govt_employees = count(h -> h.employer_id == -1 && h.employed, households)
-    max_govt_employees = round(Int, n_total * 0.15)  # Max 15% of workforce (was 30% — too much crowding)
-    
-    if current_unemp_rate > 0.10 && current_govt_employees < max_govt_employees
-        # Intervention based on unemployment severity
-        excess_unemp = current_unemp_rate - 0.05  # Target 5% unemployment
-        n_to_hire = round(Int, n_total * excess_unemp * 0.15)  # 15% of excess per period
-        n_to_hire = min(n_to_hire, length(unemployed_households), 30)  # Cap at 30 per period
-        n_to_hire = min(n_to_hire, max_govt_employees - current_govt_employees)
+    for f in govt_firms_15b
+        # Budget from Phase 9a allocation (cash already includes injection minus wages)
+        budget = f.cash
+        wage_bill = length(f.employees) * f.wage_offer
         
-        for i in 1:n_to_hire
-            if i <= length(unemployed_households)
-                h = unemployed_households[i]
-                h.employed = true
-                h.employer_id = -1  # Government employer
-                h.wage = govt_wage_rate
-                h.income += govt_wage_rate
-                h.wealth += govt_wage_rate
-                h.months_unemployed = 0
-                govt_wage_bill += govt_wage_rate
+        # Can we afford current workforce?
+        # Compare budget to wage_bill. Since Phase 8 already deducted wages,
+        # budget > 0 means we had enough. budget < -wage_bill*0.1 means shortfall.
+        if budget >= -wage_bill * 0.1  # 90% threshold — don't fire over small shortfalls
+            # Budget sufficient — maybe hire if we have surplus
+            if budget > f.wage_offer * 2  # Can afford 2+ new workers
+                # Hire slowly (government hiring speed multiplier)
+                n_can_hire = floor(Int, budget / f.wage_offer)
+                n_to_hire = max(1, round(Int, n_can_hire * sp_15b.government_hiring_speed * 0.1))  # Very slow
+                
+                unemployed_for_govt = filter(h -> !h.employed, households)
+                for i in 1:min(n_to_hire, length(unemployed_for_govt))
+                    h = unemployed_for_govt[i]
+                    h.employed = true
+                    h.employer_id = f.id
+                    h.wage = f.wage_offer
+                    h.months_unemployed = 0
+                    push!(f.employees, h.id)
+                end
             end
+        else
+            # Budget shortfall — very slow layoffs (government firing speed)
+            shortfall_ratio = -budget / max(wage_bill, 1.0)
+            if shortfall_ratio > 0.2 && length(f.employees) > 1  # Only fire if >20% underfunded
+                n_to_fire = max(1, round(Int, length(f.employees) * shortfall_ratio * sp_15b.government_firing_speed * 0.1))
+                for i in 1:min(n_to_fire, length(f.employees))
+                    emp_id = pop!(f.employees)
+                    h = households[emp_id]
+                    h.employed = false
+                    h.employer_id = nothing
+                    h.wage = 0.0
+                    h.months_unemployed = 0
+                end
+            end
+        end
+        
+        # Update target employees
+        f.target_employees = length(f.employees)
+    end
+    
+    # --- Legacy cleanup: release any remaining employer_id == -1 workers ---
+    for h in households
+        if h.employer_id == -1 && h.employed
+            h.employed = false
+            h.employer_id = nothing
+            h.wage = 0.0
         end
     end
     
-    # ========== GOVERNMENT DOWNSIZING (BUG 15 FIX) ==========
-    # When unemployment drops, government should release workers back to
-    # the private sector. Without this, government employment ratchets up
-    # permanently after each recession — 150 workers hired during a crisis
-    # stay forever, costing ~11% of GDP in perpetual wages.
-    # In reality, government programs are temporary (WPA ended, CARES expired).
-    # Release workers gradually when unemployment is below 7%.
-    if current_unemp_rate < 0.07 && current_govt_employees > 0
-        # How many to release: 5% of government workers per month
-        # Gentle enough to not cause a shock, but ensures drawdown
-        n_to_release = max(1, round(Int, current_govt_employees * 0.05))
-        
-        # More aggressive release when unemployment is very low
-        if current_unemp_rate < 0.05
-            n_to_release = max(2, round(Int, current_govt_employees * 0.10))
-        end
-        
-        released = 0
-        for h in households
-            if released >= n_to_release
-                break
-            end
-            if h.employer_id == -1 && h.employed
-                h.employed = false
-                h.employer_id = nothing
-                h.wage = 0.0
-                h.months_unemployed = 0  # Fresh start for job search
-                released += 1
-            end
-        end
-    end
-    
-    # Government wage bill is additional spending beyond goods purchases
-    govt.spending += govt_wage_bill
+    # NOTE: Government wages are NOT added to govt.spending here.
+    # They are already included in the Phase 9 spending calculation,
+    # allocated through channels in Phase 9a. No double-counting.
     
     # Calculate final deficit and accumulate debt (after all spending tallied)
     govt.deficit = govt.spending - govt.tax_revenue
