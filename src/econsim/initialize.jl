@@ -4,6 +4,174 @@ using Random
 using Distributions
 
 #==============================================================================#
+# Sector-Aware Firm Generation
+#==============================================================================#
+
+"""
+    generate_sector_firms(params::EconomyParams, rng::AbstractRNG)
+
+Generate a list of (sector::Symbol, target_employees::Int) tuples describing
+the firm composition when multi-sector mode is enabled.
+"""
+function generate_sector_firms(params::EconomyParams, rng::AbstractRNG)
+    sp = params.sector_params
+    
+    n_employed = round(Int, params.n_households * params.init_employment_rate)
+    
+    # Calculate workers per sector
+    n_private = round(Int, n_employed * sp.private_employment_share)
+    n_nonprofit = round(Int, n_employed * sp.nonprofit_employment_share)
+    n_government = round(Int, n_employed * sp.government_employment_share)
+    n_contractor = round(Int, n_employed * sp.contractor_employment_share)
+    n_self = round(Int, n_employed * sp.self_employed_share)
+    n_religious = n_employed - n_private - n_nonprofit - n_government - n_contractor - n_self  # remainder
+    
+    firms_spec = Tuple{Symbol, Int}[]
+    
+    #=== PRIVATE SECTOR: heterogeneous size distribution ===#
+    # Define firm size buckets and generate sizes
+    private_sizes = Int[]
+    
+    # Anchor firms: 2 firms, 100-150 employees each
+    for _ in 1:2
+        push!(private_sizes, rand(rng, 100:150))
+    end
+    # Large firms: 4 firms, 51-100 employees each
+    for _ in 1:4
+        push!(private_sizes, rand(rng, 51:100))
+    end
+    # Medium firms: 8 firms, 16-50 employees each
+    for _ in 1:8
+        push!(private_sizes, rand(rng, 16:50))
+    end
+    # Small firms: 10 firms, 6-15 employees each
+    for _ in 1:10
+        push!(private_sizes, rand(rng, 6:15))
+    end
+    
+    # Check if we need to scale down or add micro firms
+    current_total = sum(private_sizes)
+    
+    if current_total > n_private
+        # Scale down ALL firm sizes proportionally to fit budget
+        scale_factor = n_private / current_total
+        private_sizes = [max(2, round(Int, s * scale_factor)) for s in private_sizes]
+        
+        # Fine-tune to hit exact target
+        diff = n_private - sum(private_sizes)
+        if diff > 0
+            # Add workers to random firms
+            for _ in 1:diff
+                idx = rand(rng, 1:length(private_sizes))
+                private_sizes[idx] += 1
+            end
+        elseif diff < 0
+            # Remove workers from largest firms
+            for _ in 1:abs(diff)
+                idx = argmax(private_sizes)
+                if private_sizes[idx] > 2
+                    private_sizes[idx] -= 1
+                end
+            end
+        end
+    else
+        # Add micro firms to fill remaining workers
+        remaining = n_private - current_total
+        if remaining > 0
+            n_micro = max(1, round(Int, remaining / 3.5))
+            for i in 1:n_micro
+                push!(private_sizes, rand(rng, 2:5))
+            end
+            # Adjust to hit exact target
+            diff = n_private - sum(private_sizes)
+            if diff > 0
+                for _ in 1:diff
+                    idx = rand(rng, 1:length(private_sizes))
+                    private_sizes[idx] += 1
+                end
+            elseif diff < 0
+                # Remove from largest micro firms first (end of list)
+                sort_perm = sortperm(private_sizes, rev=true)
+                for _ in 1:abs(diff)
+                    for idx in sort_perm
+                        if private_sizes[idx] > 2
+                            private_sizes[idx] -= 1
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    
+    for s in private_sizes
+        push!(firms_spec, (:private, max(s, 1)))
+    end
+    
+    #=== NONPROFIT SECTOR ===#
+    nonprofit_sizes = Int[]
+    push!(nonprofit_sizes, round(Int, n_nonprofit * 0.42))   # large (hospital/clinic) ~42%
+    push!(nonprofit_sizes, round(Int, n_nonprofit * 0.17))   # medium 1 (social services)
+    push!(nonprofit_sizes, round(Int, n_nonprofit * 0.16))   # medium 2
+    push!(nonprofit_sizes, round(Int, n_nonprofit * 0.08))   # small 1
+    remaining_np = n_nonprofit - sum(nonprofit_sizes)
+    push!(nonprofit_sizes, max(remaining_np, 1))              # small 2
+    
+    for s in nonprofit_sizes
+        push!(firms_spec, (:nonprofit, max(s, 1)))
+    end
+    
+    #=== GOVERNMENT SECTOR ===#
+    government_sizes = Int[]
+    push!(government_sizes, round(Int, n_government * 0.42))   # school district
+    push!(government_sizes, round(Int, n_government * 0.28))   # city/county
+    push!(government_sizes, round(Int, n_government * 0.17))   # state/fed offices
+    remaining_gov = n_government - sum(government_sizes)
+    push!(government_sizes, max(remaining_gov, 1))              # library/parks
+    
+    for s in government_sizes
+        push!(firms_spec, (:government, max(s, 1)))
+    end
+    
+    #=== RELIGIOUS SECTOR ===#
+    religious_sizes = Int[]
+    if n_religious >= 3
+        # Split roughly evenly among 3 churches
+        base = n_religious ÷ 3
+        remainder_r = n_religious - base * 3
+        for i in 1:3
+            push!(religious_sizes, base + (i <= remainder_r ? 1 : 0))
+        end
+    elseif n_religious >= 1
+        push!(religious_sizes, n_religious)
+    else
+        push!(religious_sizes, 1)  # At least 1 religious org
+    end
+    
+    for s in religious_sizes
+        push!(firms_spec, (:religious, max(s, 1)))
+    end
+    
+    #=== CONTRACTOR SECTOR: ~55 workers in 4 firms ===#
+    contractor_sizes = Int[]
+    push!(contractor_sizes, round(Int, n_contractor * 0.36))  # defense/IT (20)
+    push!(contractor_sizes, round(Int, n_contractor * 0.27))  # construction (15)
+    push!(contractor_sizes, round(Int, n_contractor * 0.22))  # consulting (12)
+    remaining_con = n_contractor - sum(contractor_sizes)
+    push!(contractor_sizes, max(remaining_con, 1))             # facilities (8)
+    for s in contractor_sizes
+        push!(firms_spec, (:contractor, max(s, 1)))
+    end
+    
+    #=== SELF-EMPLOYED: 13 individuals ===#
+    for _ in 1:n_self
+        push!(firms_spec, (:self_employed, 1))
+    end
+    
+    return firms_spec
+end
+
+#==============================================================================#
 # Main Initialization Function
 #==============================================================================#
 
@@ -14,10 +182,10 @@ Create a new economy initialized near equilibrium.
 
 # Initialization Steps
 1. Households created with log-normal wealth, MPC inversely correlated with wealth
-2. Firms created with small productivity/markup variation
-3. Workers assigned to firms (near-full employment, even distribution)
+2. Firms created with sector-aware heterogeneous sizes (or equal if sectors disabled)
+3. Workers assigned to firms (near-full employment)
 4. Sales history populated with 3 periods of equilibrium values
-5. Initial inventory set to 2 months of expected sales
+5. Initial inventory set to target months of expected sales
 6. Central bank reserves match total deposits
 7. Unemployment fund has buffer
 
@@ -83,41 +251,84 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     end
     
     #==========================================================================
-    STEP 2: Create firms with some heterogeneity
+    STEP 2: Create firms — sector-aware or backward-compatible
     ==========================================================================#
-    firms = Vector{Firm}(undef, params.n_firms)
+    sp = params.sector_params
+    use_sectors = sp.enable_sectors
     
-    # Calculate initial capital stock per firm
-    # Capital should support initial production: workers * productivity / capital_productivity
-    workers_per_firm = params.n_households ÷ params.n_firms
-    initial_capital = workers_per_firm * params.base_productivity / 0.5 * 1.2  # 20% buffer
+    if use_sectors
+        # Generate sector-aware firm specs
+        firms_spec = generate_sector_firms(params, rng)
+        n_firms_actual = length(firms_spec)
+    else
+        # Backward compatible: all private, equal sizes
+        n_firms_actual = params.n_firms
+        workers_per_firm_bc = round(Int, params.n_households * params.init_employment_rate) ÷ params.n_firms
+        firms_spec = [(:private, workers_per_firm_bc) for _ in 1:params.n_firms]
+    end
     
-    for i in 1:params.n_firms
+    firms = Vector{Firm}(undef, n_firms_actual)
+    
+    for i in 1:n_firms_actual
+        sector, target_emp = firms_spec[i]
+        
         # Productivity has small random variation (±10%)
         productivity = params.base_productivity * (0.9 + 0.2 * rand(rng))
         
-        # Markup varies (±20%)
-        markup = params.base_markup * (0.8 + 0.4 * rand(rng))
+        # Markup varies by sector
+        if sector == :private
+            markup = params.base_markup * (0.8 + 0.4 * rand(rng))
+        elseif sector == :contractor
+            markup = params.base_markup * (0.8 + 0.4 * rand(rng))  # Contractors have private-like markup
+        elseif sector == :self_employed
+            markup = 0.10  # Self-employed: lower markup
+        else
+            markup = 0.0  # Non-private firms are not profit-maximizing
+        end
+        
+        # Wage multiplier based on sector
+        wage_mult = if sector == :nonprofit
+            sp.nonprofit_wage_mult
+        elseif sector == :government
+            sp.government_wage_mult
+        elseif sector == :religious
+            sp.religious_wage_mult
+        elseif sector == :contractor
+            sp.contractor_wage_mult
+        elseif sector == :self_employed
+            sp.self_employed_wage_mult
+        else
+            sp.private_wage_mult
+        end
+        
+        wage_offer = params.base_wage * wage_mult
         
         # Price = marginal_cost * (1 + markup)
-        # Marginal cost = wage / productivity
-        # NOTE: Depreciation is NOT included in price. Revenue is demand-determined
-        # (households spend the same dollars regardless of price level), so higher
-        # prices just reduce units sold without increasing revenue. Depreciation is
-        # properly accounted for in the step 10 profit estimate instead.
-        marginal_cost = params.base_wage / productivity
+        marginal_cost = wage_offer / productivity
         price = marginal_cost * (1 + markup)
         
-        # Capital stock varies slightly
+        # Capital stock calculation
+        initial_capital = target_emp * params.base_productivity / 0.5 * 1.2  # 20% buffer
         capital = initial_capital * (0.9 + 0.2 * rand(rng))
+        
+        # Cash varies by sector
+        if sector == :self_employed
+            firm_cash = 100.0  # Self-employed: small cash
+        elseif sector == :contractor
+            firm_cash = params.initial_firm_cash  # Contractors: like private
+        elseif sector != :private
+            firm_cash = wage_offer * target_emp * 24.0  # Non-private: 24 months wages
+        else
+            firm_cash = params.initial_firm_cash
+        end
         
         firms[i] = Firm(
             id = i,
-            cash = params.initial_firm_cash,
+            cash = firm_cash,
             age = 0,
             employees = Int[],
             target_employees = 0,  # Will be set after worker assignment
-            wage_offer = params.base_wage,
+            wage_offer = wage_offer,
             price = price,
             productivity = productivity,
             markup = markup,
@@ -125,13 +336,13 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
             capital_utilization = 0.72,  # Warm-start: matches steady-state ~72.4%
             investment = 0.0,
             investment_loan = 0.0,
-            retained_earnings = params.initial_firm_cash * params.init_retained_earnings,
+            retained_earnings = (sector == :private || sector == :contractor) ? firm_cash * params.init_retained_earnings : 0.0,
             production_capacity = 0.0,  # Will be calculated
             capacity_utilization = 0.0,
-            inventory = 0.0,  # Will be set after equilibrium calculation
+            inventory = sector == :private ? 0.0 : 0.0,  # Will be set after equilibrium calculation (private only)
             sales = 0.0,
             sales_history = Float64[],  # Will be populated
-            expected_demand = 0.0,
+            expected_demand = sector == :private ? 0.0 : 0.0,  # Non-private: no demand
             revenue = 0.0,
             costs = 0.0,
             profit = 0.0,
@@ -139,13 +350,15 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
             loan_balance = 0.0,
             interest_due = 0.0,
             months_insolvent = 0,
-            is_contractor = false,
+            sector = sector,
+            govt_contract_share = sector == :contractor ? 0.6 : 0.0,
+            is_contractor = sector == :contractor,  # DEPRECATED: kept for backward compat
             is_active = true
         )
     end
     
     #==========================================================================
-    STEP 3: Assign workers to firms (near-full employment, even distribution)
+    STEP 3: Assign workers to firms (near-full employment)
     ==========================================================================#
     # Warm-start: employment rate tunable via params.init_employment_rate
     n_to_employ = min(params.n_households, round(Int, params.n_households * params.init_employment_rate))
@@ -153,21 +366,22 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     # Shuffle households for random assignment
     shuffled_indices = shuffle(rng, 1:params.n_households)
     
-    # Calculate even distribution: workers_per_firm ±1
-    workers_per_firm = n_to_employ ÷ params.n_firms
-    remainder = n_to_employ % params.n_firms
-    
+    # Assign workers to firms based on target sizes from firms_spec
     worker_idx = 1
     for (i, f) in enumerate(firms)
-        # First 'remainder' firms get one extra worker
-        n_workers = workers_per_firm + (i <= remainder ? 1 : 0)
+        _, target_emp = firms_spec[i]
+        n_workers = min(target_emp, n_to_employ - worker_idx + 1)
+        n_workers = max(0, n_workers)
         
         for _ in 1:n_workers
+            if worker_idx > params.n_households
+                break
+            end
             h_idx = shuffled_indices[worker_idx]
             h = households[h_idx]
             
             h.employed = true
-            h.employer_id = f.id
+            h.employer_id = f.id  # All firms use their actual firm ID
             h.wage = f.wage_offer
             h.months_unemployed = 0
             push!(f.employees, h.id)
@@ -189,13 +403,18 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     end
     
     #==========================================================================
-    STEP 4 & 5: Initialize sales history and inventory
+    STEP 4 & 5: Initialize sales history and inventory (PRIVATE FIRMS ONLY)
     ==========================================================================#
     # Calculate ACTUAL expected demand including ALL sources
     total_wages = sum(length(f.employees) * f.wage_offer for f in firms)
     
-    # 1. Household consumption
-    after_tax_wages = total_wages * (1.0 - 0.24)  # Match income_tax_rate (BUG 31 FIX: 22%→24%)
+    # Total wages from private firms only (for demand estimation on private firms)
+    private_firms_init = filter(f -> f.sector in (:private, :contractor, :self_employed), firms)
+    n_private_employed = sum(length(f.employees) for f in private_firms_init)
+    n_total_employed = sum(length(f.employees) for f in firms)
+    
+    # 1. Household consumption (from ALL wages, spent at private firms)
+    after_tax_wages = total_wages * (1.0 - 0.24)  # Match income_tax_rate
     avg_mpc = sum(h.mpc for h in households) / length(households)
     household_consumption = after_tax_wages * avg_mpc
     
@@ -218,23 +437,28 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     total_demand += housing_maintenance
     
     for f in firms
-        # Revenue share proportional to employment share
-        employment_share = length(f.employees) / n_to_employ
-        
-        # FIX: Use actual demand, not theoretical equilibrium
-        firm_revenue = total_demand * employment_share
-        equilibrium_sales = firm_revenue / f.price
-        
-        # Populate 3 periods of sales history
-        f.sales_history = [equilibrium_sales * (1.0 + 0.02 * randn(rng)) for _ in 1:3]
-        f.expected_demand = mean(f.sales_history)
-        f.sales = f.expected_demand
-        
-        # Warm-start: initial inventory = 2.9 months (matches steady-state ~2.87)
-        # Too much inventory (was 4mo) → inflated sales → firms over-hire → 0% unemployment
-        # Too little → supply shortages → firm failures
-        # 2 months provides adequate buffer without distorting demand signals
-        f.inventory = f.expected_demand * params.init_inventory_months
+        if f.sector in (:private, :contractor, :self_employed)
+            # Revenue share proportional to employment share (among private-like firms)
+            employment_share = length(f.employees) / max(n_private_employed, 1)
+            
+            # Private firms receive all goods demand
+            firm_revenue = total_demand * employment_share
+            equilibrium_sales = firm_revenue / f.price
+            
+            # Populate 3 periods of sales history
+            f.sales_history = [equilibrium_sales * (1.0 + 0.02 * randn(rng)) for _ in 1:3]
+            f.expected_demand = mean(f.sales_history)
+            f.sales = f.expected_demand
+            
+            # Warm-start: initial inventory
+            f.inventory = f.expected_demand * params.init_inventory_months
+        else
+            # Non-private firms: no inventory, no sales history, no expected demand
+            f.inventory = 0.0
+            f.expected_demand = 0.0
+            f.sales_history = Float64[]
+            f.sales = 0.0
+        end
     end
     
     #==========================================================================
@@ -253,7 +477,6 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     )
     
     # Commercial bank - intermediates household savings to firm loans
-    # Will be updated after assigning initial loans to firms
     commercial_bank = CommercialBank(
         deposits = total_deposits,          # Household deposits
         reserves = total_deposits * 0.15,   # 15% reserves initially
@@ -268,11 +491,13 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     )
     
     #==========================================================================
-    STEP 6b: Initialize firms with working capital loans
-    Simulates an economy mid-cycle where ~30% of firms have outstanding loans
+    STEP 6b: Initialize PRIVATE firms with working capital loans
+    Simulates an economy mid-cycle where ~30% of private firms have outstanding loans
     ==========================================================================#
-    n_firms_with_loans = max(1, round(Int, params.n_firms * params.init_loan_fraction))
-    loan_firm_indices = shuffle(rng, 1:params.n_firms)[1:n_firms_with_loans]
+    private_firm_indices = [i for i in 1:n_firms_actual if firms[i].sector in (:private, :contractor)]
+    n_private_firms = length(private_firm_indices)
+    n_firms_with_loans = max(1, round(Int, n_private_firms * params.init_loan_fraction))
+    loan_firm_indices = shuffle(rng, private_firm_indices)[1:min(n_firms_with_loans, n_private_firms)]
     total_initial_loans = 0.0
     
     for i in loan_firm_indices
@@ -289,19 +514,16 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     
     # Update commercial bank with initial loans
     commercial_bank.loans_outstanding = total_initial_loans
-    # Loans create deposits (money creation), so adjust reserves
     commercial_bank.reserves = total_deposits * 0.15 - total_initial_loans * 0.10
     commercial_bank.reserves = max(commercial_bank.reserves, total_deposits * 0.05)  # Min 5% reserves
     
-    # BUG 29 FIX: CentralBank no longer tracks individual firm loans.
-    # It's monetary policy only. No need to set loans_outstanding here.
     bank.money_supply = total_deposits + total_initial_loans
     bank.loans_outstanding = 0.0  # CB is monetary policy only, not direct lending
     
     #==========================================================================
     STEP 7: Initialize unemployment fund with buffer
     ==========================================================================#
-    # Buffer = 10% of total wages (can cover ~2.5 months at 40% replacement rate for 10% unemployed)
+    # Buffer = 10% of total wages
     unemployment_fund = UnemploymentFund(
         balance = total_wages * 0.1,
         benefit_rate = 0.4,           # 40% of avg wage
@@ -311,53 +533,41 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     #==========================================================================
     STEP 8: Initialize government
     ==========================================================================#
-    # Estimate potential GDP as total wages at near-full employment
     potential_gdp = total_wages
-    
-    # Expected tax revenue at initialization
-    expected_tax_revenue = total_wages * 0.22  # Income tax on wages (matches new rate)
-    
-    # FIX: Start with spending matching base_spending parameter
-    # BUG 24 FIX: With inventory-aware production, unemployment is lower (~5%)
-    # and the economy is more efficient. To match US spending/GDP (~22%),
-    # base_spending increased to 20%. Income tax increased to 22% for balance.
+    expected_tax_revenue = total_wages * 0.22
     initial_spending = potential_gdp * 0.21
-    
-    # Start with small accumulated debt (simulates mid-cycle economy)
     initial_debt = potential_gdp * params.init_debt_multiplier
     
     government = Government(
-        tax_revenue = expected_tax_revenue,  # Pre-populate with expected
-        spending = initial_spending,         # Spending > revenue initially
+        tax_revenue = expected_tax_revenue,
+        spending = initial_spending,
         deficit = initial_spending - expected_tax_revenue,
-        debt = initial_debt,                 # Start with existing debt
-        income_tax_rate = 0.24,            # 24% income tax (BUG 31 FIX: from 22%, compensates for lower corp tax from depreciation)
-        corporate_tax_rate = 0.12,         # 12% corporate tax
-        base_spending = 0.20,              # 20% of potential GDP (BUG 24 FIX: from 16%, matches US ~22%)
-        target_unemployment = 0.05,        # 5% natural rate
-        spending_response = 10.0,           # +10% spending per 1pp above target
-        potential_gdp = potential_gdp      # Remember initial potential GDP
+        debt = initial_debt,
+        income_tax_rate = 0.24,
+        corporate_tax_rate = 0.12,
+        base_spending = 0.20,
+        target_unemployment = 0.05,
+        spending_response = 10.0,
+        potential_gdp = potential_gdp
     )
-    # BUG 31 FIX: Income tax raised from 22% to 24% to compensate for lower corporate
-    # tax revenue after depreciation was included in firm costs. Depreciation reduces
-    # reported profits by ~75%, which dramatically lowers corporate tax revenue.
-    # Revenue: 24% income tax on wages (~80% GDP) = ~19.2% + corp_tax ~0.7% = ~19.9% GDP.
-    # At full employment: near-balanced, counter-cyclical in recessions.
     
     #==========================================================================
-    Assign some firms as government contractors (Phase D: Multiplier Fix)
+    Assign some PRIVATE firms as government contractors (DEPRECATED)
+    # NOTE: In the 6-sector model, contractors are their own sector.
+    # This legacy code marks some private firms as is_contractor for backward compat.
     ==========================================================================#
-    # About 1/3 of firms become contractors
-    n_contractors = max(1, params.n_firms ÷ 3)
-    contractor_indices = shuffle(rng, 1:params.n_firms)[1:n_contractors]
-    for i in contractor_indices
+    pure_private_indices = [i for i in 1:n_firms_actual if firms[i].sector == :private]
+    n_private_pure = length(pure_private_indices)
+    n_contractors_legacy = max(1, n_private_pure ÷ 3)
+    contractor_legacy_indices = shuffle(rng, pure_private_indices)[1:min(n_contractors_legacy, n_private_pure)]
+    for i in contractor_legacy_indices
         firms[i].is_contractor = true
     end
     
     #==========================================================================
     STEP 9: Initialize Housing Sector
     ==========================================================================#
-    avg_wage = total_wages / max(n_to_employ, 1)
+    avg_wage = total_wages / max(n_total_employed, 1)
     housing = HousingSector()
     initialize_housing!(housing, households, avg_wage)
     
@@ -372,6 +582,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         unemployment_fund = unemployment_fund,
         government = government,
         housing = housing,
+        govt_spending_flow = GovtSpendingFlow(),
         step = 0
     )
     
@@ -382,50 +593,52 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     
     #==========================================================================
     STEP 10: Pre-populate "previous step" lookback values
-    
-    Without these, the first simulation step behaves differently from all 
-    subsequent steps because many mechanisms check values from the previous
-    period (profit history, capacity utilization, revenue/costs, job tenure,
-    posted wages). This is the "initialization bias" problem in simulation
-    methodology — the first step must have the same inputs as any other step.
     ==========================================================================#
     
     # --- Firm-level lookback values ---
     for f in firms
-        # Estimate equilibrium revenue and profit
-        employment_share = length(f.employees) / max(n_to_employ, 1)
-        eq_revenue = total_demand * employment_share
-        eq_wage_bill = length(f.employees) * f.wage_offer
-        # Include depreciation in cost estimate (matches step.jl Phase 13)
-        # Without this, lookback profit is ~24% too high vs actual step 1 profit
-        depreciation_charge = f.capital_stock * 0.01 * max(f.wage_offer * 10, 10.0)
-        eq_costs = eq_wage_bill + depreciation_charge
-        eq_profit = eq_revenue - eq_costs
-        
-        # Pre-populate profit and revenue (so profit-based hiring floor activates)
-        f.revenue = eq_revenue
-        f.costs = eq_costs
-        f.profit = eq_profit
-        
-        # Pre-populate profit history (avg_profit needs this for hiring decisions)
-        f.profit_history = [eq_profit * (1.0 + 0.02 * randn(rng)) for _ in 1:6]
-        
-        # Set posted_wage to match wage_offer (init doesn't set this)
-        f.posted_wage = f.wage_offer
-        
-        # Capacity utilization from actual production potential
-        labor_output = length(f.employees) * f.productivity
-        capital_output = f.capital_stock * 0.5  # capital_productivity default
-        potential = min(labor_output, capital_output)
-        # In equilibrium, firms produce at ~72% capacity
-        f.capacity_utilization = 0.72
-        f.production_capacity = potential
+        if f.sector in (:private, :contractor, :self_employed)
+            # Estimate equilibrium revenue and profit
+            employment_share = length(f.employees) / max(n_private_employed, 1)
+            eq_revenue = total_demand * employment_share
+            eq_wage_bill = length(f.employees) * f.wage_offer
+            depreciation_charge = f.capital_stock * 0.01 * max(f.wage_offer * 10, 10.0)
+            eq_costs = eq_wage_bill + depreciation_charge
+            eq_profit = eq_revenue - eq_costs
+            
+            f.revenue = eq_revenue
+            f.costs = eq_costs
+            f.profit = eq_profit
+            
+            f.profit_history = [eq_profit * (1.0 + 0.02 * randn(rng)) for _ in 1:6]
+            
+            f.posted_wage = f.wage_offer
+            
+            labor_output = length(f.employees) * f.productivity
+            capital_output = f.capital_stock * 0.5
+            potential = min(labor_output, capital_output)
+            f.capacity_utilization = 0.72
+            f.production_capacity = potential
+        else
+            # Non-private firms: minimal lookback
+            eq_wage_bill = length(f.employees) * f.wage_offer
+            f.revenue = 0.0
+            f.costs = eq_wage_bill
+            f.profit = 0.0  # Non-private: no profit
+            f.profit_history = [0.0 for _ in 1:6]
+            f.posted_wage = f.wage_offer
+            
+            labor_output = length(f.employees) * f.productivity
+            capital_output = f.capital_stock * 0.5
+            potential = min(labor_output, capital_output)
+            f.capacity_utilization = 0.72
+            f.production_capacity = potential
+        end
     end
     
     # --- Household lookback values ---
     for h in households
         if h.employed
-            # Workers have been at their jobs for a while (not all brand new)
             h.months_at_job = 3 + rand(rng, 0:12)  # Random tenure 3-15 months
         end
     end
@@ -444,7 +657,7 @@ Check that the economy is initialized near equilibrium.
 
 # Checks Performed
 1. Wages ≈ consumption capacity (ratio between 0.7 and 1.3)
-2. Inventory coverage reasonable (0.5-5 months for all firms)
+2. Inventory coverage reasonable (0.5-5 months for all private firms)
 3. Employment rate > 90%
 
 # Returns
@@ -465,21 +678,14 @@ function verify_initial_equilibrium(economy::Economy)
     #==========================================================================
     Check 1: Total wages ≈ Total consumption capacity
     ==========================================================================#
-    # Total wages = what employed workers earn
     total_wages = sum(h.wage for h in households if h.employed)
     
-    # Consumption capacity = what households could spend based on MPC and wealth
-    # For employed: mpc * wage + small wealth draw
-    # For unemployed: draw from wealth
     total_consumption_capacity = 0.0
     for h in households
         if h.employed
-            # Employed: spend mpc of wage + small fraction of wealth
             total_consumption_capacity += h.mpc * h.wage + (1 - h.mpc) * h.wealth * 0.01
         else
-            # Unemployed: spend from savings more aggressively
             avg_wage = total_wages / max(count(h2 -> h2.employed, households), 1)
-            # They get unemployment benefits ≈ 40% of avg wage
             benefit = avg_wage * economy.unemployment_fund.benefit_rate
             total_consumption_capacity += h.mpc * benefit + (1 - h.mpc) * h.wealth * 0.02
         end
@@ -497,9 +703,12 @@ function verify_initial_equilibrium(economy::Economy)
     end
     
     #==========================================================================
-    Check 2: Inventory coverage reasonable (0.5-5 months)
+    Check 2: Inventory coverage reasonable (0.5-5 months) — PRIVATE firms only
     ==========================================================================#
     for f in firms
+        if f.sector ∉ (:private, :contractor, :self_employed)
+            continue  # Non-private firms have no inventory
+        end
         if f.expected_demand > 0
             coverage = f.inventory / f.expected_demand
             if !(0.5 < coverage < 5.0)
@@ -507,7 +716,6 @@ function verify_initial_equilibrium(economy::Economy)
                 all_passed = false
             end
         elseif length(f.employees) > 0
-            # Firm has workers but no expected demand - should have some demand
             @warn "Firm with employees has zero expected demand" firm_id=f.id employees=length(f.employees)
             all_passed = false
         end

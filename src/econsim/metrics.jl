@@ -85,6 +85,28 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     housing_vacancy::Float64 = 0.05       # Vacancy rate
     housing_rent_growth::Float64 = 0.0    # Rent inflation rate
     landlord_profit::Float64 = 0.0        # Total landlord profit
+    
+    # Sector breakdown
+    private_firm_count::Int = 0
+    nonprofit_firm_count::Int = 0
+    government_firm_count::Int = 0
+    religious_firm_count::Int = 0
+    private_employment::Int = 0
+    nonprofit_employment::Int = 0
+    government_employment::Int = 0
+    religious_employment::Int = 0
+    
+    # Additional sector breakdown
+    contractor_firm_count::Int = 0
+    self_employed_count::Int = 0
+    contractor_employment::Int = 0
+    self_employed_employment::Int = 0
+    
+    # Government spending flow
+    govt_flow_direct_payroll::Float64 = 0.0
+    govt_flow_grants::Float64 = 0.0
+    govt_flow_contracts::Float64 = 0.0
+    govt_flow_transfers::Float64 = 0.0
 end
 
 #==============================================================================#
@@ -279,6 +301,33 @@ function collect_metrics(
     housing_rent_growth = housing.rent_growth_rate
     landlord_profit = housing.landlord_profit
     
+    #==========================================================================
+    # Sector Breakdown
+    ==========================================================================#
+    
+    private_firm_count = count(f -> f.sector == :private && f.is_active, firms)
+    nonprofit_firm_count = count(f -> f.sector == :nonprofit && f.is_active, firms)
+    government_firm_count = count(f -> f.sector == :government && f.is_active, firms)
+    religious_firm_count = count(f -> f.sector == :religious && f.is_active, firms)
+    
+    private_employment = sum(length(f.employees) for f in firms if f.sector == :private && f.is_active; init=0)
+    nonprofit_employment = sum(length(f.employees) for f in firms if f.sector == :nonprofit && f.is_active; init=0)
+    government_employment = sum(length(f.employees) for f in firms if f.sector == :government && f.is_active; init=0)
+    religious_employment = sum(length(f.employees) for f in firms if f.sector == :religious && f.is_active; init=0)
+    
+    # Additional sector breakdown
+    contractor_firm_count = count(f -> f.sector == :contractor && f.is_active, firms)
+    self_employed_count = count(f -> f.sector == :self_employed && f.is_active, firms)
+    contractor_employment = sum(length(f.employees) for f in firms if f.sector == :contractor && f.is_active; init=0)
+    self_employed_employment = sum(length(f.employees) for f in firms if f.sector == :self_employed && f.is_active; init=0)
+    
+    # Government spending flow
+    gf = economy.govt_spending_flow
+    govt_flow_direct_payroll = gf.direct_payroll
+    govt_flow_grants = gf.grants
+    govt_flow_contracts = gf.contracts
+    govt_flow_transfers = gf.transfers
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -307,7 +356,23 @@ function collect_metrics(
         housing_rent = housing_rent,
         housing_vacancy = housing_vacancy,
         housing_rent_growth = housing_rent_growth,
-        landlord_profit = landlord_profit
+        landlord_profit = landlord_profit,
+        private_firm_count = private_firm_count,
+        nonprofit_firm_count = nonprofit_firm_count,
+        government_firm_count = government_firm_count,
+        religious_firm_count = religious_firm_count,
+        private_employment = private_employment,
+        nonprofit_employment = nonprofit_employment,
+        government_employment = government_employment,
+        religious_employment = religious_employment,
+        contractor_firm_count = contractor_firm_count,
+        self_employed_count = self_employed_count,
+        contractor_employment = contractor_employment,
+        self_employed_employment = self_employed_employment,
+        govt_flow_direct_payroll = govt_flow_direct_payroll,
+        govt_flow_grants = govt_flow_grants,
+        govt_flow_contracts = govt_flow_contracts,
+        govt_flow_transfers = govt_flow_transfers
     )
 end
 

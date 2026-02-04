@@ -12,6 +12,75 @@ include("housing.jl")
 # Parameter Structs
 #==============================================================================#
 
+
+
+"""
+    SectorParams
+
+Parameters for multi-sector economy (private, contractor, nonprofit, government, religious, self_employed).
+"""
+@kwdef struct SectorParams
+    # Employment shares (must sum to ~1.0)
+    private_employment_share::Float64 = 0.695    # ~660/950
+    contractor_employment_share::Float64 = 0.058  # ~55/950
+    nonprofit_employment_share::Float64 = 0.080   # ~76/950
+    government_employment_share::Float64 = 0.140  # ~133/950
+    religious_employment_share::Float64 = 0.014   # ~13/950
+    self_employed_share::Float64 = 0.014          # ~13/950
+
+    # Government spending flow allocation (must sum to 1.0)
+    govt_direct_payroll_share::Float64 = 0.40   # 40% → government establishments
+    govt_grants_share::Float64 = 0.25           # 25% → nonprofit grants
+    govt_contracts_share::Float64 = 0.20        # 20% → contractor firms
+    govt_transfers_share::Float64 = 0.15        # 15% → household transfers
+
+    # Wage multipliers relative to market
+    private_wage_mult::Float64 = 1.0
+    contractor_wage_mult::Float64 = 1.0
+    nonprofit_wage_mult::Float64 = 0.85
+    government_wage_mult::Float64 = 0.90
+    religious_wage_mult::Float64 = 0.70
+    self_employed_wage_mult::Float64 = 0.80
+
+    # Hiring speed multipliers (1.0 = normal)
+    private_hiring_speed::Float64 = 1.0
+    contractor_hiring_speed::Float64 = 1.0
+    nonprofit_hiring_speed::Float64 = 0.5     # 50% slower
+    government_hiring_speed::Float64 = 0.7    # 30% slower
+    religious_hiring_speed::Float64 = 0.3
+
+    # Firing speed multipliers (1.0 = normal)
+    private_firing_speed::Float64 = 1.0
+    contractor_firing_speed::Float64 = 1.0
+    nonprofit_firing_speed::Float64 = 0.5
+    government_firing_speed::Float64 = 0.3    # 70% slower
+    religious_firing_speed::Float64 = 0.5
+
+    # Entry/exit rates by sector (annual rates, applied monthly)
+    private_entry_rate::Float64 = 0.10        # 10%/year
+    private_exit_rate::Float64 = 0.08         # 8%/year
+    contractor_entry_rate::Float64 = 0.05
+    contractor_exit_rate::Float64 = 0.03
+    nonprofit_entry_rate::Float64 = 0.03
+    nonprofit_exit_rate::Float64 = 0.02
+    # government, religious, self_employed: no entry/exit (handled specially)
+
+    # Enable/disable multi-sector (backward compat)
+    enable_sectors::Bool = true
+end
+
+"""
+    GovtSpendingFlow
+
+Tracks how government spending flows through channels each step.
+"""
+@kwdef mutable struct GovtSpendingFlow
+    total::Float64 = 0.0
+    direct_payroll::Float64 = 0.0    # → government establishments
+    grants::Float64 = 0.0            # → nonprofit establishments
+    contracts::Float64 = 0.0         # → contractor firms (revenue)
+    transfers::Float64 = 0.0         # → households directly
+end
 """
     EconomyParams
 
@@ -42,10 +111,11 @@ Core parameters for economy initialization and simulation.
     init_employment_rate::Float64 = 0.965    # Initial fraction employed
     init_inventory_months::Float64 = 2.9     # Initial inventory in months of demand
     init_debt_multiplier::Float64 = 7.0      # Initial govt debt as multiple of monthly GDP
-    init_loan_fraction::Float64 = 0.30       # Fraction of firms with initial loans
-    init_loan_months::Float64 = 2.0          # Loan size in months of wage bill
+    init_loan_fraction::Float64 = 0.60       # Fraction of firms with initial loans
+    init_loan_months::Float64 = 4.0          # Loan size in months of wage bill
     init_retained_earnings::Float64 = 1.5    # Retained earnings as multiple of firm cash
     init_borrower_cash::Float64 = 1.0        # Cash multiplier for borrowing firms (1.0 = no reduction)
+    sector_params::SectorParams = SectorParams()
 end
 
 """
@@ -227,9 +297,9 @@ Parameters for firm entry and exit dynamics.
     min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
     startup_capital::Float64 = 500.0        # New firm capital
     startup_cash::Float64 = 500.0          # Matches initial_firm_cash
-    min_unemployment_for_entry::Float64 = 0.04  # Need 4% unemployed (frictional level = labor available)
+    min_unemployment_for_entry::Float64 = 0.02  # Need 4% unemployed (frictional level = labor available)
     max_firms::Int = 120                   # Population cap (50% above initial 80, room for growth)
-    entry_rate::Float64 = 0.01              # Max 1% of firms can enter per period
+    entry_rate::Float64 = 0.025              # Max 1% of firms can enter per period
     min_firm_employees::Int = 5             # Minimum employees for viability
 end
 
@@ -286,8 +356,8 @@ Parameters for housing sector dynamics.
     construction_rate::Float64 = 0.002      # 0.2% new units per month
     operating_cost_rate::Float64 = 0.30     # 30% of rent is costs
     landlord_share::Float64 = 0.30          # Top 30% are landlords
-    max_rent_increase::Float64 = 0.05       # Max 5% rent increase per month
-    max_rent_decrease::Float64 = 0.02       # Max 2% rent decrease per month
+    max_rent_increase::Float64 = 0.01       # Max 5% rent increase per month
+    max_rent_decrease::Float64 = 0.005       # Max 2% rent decrease per month
 end
 
 #==============================================================================#
@@ -328,5 +398,6 @@ the deflation death spiral that would otherwise occur.
     unemployment_fund::UnemploymentFund = UnemploymentFund()
     government::Government = Government()
     housing::HousingSector = HousingSector()
+    govt_spending_flow::GovtSpendingFlow = GovtSpendingFlow()
     step::Int = 0
 end

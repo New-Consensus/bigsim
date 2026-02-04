@@ -52,8 +52,12 @@ Represents a production firm in the economy.
 - `interest_due::Float64`: Interest payment due this period
 - `months_insolvent::Int`: Consecutive periods with negative cash
 
+## Sector
+- `sector::Symbol`: Sector classification. Valid values: `:private`, `:contractor`, `:nonprofit`, `:government`, `:religious`, `:self_employed`
+- `govt_contract_share::Float64`: Fraction of revenue from government contracts (0.0 for most firms, 0.4-0.8 for contractors)
+
 ## Flags
-- `is_contractor::Bool`: True if firm is a government contractor
+- `is_contractor::Bool`: [DEPRECATED - use sector == :contractor instead] True if firm is a government contractor
 - `is_active::Bool`: True if firm is operating (not bankrupt)
 
 # Notes
@@ -116,8 +120,12 @@ They can borrow for working capital (short-term) or investment (long-term).
     interest_due::Float64 = 0.0
     months_insolvent::Int = 0
     
+    # Sector
+    sector::Symbol = :private
+    govt_contract_share::Float64 = 0.0    # Fraction of revenue from govt contracts
+    
     # Flags
-    is_contractor::Bool = false
+    is_contractor::Bool = false  # DEPRECATED: use sector == :contractor instead
     is_active::Bool = true
 end
 

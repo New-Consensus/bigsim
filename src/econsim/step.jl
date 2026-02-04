@@ -86,6 +86,9 @@ function step!(
     # Filter to active firms for most operations
     active_firms = filter(f -> f.is_active, firms)
     
+    # Sector-filtered firm lists (goods market, investment, govt spending = private only)
+    private_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
+    
     #==========================================================================
     # Phase 1: OBSERVATION (collect metrics from last period)
     # Note: We'll collect final metrics at the end, but we need last metrics
@@ -181,7 +184,7 @@ function step!(
     # - Investment spending creates demand (closes savings leak)
     ==========================================================================#
     
-    investment_results = run_investment_phase!(active_firms, cbank, investment_params; rng=rng)
+    investment_results = run_investment_phase!(private_firms, cbank, investment_params; rng=rng)
     
     # Investment spending becomes demand - track for GDP
     total_investment = investment_results.total_investment
@@ -195,6 +198,20 @@ function step!(
     ==========================================================================#
     
     for firm in active_firms
+        # Non-private firms: skip goods production (they provide services, not goods)
+        if firm.sector ∉ (:private, :contractor, :self_employed)
+            # Still age the firm and grow productivity
+            firm.age += 1
+            firm.productivity *= (1.0 + productivity_params.base_growth_rate)
+            firm.productivity = min(firm.productivity, productivity_params.max_productivity)
+            # Capacity tracking for metrics
+            labor_output = length(firm.employees) * firm.productivity
+            capital_output = firm.capital_stock * investment_params.capital_productivity
+            firm.production_capacity = min(labor_output, capital_output)
+            firm.capacity_utilization = firm.production_capacity > 0 ? 0.72 : 0.0
+            continue
+        end
+        
         # --- 5a: PRODUCTIVITY GROWTH ---
         # Baseline productivity growth (0.05%/month ≈ 0.6%/year)
         firm.productivity *= (1.0 + productivity_params.base_growth_rate)
@@ -407,6 +424,25 @@ function step!(
     for f in active_firms
         f.wage_offer *= (1.0 + cola_rate)
         f.posted_wage *= (1.0 + cola_rate)
+    end
+    
+    #==========================================================================
+    # Phase 6c: NON-PRIVATE FIRM DEMAND SIGNALS
+    # Non-private firms (nonprofit, government, religious) don't participate
+    # in the goods market, so their sales are always 0. Without intervention,
+    # the labor market would shrink them to minimum size. Set synthetic demand
+    # signals so they maintain their mission-driven staffing levels.
+    ==========================================================================#
+    
+    for f in active_firms
+        if f.sector ∉ (:private, :contractor, :self_employed)
+            # Synthetic sales = current workforce output (they "produce" services)
+            synthetic_output = length(f.employees) * f.productivity
+            f.sales = synthetic_output
+            f.consumer_sales = 0.0  # No consumer sales
+            # Revenue from their sector funding (wages are paid from cash)
+            f.revenue = length(f.employees) * f.wage_offer
+        end
     end
     
     #==========================================================================
@@ -672,7 +708,7 @@ function step!(
     
     # Clear the goods market (household demand)
     clear_goods_market!(
-        active_firms, 
+        private_firms, 
         households, 
         market_params;
         unemployment_benefit_rate = fund.benefit_rate
@@ -689,10 +725,10 @@ function step!(
     # capital goods work in reality: a factory orders a new machine, the
     # machine manufacturer builds it to spec, it doesn't sit on a shelf.
     
-    if total_investment > 0 && !isempty(active_firms)
-        total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
+    if total_investment > 0 && !isempty(private_firms)
+        total_capacity = sum(length(f.employees) * f.productivity for f in private_firms; init=1.0)
         
-        for f in active_firms
+        for f in private_firms
             firm_capacity = length(f.employees) * f.productivity
             firm_share = firm_capacity / total_capacity
             inv_spending_on_firm = total_investment * firm_share
@@ -714,10 +750,10 @@ function step!(
     # In reality, government spending goes through procurement contracts
     # with months/years of lead time — it's not buying off the shelf.
     
-    if govt.spending > 0 && !isempty(active_firms)
-        total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
+    if govt.spending > 0 && !isempty(private_firms)
+        total_capacity = sum(length(f.employees) * f.productivity for f in private_firms; init=1.0)
         
-        for f in active_firms
+        for f in private_firms
             firm_capacity = length(f.employees) * f.productivity
             firm_share = firm_capacity / total_capacity
             govt_spending_on_firm = govt.spending * firm_share
@@ -737,10 +773,10 @@ function step!(
     # BUG 24 FIX: Maintenance services are performed on-site, not drawn
     # from retail inventory. Revenue flows but no inventory depletion.
     housing_maintenance = housing.operating_costs_this_period
-    if housing_maintenance > 0 && !isempty(active_firms)
-        total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
+    if housing_maintenance > 0 && !isempty(private_firms)
+        total_capacity = sum(length(f.employees) * f.productivity for f in private_firms; init=1.0)
         
-        for f in active_firms
+        for f in private_firms
             firm_capacity = length(f.employees) * f.productivity
             firm_share = firm_capacity / total_capacity
             maint_on_firm = housing_maintenance * firm_share
@@ -783,6 +819,17 @@ function step!(
     ==========================================================================#
     
     for firm in active_firms
+        # Non-private firms: simplified accounting (no profit, costs = wages)
+        if firm.sector ∉ (:private, :contractor, :self_employed)
+            wage_bill = length(firm.employees) * firm.wage_offer
+            firm.costs = wage_bill
+            firm.profit = 0.0
+            update_profit_history!(firm)
+            firm.retained_earnings = 0.0
+            firm.months_insolvent = 0  # Non-private firms can't go insolvent
+            continue
+        end
+        
         # Calculate wage bill
         wage_bill = length(firm.employees) * firm.wage_offer
         
@@ -870,8 +917,8 @@ function step!(
     total_dividends = 0.0
     
     for f in active_firms
-        if f.profit <= 0
-            continue  # No dividends if not profitable
+        if f.profit <= 0 || f.sector ∉ (:private, :contractor, :self_employed)
+            continue  # No dividends if not profitable or not private sector
         end
         
         # Calculate effective dividend rate based on firm health
@@ -934,6 +981,7 @@ function step!(
     
     # Refresh active_firms after dynamics (some may have exited)
     active_firms = filter(f -> f.is_active, firms)
+    private_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
     
     #==========================================================================
     # Phase 15: STABILIZER PHASE

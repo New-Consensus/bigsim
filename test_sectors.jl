@@ -1,0 +1,15 @@
+include("src/econsim/EconSim.jl")
+using .EconSim, Random
+params = EconomyParams(n_households=1000)
+history, economy = run_simulation_with_economy(params, 12; seed=42)
+h = history[12]
+println("=== SECTOR COMPOSITION ===")
+println("Private firms: $(h.private_firm_count), employment: $(h.private_employment)")
+println("Nonprofit firms: $(h.nonprofit_firm_count), employment: $(h.nonprofit_employment)")
+println("Government firms: $(h.government_firm_count), employment: $(h.government_employment)")
+println("Religious firms: $(h.religious_firm_count), employment: $(h.religious_employment)")
+println("Total firms: $(h.active_firm_count), total employed: $(1000 - round(Int, h.unemployment_rate * 1000))")
+println("\n=== KEY INDICATORS ===")
+println("Unemployment: $(round(h.unemployment_rate*100, digits=1))%")
+println("GDP: $(round(h.gdp, digits=0))")
+println("Avg price: $(round(h.avg_price, digits=3))")
