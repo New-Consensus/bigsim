@@ -415,7 +415,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     n_total_employed = sum(length(f.employees) for f in firms)
     
     # 1. Household consumption (from ALL wages, spent at private firms)
-    after_tax_wages = total_wages * (1.0 - 0.24)  # Match income_tax_rate
+    after_tax_wages = total_wages * (1.0 - 0.16)  # Match income_tax_rate
     avg_mpc = sum(h.mpc for h in households) / length(households)
     household_consumption = after_tax_wages * avg_mpc
     
@@ -544,7 +544,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         spending = initial_spending,
         deficit = initial_spending - expected_tax_revenue,
         debt = initial_debt,
-        income_tax_rate = 0.24,
+        income_tax_rate = 0.16,
         corporate_tax_rate = 0.12,
         base_spending = 0.20,
         target_unemployment = 0.05,

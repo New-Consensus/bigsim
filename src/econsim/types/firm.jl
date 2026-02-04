@@ -105,11 +105,8 @@ They can borrow for working capital (short-term) or investment (long-term).
     # Inventory & Sales
     inventory::Float64 = 0.0
     sales::Float64 = 0.0
-    consumer_sales::Float64 = 0.0            # BUG 33 FIX: Sales that draw from inventory (retail/consumer only)
     sales_history::Vector{Float64} = Float64[]
-    consumer_sales_history::Vector{Float64} = Float64[]  # BUG 33 FIX: History of inventory-depleting sales
     expected_demand::Float64 = 0.0
-    expected_consumer_demand::Float64 = 0.0  # BUG 33 FIX: Expected demand that draws from inventory
     
     # Financial
     revenue::Float64 = 0.0

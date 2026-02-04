@@ -647,8 +647,8 @@ function run_labor_market!(
     # Phase 3: Process layoffs (private sector only)
     process_layoffs!(private_sector_firms, households)
     
-    # Phase 4: Process hiring (ALL firms — non-private can hire from unemployed pool)
-    process_hiring!(firms, households, params; rng=rng)
+    # Phase 4: Process hiring (PRIVATE sector firms only — non-private hire in Phases 15b/c/d)
+    process_hiring!(private_sector_firms, households, params; rng=rng)
 end
 
 #==============================================================================#

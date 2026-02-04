@@ -297,7 +297,7 @@ Parameters for firm entry and exit dynamics.
     min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
     startup_capital::Float64 = 500.0        # New firm capital
     startup_cash::Float64 = 500.0          # Matches initial_firm_cash
-    min_unemployment_for_entry::Float64 = 0.02  # Need 4% unemployed (frictional level = labor available)
+    min_unemployment_for_entry::Float64 = 0.02  # Need 2% unemployed (frictional level = labor available)
     max_firms::Int = 120                   # Population cap (50% above initial 80, room for growth)
     entry_rate::Float64 = 0.025              # Max 1% of firms can enter per period
     min_firm_employees::Int = 5             # Minimum employees for viability

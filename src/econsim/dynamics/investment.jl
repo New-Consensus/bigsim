@@ -71,7 +71,7 @@ function calculate_desired_investment(f::Firm, params::InvestmentParams)
     desired_capital = capital_needed * params.investment_rate
     
     # Cost of capital (simplified: 10x monthly wage per unit of capital)
-    capital_cost_per_unit = f.wage_offer * 10
+    capital_cost_per_unit = f.productivity * 10
     
     desired_investment = desired_capital * capital_cost_per_unit
     
@@ -183,7 +183,7 @@ function execute_investment!(
     
     # Convert investment spending to capital
     # Capital cost ≈ 10x monthly wage per unit
-    capital_cost_per_unit = max(f.wage_offer * 10, 1.0)
+    capital_cost_per_unit = max(f.productivity * 10, 1.0)
     capital_added = amount / capital_cost_per_unit
     
     f.capital_stock += capital_added
@@ -341,7 +341,7 @@ function run_investment_phase!(
             maintenance_target = depreciation_this_period + capital_gap * 0.05
             
             # Cost of maintenance capital
-            capital_cost_per_unit = max(f.wage_offer * 10, 10.0)
+            capital_cost_per_unit = max(f.productivity * 10, 10.0)
             maintenance_investment = maintenance_target * capital_cost_per_unit
             
             # Cap at available cash (after keeping 2 months wages)

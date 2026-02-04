@@ -461,10 +461,14 @@ function step!(
         cola_rate *= 1.5
     end
     
-    # Apply COLA to all firm wages
+    # Apply COLA to private-sector firm wages only
+    # Non-private sectors (govt/nonprofit/religious) have wages set by sector anchoring
+    # in Phase 6d, so COLA adjustments would be immediately overwritten.
     for f in active_firms
-        f.wage_offer *= (1.0 + cola_rate)
-        f.posted_wage *= (1.0 + cola_rate)
+        if f.sector in (:private, :contractor, :self_employed)
+            f.wage_offer *= (1.0 + cola_rate)
+            f.posted_wage *= (1.0 + cola_rate)
+        end
     end
     
     #==========================================================================
@@ -488,7 +492,6 @@ function step!(
             # Synthetic sales = current workforce output (they "produce" services)
             synthetic_output = length(f.employees) * f.productivity
             f.sales = synthetic_output
-            f.consumer_sales = 0.0  # No consumer sales
             # Revenue from their sector funding (wages are paid from cash)
             f.revenue = length(f.employees) * f.wage_offer
         end
@@ -608,14 +611,17 @@ function step!(
     # In reality, potential GDP represents max output at full employment, which doesn't
     # shrink just because of a demand shortfall.
     if last_metrics !== nothing
-        actual_gdp = last_metrics.gdp
-        if actual_gdp > govt.potential_gdp
+        # Use PRIVATE-SECTOR output only for potential GDP to avoid circularity:
+        # govt spending → higher GDP → higher potential GDP → higher govt spending.
+        # Private-sector revenue is demand-determined and independent of govt budget.
+        private_sector_gdp = sum(f.revenue for f in private_firms; init=0.0)
+        if private_sector_gdp > govt.potential_gdp
             # Economy growing beyond potential: adjust up quickly (10%/period)
-            govt.potential_gdp = govt.potential_gdp * 0.9 + actual_gdp * 0.1
+            govt.potential_gdp = govt.potential_gdp * 0.9 + private_sector_gdp * 0.1
         else
             # Economy below potential (recession): adjust down VERY slowly (1%/period)
             # Potential GDP represents structural capacity, not current output
-            govt.potential_gdp = govt.potential_gdp * 0.99 + actual_gdp * 0.01
+            govt.potential_gdp = govt.potential_gdp * 0.99 + private_sector_gdp * 0.01
         end
     end
     
@@ -1148,11 +1154,13 @@ function step!(
         # reduces dividends and corporate taxes — keeping more cash in the firm
         # for actual capital maintenance.
         #
-        # Depreciation charge = physical depreciation × current replacement cost
-        # This is "replacement cost depreciation" — appropriate for ABM where
-        # we don't track historical cost per unit of capital.
+        # Depreciation charge = physical depreciation × fixed replacement cost
+        # Uses a fixed cost base (initial productivity × base factor) rather than
+        # wage_offer, so depreciation doesn't grow with wages over time.
+        # This prevents the profit squeeze where rising wages inflate depreciation
+        # costs even when capital stock is stable.
         depreciation_units = firm.capital_stock * investment_params.depreciation_rate
-        capital_cost_per_unit = max(firm.wage_offer * 10, 10.0)
+        capital_cost_per_unit = max(firm.productivity * 10, 10.0)
         depreciation_charge = depreciation_units * capital_cost_per_unit
         
         firm.costs = wage_bill + wc_interest + inv_interest + depreciation_charge

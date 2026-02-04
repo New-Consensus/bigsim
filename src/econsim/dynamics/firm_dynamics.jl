@@ -417,11 +417,8 @@ function create_new_firm(
         capacity_utilization = 0.0,
         inventory = 0.0,
         sales = 0.0,
-        consumer_sales = 0.0,
         sales_history = Float64[],
-        consumer_sales_history = Float64[],
         expected_demand = avg_productivity * params.min_firm_employees,  # Initial estimate
-        expected_consumer_demand = avg_productivity * params.min_firm_employees * 0.5,  # ~50% is consumer
         revenue = 0.0,
         costs = 0.0,
         profit = 0.0,
