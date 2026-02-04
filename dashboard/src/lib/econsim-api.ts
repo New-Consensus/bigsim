@@ -97,7 +97,7 @@ export async function runEconSimulation(config: Partial<EconSimConfig> = {}): Pr
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       n_households: config.n_households ?? 1000,
-      n_firms: config.n_firms ?? 100,
+      n_firms: config.n_firms ?? 80,
       periods: config.periods ?? 120,
       seed: config.seed ?? null,
     }),

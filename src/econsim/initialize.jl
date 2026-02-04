@@ -101,6 +101,10 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         
         # Price = marginal_cost * (1 + markup)
         # Marginal cost = wage / productivity
+        # NOTE: Depreciation is NOT included in price. Revenue is demand-determined
+        # (households spend the same dollars regardless of price level), so higher
+        # prices just reduce units sold without increasing revenue. Depreciation is
+        # properly accounted for in the step 10 profit estimate instead.
         marginal_cost = params.base_wage / productivity
         price = marginal_cost * (1 + markup)
         
@@ -392,11 +396,15 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         employment_share = length(f.employees) / max(n_to_employ, 1)
         eq_revenue = total_demand * employment_share
         eq_wage_bill = length(f.employees) * f.wage_offer
-        eq_profit = eq_revenue - eq_wage_bill  # Simplified (excludes depreciation/interest)
+        # Include depreciation in cost estimate (matches step.jl Phase 13)
+        # Without this, lookback profit is ~24% too high vs actual step 1 profit
+        depreciation_charge = f.capital_stock * 0.01 * max(f.wage_offer * 10, 10.0)
+        eq_costs = eq_wage_bill + depreciation_charge
+        eq_profit = eq_revenue - eq_costs
         
         # Pre-populate profit and revenue (so profit-based hiring floor activates)
         f.revenue = eq_revenue
-        f.costs = eq_wage_bill
+        f.costs = eq_costs
         f.profit = eq_profit
         
         # Pre-populate profit history (avg_profit needs this for hiring decisions)

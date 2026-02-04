@@ -222,14 +222,14 @@ Parameters for firm entry and exit dynamics.
 - `entry_rate::Float64`: Max firms to create per period as % of current (default: 0.02)
 """
 @kwdef struct FirmDynamicsParams
-    entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (realistic barrier)
+    entry_profit_threshold::Float64 = 0.03  # 3% avg profit rate attracts entry (realistic — US avg ~5%)
     exit_loss_months::Int = 18              # Exit after 18 months of losses (more forgiving)
     min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
     startup_capital::Float64 = 500.0        # New firm capital
     startup_cash::Float64 = 500.0          # Matches initial_firm_cash
-    min_unemployment_for_entry::Float64 = 0.08  # Need 8% unemployed — entry at full employment fragments market
-    max_firms::Int = 95                    # Population cap (~19% above initial 80)
-    entry_rate::Float64 = 0.01              # Max 1% of firms can enter per period (conservative)
+    min_unemployment_for_entry::Float64 = 0.04  # Need 4% unemployed (frictional level = labor available)
+    max_firms::Int = 120                   # Population cap (50% above initial 80, room for growth)
+    entry_rate::Float64 = 0.01              # Max 1% of firms can enter per period
     min_firm_employees::Int = 5             # Minimum employees for viability
 end
 

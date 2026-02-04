@@ -456,7 +456,7 @@ function process_firm_entry!(
             elseif active_count < 60
                 0.5  # Recovery: even odds
             else
-                0.10  # Normal: only 10% of attempts succeed (high barrier)
+                0.30  # Normal: 30% of attempts succeed (US birth rate ~10%/yr ≈ 0.8%/mo)
             end
             
             if rand(rng) < entry_prob
