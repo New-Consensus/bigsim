@@ -45,6 +45,19 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
             continue  # Skip all other bankruptcy checks for nonprofits
         end
         
+        # === Phase 5: Contractor bankruptcy protection ===
+        # Contractors with >40% govt contract share get extra time (9 months vs standard)
+        # Government contracts come with obligations — can't just shut down mid-contract
+        if f.sector == :contractor && f.govt_contract_share > 0.4
+            if f.months_insolvent >= 9 && firm_net_worth(f) < 0
+                push!(bankrupt, f)
+            end
+            # Skip standard checks — contractor has its own threshold above
+            if f.months_insolvent < 9
+                continue
+            end
+        end
+        
         # === Standard bankruptcy checks (private, contractor, self_employed) ===
         
         # Check bankruptcy conditions
@@ -332,7 +345,8 @@ function create_new_firm(
     cbank::CommercialBank,
     params::FirmDynamicsParams,
     econ_params::EconomyParams;
-    financing_type::Symbol = :bank
+    financing_type::Symbol = :bank,
+    entry_sector::Symbol = :private
 )
     active = filter(f -> f.is_active, firms)
     
@@ -401,9 +415,16 @@ function create_new_firm(
         loan_balance = 0.0,
         interest_due = 0.0,
         months_insolvent = 0,
-        is_contractor = false,
+        sector = entry_sector,  # Phase 5: sector-aware entry
+        is_contractor = entry_sector == :contractor,
         is_active = true
     )
+    
+    # Self-employed firms are single-person operations
+    if entry_sector == :self_employed
+        new_firm.target_employees = 1
+        new_firm.markup = 0.10
+    end
     
     return new_firm
 end
@@ -466,6 +487,11 @@ function process_firm_entry!(
     new_firms_created = 0
     emergency_spending = 0.0
     
+    # === Phase 5: Sector-aware firm entry ===
+    # Only :private and :self_employed enter through normal dynamics
+    # :contractor enters at 50% the rate of private
+    # :nonprofit, :government, :religious — NO entry through firm_dynamics
+    
     for _ in 1:max_new_firms
         can_enter, financing_type = can_create_new_firm(
             firms, households, cbank, params;
@@ -479,13 +505,21 @@ function process_firm_entry!(
             elseif active_count < 60
                 0.5  # Recovery: even odds
             else
-                0.30  # Normal: 30% of attempts succeed (US birth rate ~10%/yr ≈ 0.8%/mo)
+                0.30  # Normal: 30% of attempts succeed
             end
             
             if rand(rng) < entry_prob
+                # Phase 5: Decide entry sector
+                # Small chance of contractor entry (50% of private rate)
+                entry_sector = :private
+                if rand(rng) < 0.10  # 10% chance of contractor entry
+                    entry_sector = :contractor
+                end
+                
                 new_firm = create_new_firm(
                     firms, cbank, params, econ_params;
-                    financing_type = financing_type
+                    financing_type = financing_type,
+                    entry_sector = entry_sector
                 )
                 push!(firms, new_firm)
                 new_firms_created += 1
@@ -496,6 +530,34 @@ function process_firm_entry!(
             end
         else
             break
+        end
+    end
+    
+    # === Phase 5: Self-employed entry from unemployment ===
+    # When unemployment rises, more people become self-employed (freelancing).
+    # This is a natural counter-cyclical mechanism.
+    n_unemployed_entry = count(h -> !h.employed, households)
+    unemp_rate_entry = n_unemployed_entry / max(length(households), 1)
+    active_self_employed = count(f -> f.is_active && f.sector == :self_employed, firms)
+    
+    if unemp_rate_entry > 0.05 && active_self_employed < 20
+        # Higher unemployment -> more self-employment creation
+        # Base: 1 new self-employed per month when unemp > 5%
+        # Extra: +1 for every 2% above 5%
+        n_new_se = 1 + floor(Int, (unemp_rate_entry - 0.05) / 0.02)
+        n_new_se = min(n_new_se, 3)  # Cap at 3 per month
+        n_new_se = min(n_new_se, 20 - active_self_employed)  # Don't exceed 20 total
+        
+        for _ in 1:n_new_se
+            if rand(rng) < 0.40  # 40% success rate for self-employment
+                se_firm = create_new_firm(
+                    firms, cbank, params, econ_params;
+                    financing_type = :bank,
+                    entry_sector = :self_employed
+                )
+                push!(firms, se_firm)
+                new_firms_created += 1
+            end
         end
     end
     

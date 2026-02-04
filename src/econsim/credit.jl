@@ -60,6 +60,12 @@ function process_loan_requests!(
     rejected_count = 0
     
     for firm in firms
+        # Phase 5: Skip non-private firms (nonprofits, government, religious)
+        # These sectors are funded by grants/taxes/donations, not credit markets
+        if firm.sector ∉ (:private, :contractor, :self_employed)
+            continue
+        end
+        
         # Step 1: Calculate wage bill (operating costs)
         wage_bill = length(firm.employees) * firm.wage_offer
         
@@ -162,6 +168,12 @@ function process_loan_payments!(cbank::CommercialBank, firms::Vector{Firm})
     insolvent_count = 0
     
     for firm in firms
+        # Phase 5: Skip non-private firms (no credit market participation)
+        if firm.sector ∉ (:private, :contractor, :self_employed)
+            firm.interest_due = 0.0
+            continue
+        end
+        
         # Skip firms without loans
         if firm.loan_balance <= 0
             firm.interest_due = 0.0

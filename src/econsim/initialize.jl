@@ -637,7 +637,16 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         end
     end
     
-    # --- Household lookback values ---
+    # --- Phase 5: Initialize prev_contract_revenue for contractors ---
+    # Estimate initial contract revenue from govt spending allocation
+    initial_govt_spending = government.spending
+    initial_contract_pool = initial_govt_spending * sp.govt_contracts_share
+    contractor_firms_init = filter(f -> f.sector == :contractor, firms)
+    total_contractor_cap = sum(length(f.employees) * f.productivity for f in contractor_firms_init; init=1.0)
+    for f in contractor_firms_init
+        firm_cap = length(f.employees) * f.productivity
+        f.prev_contract_revenue = initial_contract_pool * (firm_cap / total_contractor_cap)
+    end
     for h in households
         if h.employed
             h.months_at_job = 3 + rand(rng, 0:12)  # Random tenure 3-15 months

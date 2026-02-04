@@ -320,8 +320,16 @@ function process_layoffs!(firms::Vector{Firm}, households::Vector{Household})
         # Calculate how many to lay off
         excess = n_current - target
         
-        # Limit to max 10% of workforce per period
-        max_layoffs = max(1, ceil(Int, n_current * MAX_LAYOFF_RATE))
+        # Phase 5: Sector-aware layoff speed
+        # Contractors with government contracts fire at 70% of normal speed
+        # (government contracts come with obligations — can't just dump workers)
+        effective_layoff_rate = MAX_LAYOFF_RATE
+        if f.sector == :contractor && f.govt_contract_share > 0.4
+            effective_layoff_rate = MAX_LAYOFF_RATE * 0.70  # 70% of normal speed
+        end
+        
+        # Limit to max layoff rate of workforce per period
+        max_layoffs = max(1, ceil(Int, n_current * effective_layoff_rate))
         n_to_layoff = min(excess, max_layoffs)
         
         # Select workers to lay off (last hired first - LIFO)

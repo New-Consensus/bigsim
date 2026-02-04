@@ -112,6 +112,11 @@ function step!(
     # Sector-filtered firm lists (goods market, investment, govt spending = private only)
     private_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
     
+    # Phase 5: Goods market firms exclude contractors — they sell to government via contracts,
+    # not to consumers. Including them creates a double-revenue feedback loop that causes
+    # contractor headcount to bloat from ~55 to 200+ workers.
+    goods_market_firms = filter(f -> f.sector in (:private, :self_employed), active_firms)
+    
     # Build firm lookup for sector checks
     firm_by_id = Dict{Int, Firm}()
     for f in firms
@@ -872,8 +877,9 @@ function step!(
     end
     
     # Clear the goods market (household demand)
+    # Phase 5: Use goods_market_firms (excludes contractors who sell via contracts)
     clear_goods_market!(
-        private_firms, 
+        goods_market_firms, 
         households, 
         market_params;
         unemployment_benefit_rate = fund.benefit_rate
@@ -918,16 +924,46 @@ function step!(
     
     contractor_firms = filter(f -> f.sector == :contractor && f.is_active, firms)
     if gf.contracts > 0 && !isempty(contractor_firms)
-        total_contractor_capacity = sum(length(f.employees) * f.productivity for f in contractor_firms; init=1.0)
+        # === Phase 5: Counter-cyclical stimulus ===
+        # When unemployment is high, govt increases contract spending (Keynesian stimulus).
+        # Extra money comes from deficit spending during downturns.
+        unemp_rate_for_contracts = count(h -> !h.employed, households) / length(households)
+        contract_multiplier = 1.0
+        if unemp_rate_for_contracts > 0.06
+            contract_multiplier = 1.0 + (unemp_rate_for_contracts - 0.06) * 2.0
+            contract_multiplier = min(contract_multiplier, 1.3)  # Cap at 30% boost
+        end
+        adjusted_contracts = gf.contracts * contract_multiplier
+        
+        # Extra stimulus spending adds to government deficit
+        if contract_multiplier > 1.0
+            stimulus_extra = adjusted_contracts - gf.contracts
+            govt.spending += stimulus_extra
+        end
+        
+        # === Phase 5: Contract revenue stickiness ===
+        # Contracts adjust slowly (15%/month toward target), not instantaneously.
+        # This smooths the transmission of government spending changes to contractors.
+        # Distribute based on initial_employees (stable, not current capacity which creates feedback loop)
+        total_contractor_initial = sum(max(f.initial_employees, 1) for f in contractor_firms; init=1.0)
         
         for f in contractor_firms
-            firm_capacity = length(f.employees) * f.productivity
-            firm_share = firm_capacity / total_contractor_capacity
-            contract_spending = gf.contracts * firm_share
+            initial_share = max(f.initial_employees, 1) / total_contractor_initial
+            target_contract_revenue = adjusted_contracts * initial_share
             
-            units_demanded = contract_spending / max(f.price, 0.01)
+            # Smooth adjustment: 85% previous + 15% new target
+            if f.prev_contract_revenue > 0
+                actual_contract_revenue = f.prev_contract_revenue * 0.85 + target_contract_revenue * 0.15
+            else
+                actual_contract_revenue = target_contract_revenue  # First period: no smoothing
+            end
+            
+            # Store for next period
+            f.prev_contract_revenue = actual_contract_revenue
+            
+            units_demanded = actual_contract_revenue / max(f.price, 0.01)
             f.sales += units_demanded
-            f.revenue += contract_spending
+            f.revenue += actual_contract_revenue
             # Contracts are produced to order, not from inventory
         end
     end
@@ -939,10 +975,10 @@ function step!(
     # BUG 24 FIX: Maintenance services are performed on-site, not drawn
     # from retail inventory. Revenue flows but no inventory depletion.
     housing_maintenance = housing.operating_costs_this_period
-    if housing_maintenance > 0 && !isempty(private_firms)
-        total_capacity = sum(length(f.employees) * f.productivity for f in private_firms; init=1.0)
+    if housing_maintenance > 0 && !isempty(goods_market_firms)
+        total_capacity = sum(length(f.employees) * f.productivity for f in goods_market_firms; init=1.0)
         
-        for f in private_firms
+        for f in goods_market_firms
             firm_capacity = length(f.employees) * f.productivity
             firm_share = firm_capacity / total_capacity
             maint_on_firm = housing_maintenance * firm_share
@@ -976,11 +1012,12 @@ function step!(
     # - Apply inventory depreciation (2% spoilage)
     ==========================================================================#
     
-    # Update production targets based on inventory levels
-    update_all_production_targets!(active_firms, inventory_params)
+    # Phase 5 FIX: Only private-sector firms have inventory to manage.
+    # Nonprofits, government, and religious orgs provide services, not goods.
+    update_all_production_targets!(private_firms, inventory_params)
     
-    # Apply depreciation
-    apply_inventory_depreciation!(active_firms, inventory_params)
+    # Apply depreciation (private firms only — others have no inventory)
+    apply_inventory_depreciation!(private_firms, inventory_params)
     
     #==========================================================================
     # Phase 13: PROFIT CALCULATION PHASE
