@@ -99,6 +99,8 @@ function run_job_search!(
                         search_prob *= 0.25  # 75% less likely
                     elseif emp_sector == :religious
                         search_prob *= 0.1  # 90% less likely (vocational)
+                    elseif emp_sector == :self_employed
+                        search_prob *= 0.0  # Self-employed ARE the business — they don't job search
                     end
                 end
                 
@@ -186,6 +188,21 @@ function run_job_search!(
         
         if !old_firm.is_active || !new_firm.is_active
             continue
+        end
+        
+        # Phase 5 FIX: Check capacity before allowing job-to-job transition
+        # Contractor firms have a hard cap at 1.3x initial_employees (contract scope)
+        # All firms should not grow far beyond their target_employees via poaching
+        if new_firm.sector == :contractor && new_firm.initial_employees > 0
+            max_contractor_emps = round(Int, new_firm.initial_employees * 1.2)
+            if length(new_firm.employees) >= max_contractor_emps
+                continue  # Contractor at contract-scope capacity
+            end
+        end
+        
+        # General cap: do not move to a firm significantly above target
+        if length(new_firm.employees) >= new_firm.target_employees + 2
+            continue  # Firm already over-staffed
         end
         
         # Remove from old firm

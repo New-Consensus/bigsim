@@ -237,8 +237,10 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
         end
         
         if months_of_cash > 6.0 && avg_profit(f) > 0  # Very healthy
-            # Expand: target 5% above current (invest in growth)
-            growth_target = round(Int, length(f.employees) * 1.05)
+            # Expand: target 1% above current (invest in growth)
+            # Phase 5 FIX: 5%/month was 80%/year — way too aggressive.
+            # 1%/month = ~12%/year, still fast growth for a healthy firm.
+            growth_target = round(Int, length(f.employees) * 1.01)
             raw_target = max(raw_target, growth_target)
         end
     end
@@ -438,14 +440,14 @@ function process_hiring!(
     elseif unemp_rate_now > 0.07
         # Moderate slack: linear interpolation 1.5% → 2.0%
         cap_rate = 0.015 + (unemp_rate_now - 0.07) / 0.02 * 0.005
-    elseif unemp_rate_now < 0.032
-        # BUG 24 FIX: Near frictional floor — almost no hiring allowed
-        # At 3%, the economy has essentially zero slack. Any hiring creates
+    elseif unemp_rate_now < 0.035
+        # Phase 5 FIX: Near frictional floor — almost no hiring allowed
+        # At 3.5%, the economy has essentially zero slack. Any hiring creates
         # labor hoarding and eventually inflationary wage spirals.
-        cap_rate = 0.005  # 0.5% — almost frozen
-    elseif unemp_rate_now < 0.04
+        cap_rate = 0.004  # 0.4% — almost frozen (Phase 5: tighter)
+    elseif unemp_rate_now < 0.045
         # Extremely tight: severe matching friction
-        cap_rate = 0.008  # 0.8% — very few candidates available
+        cap_rate = 0.007  # 0.7% — very few candidates available
     elseif unemp_rate_now < 0.045
         # Very tight labor: harder to find candidates  
         cap_rate = 0.010  # 1.0% — reduced matching speed
@@ -567,7 +569,7 @@ function run_labor_market!(
             # Non-private workers have much lower turnover (job security, mission-driven,
             # benefits, pensions). Government turnover ~1%/month, nonprofit ~0.8%/month,
             # religious ~0.5%/month (vs private sector ~1.6%/month).
-            sep_rate = 0.016  # Default private sector
+            sep_rate = 0.020  # Default private sector (Phase 5: increased for healthier frictional unemployment)
             if haskey(firm_by_id, h.employer_id)
                 emp_sector = firm_by_id[h.employer_id].sector
                 if emp_sector == :government
@@ -576,6 +578,8 @@ function run_labor_market!(
                     sep_rate = 0.008  # Nonprofits: mission-driven retention
                 elseif emp_sector == :religious
                     sep_rate = 0.005  # Religious: extremely stable (vocational)
+                elseif emp_sector == :self_employed
+                    sep_rate = 0.002  # Self-employed: you do not randomly fire yourself
                 end
             end
             
@@ -615,6 +619,21 @@ function run_labor_market!(
     # Phase 2: Calculate target employees for private sector firms only
     for f in private_sector_firms
         f.target_employees = calculate_target_employees(f, params)
+        
+        # Phase 5: Cap contractor hiring based on initial establishment size
+        # Government contracts specify staffing levels — contractors can't unilaterally
+        # grow their workforce beyond contract scope. Limits positive feedback loop
+        # where more capacity -> more contract share -> more revenue -> more hiring.
+        if f.sector == :contractor && f.initial_employees > 0
+            max_contractor_target = round(Int, f.initial_employees * 1.2)  # 20% growth cap (Phase 5: tighter)
+            f.target_employees = min(f.target_employees, max_contractor_target)
+            
+            # Phase 5 FIX: If actual employees EXCEED the cap (e.g. from job search poaching),
+            # force target well below current to trigger layoffs back to cap.
+            if length(f.employees) > max_contractor_target
+                f.target_employees = max_contractor_target - 1  # Force layoffs toward cap
+            end
+        end
     end
     
     # Phase 3: Process layoffs (private sector only)

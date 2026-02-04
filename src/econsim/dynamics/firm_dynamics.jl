@@ -80,9 +80,13 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # These firms show up as "profitable" (revenue from old inventory, zero
         # costs) and "solvent" (positive cash + net worth), so they never trigger
         # any other exit condition. In reality, a firm without workers either
-        # hires people quickly or liquidates. We give them 6 months to recover
-        # (re-hire through the labor market), then force exit if still empty.
-        if length(f.employees) == 0 && f.age > 6
+        # hires people quickly or liquidates.
+        #
+        # Phase 5 FIX: Self-employed firms get 12 months (not 6) since they are
+        # sole proprietorships that take time to re-establish.
+        # Regular firms get 6 months.
+        zero_emp_threshold = f.sector == :self_employed ? 12 : 6
+        if length(f.employees) == 0 && f.age > zero_emp_threshold
             push!(bankrupt, f)
             continue
         end
@@ -90,8 +94,12 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # Chronically unviable firms: too small to sustain themselves
         # If a firm has fewer than 3 workers for 24+ months AND is losing money,
         # it should close. Prevents indefinite market fragmentation.
-        if length(f.employees) <= 2 && f.age > 24 && avg_profit(f) < 0
-            push!(bankrupt, f)
+        # Phase 5 FIX: Self-employed are DESIGNED to be 1-person firms.
+        # Only apply this check to private/contractor sectors.
+        if f.sector in (:private, :contractor)
+            if length(f.employees) <= 2 && f.age > 24 && avg_profit(f) < 0
+                push!(bankrupt, f)
+            end
         end
     end
     
@@ -311,8 +319,14 @@ function can_create_new_firm(
     # Signal D: CRITICAL - firm count is dangerously low (ecosystem collapse)
     ecosystem_crisis = active_count < 30
     
+    # Signal E: Phase 5 — Moderate unemployment creates entrepreneurship opportunity
+    # When unemployment is above frictional (>3%), there's labor available for new firms.
+    # This is the normal entrepreneurship channel — people see opportunities and start businesses.
+    # Weaker than crisis signals but always present as long as there's slack.
+    moderate_unemployment_signal = unemployment_rate > 0.03 && active_count < 100
+    
     # Need at least one signal
-    if !profit_signal && !supply_shortage_signal && !high_unemployment_signal && !ecosystem_crisis
+    if !profit_signal && !supply_shortage_signal && !high_unemployment_signal && !ecosystem_crisis && !moderate_unemployment_signal
         return (false, :none)
     end
     
@@ -505,7 +519,7 @@ function process_firm_entry!(
             elseif active_count < 60
                 0.5  # Recovery: even odds
             else
-                0.30  # Normal: 30% of attempts succeed
+                0.40  # Normal: 40% of attempts succeed (Phase 5: boosted to prevent decline)
             end
             
             if rand(rng) < entry_prob
@@ -540,16 +554,16 @@ function process_firm_entry!(
     unemp_rate_entry = n_unemployed_entry / max(length(households), 1)
     active_self_employed = count(f -> f.is_active && f.sector == :self_employed, firms)
     
-    if unemp_rate_entry > 0.05 && active_self_employed < 20
+    if unemp_rate_entry > 0.03 && active_self_employed < 20
         # Higher unemployment -> more self-employment creation
         # Base: 1 new self-employed per month when unemp > 5%
         # Extra: +1 for every 2% above 5%
-        n_new_se = 1 + floor(Int, (unemp_rate_entry - 0.05) / 0.02)
+        n_new_se = 1 + floor(Int, (unemp_rate_entry - 0.03) / 0.02)
         n_new_se = min(n_new_se, 3)  # Cap at 3 per month
         n_new_se = min(n_new_se, 20 - active_self_employed)  # Don't exceed 20 total
         
         for _ in 1:n_new_se
-            if rand(rng) < 0.40  # 40% success rate for self-employment
+            if rand(rng) < 0.60  # 60% success rate for self-employment
                 se_firm = create_new_firm(
                     firms, cbank, params, econ_params;
                     financing_type = :bank,

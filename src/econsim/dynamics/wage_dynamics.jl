@@ -189,6 +189,67 @@ function update_firm_wages!(
 end
 
 #==============================================================================#
+# Phase 5: Sector-Aware Wage Anchoring
+#==============================================================================#
+
+"""
+    apply_sector_wage_anchoring!(firms::Vector{Firm}, households::Vector{Household}, step::Int)
+
+Anchor non-private sector wages to market rates with sector-specific multipliers.
+
+Government wages: 90% of market, adjusted annually (not monthly)
+Nonprofit wages: 85% of market, slow monthly adjustment (10% of gap)
+Religious wages: 70% of market, very slow monthly adjustment (5% of gap)
+
+This prevents non-private wages from drifting to match private sector wages
+through COLA and general wage dynamics. In reality, government pay scales
+are set annually, nonprofits lag the market, and religious organizations
+pay significantly below market (vocational discount).
+"""
+function apply_sector_wage_anchoring!(firms::Vector{Firm}, households::Vector{Household}, step::Int)
+    # Calculate current market wage (average of private sector)
+    private_firms = filter(f -> f.is_active && f.sector == :private, firms)
+    if isempty(private_firms)
+        return
+    end
+    
+    market_wage = sum(f.wage_offer for f in private_firms) / length(private_firms)
+    
+    for f in firms
+        if !f.is_active
+            continue
+        end
+        
+        if f.sector == :government
+            # Government wages: 90% of market, adjusted annually
+            # Government pay scales are set by legislation, not monthly market dynamics
+            if step % 12 == 0  # Annual adjustment only
+                target_wage = market_wage * 0.90
+                # Move 50% toward target (large annual step)
+                f.wage_offer = f.wage_offer * 0.5 + target_wage * 0.5
+                f.posted_wage = f.wage_offer
+            end
+            
+        elseif f.sector == :nonprofit
+            # Nonprofit wages: 85% of market, slow monthly adjustment
+            target_wage = market_wage * 0.85
+            # Move 10% of gap per month
+            gap = target_wage - f.wage_offer
+            f.wage_offer += gap * 0.10
+            f.posted_wage = f.wage_offer
+            
+        elseif f.sector == :religious
+            # Religious wages: 70% of market, very slow monthly adjustment
+            target_wage = market_wage * 0.70
+            # Move 5% of gap per month
+            gap = target_wage - f.wage_offer
+            f.wage_offer += gap * 0.05
+            f.posted_wage = f.wage_offer
+        end
+    end
+end
+
+#==============================================================================#
 # Worker Reservation Wage Adjustment
 #==============================================================================#
 

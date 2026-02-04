@@ -112,11 +112,6 @@ function step!(
     # Sector-filtered firm lists (goods market, investment, govt spending = private only)
     private_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
     
-    # Phase 5: Goods market firms exclude contractors — they sell to government via contracts,
-    # not to consumers. Including them creates a double-revenue feedback loop that causes
-    # contractor headcount to bloat from ~55 to 200+ workers.
-    goods_market_firms = filter(f -> f.sector in (:private, :self_employed), active_firms)
-    
     # Build firm lookup for sector checks
     firm_by_id = Dict{Int, Firm}()
     for f in firms
@@ -471,6 +466,14 @@ function step!(
         f.wage_offer *= (1.0 + cola_rate)
         f.posted_wage *= (1.0 + cola_rate)
     end
+    
+    #==========================================================================
+    # Phase 6d: SECTOR-AWARE WAGE ANCHORING (Phase 5 Fix)
+    # Non-private sector wages are anchored to market rates with multipliers.
+    # This prevents wage convergence across sectors from COLA/job search.
+    ==========================================================================#
+    
+    apply_sector_wage_anchoring!(active_firms, households, economy.step)
     
     #==========================================================================
     # Phase 6c: NON-PRIVATE FIRM DEMAND SIGNALS
@@ -877,9 +880,8 @@ function step!(
     end
     
     # Clear the goods market (household demand)
-    # Phase 5: Use goods_market_firms (excludes contractors who sell via contracts)
     clear_goods_market!(
-        goods_market_firms, 
+        private_firms, 
         households, 
         market_params;
         unemployment_benefit_rate = fund.benefit_rate
@@ -961,6 +963,25 @@ function step!(
             # Store for next period
             f.prev_contract_revenue = actual_contract_revenue
             
+            # === Phase 5: Contract revenue cap ===
+            # Cap contract revenue per firm at 1.5× average private firm revenue.
+            # Prevents contracts from making contractor firms unrealistically large
+            # relative to comparable private firms.
+            avg_priv_rev = 0.0
+            priv_firms_for_cap = filter(ff -> ff.sector == :private && ff.is_active, firms)
+            if !isempty(priv_firms_for_cap)
+                avg_priv_rev = sum(ff.revenue for ff in priv_firms_for_cap) / length(priv_firms_for_cap)
+            end
+            if avg_priv_rev > 0
+                max_contract_rev = avg_priv_rev * 1.5
+                if actual_contract_revenue > max_contract_rev
+                    excess = actual_contract_revenue - max_contract_rev
+                    actual_contract_revenue = max_contract_rev
+                    # Excess rolls to transfers (redistributed to households)
+                    gf.transfers += excess
+                end
+            end
+            
             units_demanded = actual_contract_revenue / max(f.price, 0.01)
             f.sales += units_demanded
             f.revenue += actual_contract_revenue
@@ -975,10 +996,10 @@ function step!(
     # BUG 24 FIX: Maintenance services are performed on-site, not drawn
     # from retail inventory. Revenue flows but no inventory depletion.
     housing_maintenance = housing.operating_costs_this_period
-    if housing_maintenance > 0 && !isempty(goods_market_firms)
-        total_capacity = sum(length(f.employees) * f.productivity for f in goods_market_firms; init=1.0)
+    if housing_maintenance > 0 && !isempty(private_firms)
+        total_capacity = sum(length(f.employees) * f.productivity for f in private_firms; init=1.0)
         
-        for f in goods_market_firms
+        for f in private_firms
             firm_capacity = length(f.employees) * f.productivity
             firm_share = firm_capacity / total_capacity
             maint_on_firm = housing_maintenance * firm_share
@@ -1290,9 +1311,10 @@ function step!(
         # budget > 0 means we had enough. budget < -wage_bill*0.1 means shortfall.
         if budget >= -wage_bill * 0.1  # 90% threshold — don't fire over small shortfalls
             # Budget sufficient — maybe hire if we have surplus
-            # Phase 4 FIX: Cap hiring at initial_employees to prevent runaway growth.
+            # Phase 5 FIX: Strict cap at initial_employees to prevent government bloat.
             # Government establishments maintain mission-sized headcount, not grow unbounded.
-            max_headcount = max(f.initial_employees, length(f.employees))
+            # Only hire to REPLACE separations, never above initial headcount.
+            max_headcount = f.initial_employees
             headroom = max_headcount - length(f.employees)
             if budget > f.wage_offer * 2 && headroom > 0  # Can afford 2+ new workers AND below cap
                 # Hire slowly (government hiring speed multiplier)
