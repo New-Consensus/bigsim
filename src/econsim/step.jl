@@ -722,15 +722,23 @@ function step!(
     end
     
     # --- Grants: Revenue allocated to nonprofit establishments ---
-    # Phase 4 FIX: Allocate grants based on INITIAL establishment size, not current
-    # workers. This breaks the death spiral where losing workers → less funding → more losses.
-    # Each nonprofit's grant_budget is set proportional to its initial headcount.
+    # Phase 4 FIX: Grant sizing based on ACTUAL COSTS (wage bill x overhead factor).
+    # Grants target 60% of nonprofit operating costs, scaling proportionally if 
+    # the budget is insufficient. This tracks wage growth (from COLA) automatically,
+    # preventing the slow cash drain where grants lag behind rising wages.
     nonprofit_firms_9a = filter(f -> f.sector == :nonprofit && f.is_active, firms)
     total_np_initial = sum(max(f.initial_employees, 1) for f in nonprofit_firms_9a; init=1)
+    
+    # Calculate actual costs for proper grant sizing
+    total_np_costs = sum(max(f.initial_employees, length(f.employees)) * f.wage_offer * 1.3 for f in nonprofit_firms_9a; init=0.0)
+    target_grants = total_np_costs * 0.60  # Grants should cover 60% of costs
+    grant_budget_avail = gf.grants
+    grant_scale = min(1.0, grant_budget_avail / max(target_grants, 1.0))
+    
     for f in nonprofit_firms_9a
-        # Grant share based on initial establishment size (stable, not current workers)
-        initial_share = max(f.initial_employees, 1) / total_np_initial
-        grant_amount = gf.grants * initial_share
+        # Grant sized to cover 60% of this firm's actual costs
+        f_costs = max(f.initial_employees, length(f.employees)) * f.wage_offer * 1.3
+        grant_amount = f_costs * 0.60 * grant_scale
         f.grant_budget = grant_amount  # Track for reference
         f.cash += grant_amount  # Budget allocation
         f.revenue += grant_amount  # Counts as revenue for metrics
@@ -762,19 +770,21 @@ function step!(
     
     #==========================================================================
     # Phase 9a2: HOUSEHOLD DONATIONS (Phase 4: Nonprofit & Religious Funding)
-    # - Employed households donate ~1% of disposable income to nonprofits
-    # - ~30% of households donate ~0.3% to religious organizations
-    # - Donations are stable income that supplements grants
-    # - This models charitable giving and tithing behavior
+    # - Employed households donate ~1.5% of disposable income to nonprofits
+    # - ~40% of households donate ~3.5% to religious organizations (tithing)
+    # - Donations are stable income that supplements grants/fees
+    #
+    # US charitable giving: ~2% of GDP total. Religious orgs receive ~31% of that.
+    # Church-attending households (~40% of US) give 2-5% of income to their church.
     ==========================================================================#
     
     employed_hh = filter(h -> h.employed, households)
     
     if !isempty(employed_hh) && !isempty(nonprofit_firms_9a)
-        # --- Nonprofit donations: 1% of employed household disposable income ---
+        # --- Nonprofit donations: 1.5% of employed household disposable income ---
         total_np_donations = 0.0
         for h in employed_hh
-            donation = h.income * 0.01  # 1% of income
+            donation = h.income * 0.015  # 1.5% of income
             donation = min(donation, h.wealth * 0.05)  # Safety: max 5% of wealth
             h.wealth -= donation
             h.wealth = max(0.0, h.wealth)
@@ -792,18 +802,18 @@ function step!(
         end
     end
     
-    # --- Religious donations: ~30% of households tithe ~2% of income ---
-    # Real tithing: 10% for devout members. We model ~30% of households as
-    # "congregation members" donating ~2% of income (weighted average of
-    # devout tithers + casual contributors). This funds ~13 religious workers.
+    # --- Religious donations: ~40% of households tithe ~3.5% of income ---
+    # US data: ~40% of adults attend religious services regularly.
+    # Among regular attenders, average giving is 2-5% of income.
+    # We model 40% as "congregation members" donating 3.5% of income.
     religious_firms_9a = filter(f -> f.sector == :religious && f.is_active, firms)
     if !isempty(employed_hh) && !isempty(religious_firms_9a)
         total_rel_donations = 0.0
-        # Approximately 30% of employed households are "congregation members"
-        # Use household ID mod to get a stable subset (deterministic, not random)
+        # ~40% of employed households are "congregation members"
+        # Use household ID mod for stable, deterministic subset
         for h in employed_hh
-            if h.id % 10 <= 2  # ~30% of households
-                donation = h.income * 0.02  # 2% of income (tithing)
+            if h.id % 5 <= 1  # ~40% of households (0 and 1 out of 0-4)
+                donation = h.income * 0.035  # 3.5% of income (tithing)
                 donation = min(donation, h.wealth * 0.05)  # Safety cap
                 h.wealth -= donation
                 h.wealth = max(0.0, h.wealth)
@@ -817,6 +827,37 @@ function step!(
             for f in religious_firms_9a
                 f.cash += per_org
                 f.revenue += per_org
+            end
+        end
+    end
+    
+    #==========================================================================
+    # Phase 9a3: NONPROFIT FEE INCOME (Phase 4: Service Fees)
+    # Nonprofits earn fees for services: hospital charges, clinic co-pays,
+    # tuition, counseling fees, etc. In reality, ~50% of nonprofit revenue
+    # comes from fees/charges (hospitals especially). We model fees as 25%
+    # of operating costs, deducted from household spending.
+    ==========================================================================#
+    
+    if !isempty(nonprofit_firms_9a) && !isempty(employed_hh)
+        total_np_fees = 0.0
+        for f in nonprofit_firms_9a
+            f_costs = length(f.employees) * f.wage_offer * 1.3  # Operating costs with overhead
+            fee_income = f_costs * 0.25  # Fees cover ~25% of costs
+            f.cash += fee_income
+            f.revenue += fee_income
+            total_np_fees += fee_income
+        end
+        
+        # Deduct fee payments from employed households proportionally to income
+        if total_np_fees > 0
+            total_employed_income = sum(h.income for h in employed_hh; init=1.0)
+            for h in employed_hh
+                fee_share = h.income / total_employed_income
+                fee_payment = total_np_fees * fee_share
+                h.wealth -= fee_payment
+                h.income -= fee_payment  # Reduces disposable income
+                h.wealth = max(0.0, h.wealth)
             end
         end
     end
@@ -1048,24 +1089,41 @@ function step!(
     ==========================================================================#
     
     for firm in active_firms
-        # Non-private firms: simplified accounting (no profit, costs = wages)
+        # Non-private firms: sector-specific accounting (Phase 4)
         if firm.sector ∉ (:private, :contractor, :self_employed)
             wage_bill = length(firm.employees) * firm.wage_offer
-            firm.costs = wage_bill
-            firm.profit = 0.0
-            update_profit_history!(firm)
-            firm.retained_earnings = 0.0
-            # Phase 4: Track insolvency for nonprofits (needed for extreme bankruptcy check)
-            # Government and religious: always reset (cannot go bankrupt)
+            overhead = wage_bill * 0.3  # Operating overhead (rent, supplies, etc.)
+            firm.costs = wage_bill + overhead
+            
             if firm.sector == :nonprofit
-                if length(firm.employees) == 0 && firm.cash <= 0
+                # Phase 4: Nonprofit surplus handling -- no dividends.
+                # Surplus builds reserves (cash), deficit draws from reserves.
+                firm.profit = 0.0
+                firm.retained_earnings = max(0.0, firm.cash)  # Track reserves
+                
+                # Insolvency: only if cash depleted AND revenue collapsed
+                if firm.cash <= 0 && firm.revenue < firm.costs * 0.5
                     firm.months_insolvent += 1
                 else
-                    firm.months_insolvent = 0
+                    firm.months_insolvent = max(0, firm.months_insolvent - 1)
+                end
+            elseif firm.sector == :religious
+                # Religious: surplus builds reserves, deficit draws from reserves.
+                firm.profit = 0.0
+                firm.retained_earnings = max(0.0, firm.cash)
+                # Insolvency only if cash deeply negative for extended period
+                if firm.cash < -wage_bill * 3
+                    firm.months_insolvent += 1
+                else
+                    firm.months_insolvent = max(0, firm.months_insolvent - 1)
                 end
             else
-                firm.months_insolvent = 0  # Government/religious can't go insolvent
+                # Government: cannot go insolvent
+                firm.profit = 0.0
+                firm.retained_earnings = 0.0
+                firm.months_insolvent = 0
             end
+            update_profit_history!(firm)
             continue
         end
         
