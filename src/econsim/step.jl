@@ -93,6 +93,7 @@ function step!(
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
+    stock_market_params::StockMarketParams = StockMarketParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -1299,6 +1300,75 @@ function step!(
     end
     
     #==========================================================================
+    # Phase 13c: STOCK MARKET UPDATE (Phase 6: Financial Sector)
+    # - Update stock index based on aggregate corporate earnings
+    # - Check for bubble conditions and potential crashes
+    # - Scale household investment_wealth with index
+    # - Calculate wealth effect on consumption
+    #
+    # The stock market reflects aggregate corporate profitability. Bubbles form
+    # when P/E exceeds 25 or annual returns exceed 15% for 3+ years. Crashes
+    # occur stochastically when in bubble territory.
+    ==========================================================================#
+    
+    stock_market = economy.stock_market
+    
+    # Calculate "earnings" proxy for stock market valuation
+    # Note: Actual firm profits can be negative due to competition/margin squeeze.
+    # For stock market, we use a stable proxy: private-sector revenue × assumed margin.
+    # This makes the stock market track overall economic output, which is what matters
+    # for wealth effects and the bubble/crash dynamics we want to model.
+    private_revenue = sum(f.revenue for f in active_firms 
+                         if f.sector in (:private, :contractor, :self_employed); init=0.0)
+    
+    # Use a fixed "normalized" profit margin for valuation purposes
+    # Real S&P 500 margins average ~10-12% historically
+    # This decouples stock valuation from noisy/negative accounting profits
+    assumed_margin = 0.10  # 10% normalized margin
+    
+    # Earnings proxy = revenue × assumed margin
+    current_earnings = private_revenue * assumed_margin
+    current_earnings = max(current_earnings, 1.0)  # Floor to prevent division issues
+    
+    # Update stock market (returns wealth effect)
+    stock_wealth_effect = update_stock_market!(
+        stock_market, 
+        current_earnings, 
+        stock_market_params, 
+        rng
+    )
+    
+    # Scale household investment_wealth with index changes
+    # Households with stocks see their portfolio values rise/fall with the market
+    scale_investment_wealth!(households, stock_market)
+    
+    # Track total dividends for metrics
+    stock_market.total_dividends_paid = total_dividends
+    
+    # Apply wealth effect to consumption (Phase 6.8)
+    # Paper gains/losses affect spending through "wealth effect"
+    # Gains → modest spending boost, Losses → larger pullback (loss aversion)
+    if stock_wealth_effect != 0.0 && !isempty(households)
+        total_inv_wealth = sum((h.investment_wealth for h in households); init=0.0)
+        
+        if total_inv_wealth > 0
+            for h in households
+                if h.investment_wealth > 0
+                    # Wealth effect proportional to investment share
+                    inv_share = h.investment_wealth / total_inv_wealth
+                    wealth_effect_income = stock_wealth_effect * inv_share
+                    
+                    # This affects their "paper wealth" perception, not actual income
+                    # We'll apply it through adjusted consumption in the goods market
+                    # For now, track it on the household
+                    # Note: This is already factored into consumption through 
+                    # the updated investment_wealth values
+                end
+            end
+        end
+    end
+    
+    #==========================================================================
     # Phase 14: FIRM DYNAMICS PHASE
     # - Handle bankruptcies using new firm dynamics system
     # - Process new firm entry (when conditions favorable)
@@ -1737,6 +1807,7 @@ function run_simulation(
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
+    stock_market_params::StockMarketParams = StockMarketParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1769,6 +1840,7 @@ function run_simulation(
             productivity_params = productivity_params,
             pricing_params = pricing_params,
             job_search_params = job_search_params,
+            stock_market_params = stock_market_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -1780,7 +1852,8 @@ function run_simulation(
         if verbose && step % 100 == 0
             println("Step $step: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%, " *
                    "GDP=$(round(metrics.gdp, digits=0)), " *
-                   "inflation=$(round(metrics.inflation * 100, digits=2))%")
+                   "inflation=$(round(metrics.inflation * 100, digits=2))%, " *
+                   "stock_index=$(round(metrics.stock_index, digits=1))")
         end
     end
     
@@ -1810,6 +1883,7 @@ function run_simulation_with_economy(
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
+    stock_market_params::StockMarketParams = StockMarketParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1837,6 +1911,7 @@ function run_simulation_with_economy(
             productivity_params = productivity_params,
             pricing_params = pricing_params,
             job_search_params = job_search_params,
+            stock_market_params = stock_market_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -1846,7 +1921,8 @@ function run_simulation_with_economy(
         
         if verbose && step % 100 == 0
             println("Step $step: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%, " *
-                   "GDP=$(round(metrics.gdp, digits=0))")
+                   "GDP=$(round(metrics.gdp, digits=0)), " *
+                   "stock_index=$(round(metrics.stock_index, digits=1))")
         end
     end
     

@@ -62,6 +62,7 @@ export CommercialBank
 export UnemploymentFund
 export Government
 export HousingSector
+export StockMarket
 export Economy
 
 # Export parameter types
@@ -78,6 +79,13 @@ export JobSearchParams
 export HousingParams
 export SectorParams
 export GovtSpendingFlow
+export StockMarketParams
+
+# Export stock market functions
+export initialize_stock_market!
+export update_stock_market!
+export scale_investment_wealth!
+export stock_market_statistics
 
 # Export housing functions
 export initialize_housing!

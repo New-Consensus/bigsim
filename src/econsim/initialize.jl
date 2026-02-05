@@ -652,6 +652,31 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     initialize_housing!(housing, households, avg_wage)
     
     #==========================================================================
+    STEP 10: Initialize Stock Market (Phase 6)
+    ==========================================================================#
+    # Initial "earnings" for stock market = private-sector revenue × normalized margin
+    # This matches the calculation used in step.jl Phase 13c
+    private_firms_for_stocks = filter(f -> f.sector in (:private, :contractor, :self_employed), firms)
+    
+    # Use equilibrium revenue from initialization (set in Step 4/5)
+    initial_private_revenue = sum(f.revenue for f in private_firms_for_stocks; init=0.0)
+    
+    # If revenue not set yet, estimate from expected sales × price
+    if initial_private_revenue <= 0
+        initial_private_revenue = sum(
+            f.expected_demand * f.price
+            for f in private_firms_for_stocks; init=0.0
+        )
+    end
+    
+    # Earnings proxy = revenue × 10% normalized margin (matches step.jl)
+    initial_corporate_earnings = initial_private_revenue * 0.10
+    initial_corporate_earnings = max(initial_corporate_earnings, 100.0)  # Floor
+    
+    stock_market = StockMarket()
+    initialize_stock_market!(stock_market, initial_corporate_earnings)
+    
+    #==========================================================================
     Create and return Economy
     ==========================================================================#
     economy = Economy(
@@ -662,6 +687,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         unemployment_fund = unemployment_fund,
         government = government,
         housing = housing,
+        stock_market = stock_market,
         govt_spending_flow = GovtSpendingFlow(),
         step = 0
     )

@@ -107,6 +107,16 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     govt_flow_grants::Float64 = 0.0
     govt_flow_contracts::Float64 = 0.0
     govt_flow_transfers::Float64 = 0.0
+    
+    # Stock Market (Phase 6)
+    stock_index::Float64 = 100.0          # Current index level
+    stock_pe_ratio::Float64 = 17.0        # P/E ratio
+    stock_annual_return::Float64 = 0.0    # Rolling 12-month return
+    stock_monthly_return::Float64 = 0.0   # This month's return
+    stock_is_bubble::Bool = false         # Currently in bubble territory
+    stock_is_crashing::Bool = false       # Currently in crash
+    stock_wealth_effect::Float64 = 0.0    # Consumption impact
+    total_investment_wealth::Float64 = 0.0 # Total household investment wealth
 end
 
 #==============================================================================#
@@ -328,6 +338,19 @@ function collect_metrics(
     govt_flow_contracts = gf.contracts
     govt_flow_transfers = gf.transfers
     
+    #==========================================================================
+    # Stock Market (Phase 6)
+    ==========================================================================#
+    sm = economy.stock_market
+    stock_index = sm.price_index
+    stock_pe_ratio = sm.pe_ratio
+    stock_annual_return = sm.annual_return
+    stock_monthly_return = sm.monthly_return
+    stock_is_bubble = sm.is_in_bubble
+    stock_is_crashing = sm.is_crashing
+    stock_wealth_effect = sm.wealth_effect
+    total_investment_wealth = sum(h.investment_wealth for h in households; init=0.0)
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -372,7 +395,15 @@ function collect_metrics(
         govt_flow_direct_payroll = govt_flow_direct_payroll,
         govt_flow_grants = govt_flow_grants,
         govt_flow_contracts = govt_flow_contracts,
-        govt_flow_transfers = govt_flow_transfers
+        govt_flow_transfers = govt_flow_transfers,
+        stock_index = stock_index,
+        stock_pe_ratio = stock_pe_ratio,
+        stock_annual_return = stock_annual_return,
+        stock_monthly_return = stock_monthly_return,
+        stock_is_bubble = stock_is_bubble,
+        stock_is_crashing = stock_is_crashing,
+        stock_wealth_effect = stock_wealth_effect,
+        total_investment_wealth = total_investment_wealth
     )
 end
 
