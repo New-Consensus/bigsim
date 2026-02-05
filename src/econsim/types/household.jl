@@ -36,13 +36,23 @@ Represents a household (consumer/worker) in the economy.
 - `occupation::Int`: SOC major group (1-23, 0=unassigned)
 - `ai_exposure::Float64`: AI/automation exposure score (0-1)
 
+## Wealth & Investment (Phase 4: Income Distribution)
+- `wealth_quintile::Int`: Position in wealth distribution (1=bottom 20%, 5=top 20%)
+- `investment_wealth::Float64`: Stock/bond holdings (distinct from liquid savings)
+- `investment_income::Float64`: Income from dividends/interest this step
+
 # Notes
-Households earn income from wages, deposit interest, and unemployment benefits.
-They consume based on their MPC and save the rest. MPC is typically inversely
-correlated with wealth (poor households spend more of their income).
+Households earn income from wages, deposit interest, investment income, and 
+unemployment benefits. They consume based on their MPC and save the rest. 
+MPC is typically inversely correlated with wealth (poor households spend more 
+of their income).
 
 In the agent-based labor market, employed workers can search for better offers
 and quit to switch jobs, creating wage competition between firms.
+
+Phase 4 adds wealth inequality: top 10% owns 93% of investment assets (from 
+Fed SCF data), so profit shocks from AI automation flow disproportionately 
+to wealthy households who have lower MPC, dampening demand effects.
 """
 @kwdef mutable struct Household
     # Identity
@@ -74,4 +84,9 @@ and quit to switch jobs, creating wage competition between firms.
     # Occupation (Phase 2: Worker Heterogeneity)
     occupation::Int = 0                    # SOC major group (1-23), 0=unassigned
     ai_exposure::Float64 = 0.0             # AI/automation exposure score (0-1)
+    
+    # Wealth & Investment (Phase 4: Income Distribution)
+    wealth_quintile::Int = 3               # 1=bottom 20%, 5=top 20% (default: middle)
+    investment_wealth::Float64 = 0.0       # Stock/bond holdings
+    investment_income::Float64 = 0.0       # Dividends + interest income this step
 end

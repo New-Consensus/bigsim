@@ -229,21 +229,45 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     # (Phase 2: each worker has an occupation that determines their wage and AI exposure)
     occupation_assignments = [assign_occupation(calibration, rng) for _ in 1:params.n_households]
     
+    #=== Phase 4: Assign wealth quintiles based on wealth ranking ===#
+    # Sort households by wealth to determine quintile
+    wealth_order = sortperm(wealth_values)  # Indices sorted by wealth (ascending)
+    wealth_ranks = zeros(Float64, params.n_households)
+    for (rank, idx) in enumerate(wealth_order)
+        wealth_ranks[idx] = rank / params.n_households  # 0.0 = poorest, 1.0 = richest
+    end
+    
+    # Pre-calculate investment wealth by quintile
+    # Total investment pool = some multiple of total wealth (stocks are ~30% of household wealth)
+    total_wealth = sum(wealth_values)
+    total_investment_pool = total_wealth * 0.30  # Stocks ~30% of net worth
+    
+    # Count households per quintile
+    quintile_counts = zeros(Int, 5)
+    for i in 1:params.n_households
+        q = assign_wealth_quintile(calibration, wealth_ranks[i])
+        quintile_counts[q] += 1
+    end
+    
     for i in 1:params.n_households
         wealth = wealth_values[i]
         occupation = occupation_assignments[i]
         
-        # MPC inversely correlated with wealth (0.5-0.95 range)
-        # Higher wealth → lower MPC (wealthy save more)
-        # Normalized position in wealth distribution [0, 1]
-        wealth_position = (log(max(wealth, 1.0)) - min_log_wealth) / log_wealth_range
-        wealth_position = clamp(wealth_position, 0.0, 1.0)
+        # Phase 4: Assign wealth quintile
+        wealth_quintile = assign_wealth_quintile(calibration, wealth_ranks[i])
         
-        # Base MPC inversely related to wealth position
-        base_mpc = 0.95 - 0.45 * wealth_position  # Range: 0.5 to 0.95
+        # Phase 4: Calculate investment wealth based on quintile
+        investment_wealth = get_investment_wealth(calibration, wealth_quintile,
+                                                   total_investment_pool, 
+                                                   quintile_counts[wealth_quintile], rng)
+        
+        # MPC now comes from wealth quintile calibration data (Phase 4)
+        # Higher wealth quintile → lower MPC (wealthy save more)
+        wq_data = get_wealth_quintile_data(calibration, wealth_quintile)
+        base_mpc = wq_data.mpc_wage
         
         # Add small random variation
-        mpc = clamp(base_mpc + randn(rng) * 0.05, 0.5, 0.95)
+        mpc = clamp(base_mpc + randn(rng) * 0.03, 0.5, 0.95)
         
         # Reservation wage based on occupation wage distribution (Phase 2)
         # Set to roughly 80% of occupation median wage
@@ -268,7 +292,10 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
             sector_skills = [:general],
             months_unemployed = 0,
             occupation = occupation,
-            ai_exposure = ai_exposure
+            ai_exposure = ai_exposure,
+            wealth_quintile = wealth_quintile,
+            investment_wealth = investment_wealth,
+            investment_income = 0.0  # Will be calculated during simulation
         )
     end
     

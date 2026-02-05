@@ -27,6 +27,25 @@ struct OccupationData
 end
 
 #==============================================================================#
+# Wealth Distribution Structures (Phase 4)
+#==============================================================================#
+
+"""
+    WealthQuintileData
+
+Holds calibration data for a single wealth quintile.
+Source: Fed SCF 2022, Fed DFA 2023
+"""
+struct WealthQuintileData
+    quintile::Int                    # 1=bottom 20%, 5=top 20%
+    wealth_share::Float64            # Share of total household net worth
+    stock_share::Float64             # Share of total stock market wealth
+    mpc_wage::Float64                # MPC from wage income
+    mpc_investment::Float64          # MPC from investment income
+    stock_participation::Float64      # Fraction that own any stocks
+end
+
+#==============================================================================#
 # Industry Data Structures (Phase 3)
 #==============================================================================#
 
@@ -60,6 +79,10 @@ struct CalibrationData
     industries::Vector{IndustryData}
     industry_by_code::Dict{Int, IndustryData}
     total_industries::Int
+    
+    # Wealth Distribution (Phase 4)
+    wealth_quintiles::Vector{WealthQuintileData}
+    wealth_by_quintile::Dict{Int, WealthQuintileData}
 end
 
 #==============================================================================#
@@ -81,6 +104,7 @@ function load_calibration_data(data_dir::String)
     occ_path = joinpath(data_dir, "occupations.csv")
     ind_path = joinpath(data_dir, "industries.csv")
     mix_path = joinpath(data_dir, "industry_occupation_mix.csv")
+    wealth_path = joinpath(data_dir, "wealth_distribution.csv")
     
     if !isfile(occ_path)
         @warn "Calibration data not found at $occ_path, using defaults"
@@ -172,9 +196,36 @@ function load_calibration_data(data_dir::String)
         industries, industry_by_code = default_industries()
     end
     
+    #=== Load Wealth Distribution (Phase 4) ===#
+    wealth_quintiles = WealthQuintileData[]
+    wealth_by_quintile = Dict{Int, WealthQuintileData}()
+    
+    if isfile(wealth_path)
+        wealth_df = CSV.read(wealth_path, DataFrame, comment="#")
+        
+        for row in eachrow(wealth_df)
+            wq = WealthQuintileData(
+                row.quintile,
+                row.wealth_share,
+                row.stock_share,
+                row.mpc_wage,
+                row.mpc_investment,
+                row.stock_participation
+            )
+            push!(wealth_quintiles, wq)
+            wealth_by_quintile[row.quintile] = wq
+        end
+        
+        @info "Loaded $(length(wealth_quintiles)) wealth quintiles"
+    else
+        @warn "Wealth distribution data not found, using defaults"
+        wealth_quintiles, wealth_by_quintile = default_wealth_quintiles()
+    end
+    
     return CalibrationData(
         occupations, occupation_by_code, length(occupations),
-        industries, industry_by_code, length(industries)
+        industries, industry_by_code, length(industries),
+        wealth_quintiles, wealth_by_quintile
     )
 end
 
@@ -203,6 +254,25 @@ function default_industries()
 end
 
 """
+    default_wealth_quintiles() -> (Vector{WealthQuintileData}, Dict{Int, WealthQuintileData})
+
+Return default wealth quintile data when CSV file isn't available.
+Based on Fed SCF 2022 / DFA 2023 data.
+"""
+function default_wealth_quintiles()
+    defaults = [
+        WealthQuintileData(1, 0.02, 0.00, 0.95, 0.90, 0.10),  # Bottom 20%
+        WealthQuintileData(2, 0.04, 0.01, 0.90, 0.85, 0.25),
+        WealthQuintileData(3, 0.07, 0.02, 0.80, 0.70, 0.45),
+        WealthQuintileData(4, 0.14, 0.06, 0.70, 0.50, 0.65),
+        WealthQuintileData(5, 0.73, 0.91, 0.55, 0.30, 0.90),  # Top 20%
+    ]
+    
+    by_quintile = Dict(wq.quintile => wq for wq in defaults)
+    return defaults, by_quintile
+end
+
+"""
     default_calibration_data() -> CalibrationData
 
 Return minimal default calibration data when CSV files aren't available.
@@ -221,9 +291,13 @@ function default_calibration_data()
     # Default industries
     ind_defaults, ind_by_code = default_industries()
     
+    # Default wealth quintiles
+    wealth_defaults, wealth_by_quintile = default_wealth_quintiles()
+    
     return CalibrationData(
         occ_defaults, occ_by_code, length(occ_defaults),
-        ind_defaults, ind_by_code, length(ind_defaults)
+        ind_defaults, ind_by_code, length(ind_defaults),
+        wealth_defaults, wealth_by_quintile
     )
 end
 
@@ -375,10 +449,118 @@ function get_industry_avg_firm_size(calibration::CalibrationData, naics_code::In
 end
 
 #==============================================================================#
+# Wealth Quintile Assignment Functions (Phase 4)
+#==============================================================================#
+
+"""
+    assign_wealth_quintile(calibration::CalibrationData, wealth_rank::Float64) -> Int
+
+Assign a wealth quintile based on position in wealth distribution.
+
+# Arguments
+- `calibration`: Calibration data with wealth quintile info
+- `wealth_rank`: Position in wealth distribution (0.0 = poorest, 1.0 = richest)
+
+# Returns
+Quintile 1-5 (1=bottom 20%, 5=top 20%)
+"""
+function assign_wealth_quintile(calibration::CalibrationData, wealth_rank::Float64)
+    rank = clamp(wealth_rank, 0.0, 1.0)
+    return min(5, max(1, ceil(Int, rank * 5)))
+end
+
+"""
+    get_investment_wealth(calibration::CalibrationData, quintile::Int, 
+                          total_investment_pool::Float64, n_in_quintile::Int,
+                          rng::AbstractRNG) -> Float64
+
+Calculate investment wealth for a household in given quintile.
+
+# Arguments
+- `calibration`: Calibration data with wealth quintile info
+- `quintile`: Wealth quintile (1-5)
+- `total_investment_pool`: Total investment wealth in economy
+- `n_in_quintile`: Number of households in this quintile
+- `rng`: Random number generator
+
+# Returns
+Investment wealth for this household (with random variation)
+"""
+function get_investment_wealth(calibration::CalibrationData, quintile::Int,
+                               total_investment_pool::Float64, n_in_quintile::Int,
+                               rng::AbstractRNG)
+    wq = get(calibration.wealth_by_quintile, quintile, nothing)
+    
+    if wq === nothing || n_in_quintile <= 0
+        return 0.0
+    end
+    
+    # Quintile's share of total investment pool
+    quintile_pool = total_investment_pool * wq.stock_share
+    
+    # Average investment per household in this quintile
+    avg_investment = quintile_pool / n_in_quintile
+    
+    # Not everyone in quintile owns stocks (participation rate)
+    if rand(rng) > wq.stock_participation
+        return 0.0  # This household doesn't own stocks
+    end
+    
+    # Add log-normal variation (wealth is highly skewed even within quintiles)
+    # Higher quintiles have more within-quintile inequality
+    σ = 0.3 + 0.2 * (quintile - 1)  # σ ranges from 0.3 (Q1) to 1.1 (Q5)
+    multiplier = exp(randn(rng) * σ)
+    
+    # Adjust mean so expected value equals avg_investment / participation_rate
+    # E[exp(σ*Z)] = exp(σ²/2), so multiply by exp(-σ²/2) to correct
+    mean_correction = exp(-σ^2 / 2)
+    
+    investment = avg_investment * multiplier * mean_correction / wq.stock_participation
+    
+    return max(0.0, investment)
+end
+
+"""
+    get_wealth_quintile_mpc(calibration::CalibrationData, quintile::Int, 
+                            income_type::Symbol) -> Float64
+
+Get MPC for a wealth quintile by income type.
+
+# Arguments
+- `calibration`: Calibration data
+- `quintile`: Wealth quintile (1-5)
+- `income_type`: :wage or :investment
+
+# Returns
+Marginal propensity to consume (0.0-1.0)
+"""
+function get_wealth_quintile_mpc(calibration::CalibrationData, quintile::Int,
+                                  income_type::Symbol)
+    wq = get(calibration.wealth_by_quintile, quintile, nothing)
+    
+    if wq === nothing
+        return income_type == :investment ? 0.50 : 0.75  # Default
+    end
+    
+    return income_type == :investment ? wq.mpc_investment : wq.mpc_wage
+end
+
+"""
+    get_wealth_quintile_data(calibration::CalibrationData, quintile::Int) -> WealthQuintileData
+
+Get full wealth quintile data for a given quintile.
+"""
+function get_wealth_quintile_data(calibration::CalibrationData, quintile::Int)
+    return get(calibration.wealth_by_quintile, quintile, 
+               WealthQuintileData(3, 0.07, 0.02, 0.80, 0.70, 0.45))  # Default: middle
+end
+
+#==============================================================================#
 # Module Exports
 #==============================================================================#
 
-export OccupationData, IndustryData, CalibrationData
+export OccupationData, IndustryData, CalibrationData, WealthQuintileData
 export load_calibration_data, default_calibration_data
 export assign_occupation, get_occupation_wage, get_ai_exposure
 export assign_industry, get_industry_occupation_mix, get_industry_avg_firm_size
+export assign_wealth_quintile, get_investment_wealth, get_wealth_quintile_mpc, get_wealth_quintile_data
