@@ -24,6 +24,13 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # Already inactive
         !f.is_active && continue
         
+        # === Phase 8: DEBT INSOLVENCY (highest priority) ===
+        # Firms marked as insolvent from debt distress are immediately bankrupt
+        if f.is_insolvent
+            push!(bankrupt, f)
+            continue
+        end
+        
         # === Phase 4: SECTOR-BASED BANKRUPTCY PROTECTION ===
         # Government firms: cannot go bankrupt (publicly funded, essential services)
         if f.sector == :government

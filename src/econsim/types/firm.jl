@@ -52,6 +52,12 @@ Represents a production firm in the economy.
 - `interest_due::Float64`: Interest payment due this period
 - `months_insolvent::Int`: Consecutive periods with negative cash
 
+## Debt & Insolvency (Phase 8)
+- `debt_service_due::Float64`: Monthly debt service payment (interest + principal)
+- `months_debt_distress::Int`: Consecutive months unable to pay debt service
+- `is_insolvent::Bool`: True if firm is being wound down (cannot recover)
+- `firm_interest_rate::Float64`: Firm's borrowing rate (base rate + credit spread)
+
 ## Sector
 - `sector::Symbol`: Sector classification. Valid values: `:private`, `:contractor`, `:nonprofit`, `:government`, `:religious`, `:self_employed`
 - `govt_contract_share::Float64`: Fraction of revenue from government contracts (0.0 for most firms, 0.4-0.8 for contractors)
@@ -120,6 +126,13 @@ They can borrow for working capital (short-term) or investment (long-term).
     loan_balance::Float64 = 0.0               # Working capital loans
     interest_due::Float64 = 0.0
     months_insolvent::Int = 0
+    
+    # Debt & Insolvency (Phase 8)
+    # Total debt = loan_balance + investment_loan (calculated via total_debt())
+    debt_service_due::Float64 = 0.0           # Monthly debt service (interest + principal)
+    months_debt_distress::Int = 0             # Consecutive months unable to pay debt service
+    is_insolvent::Bool = false                # Firm is being wound down (can't recover)
+    firm_interest_rate::Float64 = 0.05        # Firm's borrowing rate (base + spread)
     
     # Sector
     sector::Symbol = :private

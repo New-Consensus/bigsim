@@ -95,6 +95,7 @@ function step!(
     job_search_params::JobSearchParams = JobSearchParams(),
     stock_market_params::StockMarketParams = StockMarketParams(),
     housing_market_params::HousingMarketParams = HousingMarketParams(),
+    firm_debt_params::FirmDebtParams = FirmDebtParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -1290,6 +1291,108 @@ function step!(
     # (including government wages from Phase 15b)
     
     #==========================================================================
+    # Phase 13a: DEBT SERVICE (Phase 8: Firm Debt & Insolvency)
+    # - Calculate debt service (interest + principal) for each firm
+    # - Pay debt service before dividends (seniority)
+    # - Track debt distress (inability to service debt)
+    # - Trigger insolvency after prolonged distress
+    #
+    # Debt service creates financial fragility: leveraged firms fail first
+    # in downturns, even if underlying operations are viable.
+    ==========================================================================#
+    
+    total_debt_service_paid = 0.0
+    total_debt_defaults = 0.0
+    firms_in_distress = 0
+    new_insolvencies = 0
+    
+    for firm in active_firms
+        # Skip non-private firms (funded by grants/taxes, not debt)
+        if firm.sector ∉ (:private, :contractor, :self_employed)
+            firm.debt_service_due = 0.0
+            firm.months_debt_distress = 0
+            continue
+        end
+        
+        # Skip already insolvent firms
+        if firm.is_insolvent
+            continue
+        end
+        
+        # Calculate total debt (working capital + investment loans)
+        debt = total_debt(firm)
+        
+        if debt <= 0
+            firm.debt_service_due = 0.0
+            firm.months_debt_distress = max(0, firm.months_debt_distress - 1)
+            continue
+        end
+        
+        # Calculate debt service:
+        # 1. Interest = debt × monthly rate
+        # 2. Principal = debt × repayment rate
+        monthly_interest_rate = firm.firm_interest_rate / 12
+        interest_payment = debt * monthly_interest_rate
+        principal_payment = debt * firm_debt_params.principal_repayment_rate
+        
+        debt_service = interest_payment + principal_payment
+        firm.debt_service_due = debt_service
+        
+        # Attempt to pay debt service from cash
+        if firm.cash >= debt_service
+            # Firm can fully service debt
+            firm.cash -= debt_service
+            total_debt_service_paid += debt_service
+            
+            # Pay down principal (reduce both loan types proportionally)
+            if debt > 0
+                wc_share = firm.loan_balance / debt
+                inv_share = firm.investment_loan / debt
+                firm.loan_balance = max(0.0, firm.loan_balance - principal_payment * wc_share)
+                firm.investment_loan = max(0.0, firm.investment_loan - principal_payment * inv_share)
+            end
+            
+            # Recover from distress (slowly)
+            firm.months_debt_distress = max(0, firm.months_debt_distress - 1)
+        else
+            # Firm cannot fully service debt — enter/continue distress
+            firms_in_distress += 1
+            
+            # Pay what we can (partial payment)
+            partial_payment = max(0.0, firm.cash * 0.8)  # Keep 20% for minimal operations
+            firm.cash -= partial_payment
+            total_debt_service_paid += partial_payment
+            
+            # The shortfall becomes "distress" — unpaid interest accrues
+            shortfall = debt_service - partial_payment
+            
+            # Check distress threshold: cash < X months of debt service
+            cash_coverage = firm.cash / max(debt_service, 0.01)
+            
+            if cash_coverage < firm_debt_params.distress_cash_threshold
+                firm.months_debt_distress += 1
+                
+                # Check for insolvency trigger
+                if firm.months_debt_distress >= firm_debt_params.insolvency_months
+                    # Firm becomes insolvent
+                    firm.is_insolvent = true
+                    new_insolvencies += 1
+                    
+                    # Track the default amount (remaining debt)
+                    total_debt_defaults += total_debt(firm)
+                    
+                    # Record bad debt on bank (Phase 10 preparation)
+                    # For now, just track it; bank balance sheet impact in Phase 10
+                    cbank.total_bad_debt += total_debt(firm)
+                end
+            else
+                # Has some cash buffer, reduce distress slowly
+                firm.months_debt_distress = max(0, firm.months_debt_distress - 1)
+            end
+        end
+    end
+    
+    #==========================================================================
     # Phase 13b: DIVIDEND DISTRIBUTION (DYNAMIC)
     # Distribute firm profits to households (closes profit leak)
     # Dividend rate adjusts based on profitability and cash position
@@ -1310,6 +1413,11 @@ function step!(
     for f in active_firms
         if f.profit <= 0 || f.sector ∉ (:private, :contractor, :self_employed)
             continue  # No dividends if not profitable or not private sector
+        end
+        
+        # Phase 8: No dividends for insolvent or distressed firms
+        if f.is_insolvent || f.months_debt_distress > 0
+            continue
         end
         
         # Calculate effective dividend rate based on firm health

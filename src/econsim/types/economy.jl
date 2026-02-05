@@ -306,6 +306,50 @@ Parameters for firm entry and exit dynamics.
 end
 
 """
+    FirmDebtParams
+
+Parameters for firm debt and insolvency dynamics (Phase 8).
+
+# Fields
+## Leverage Limits
+- `max_debt_to_revenue::Float64`: Maximum debt as multiple of annual revenue (default: 3.0)
+  US corporate debt-to-revenue averages 2-3x for investment-grade firms.
+
+## Debt Service
+- `principal_repayment_rate::Float64`: Monthly principal repayment as fraction of debt (default: 0.01)
+  At 1%/month, debt is fully repaid in ~8 years (with interest, longer).
+- `base_interest_rate::Float64`: Base annual interest rate for new borrowing (default: 0.05)
+  Individual firms may pay spreads above this based on risk.
+
+## Insolvency Triggers
+- `insolvency_months::Int`: Consecutive months of debt distress before insolvency (default: 3)
+  Debt distress = unable to cover debt service from operating cash flow.
+- `distress_cash_threshold::Float64`: Firm is in distress if cash < this × monthly debt service (default: 1.0)
+
+# Notes
+Firm insolvency cascades:
+1. Revenue declines → can't cover debt service
+2. After `insolvency_months` of distress → firm becomes insolvent
+3. Insolvent firms: lay off all workers, default on loans
+4. Defaults become bank bad debt (tracked for Phase 10 banking sector)
+
+Debt service = interest + principal repayment, paid before dividends.
+This creates financial fragility: leveraged firms are first to fail in downturns.
+"""
+@kwdef struct FirmDebtParams
+    # Leverage limits
+    max_debt_to_revenue::Float64 = 3.0        # Max debt = 3x annual revenue
+    
+    # Debt service
+    principal_repayment_rate::Float64 = 0.01  # 1%/month principal paydown (~12%/year)
+    base_interest_rate::Float64 = 0.05        # 5% annual base rate
+    
+    # Insolvency triggers
+    insolvency_months::Int = 3                # Months of distress before failure
+    distress_cash_threshold::Float64 = 1.0    # Distressed if cash < 1x monthly debt service
+end
+
+"""
     JobSearchParams
 
 Parameters for agent-based job search and wage posting.

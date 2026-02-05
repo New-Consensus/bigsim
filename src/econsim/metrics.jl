@@ -132,6 +132,14 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     total_mortgage_debt::Float64 = 0.0    # Total mortgage balances
     foreclosures_this_month::Int = 0      # Foreclosures this period
     total_foreclosures::Int = 0           # Cumulative foreclosures
+    
+    # Firm Debt & Insolvency (Phase 8)
+    total_firm_debt::Float64 = 0.0        # Total firm debt (working capital + investment)
+    avg_debt_to_revenue::Float64 = 0.0    # Average debt-to-revenue ratio
+    firms_in_distress::Int = 0            # Firms with months_debt_distress > 0
+    insolvencies_this_month::Int = 0      # New insolvencies this period
+    total_insolvencies::Int = 0           # Cumulative insolvencies
+    debt_defaults_this_month::Float64 = 0.0  # Debt defaulted this period
 end
 
 #==============================================================================#
@@ -384,6 +392,40 @@ function collect_metrics(
     foreclosures_this_month = hm.foreclosures_this_month
     total_foreclosures = hm.total_foreclosures
     
+    #==========================================================================
+    # Firm Debt & Insolvency (Phase 8)
+    ==========================================================================#
+    
+    # Calculate total firm debt and debt-to-revenue ratios for private sector
+    private_sector_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
+    
+    total_firm_debt = sum(total_debt(f) for f in private_sector_firms; init=0.0)
+    
+    # Calculate average debt-to-revenue ratio (annualized)
+    debt_to_revenue_ratios = Float64[]
+    for f in private_sector_firms
+        annual_revenue = f.revenue * 12  # Annualize monthly revenue
+        if annual_revenue > 0
+            ratio = total_debt(f) / annual_revenue
+            push!(debt_to_revenue_ratios, ratio)
+        end
+    end
+    avg_debt_to_revenue = isempty(debt_to_revenue_ratios) ? 0.0 : 
+                          sum(debt_to_revenue_ratios) / length(debt_to_revenue_ratios)
+    
+    # Count firms in debt distress
+    firms_in_distress = count(f -> f.months_debt_distress > 0, private_sector_firms)
+    
+    # Count insolvencies this period (firms newly marked as insolvent)
+    insolvencies_this_month = count(f -> f.is_insolvent && f.is_active, private_sector_firms)
+    
+    # Cumulative insolvencies (inactive firms that were insolvent)
+    total_insolvencies = count(f -> !f.is_active && f.is_insolvent, firms)
+    
+    # Debt defaults this month (tracked via bank bad debt increase)
+    # Note: This is a cumulative value; for "this month" we'd need to track delta
+    debt_defaults_this_month = 0.0  # Tracked in step.jl, passed here if needed
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -449,7 +491,13 @@ function collect_metrics(
         total_home_equity = total_home_equity,
         total_mortgage_debt = total_mortgage_debt,
         foreclosures_this_month = foreclosures_this_month,
-        total_foreclosures = total_foreclosures
+        total_foreclosures = total_foreclosures,
+        total_firm_debt = total_firm_debt,
+        avg_debt_to_revenue = avg_debt_to_revenue,
+        firms_in_distress = firms_in_distress,
+        insolvencies_this_month = insolvencies_this_month,
+        total_insolvencies = total_insolvencies,
+        debt_defaults_this_month = debt_defaults_this_month
     )
 end
 
