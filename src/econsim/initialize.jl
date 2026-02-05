@@ -207,7 +207,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     STEP 0: Load calibration data (Phase 2: Worker Heterogeneity)
     ==========================================================================#
     calibration = load_calibration_data(calibration_dir)
-    @info "Loaded calibration data: $(calibration.total_occupations) occupations"
+    @info "Loaded calibration data: $(calibration.total_occupations) occupations, $(calibration.total_industries) industries"
     
     #==========================================================================
     STEP 1: Create households with heterogeneous characteristics
@@ -344,6 +344,14 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
             firm_cash = params.initial_firm_cash
         end
         
+        # Phase 3: Assign NAICS industry to private-sector firms
+        naics_industry = 0
+        occupation_mix = Float64[]
+        if sector in (:private, :contractor, :self_employed)
+            naics_industry = assign_industry(calibration, rng)
+            occupation_mix = get_industry_occupation_mix(calibration, naics_industry)
+        end
+        
         firms[i] = Firm(
             id = i,
             cash = firm_cash,
@@ -374,6 +382,8 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
             months_insolvent = 0,
             sector = sector,
             govt_contract_share = sector == :contractor ? 0.6 : 0.0,
+            naics_industry = naics_industry,
+            occupation_mix = occupation_mix,
             is_contractor = sector == :contractor,  # DEPRECATED: kept for backward compat
             is_active = true
         )

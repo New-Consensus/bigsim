@@ -56,6 +56,10 @@ Represents a production firm in the economy.
 - `sector::Symbol`: Sector classification. Valid values: `:private`, `:contractor`, `:nonprofit`, `:government`, `:religious`, `:self_employed`
 - `govt_contract_share::Float64`: Fraction of revenue from government contracts (0.0 for most firms, 0.4-0.8 for contractors)
 
+## Industry (Phase 3: Firm Industry Types)
+- `naics_industry::Int`: NAICS 2-digit industry code (11-92), 0=unassigned
+- `occupation_mix::Vector{Float64}`: Distribution of occupations in this firm (sums to 1.0)
+
 ## Flags
 - `is_contractor::Bool`: [DEPRECATED - use sector == :contractor instead] True if firm is a government contractor
 - `is_active::Bool`: True if firm is operating (not bankrupt)
@@ -123,6 +127,10 @@ They can borrow for working capital (short-term) or investment (long-term).
     grant_budget::Float64 = 0.0           # Fixed grant allocation for nonprofits (Phase 4)
     initial_employees::Int = 0            # Initial headcount at creation (Phase 4: stable grant basis)
     prev_contract_revenue::Float64 = 0.0  # Previous period contract revenue (Phase 5: stickiness smoothing)
+    
+    # Industry (Phase 3: Firm Industry Types)
+    naics_industry::Int = 0                   # NAICS 2-digit code (11-92), 0=unassigned
+    occupation_mix::Vector{Float64} = Float64[]  # Distribution of occupations (8 macro categories)
     
     # Flags
     is_contractor::Bool = false  # DEPRECATED: use sector == :contractor instead

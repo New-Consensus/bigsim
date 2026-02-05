@@ -105,9 +105,10 @@ export reset_period_accounting!, bank_statistics
 
 include("calibration.jl")
 
-export OccupationData, CalibrationData
+export OccupationData, IndustryData, CalibrationData
 export load_calibration_data, default_calibration_data
 export assign_occupation, get_occupation_wage, get_ai_exposure
+export assign_industry, get_industry_occupation_mix, get_industry_avg_firm_size
 
 #==============================================================================#
 # Initialization (Chunk 2)
