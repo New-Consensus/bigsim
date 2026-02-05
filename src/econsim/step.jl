@@ -1216,7 +1216,16 @@ function step!(
     # Phase 13b: DIVIDEND DISTRIBUTION (DYNAMIC)
     # Distribute firm profits to households (closes profit leak)
     # Dividend rate adjusts based on profitability and cash position
+    #
+    # Phase 4/5: Dividends flow to INVESTMENT WEALTH holders (stockholders).
+    # Top 20% owns 91% of stocks, so they receive 91% of dividends.
+    # Investment income tracked separately for quintile-specific MPC.
     ==========================================================================#
+    
+    # Reset investment income for this period
+    for h in households
+        h.investment_income = 0.0
+    end
     
     # Calculate dynamic dividends for each firm
     total_dividends = 0.0
@@ -1256,18 +1265,36 @@ function step!(
     end
     
     if total_dividends > 0 && !isempty(households)
-        # Distribute dividends proportionally to household wealth (shareholders)
-        total_hh_wealth = sum((max(h.wealth, 1.0) for h in households); init=1.0)
+        # Phase 4/5: Distribute dividends proportionally to INVESTMENT WEALTH
+        # This implements the research finding: top 10% owns 93% of stocks.
+        # Only households with investment_wealth > 0 receive dividends.
+        total_inv_wealth = sum((h.investment_wealth for h in households); init=0.0)
         
-        for h in households
-            # Dividend share proportional to wealth
-            wealth_share = max(h.wealth, 1.0) / total_hh_wealth
-            dividend = total_dividends * wealth_share
-            
-            # Dividends go to wealth only (consumption will happen next period)
-            h.income += dividend
-            h.wealth += dividend
-            # Don't double-add to deposits - wealth includes deposits
+        if total_inv_wealth > 0
+            for h in households
+                if h.investment_wealth > 0
+                    # Dividend share proportional to investment wealth
+                    inv_share = h.investment_wealth / total_inv_wealth
+                    dividend = total_dividends * inv_share
+                    
+                    # Track as investment income (separate from wage income)
+                    h.investment_income += dividend
+                    
+                    # Also add to total income and wealth
+                    h.income += dividend
+                    h.wealth += dividend
+                end
+            end
+        else
+            # Fallback: if no investment wealth, distribute by wealth (shouldn't happen)
+            total_hh_wealth = sum((max(h.wealth, 1.0) for h in households); init=1.0)
+            for h in households
+                wealth_share = max(h.wealth, 1.0) / total_hh_wealth
+                dividend = total_dividends * wealth_share
+                h.investment_income += dividend
+                h.income += dividend
+                h.wealth += dividend
+            end
         end
     end
     

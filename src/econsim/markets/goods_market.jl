@@ -8,9 +8,13 @@
 Calculate how much a household wants to consume this period.
 
 # Logic
-- Employed: Spend mpc * wage + small fraction of wealth
+- Employed: Spend mpc * wage_income + mpc_investment * investment_income + wealth draw
 - Unemployed: Consumption smoothing - try to maintain ~80% of previous consumption level
   using benefits + savings draws
+
+# Phase 5: Investment income has LOWER MPC than wage income.
+# Research shows wealthy households (who receive most dividends) save more of it.
+# MPC on dividends ~0.30-0.50 vs MPC on wages ~0.55-0.95.
 
 # Returns
 Desired consumption in monetary units.
@@ -21,22 +25,34 @@ function calculate_desired_consumption(
     benefit_rate::Float64
 )
     if h.employed
-        # Employed: consume based on TOTAL INCOME (wage + dividends + landlord profits)
-        # This is crucial: landlord income must flow into consumption or we get demand leak
-        # Use h.income instead of h.wage - income includes all sources
-        base_consumption = h.mpc * h.income
+        # Phase 5: Separate MPC for wage vs investment income
+        # Investment MPC is lower — wealthy households save more of their dividends.
+        # Formula: mpc_investment = max(0.30, h.mpc - 0.25)
+        # This gives Q5 (h.mpc=0.55) → mpc_inv=0.30, matching research data.
+        mpc_investment = max(0.30, h.mpc - 0.25)
+        
+        # Split income into wage and investment portions
+        wage_income = h.income - h.investment_income  # Everything except investment income
+        investment_income = h.investment_income
+        
+        # Consumption from different income sources with different MPC
+        wage_consumption = h.mpc * wage_income
+        investment_consumption = mpc_investment * investment_income
+        base_consumption = wage_consumption + investment_consumption
+        
         # Wealth effect: households spend from accumulated savings 
         # (maintenance, durables, lifestyle). 6%/month of non-consumed wealth
         # prevents savings glut / paradox of thrift.
-        # BUG 25 compensation: with income now reflecting disposable (after tax
-        # and rent), goods demand dropped. Increasing wealth draw from 4% to 6%
-        # partially compensates by channeling savings into spending.
         wealth_draw = (1 - h.mpc) * h.wealth * 0.055
         return max(0.0, base_consumption + wealth_draw)
     else
         # Unemployed: CONSUMPTION SMOOTHING
         # UI benefits provide base income
         benefit = avg_wage * benefit_rate
+        
+        # Phase 5: Unemployed can still have investment income (dividends)
+        mpc_investment = max(0.30, h.mpc - 0.25)
+        investment_consumption = mpc_investment * h.investment_income
         
         # Target consumption = 80% of what they'd consume if employed at avg wage
         # This represents consumption smoothing behavior (Friedman permanent income)
@@ -45,15 +61,18 @@ function calculate_desired_consumption(
         # Income from benefits
         benefit_consumption = h.mpc * benefit
         
+        # Total baseline consumption (benefits + investment)
+        baseline_consumption = benefit_consumption + investment_consumption
+        
         # Shortfall to be covered by savings (wealth)
-        shortfall = max(0.0, target_consumption - benefit_consumption)
+        shortfall = max(0.0, target_consumption - baseline_consumption)
         
         # Draw from wealth to smooth consumption (up to 8% of wealth per month)
         # This is more aggressive early, tapering as savings deplete
         max_wealth_draw = h.wealth * 0.08
         wealth_draw = min(shortfall, max_wealth_draw, h.wealth * 0.5)  # Never more than 50% of wealth at once
         
-        return max(0.0, benefit_consumption + wealth_draw)
+        return max(0.0, baseline_consumption + wealth_draw)
     end
 end
 
