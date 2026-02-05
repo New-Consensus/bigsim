@@ -32,6 +32,10 @@ Represents a household (consumer/worker) in the economy.
 - `mpc::Float64`: Marginal propensity to consume (0.5-0.95)
 - `sector_skills::Vector{Symbol}`: Sectors this worker can work in (Phase 5+)
 
+## Occupation (Phase 2: Worker Heterogeneity)
+- `occupation::Int`: SOC major group (1-23, 0=unassigned)
+- `ai_exposure::Float64`: AI/automation exposure score (0-1)
+
 # Notes
 Households earn income from wages, deposit interest, and unemployment benefits.
 They consume based on their MPC and save the rest. MPC is typically inversely
@@ -66,4 +70,8 @@ and quit to switch jobs, creating wage competition between firms.
     # Characteristics
     mpc::Float64 = 0.75
     sector_skills::Vector{Symbol} = [:general]
+    
+    # Occupation (Phase 2: Worker Heterogeneity)
+    occupation::Int = 0                    # SOC major group (1-23), 0=unassigned
+    ai_exposure::Float64 = 0.0             # AI/automation exposure score (0-1)
 end

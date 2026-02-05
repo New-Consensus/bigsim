@@ -2,6 +2,8 @@
 
 using Random
 using Distributions
+using CSV
+using DataFrames
 
 #==============================================================================#
 # Sector-Aware Firm Generation
@@ -199,7 +201,14 @@ rng = Random.MersenneTwister(42)
 economy = initialize_economy(params, rng)
 ```
 """
-function initialize_economy(params::EconomyParams, rng::AbstractRNG)
+function initialize_economy(params::EconomyParams, rng::AbstractRNG; 
+                            calibration_dir::String = "data/calibration/processed")
+    #==========================================================================
+    STEP 0: Load calibration data (Phase 2: Worker Heterogeneity)
+    ==========================================================================#
+    calibration = load_calibration_data(calibration_dir)
+    @info "Loaded calibration data: $(calibration.total_occupations) occupations"
+    
     #==========================================================================
     STEP 1: Create households with heterogeneous characteristics
     ==========================================================================#
@@ -216,8 +225,13 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     min_log_wealth = log(max(minimum(wealth_values), 1.0))  # Floor to avoid log issues
     log_wealth_range = max(max_log_wealth - min_log_wealth, 1.0)  # Avoid division by zero
     
+    # Pre-assign occupations based on employment distribution
+    # (Phase 2: each worker has an occupation that determines their wage and AI exposure)
+    occupation_assignments = [assign_occupation(calibration, rng) for _ in 1:params.n_households]
+    
     for i in 1:params.n_households
         wealth = wealth_values[i]
+        occupation = occupation_assignments[i]
         
         # MPC inversely correlated with wealth (0.5-0.95 range)
         # Higher wealth → lower MPC (wealthy save more)
@@ -231,8 +245,14 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         # Add small random variation
         mpc = clamp(base_mpc + randn(rng) * 0.05, 0.5, 0.95)
         
-        # Reservation wage set from base_wage with variation
-        reservation_wage = params.base_wage * (0.8 + 0.4 * rand(rng))
+        # Reservation wage based on occupation wage distribution (Phase 2)
+        # Set to roughly 80% of occupation median wage
+        occupation_wage = get_occupation_wage(calibration, occupation, rng; 
+                                              wage_scale=params.base_wage / 4000.0)
+        reservation_wage = occupation_wage * (0.7 + 0.2 * rand(rng))
+        
+        # AI exposure from calibration data
+        ai_exposure = get_ai_exposure(calibration, occupation)
         
         households[i] = Household(
             id = i,
@@ -246,7 +266,9 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
             reservation_wage = reservation_wage,
             mpc = mpc,
             sector_skills = [:general],
-            months_unemployed = 0
+            months_unemployed = 0,
+            occupation = occupation,
+            ai_exposure = ai_exposure
         )
     end
     
@@ -382,7 +404,27 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
             
             h.employed = true
             h.employer_id = f.id  # All firms use their actual firm ID
-            h.wage = f.wage_offer
+            
+            # Phase 2: Set wage based on occupation distribution
+            # Worker's wage reflects their occupation + firm's wage multiplier
+            occupation_wage = get_occupation_wage(calibration, h.occupation, rng;
+                                                  wage_scale=params.base_wage / 4000.0)
+            # Apply sector wage multiplier
+            sector_mult = if f.sector == :nonprofit
+                params.sector_params.nonprofit_wage_mult
+            elseif f.sector == :government
+                params.sector_params.government_wage_mult
+            elseif f.sector == :religious
+                params.sector_params.religious_wage_mult
+            elseif f.sector == :contractor
+                params.sector_params.contractor_wage_mult
+            elseif f.sector == :self_employed
+                params.sector_params.self_employed_wage_mult
+            else
+                params.sector_params.private_wage_mult
+            end
+            
+            h.wage = occupation_wage * sector_mult
             h.months_unemployed = 0
             push!(f.employees, h.id)
             

@@ -100,6 +100,16 @@ export pay_deposit_interest!, calculate_period_profit!
 export reset_period_accounting!, bank_statistics
 
 #==============================================================================#
+# Calibration Data (Phase 2: Worker Heterogeneity)
+#==============================================================================#
+
+include("calibration.jl")
+
+export OccupationData, CalibrationData
+export load_calibration_data, default_calibration_data
+export assign_occupation, get_occupation_wage, get_ai_exposure
+
+#==============================================================================#
 # Initialization (Chunk 2)
 #==============================================================================#
 
