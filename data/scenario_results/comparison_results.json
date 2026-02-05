@@ -1,0 +1,58 @@
+[
+  {
+    "bank_bailout_cost": 0.0,
+    "name": "Baseline Stable",
+    "total_foreclosures": 64,
+    "gdp_decline": -0.12536398852099276,
+    "stock_decline": -0.3002107845349883,
+    "recovery_months": 0,
+    "total_bailout_cost": 0.0,
+    "housing_decline": -0.5334061524393453,
+    "homeowner_bailout_cost": 0.0,
+    "peak_unemployment": 0.164,
+    "total_insolvencies": 171,
+    "final_debt_to_gdp": 2.466216011453867
+  },
+  {
+    "bank_bailout_cost": 0.0,
+    "name": "GFC Replay (Bank Bailout)",
+    "total_foreclosures": 62,
+    "gdp_decline": -0.16848490317979503,
+    "stock_decline": -0.6241285843934672,
+    "recovery_months": 0,
+    "total_bailout_cost": 0.0,
+    "housing_decline": -0.7247601904295516,
+    "homeowner_bailout_cost": 0.0,
+    "peak_unemployment": 0.227,
+    "total_insolvencies": 143,
+    "final_debt_to_gdp": 1.737487995757135
+  },
+  {
+    "bank_bailout_cost": 0.0,
+    "name": "GFC + Homeowner Bailout",
+    "total_foreclosures": 0,
+    "gdp_decline": -0.2094917971500422,
+    "stock_decline": -0.6218669242450656,
+    "recovery_months": 0,
+    "total_bailout_cost": 36184.32821435385,
+    "housing_decline": -0.7794205221577576,
+    "homeowner_bailout_cost": 36184.32821435385,
+    "peak_unemployment": 0.182,
+    "total_insolvencies": 111,
+    "final_debt_to_gdp": 1.626976426420872
+  },
+  {
+    "bank_bailout_cost": 0.0,
+    "name": "GFC No Intervention",
+    "total_foreclosures": 42,
+    "gdp_decline": -0.1662984180385241,
+    "stock_decline": -0.590517784456135,
+    "recovery_months": 0,
+    "total_bailout_cost": 0.0,
+    "housing_decline": -0.7696065586611308,
+    "homeowner_bailout_cost": 0.0,
+    "peak_unemployment": 0.204,
+    "total_insolvencies": 136,
+    "final_debt_to_gdp": 1.6640130780737614
+  }
+]

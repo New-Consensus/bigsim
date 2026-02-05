@@ -1,0 +1,21 @@
+{
+  "bank_bailout_cost": 0.0,
+  "qe_total": 2348.9902177762556,
+  "banks_failed": 0,
+  "stimulus_total": 64631.82468465561,
+  "final_unemployment": 0.049,
+  "name": "GFC + Homeowner Bailout",
+  "total_foreclosures": 0,
+  "gdp_decline": -0.2094917971500422,
+  "final_gini": 0.5993544197441723,
+  "stock_decline": -0.6218669242450656,
+  "recovery_months": 0,
+  "final_gdp": 11267.825193346445,
+  "total_bailout_cost": 36184.32821435385,
+  "housing_decline": -0.7794205221577576,
+  "homeowner_bailout_cost": 36184.32821435385,
+  "peak_unemployment": 0.182,
+  "total_insolvencies": 111,
+  "seed": 2008,
+  "final_debt_to_gdp": 1.626976426420872
+}
