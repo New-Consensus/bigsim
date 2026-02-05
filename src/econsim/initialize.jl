@@ -828,6 +828,73 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     initialize_job_search_state!(households, firms)
     
     #==========================================================================
+    STEP 10a: Initialize Share Holdings (Phase 9: Individual Investment Tracking)
+    #
+    # Convert existing investment_wealth to shares at the initial index price.
+    # This simulates households who already own stocks when the simulation starts.
+    # 
+    # Key design decision: We give existing investors "tenure" by setting their
+    # cost_basis BELOW current value. This means:
+    # - Long-term (wealthy) investors have lower cost_basis → positive unrealized gains
+    # - Recent (poorer) investors have cost_basis closer to current → smaller gains
+    # 
+    # In a 30% crash, early investors are still up (they "bought" when index was lower),
+    # while late investors get wiped out (they "bought" near the peak).
+    ==========================================================================#
+    
+    share_price = get_share_price(stock_market)  # Currently 100 (index starts at 100)
+    
+    for h in households
+        if h.investment_wealth > 0
+            # Convert investment_wealth to shares at current price
+            h.shares_held = h.investment_wealth / share_price
+            
+            # Assign "entry price" based on wealth quintile to simulate tenure
+            # Wealthier households entered earlier (when prices were lower)
+            # This creates the desired differentiated crash impact:
+            # - Q5 (rich, long-term): "bought" at index ~40-60 → big buffer against crash
+            # - Q4: "bought" at index ~50-70 
+            # - Q3: "bought" at index ~60-80
+            # - Q2: "bought" at index ~70-90
+            # - Q1 (poor, recent): "bought" at index ~80-100 → vulnerable to crash
+            #
+            # A 30% crash drops index from 100 to 70:
+            # - Q5 cost_basis ~50: still up 40% (70/50 = 1.4)
+            # - Q3 cost_basis ~70: break even
+            # - Q1 cost_basis ~90: down 22% (70/90 = 0.78)
+            
+            base_entry_price = if h.wealth_quintile == 5
+                share_price * (0.40 + 0.20 * rand(rng))  # 40-60% of current
+            elseif h.wealth_quintile == 4
+                share_price * (0.50 + 0.20 * rand(rng))  # 50-70%
+            elseif h.wealth_quintile == 3
+                share_price * (0.60 + 0.20 * rand(rng))  # 60-80%
+            elseif h.wealth_quintile == 2
+                share_price * (0.70 + 0.20 * rand(rng))  # 70-90%
+            else  # Q1
+                share_price * (0.80 + 0.20 * rand(rng))  # 80-100%
+            end
+            
+            h.cost_basis = h.shares_held * base_entry_price
+            h.unrealized_gain = h.investment_wealth - h.cost_basis
+        else
+            h.shares_held = 0.0
+            h.cost_basis = 0.0
+            h.unrealized_gain = 0.0
+        end
+    end
+    
+    # Log share distribution
+    total_shares = sum(h.shares_held for h in households)
+    total_cost_basis = sum(h.cost_basis for h in households)
+    total_unrealized = sum(h.unrealized_gain for h in households)
+    n_shareholders = count(h -> h.shares_held > 0, households)
+    
+    @info "Initialized investment tracking (Phase 9): $n_shareholders shareholders, " *
+          "total shares=$(round(total_shares, digits=1)), " *
+          "avg unrealized gain=$(round(100 * total_unrealized / max(total_cost_basis, 1), digits=1))%"
+    
+    #==========================================================================
     STEP 10: Pre-populate "previous step" lookback values
     ==========================================================================#
     

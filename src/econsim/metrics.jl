@@ -140,6 +140,15 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     insolvencies_this_month::Int = 0      # New insolvencies this period
     total_insolvencies::Int = 0           # Cumulative insolvencies
     debt_defaults_this_month::Float64 = 0.0  # Debt defaulted this period
+    
+    # Investment Tracking (Phase 9: Individual Investment Tracking)
+    total_shares_held::Float64 = 0.0      # Total shares owned by all households
+    total_cost_basis::Float64 = 0.0       # Total cost basis (amount paid)
+    total_unrealized_gain::Float64 = 0.0  # Total unrealized gains (can be negative)
+    n_shareholders::Int = 0               # Number of households with shares > 0
+    avg_gain_q5::Float64 = 0.0            # Average unrealized gain for Q5 (rich)
+    avg_gain_q1::Float64 = 0.0            # Average unrealized gain for Q1 (poor)
+    pct_underwater::Float64 = 0.0         # % of shareholders with negative gains
 end
 
 #==============================================================================#
@@ -426,6 +435,39 @@ function collect_metrics(
     # Note: This is a cumulative value; for "this month" we'd need to track delta
     debt_defaults_this_month = 0.0  # Tracked in step.jl, passed here if needed
     
+    #==========================================================================
+    # Investment Tracking (Phase 9: Individual Investment Tracking)
+    ==========================================================================#
+    
+    total_shares_held = sum(h.shares_held for h in households; init=0.0)
+    total_cost_basis = sum(h.cost_basis for h in households; init=0.0)
+    total_unrealized_gain = sum(h.unrealized_gain for h in households; init=0.0)
+    n_shareholders = count(h -> h.shares_held > 0, households)
+    
+    # Calculate average unrealized gain by quintile
+    q5_holders = filter(h -> h.wealth_quintile == 5 && h.shares_held > 0, households)
+    q1_holders = filter(h -> h.wealth_quintile == 1 && h.shares_held > 0, households)
+    
+    avg_gain_q5 = if isempty(q5_holders)
+        0.0
+    else
+        sum(h.unrealized_gain for h in q5_holders) / length(q5_holders)
+    end
+    
+    avg_gain_q1 = if isempty(q1_holders)
+        0.0
+    else
+        sum(h.unrealized_gain for h in q1_holders) / length(q1_holders)
+    end
+    
+    # Percent of shareholders underwater (negative unrealized gain)
+    shareholders = filter(h -> h.shares_held > 0, households)
+    pct_underwater = if isempty(shareholders)
+        0.0
+    else
+        count(h -> h.unrealized_gain < 0, shareholders) / length(shareholders)
+    end
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -497,7 +539,15 @@ function collect_metrics(
         firms_in_distress = firms_in_distress,
         insolvencies_this_month = insolvencies_this_month,
         total_insolvencies = total_insolvencies,
-        debt_defaults_this_month = debt_defaults_this_month
+        debt_defaults_this_month = debt_defaults_this_month,
+        # Phase 9: Investment Tracking
+        total_shares_held = total_shares_held,
+        total_cost_basis = total_cost_basis,
+        total_unrealized_gain = total_unrealized_gain,
+        n_shareholders = n_shareholders,
+        avg_gain_q5 = avg_gain_q5,
+        avg_gain_q1 = avg_gain_q1,
+        pct_underwater = pct_underwater
     )
 end
 

@@ -89,6 +89,14 @@ export update_stock_market!
 export scale_investment_wealth!
 export stock_market_statistics
 
+# Phase 9: Investment tracking functions
+export get_share_price
+export buy_shares!
+export update_unrealized_gains!
+export calculate_savings_rate
+export process_household_investment!
+export run_household_investment_phase!
+
 # Export housing functions
 export initialize_housing!
 export collect_rent!

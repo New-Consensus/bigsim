@@ -1522,9 +1522,12 @@ function step!(
         rng
     )
     
-    # Scale household investment_wealth with index changes
-    # Households with stocks see their portfolio values rise/fall with the market
-    scale_investment_wealth!(households, stock_market)
+    # Phase 9: Update unrealized gains based on share holdings
+    # This replaces the old scale_investment_wealth! which just scaled existing wealth.
+    # Now we track actual share ownership, so unrealized_gain = shares × price - cost_basis.
+    # Long-term investors who bought when index was low are still up even after crashes.
+    # Recent buyers at inflated prices can have negative unrealized gains.
+    update_unrealized_gains!(households, stock_market)
     
     # Track total dividends for metrics
     stock_market.total_dividends_paid = total_dividends
@@ -1551,6 +1554,17 @@ function step!(
             end
         end
     end
+    
+    #==========================================================================
+    # Phase 13d: HOUSEHOLD INVESTMENT (Phase 9: Individual Investment Tracking)
+    # - Households invest portion of savings into stock market
+    # - Rich households save more → buy more shares over time
+    # - Share purchases track cost basis for unrealized gain calculation
+    # - This creates differentiated crash impact: early investors still up,
+    #   late investors wiped out even in modest 30% correction
+    ==========================================================================#
+    
+    investment_results = run_household_investment_phase!(households, stock_market)
     
     #==========================================================================
     # Phase 14: FIRM DYNAMICS PHASE

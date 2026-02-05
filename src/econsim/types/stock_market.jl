@@ -365,3 +365,197 @@ function stock_market_statistics(market::StockMarket)
         total_market_cap = market.total_market_cap
     )
 end
+
+#==============================================================================#
+# Phase 9: Individual Investment Tracking Functions
+#==============================================================================#
+
+"""
+    get_share_price(market::StockMarket) -> Float64
+
+Get the current price per "share" of the index.
+We normalize so that 1 share = 1 unit when index = 100.
+This means share_price = price_index.
+"""
+function get_share_price(market::StockMarket)
+    return market.price_index
+end
+
+"""
+    buy_shares!(h::Household, market::StockMarket, amount::Float64)
+
+Purchase shares with the given amount of cash.
+- Increases shares_held
+- Increases cost_basis by the amount spent
+- Does NOT deduct from h.wealth (caller must do this)
+
+Returns the number of shares purchased.
+"""
+function buy_shares!(h::Household, market::StockMarket, amount::Float64)
+    if amount <= 0 || market.price_index <= 0
+        return 0.0
+    end
+    
+    shares_purchased = amount / market.price_index
+    h.shares_held += shares_purchased
+    h.cost_basis += amount
+    
+    return shares_purchased
+end
+
+"""
+    update_unrealized_gains!(households::Vector{Household}, market::StockMarket)
+
+Update unrealized gain for all households based on current share prices.
+unrealized_gain = current_value - cost_basis = shares_held * price - cost_basis
+
+Also updates investment_wealth to match share value.
+"""
+function update_unrealized_gains!(households::Vector{Household}, market::StockMarket)
+    share_price = get_share_price(market)
+    
+    for h in households
+        if h.shares_held > 0
+            current_value = h.shares_held * share_price
+            h.unrealized_gain = current_value - h.cost_basis
+            # investment_wealth now tracks the actual market value of shares
+            h.investment_wealth = current_value
+        else
+            h.unrealized_gain = 0.0
+            # Keep existing investment_wealth for non-share holders (bonds, etc.)
+        end
+    end
+end
+
+"""
+    calculate_savings_rate(h::Household, quintile_savings_rates::Vector{Float64}) -> Float64
+
+Calculate the savings rate for a household based on wealth quintile.
+Rich households save a higher fraction of income.
+
+Default savings rates by quintile (percent of disposable income):
+- Q1 (bottom 20%): 3% (poor households barely save)
+- Q2: 5%
+- Q3: 8%
+- Q4: 12%
+- Q5 (top 20%): 18% (wealthy households save aggressively)
+"""
+function calculate_savings_rate(h::Household)
+    # Savings rates by quintile (from Fed SCF data)
+    # These represent the fraction of disposable income invested in stocks
+    # Note: This is ADDITIONAL saving beyond consumption, from their disposable income
+    quintile_savings_rates = [0.03, 0.05, 0.08, 0.12, 0.18]
+    
+    q = clamp(h.wealth_quintile, 1, 5)
+    return quintile_savings_rates[q]
+end
+
+"""
+    process_household_investment!(
+        h::Household, 
+        market::StockMarket,
+        participation_rates::Vector{Float64}
+    ) -> Float64
+
+Process investment decision for a single household.
+- Only households that participate in stock market (by quintile) can invest
+- Investment amount = savings_rate × disposable_income
+- Deducts investment from wealth, purchases shares
+
+Returns the amount invested.
+"""
+function process_household_investment!(h::Household, market::StockMarket)
+    # Stock market participation rates by quintile (from Fed SCF data)
+    # Q1: 10%, Q2: 25%, Q3: 50%, Q4: 70%, Q5: 90%
+    participation_rates = [0.10, 0.25, 0.50, 0.70, 0.90]
+    
+    q = clamp(h.wealth_quintile, 1, 5)
+    participation = participation_rates[q]
+    
+    # Check if household participates in stock market
+    # Use deterministic rule based on wealth within quintile
+    # If shares_held > 0, they're already participants and continue
+    if h.shares_held == 0
+        # New entrants: probability based on quintile participation rate
+        # We use a deterministic cutoff based on household ID for consistency
+        # (So same household doesn't randomly enter/exit each period)
+        if (h.id % 100) / 100.0 >= participation
+            return 0.0  # Non-participant
+        end
+    end
+    
+    # Calculate disposable income available for investment
+    # This is income AFTER consumption (the actual savings)
+    # h.income is post-tax, and consumption has already been deducted from wealth
+    # Available savings = income - consumption (approximately)
+    # We use: investment = savings_rate × income (a fraction of income goes to stocks)
+    
+    savings_rate = calculate_savings_rate(h)
+    investment_amount = max(0.0, h.income * savings_rate)
+    
+    # Can't invest more than available liquid wealth
+    # Keep a buffer of 1 month income for emergencies
+    min_buffer = max(h.wage, 50.0)  # At least 1 month wage or $50
+    available_to_invest = max(0.0, h.wealth - min_buffer)
+    investment_amount = min(investment_amount, available_to_invest)
+    
+    if investment_amount <= 0
+        return 0.0
+    end
+    
+    # Buy shares
+    buy_shares!(h, market, investment_amount)
+    
+    # Deduct from liquid wealth (money goes into stocks)
+    h.wealth -= investment_amount
+    h.wealth = max(0.0, h.wealth)
+    
+    return investment_amount
+end
+
+"""
+    run_investment_phase!(
+        households::Vector{Household}, 
+        market::StockMarket
+    ) -> NamedTuple
+
+Process investment decisions for all households.
+Called once per step AFTER consumption has been calculated.
+
+Returns summary statistics:
+- total_invested: Total amount invested this period
+- n_investors: Number of households that invested
+- new_participants: Number of first-time investors
+"""
+function run_household_investment_phase!(
+    households::Vector{Household}, 
+    market::StockMarket
+)
+    total_invested = 0.0
+    n_investors = 0
+    new_participants = 0
+    
+    for h in households
+        was_participant = h.shares_held > 0
+        
+        invested = process_household_investment!(h, market)
+        
+        if invested > 0
+            total_invested += invested
+            n_investors += 1
+            
+            if !was_participant
+                new_participants += 1
+            end
+        end
+    end
+    
+    # After all investments, update unrealized gains
+    update_unrealized_gains!(households, market)
+    
+    return (
+        total_invested = total_invested,
+        n_investors = n_investors,
+        new_participants = new_participants
+    )
+end

@@ -49,6 +49,11 @@ Represents a household (consumer/worker) in the economy.
 - `home_equity::Float64`: home_value - mortgage_balance
 - `months_delinquent::Int`: Consecutive months of missed/partial payments
 
+## Investment Tracking (Phase 9: Individual Investment Tracking)
+- `shares_held::Float64`: Number of index "shares" owned
+- `cost_basis::Float64`: Total amount paid for shares (cumulative)
+- `unrealized_gain::Float64`: Current value - cost basis (can be negative in crash)
+
 # Notes
 Households earn income from wages, deposit interest, investment income, and 
 unemployment benefits. They consume based on their MPC and save the rest. 
@@ -105,4 +110,13 @@ to wealthy households who have lower MPC, dampening demand effects.
     ltv::Float64 = 0.0                     # Loan-to-value ratio
     home_equity::Float64 = 0.0             # home_value - mortgage_balance
     months_delinquent::Int = 0             # Months of missed payments
+    
+    # Investment Tracking (Phase 9: Individual Investment Tracking)
+    # These fields track WHEN and HOW MUCH each household invested, enabling
+    # differentiated impact of crashes on early vs late investors.
+    # Someone in the market 20 years is still up even after 30% crash,
+    # while someone who bought at the peak gets wiped out.
+    shares_held::Float64 = 0.0             # Number of index "shares" owned
+    cost_basis::Float64 = 0.0              # Total amount paid for shares (cumulative)
+    unrealized_gain::Float64 = 0.0         # Current value - cost basis (can be negative)
 end
