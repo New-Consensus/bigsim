@@ -96,6 +96,11 @@ function step!(
     stock_market_params::StockMarketParams = StockMarketParams(),
     housing_market_params::HousingMarketParams = HousingMarketParams(),
     firm_debt_params::FirmDebtParams = FirmDebtParams(),
+    # Phase 11: Federal Reserve & Crisis Mechanics
+    fed_params::FedParams = FedParams(),
+    qe_params::QEParams = QEParams(),
+    bailout_params::BailoutParams = BailoutParams(),
+    foreclosure_params::ForeclosureParams = ForeclosureParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -212,6 +217,39 @@ function step!(
     # Phase 10: Process banking sector interest income
     # Banks earn net interest margin on their loan portfolios
     process_interest_income!(economy.banking_sector)
+    
+    #==========================================================================
+    # Phase 2b: FED RATE FLOW-THROUGH (Phase 11: Fed & Crisis Mechanics)
+    # - Update firm borrowing costs based on current Fed rate
+    # - Firms with debt have their interest rate adjusted
+    # - New loans will be originated at Fed rate + spread
+    #
+    # This implements the monetary transmission mechanism:
+    # Fed rate changes → firm borrowing costs → investment decisions
+    #
+    # Note: Mortgages are fixed-rate, so existing mortgages keep their
+    # origination rate. Only NEW mortgages use the current Fed rate.
+    ==========================================================================#
+    
+    fed = economy.federal_reserve
+    base_corporate_rate = get_corporate_rate(fed, fed_params, 0.0)
+    
+    for firm in active_firms
+        if firm.sector in (:private, :contractor, :self_employed)
+            # Firm's rate = Fed rate + base spread + firm-specific risk premium
+            # Risk premium based on leverage and profitability
+            leverage = total_debt(firm) / max(firm.revenue * 12, 1.0)  # Debt/annual revenue
+            risk_premium = min(0.05, leverage * 0.02)  # Up to 5% extra for leverage
+            
+            # Unprofitable firms get higher rates
+            if firm.profit < 0
+                risk_premium += 0.01
+            end
+            
+            # Update firm's borrowing rate (affects debt service calculations)
+            firm.firm_interest_rate = base_corporate_rate + risk_premium
+        end
+    end
     
     #==========================================================================
     # Phase 3: CREDIT PHASE (Working Capital)
@@ -1972,6 +2010,54 @@ function step!(
     sync_loans_to_banks!(economy.banking_sector, households, active_firms)
     
     #==========================================================================
+    # Phase 16c: FEDERAL RESERVE UPDATE (Phase 11)
+    # - Update Fed funds rate based on economic conditions
+    # - Execute QE if at zero lower bound
+    # - Process bank bailouts (TARP-style)
+    # - Process homeowner bailouts (counterfactual, if enabled)
+    # - Apply fire sale dynamics from foreclosures
+    # - Liquidate REO inventory
+    #
+    # The Fed's rate policy flows through to:
+    # - Mortgage rates = fed_funds_rate + 1.5%
+    # - Firm borrowing costs = fed_funds_rate + 2% + risk premium
+    ==========================================================================#
+    
+    fed = economy.federal_reserve
+    
+    # Get current economic conditions for Fed decision
+    current_inflation = last_metrics !== nothing ? last_metrics.inflation * 12 : 0.02  # Annualize
+    current_unemployment = count(h -> !h.employed, households) / length(households)
+    stock_annual_return = economy.stock_market.annual_return
+    housing_annual_return = economy.housing_market.annual_return
+    
+    # Update Fed rate policy
+    update_fed_rate!(fed, current_inflation, current_unemployment, 
+                     stock_annual_return, housing_annual_return, fed_params)
+    
+    # Update QE state and execute purchases
+    update_qe_state!(fed, current_unemployment, qe_params)
+    execute_qe_purchases!(fed, economy.banking_sector, qe_params)
+    
+    # Process bank bailouts (TARP-style)
+    process_bank_bailouts!(fed, economy.banking_sector, govt, bailout_params)
+    
+    # Process homeowner bailouts (counterfactual, if enabled)
+    mortgage_rate = get_mortgage_rate(fed, fed_params)
+    process_homeowner_bailouts!(
+        fed, households, govt, bailout_params,
+        mortgage_rate, housing_market_params.mortgage_term_years
+    )
+    
+    # Apply fire sale dynamics from foreclosures
+    apply_fire_sale_impact!(economy.housing_market, 
+                           economy.housing_market.foreclosures_this_month,
+                           foreclosure_params)
+    
+    # Liquidate REO inventory
+    liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+    
+    #==========================================================================
     # Phase 17: DATA COLLECTION PHASE
     # - Collect all metrics
     # - Return StepMetrics for this step
@@ -2039,6 +2125,12 @@ function run_simulation(
     job_search_params::JobSearchParams = JobSearchParams(),
     stock_market_params::StockMarketParams = StockMarketParams(),
     housing_market_params::HousingMarketParams = HousingMarketParams(),
+    firm_debt_params::FirmDebtParams = FirmDebtParams(),  # Phase 8
+    # Phase 11: Federal Reserve & Crisis Mechanics
+    fed_params::FedParams = FedParams(),
+    qe_params::QEParams = QEParams(),
+    bailout_params::BailoutParams = BailoutParams(),
+    foreclosure_params::ForeclosureParams = ForeclosureParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -2073,6 +2165,12 @@ function run_simulation(
             job_search_params = job_search_params,
             stock_market_params = stock_market_params,
             housing_market_params = housing_market_params,
+            firm_debt_params = firm_debt_params,
+            # Phase 11: Fed params
+            fed_params = fed_params,
+            qe_params = qe_params,
+            bailout_params = bailout_params,
+            foreclosure_params = foreclosure_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -2086,7 +2184,8 @@ function run_simulation(
                    "GDP=$(round(metrics.gdp, digits=0)), " *
                    "inflation=$(round(metrics.inflation * 100, digits=2))%, " *
                    "stock_index=$(round(metrics.stock_index, digits=1)), " *
-                   "home_index=$(round(metrics.home_price_index, digits=1))")
+                   "home_index=$(round(metrics.home_price_index, digits=1)), " *
+                   "fed_rate=$(round(metrics.fed_funds_rate * 100, digits=2))%")
         end
     end
     
@@ -2118,6 +2217,12 @@ function run_simulation_with_economy(
     job_search_params::JobSearchParams = JobSearchParams(),
     stock_market_params::StockMarketParams = StockMarketParams(),
     housing_market_params::HousingMarketParams = HousingMarketParams(),
+    firm_debt_params::FirmDebtParams = FirmDebtParams(),  # Phase 8
+    # Phase 11: Federal Reserve & Crisis Mechanics
+    fed_params::FedParams = FedParams(),
+    qe_params::QEParams = QEParams(),
+    bailout_params::BailoutParams = BailoutParams(),
+    foreclosure_params::ForeclosureParams = ForeclosureParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -2147,6 +2252,12 @@ function run_simulation_with_economy(
             job_search_params = job_search_params,
             stock_market_params = stock_market_params,
             housing_market_params = housing_market_params,
+            firm_debt_params = firm_debt_params,
+            # Phase 11: Fed params
+            fed_params = fed_params,
+            qe_params = qe_params,
+            bailout_params = bailout_params,
+            foreclosure_params = foreclosure_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -2158,7 +2269,8 @@ function run_simulation_with_economy(
             println("Step $step: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%, " *
                    "GDP=$(round(metrics.gdp, digits=0)), " *
                    "stock_index=$(round(metrics.stock_index, digits=1)), " *
-                   "home_index=$(round(metrics.home_price_index, digits=1))")
+                   "home_index=$(round(metrics.home_price_index, digits=1)), " *
+                   "fed_rate=$(round(metrics.fed_funds_rate * 100, digits=2))%")
         end
     end
     

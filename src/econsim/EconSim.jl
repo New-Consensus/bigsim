@@ -67,6 +67,7 @@ export Government
 export HousingSector
 export HousingMarket
 export StockMarket
+export FederalReserve  # Phase 11
 export Economy
 
 # Export parameter types
@@ -85,6 +86,12 @@ export HousingMarketParams
 export SectorParams
 export GovtSpendingFlow
 export StockMarketParams
+
+# Phase 11: Fed & Crisis Mechanics parameter types
+export FedParams
+export QEParams
+export BailoutParams
+export ForeclosureParams
 
 # Export stock market functions
 export initialize_stock_market!
@@ -137,6 +144,19 @@ export calculate_credit_multiplier!, assign_bank_to_mortgage, assign_bank_to_fir
 export sync_loans_to_banks!, process_firm_default!, process_foreclosure_loss!
 export process_interest_income!
 export banking_statistics, bank_details, print_banking_report
+
+# Export Federal Reserve functions (Phase 11)
+export calculate_taylor_rule_rate, should_cut_rates_emergency, update_fed_rate!
+export get_mortgage_rate, get_corporate_rate
+export should_start_qe, should_taper_qe, execute_qe_purchases!, update_qe_state!
+export get_bank_tbtf_tier, bank_needs_bailout, calculate_bailout_amount
+export execute_bank_bailout!, process_bank_bailouts!
+export find_merger_acquirer, execute_forced_merger!
+export household_eligible_for_bailout, calculate_hamp_modification
+export calculate_principal_reduction, execute_homeowner_bailout!
+export process_homeowner_bailouts!
+export apply_fire_sale_impact!, add_to_reo!, liquidate_reo!
+export update_federal_reserve!, fed_statistics, print_fed_report
 
 #==============================================================================#
 # Calibration Data (Phase 2: Worker Heterogeneity)

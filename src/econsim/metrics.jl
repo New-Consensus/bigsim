@@ -159,6 +159,22 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     banking_stressed_count::Int = 0       # Number of stressed (low capital) banks
     banking_bad_debt_month::Float64 = 0.0 # Bad debt this period
     banking_cumulative_bad_debt::Float64 = 0.0  # Total bad debt over time
+    
+    # Federal Reserve (Phase 11: Fed & Crisis Mechanics)
+    fed_funds_rate::Float64 = 0.05        # Current Fed funds rate
+    fed_target_rate::Float64 = 0.05       # Taylor rule target rate
+    fed_balance_sheet::Float64 = 4000.0   # Fed balance sheet size
+    fed_is_crisis_mode::Bool = false      # Is Fed in crisis response mode
+    fed_is_qe_active::Bool = false        # Is QE active
+    fed_qe_purchases::Float64 = 0.0       # QE purchases this month
+    fed_cumulative_qe::Float64 = 0.0      # Total QE to date
+    fed_bank_bailout_cost::Float64 = 0.0  # Cumulative bank bailout cost
+    fed_homeowner_bailout_cost::Float64 = 0.0  # Cumulative homeowner bailout cost
+    fed_banks_bailed_out::Int = 0         # Number of banks bailed out
+    fed_homeowners_helped::Int = 0        # Number of homeowners helped
+    fed_reo_units::Int = 0                # REO inventory (units)
+    mortgage_rate::Float64 = 0.065        # Current mortgage rate (Fed + spread)
+    corporate_rate::Float64 = 0.07        # Current corporate borrowing rate
 end
 
 #==============================================================================#
@@ -492,6 +508,30 @@ function collect_metrics(
     banking_bad_debt_month = economy.banking_sector.total_bad_debt_this_period
     banking_cumulative_bad_debt = banking_stats.total_bad_debt
     
+    #==========================================================================
+    # Phase 11: Federal Reserve Metrics
+    ==========================================================================#
+    
+    fed = economy.federal_reserve
+    fed_stats = fed_statistics(fed)
+    fed_funds_rate = fed_stats.fed_funds_rate
+    fed_target_rate = fed_stats.target_rate
+    fed_balance_sheet = fed_stats.balance_sheet
+    fed_is_crisis_mode = fed_stats.is_crisis_mode
+    fed_is_qe_active = fed_stats.is_qe_active
+    fed_qe_purchases = fed_stats.qe_purchases_this_month
+    fed_cumulative_qe = fed_stats.cumulative_qe_purchases
+    fed_bank_bailout_cost = fed_stats.total_bank_bailout_cost
+    fed_homeowner_bailout_cost = fed_stats.total_homeowner_bailout_cost
+    fed_banks_bailed_out = fed_stats.banks_bailed_out
+    fed_homeowners_helped = fed_stats.homeowners_helped
+    fed_reo_units = fed_stats.reo_units
+    
+    # Calculate current rates (Fed rate + spreads)
+    # Using default params for spread calculation
+    mortgage_rate = fed.fed_funds_rate + 0.015  # +1.5% spread
+    corporate_rate = fed.fed_funds_rate + 0.02  # +2% spread
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -580,7 +620,22 @@ function collect_metrics(
         banking_insolvent_count = banking_insolvent_count,
         banking_stressed_count = banking_stressed_count,
         banking_bad_debt_month = banking_bad_debt_month,
-        banking_cumulative_bad_debt = banking_cumulative_bad_debt
+        banking_cumulative_bad_debt = banking_cumulative_bad_debt,
+        # Phase 11: Federal Reserve
+        fed_funds_rate = fed_funds_rate,
+        fed_target_rate = fed_target_rate,
+        fed_balance_sheet = fed_balance_sheet,
+        fed_is_crisis_mode = fed_is_crisis_mode,
+        fed_is_qe_active = fed_is_qe_active,
+        fed_qe_purchases = fed_qe_purchases,
+        fed_cumulative_qe = fed_cumulative_qe,
+        fed_bank_bailout_cost = fed_bank_bailout_cost,
+        fed_homeowner_bailout_cost = fed_homeowner_bailout_cost,
+        fed_banks_bailed_out = fed_banks_bailed_out,
+        fed_homeowners_helped = fed_homeowners_helped,
+        fed_reo_units = fed_reo_units,
+        mortgage_rate = mortgage_rate,
+        corporate_rate = corporate_rate
     )
 end
 
