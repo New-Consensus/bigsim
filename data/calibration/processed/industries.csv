@@ -1,0 +1,28 @@
+# NAICS Industry Sectors - Calibration Data
+# Source: BLS QCEW, Census SUSB, BEA GDP by Industry (2022-2023 estimates)
+# Employment in thousands, firms in thousands, gdp_share as decimal
+naics_code,naics_name,employment_thousands,firm_count_thousands,avg_annual_wage,gdp_share,avg_firm_size
+11,Agriculture Forestry Fishing Hunting,1340,65,37840,0.009,20.6
+21,Mining Quarrying Oil Gas,520,8,102560,0.015,65.0
+22,Utilities,560,5,107580,0.019,112.0
+23,Construction,8020,920,67510,0.045,8.7
+31,Manufacturing - Durables,6180,72,72540,0.055,85.8
+32,Manufacturing - Nondurables,4320,52,66890,0.037,83.1
+33,Manufacturing - Computers Electronics,1250,14,105740,0.028,89.3
+42,Wholesale Trade,5780,310,82320,0.059,18.6
+44,Retail Trade - Durables,6850,420,36980,0.032,16.3
+45,Retail Trade - Nondurables,8920,540,34120,0.029,16.5
+48,Transportation,4560,160,58940,0.032,28.5
+49,Warehousing,1890,42,49680,0.012,45.0
+51,Information,2850,90,128760,0.057,31.7
+52,Finance and Insurance,6580,380,115830,0.078,17.3
+53,Real Estate Rental Leasing,2380,380,62480,0.132,6.3
+54,Professional Scientific Technical,9840,920,105280,0.082,10.7
+55,Management of Companies,2680,18,138450,0.032,148.9
+56,Admin Support Waste Management,9120,420,44820,0.032,21.7
+61,Educational Services,3680,120,58340,0.013,30.7
+62,Health Care Social Assistance,21860,920,59480,0.086,23.8
+71,Arts Entertainment Recreation,2480,160,46320,0.012,15.5
+72,Accommodation Food Services,14840,720,26780,0.031,20.6
+81,Other Services,5920,780,41280,0.023,7.6
+92,Public Administration,8840,0,72640,0.128,0.0

@@ -1,0 +1,30 @@
+# Industry-Occupation Mix Matrix
+# Shows % of workers in each industry (rows) by occupation category (columns)
+# Source: BLS OEWS occupation-by-industry matrix (estimates)
+# Rows sum to 1.0 (100% of workers in that industry)
+# Occupation columns: mgmt_prof, edu_health, support_svc, office_admin, sales_svc, construction, prod_trans, other
+naics_code,naics_name,mgmt_prof,edu_health,support_svc,office_admin,sales_svc,construction,prod_trans,other
+11,Agriculture,0.08,0.02,0.02,0.06,0.04,0.05,0.68,0.05
+21,Mining,0.18,0.01,0.01,0.12,0.03,0.25,0.35,0.05
+22,Utilities,0.22,0.01,0.02,0.15,0.05,0.15,0.35,0.05
+23,Construction,0.08,0.01,0.01,0.08,0.02,0.68,0.08,0.04
+31,Manufacturing Durables,0.18,0.01,0.02,0.12,0.04,0.05,0.52,0.06
+32,Manufacturing Nondurables,0.16,0.01,0.02,0.10,0.04,0.04,0.58,0.05
+33,Manufacturing Tech,0.28,0.01,0.02,0.12,0.06,0.03,0.42,0.06
+42,Wholesale Trade,0.14,0.01,0.02,0.18,0.28,0.02,0.30,0.05
+44,Retail Trade Durables,0.08,0.01,0.02,0.12,0.55,0.02,0.15,0.05
+45,Retail Trade Nondurables,0.06,0.01,0.02,0.10,0.62,0.01,0.14,0.04
+48,Transportation,0.10,0.01,0.02,0.15,0.05,0.02,0.58,0.07
+49,Warehousing,0.08,0.01,0.02,0.12,0.03,0.02,0.68,0.04
+51,Information,0.42,0.02,0.03,0.18,0.12,0.02,0.12,0.09
+52,Finance Insurance,0.32,0.01,0.03,0.35,0.22,0.01,0.02,0.04
+53,Real Estate,0.18,0.01,0.02,0.28,0.25,0.04,0.08,0.14
+54,Professional Services,0.58,0.02,0.04,0.22,0.06,0.02,0.02,0.04
+55,Management Companies,0.48,0.01,0.03,0.32,0.08,0.01,0.03,0.04
+56,Admin Support,0.12,0.01,0.04,0.22,0.15,0.03,0.18,0.25
+61,Educational Services,0.08,0.68,0.08,0.10,0.02,0.01,0.01,0.02
+62,Healthcare,0.08,0.52,0.22,0.12,0.02,0.01,0.01,0.02
+71,Arts Entertainment,0.12,0.02,0.05,0.10,0.32,0.02,0.08,0.29
+72,Accommodation Food,0.06,0.01,0.02,0.08,0.68,0.01,0.06,0.08
+81,Other Services,0.10,0.02,0.08,0.15,0.20,0.12,0.15,0.18
+92,Public Admin,0.28,0.05,0.08,0.28,0.02,0.02,0.05,0.22

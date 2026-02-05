@@ -1,0 +1,27 @@
+# SOC Major Group Occupations - Calibration Data
+# Source: BLS OEWS May 2023 estimates, AI exposure from Frey-Osborne/AIOE research
+# Employment in thousands, wages in dollars, ai_exposure 0-1 scale
+soc_code,soc_name,employment_thousands,employment_share,mean_annual_wage,median_annual_wage,wage_10pct,wage_90pct,ai_exposure,collar_type
+11,Management,8540,0.053,126380,103840,57660,208000,0.32,white
+13,Business and Financial Operations,9060,0.056,83340,72430,47860,131460,0.68,white
+15,Computer and Mathematical,4770,0.030,108130,99660,56380,168230,0.58,white
+17,Architecture and Engineering,2780,0.017,94320,87560,55250,143950,0.52,white
+19,Life Physical and Social Science,1450,0.009,82890,72580,46730,134040,0.43,white
+21,Community and Social Service,2960,0.018,53440,49580,32820,82160,0.28,white
+23,Legal,1190,0.007,121660,93770,52890,208000,0.46,white
+25,Educational Instruction and Library,9260,0.057,61500,57280,31450,97490,0.35,white
+27,Arts Design Entertainment Sports Media,2060,0.013,73370,59060,30540,126400,0.45,mixed
+29,Healthcare Practitioners and Technical,9440,0.058,93210,77470,40950,149640,0.31,white
+31,Healthcare Support,7250,0.045,35600,33970,24210,50450,0.22,mixed
+33,Protective Service,3530,0.022,54160,47210,29750,89820,0.18,blue
+35,Food Preparation and Serving Related,13380,0.083,29980,27260,20560,42180,0.26,blue
+37,Building and Grounds Cleaning Maintenance,5870,0.036,35030,31620,23260,52800,0.12,blue
+39,Personal Care and Service,4690,0.029,35210,31650,22170,54260,0.24,mixed
+41,Sales and Related,13720,0.085,49660,34240,23510,87250,0.42,mixed
+43,Office and Administrative Support,19830,0.123,43830,40230,28440,65340,0.72,white
+45,Farming Fishing and Forestry,1170,0.007,35330,31320,24160,52880,0.18,blue
+47,Construction and Extraction,7340,0.045,55300,50580,33040,84730,0.14,blue
+49,Installation Maintenance and Repair,6270,0.039,55280,51480,32680,84890,0.21,blue
+51,Production,8840,0.055,42970,38890,27450,64580,0.52,blue
+53,Transportation and Material Moving,13440,0.083,41330,37030,25070,64220,0.38,blue
+55,Military Specific,460,0.003,51000,48000,32000,78000,0.15,special

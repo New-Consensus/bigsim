@@ -1,0 +1,26 @@
+# SOC to Macro Category Mapping
+# For aggregating 23 SOC major groups into 6-8 simulation categories
+soc_code,soc_name,macro_category,macro_id
+11,Management,Management and Professional,1
+13,Business and Financial Operations,Management and Professional,1
+15,Computer and Mathematical,Management and Professional,1
+17,Architecture and Engineering,Management and Professional,1
+19,Life Physical and Social Science,Management and Professional,1
+23,Legal,Management and Professional,1
+25,Educational Instruction and Library,Education and Healthcare,2
+29,Healthcare Practitioners and Technical,Education and Healthcare,2
+21,Community and Social Service,Support Services,3
+31,Healthcare Support,Support Services,3
+43,Office and Administrative Support,Office and Administrative,4
+41,Sales and Related,Sales and Service,5
+35,Food Preparation and Serving Related,Sales and Service,5
+39,Personal Care and Service,Sales and Service,5
+47,Construction and Extraction,Construction and Trades,6
+49,Installation Maintenance and Repair,Construction and Trades,6
+45,Farming Fishing and Forestry,Production and Transportation,7
+51,Production,Production and Transportation,7
+53,Transportation and Material Moving,Production and Transportation,7
+27,Arts Design Entertainment Sports Media,Other Services,8
+33,Protective Service,Other Services,8
+37,Building and Grounds Cleaning Maintenance,Other Services,8
+55,Military Specific,Other Services,8
