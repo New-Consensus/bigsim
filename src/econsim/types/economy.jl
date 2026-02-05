@@ -11,6 +11,7 @@ include("housing.jl")
 include("housing_market.jl")
 include("stock_market.jl")
 include("federal_reserve.jl")
+include("fiscal_stimulus.jl")
 
 #==============================================================================#
 # Parameter Structs
@@ -455,6 +456,7 @@ the deflation death spiral that would otherwise occur.
     housing_market::HousingMarket = HousingMarket()
     stock_market::StockMarket = StockMarket()
     federal_reserve::FederalReserve = FederalReserve()  # Phase 11: Fed & Crisis Mechanics
+    stimulus_state::StimulusState = StimulusState()     # Phase 12: Fiscal Stimulus
     govt_spending_flow::GovtSpendingFlow = GovtSpendingFlow()
     step::Int = 0
 end

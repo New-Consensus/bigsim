@@ -175,6 +175,23 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     fed_reo_units::Int = 0                # REO inventory (units)
     mortgage_rate::Float64 = 0.065        # Current mortgage rate (Fed + spread)
     corporate_rate::Float64 = 0.07        # Current corporate borrowing rate
+    
+    # Fiscal Stimulus (Phase 12: Fiscal Stimulus)
+    stimulus_is_active::Bool = false          # Is discretionary stimulus active
+    stimulus_months_active::Int = 0           # How long stimulus has been running
+    ui_payments_this_month::Float64 = 0.0     # Base UI payments this period
+    enhanced_ui_payments::Float64 = 0.0       # Enhanced UI bonus payments
+    stimulus_tax_cuts::Float64 = 0.0          # Tax rebates this period
+    stimulus_spending::Float64 = 0.0          # Infrastructure spending this period
+    stimulus_transfers::Float64 = 0.0         # Safety net transfers this period
+    stimulus_checks_paid::Float64 = 0.0       # Stimulus checks this period
+    ppp_disbursed::Float64 = 0.0              # PPP grants this period
+    ppp_forgiven::Float64 = 0.0               # PPP loans forgiven this period
+    total_ui_paid::Float64 = 0.0              # Cumulative UI payments
+    total_stimulus_cost::Float64 = 0.0        # Cumulative fiscal stimulus cost
+    n_receiving_ui::Int = 0                   # Households receiving UI this period
+    n_receiving_enhanced_ui::Int = 0          # Households receiving enhanced UI
+    n_ppp_firms::Int = 0                      # Firms receiving PPP
 end
 
 #==============================================================================#
@@ -532,6 +549,30 @@ function collect_metrics(
     mortgage_rate = fed.fed_funds_rate + 0.015  # +1.5% spread
     corporate_rate = fed.fed_funds_rate + 0.02  # +2% spread
     
+    #==========================================================================
+    # Phase 12: Fiscal Stimulus Metrics
+    ==========================================================================#
+    
+    stimulus = economy.stimulus_state
+    
+    stimulus_is_active = stimulus.is_active
+    stimulus_months_active = stimulus.months_active
+    
+    # Count households receiving UI
+    n_receiving_ui = count(h -> !h.employed && h.ui_weeks_claimed > 0 && 
+                           h.ui_weeks_claimed <= 26, households)
+    n_receiving_enhanced_ui = count(h -> !h.employed && stimulus.enhanced_ui_active && 
+                                    h.ui_weeks_claimed > 0, households)
+    
+    # Count PPP firms
+    n_ppp_firms = length(stimulus.ppp_firms_enrolled)
+    
+    # Cumulative totals
+    total_ui_paid = stimulus.total_ui_paid + stimulus.total_enhanced_ui_paid
+    total_stimulus_cost = stimulus.total_tax_cuts_paid + stimulus.total_infrastructure_spent + 
+                          stimulus.total_transfers_paid + stimulus.total_stimulus_checks_paid +
+                          stimulus.total_ppp_disbursed + total_ui_paid
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -635,7 +676,23 @@ function collect_metrics(
         fed_homeowners_helped = fed_homeowners_helped,
         fed_reo_units = fed_reo_units,
         mortgage_rate = mortgage_rate,
-        corporate_rate = corporate_rate
+        corporate_rate = corporate_rate,
+        # Phase 12: Fiscal Stimulus
+        stimulus_is_active = stimulus_is_active,
+        stimulus_months_active = stimulus_months_active,
+        ui_payments_this_month = 0.0,  # Set in step.jl, passed via last_metrics if needed
+        enhanced_ui_payments = 0.0,    # Set in step.jl
+        stimulus_tax_cuts = 0.0,       # Set in step.jl
+        stimulus_spending = 0.0,       # Set in step.jl
+        stimulus_transfers = 0.0,      # Set in step.jl
+        stimulus_checks_paid = 0.0,    # Set in step.jl
+        ppp_disbursed = 0.0,           # Set in step.jl
+        ppp_forgiven = 0.0,            # Set in step.jl
+        total_ui_paid = total_ui_paid,
+        total_stimulus_cost = total_stimulus_cost,
+        n_receiving_ui = n_receiving_ui,
+        n_receiving_enhanced_ui = n_receiving_enhanced_ui,
+        n_ppp_firms = n_ppp_firms
     )
 end
 

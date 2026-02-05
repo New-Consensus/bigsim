@@ -101,6 +101,8 @@ function step!(
     qe_params::QEParams = QEParams(),
     bailout_params::BailoutParams = BailoutParams(),
     foreclosure_params::ForeclosureParams = ForeclosureParams(),
+    # Phase 12: Fiscal Stimulus
+    stimulus_params::StimulusParams = StimulusParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -1646,67 +1648,250 @@ function step!(
     private_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
     
     #==========================================================================
-    # Phase 15: STABILIZER PHASE
+    # Phase 15: STABILIZER PHASE (Enhanced with Phase 12: Fiscal Stimulus)
     # - Collect contributions from employed workers (payroll tax)
-    # - Pay benefits to unemployed
-    # - DIRECT GOVERNMENT EMPLOYMENT when unemployment is high
+    # - Pay UI benefits to unemployed (duration-limited, 26 weeks)
+    # - Enhanced UI during crisis mode (bonus + extension)
+    # - Check for discretionary stimulus triggers
+    # - Process stimulus disbursements
+    # - Process PPP firm support
     ==========================================================================#
+    
+    stimulus_state = economy.stimulus_state
+    
+    # Track prior wages when workers become unemployed
+    for h in households
+        if h.employed
+            h.prior_wage = h.wage  # Update prior wage while employed
+            h.ui_weeks_claimed = 0  # Reset UI counter while employed
+            h.received_stimulus_check = false  # Reset for next stimulus round
+        else
+            h.months_unemployed += 1  # Already tracked elsewhere, but ensure increment
+        end
+    end
     
     # Calculate average wage for benefit calculation
     employed_wages = [h.wage for h in households if h.employed]
     avg_wage = isempty(employed_wages) ? wage_params.base_wage : 
                sum(employed_wages) / length(employed_wages)
     
-    # Collect contributions from employed (payroll tax)
+    # Collect UI contributions from employed (payroll tax)
     # BUG 27 FIX: UI contributions must be deducted from household wealth.
-    # Previously, contributions were added to the fund but NOT deducted from
-    # households — the payroll tax was "free money" appearing from nowhere.
     total_wages_for_ui = sum(employed_wages; init=0.0)
-    contributions = total_wages_for_ui * fund.contribution_rate
+    ui_tax_rate = stimulus_params.ui_enabled ? stimulus_params.ui_payroll_tax_rate : fund.contribution_rate
+    contributions = total_wages_for_ui * ui_tax_rate
     fund.balance += contributions
     
     # Deduct UI contributions from each employed household
     for h in households
         if h.employed
-            ui_tax = h.wage * fund.contribution_rate
+            ui_tax = h.wage * ui_tax_rate
             h.wealth -= ui_tax
             h.wealth = max(0.0, h.wealth)
         end
     end
     
-    # Pay benefits to unemployed
-    benefit_per_person = avg_wage * fund.benefit_rate
+    # === Phase 12a: Unemployment Insurance (Duration-Limited) ===
+    # Pay benefits to unemployed based on prior wage and weeks claimed
     unemployed_households = filter(h -> !h.employed, households)
-    total_benefits_needed = benefit_per_person * length(unemployed_households)
     
-    # Pay from fund, with government transfer if depleted
-    # BUG 28 FIX: Previously, when the fund was depleted, a "central bank 
-    # backstop" created money from nothing to pay benefits. This was hidden
-    # money creation — the fund was depleted 84% of the time, creating ~0.3%
-    # of GDP per month in new money. In reality, when UI trust funds are
-    # depleted, the GOVERNMENT covers the shortfall through borrowing (e.g.,
-    # US states borrow from the federal UI trust fund, which borrows from
-    # Treasury). This must be an explicit fiscal cost, not money printing.
-    if fund.balance >= total_benefits_needed
-        actual_benefits_paid = total_benefits_needed
-        fund.balance -= total_benefits_needed
+    total_base_ui_paid = 0.0
+    total_enhanced_ui_paid = 0.0
+    n_receiving_base_ui = 0
+    n_receiving_enhanced_ui = 0
+    
+    for h in unemployed_households
+        # Update weeks claimed (convert months to weeks: 1 month ≈ 4.33 weeks)
+        h.ui_weeks_claimed += 4  # Approximate weekly increment per month
+        
+        # Calculate base UI benefit (if enabled and within duration)
+        base_ui_benefit = 0.0
+        if stimulus_params.ui_enabled
+            base_ui_benefit = calculate_ui_benefit(
+                h.prior_wage,
+                h.months_unemployed,
+                stimulus_params
+            )
+        else
+            # Fallback to legacy fund.benefit_rate
+            base_ui_benefit = avg_wage * fund.benefit_rate
+        end
+        
+        # Calculate enhanced UI benefit (if crisis mode active)
+        enhanced_ui_benefit = 0.0
+        if stimulus_state.enhanced_ui_active
+            enhanced_ui_benefit = calculate_enhanced_ui_benefit(
+                h.prior_wage,
+                h.months_unemployed,
+                stimulus_params,
+                stimulus_state
+            )
+            if enhanced_ui_benefit > 0
+                n_receiving_enhanced_ui += 1
+            end
+        end
+        
+        # Total UI benefit for this household
+        total_benefit = base_ui_benefit + enhanced_ui_benefit
+        
+        if total_benefit > 0
+            h.income += total_benefit
+            h.wealth += total_benefit
+            h.wealth = clamp(h.wealth, 0.0, 1e6)
+            
+            total_base_ui_paid += base_ui_benefit
+            total_enhanced_ui_paid += enhanced_ui_benefit
+            
+            if base_ui_benefit > 0
+                n_receiving_base_ui += 1
+            end
+        end
+    end
+    
+    # Pay UI from fund, with government backstop
+    total_ui_needed = total_base_ui_paid + total_enhanced_ui_paid
+    if fund.balance >= total_ui_needed
+        fund.balance -= total_ui_needed
     else
-        # Fund depleted — government transfers the shortfall
-        actual_benefits_paid = total_benefits_needed
-        govt_ui_transfer = total_benefits_needed - fund.balance
+        # Fund depleted — government covers shortfall
+        govt_ui_transfer = total_ui_needed - fund.balance
         fund.balance = 0.0
-        # Government covers the gap: adds to spending and debt
         govt.spending += govt_ui_transfer
     end
     
-    # Distribute benefits to unemployed
-    if length(unemployed_households) > 0
-        benefit_per_person_actual = actual_benefits_paid / length(unemployed_households)
-        for h in unemployed_households
-            h.income += benefit_per_person_actual
-            h.wealth += benefit_per_person_actual
-            # Safety bound
-            h.wealth = clamp(h.wealth, 0.0, 1e6)
+    # Track UI payments in stimulus state
+    stimulus_state.total_ui_paid += total_base_ui_paid
+    stimulus_state.total_enhanced_ui_paid += total_enhanced_ui_paid
+    
+    # === Phase 12b: Discretionary Stimulus Check ===
+    # Check if we should activate discretionary stimulus
+    current_unemployment_for_stimulus = length(unemployed_households) / length(households)
+    gdp_growth_for_stimulus = if last_metrics !== nothing && last_metrics.gdp > 0
+        # Approximate quarterly GDP growth from monthly
+        monthly_gdp = sum(f.revenue for f in active_firms; init=0.0)
+        (monthly_gdp - last_metrics.gdp) / last_metrics.gdp * 3  # Approximate quarterly
+    else
+        0.0
+    end
+    
+    if should_activate_stimulus(current_unemployment_for_stimulus, gdp_growth_for_stimulus,
+                                stimulus_params, stimulus_state)
+        # Calculate annual GDP for package sizing
+        annual_gdp = sum(f.revenue for f in active_firms; init=0.0) * 12
+        activate_stimulus!(stimulus_state, annual_gdp, stimulus_params)
+    end
+    
+    # Update cooldown counter
+    if !stimulus_state.is_active
+        stimulus_state.months_since_last_stimulus += 1
+    end
+    
+    # Disburse monthly stimulus if active
+    stimulus_disbursement = disburse_monthly_stimulus!(stimulus_state, stimulus_params)
+    
+    if stimulus_disbursement.tax_cuts > 0 || stimulus_disbursement.spending > 0 || 
+       stimulus_disbursement.transfers > 0
+        
+        # --- Tax Cuts/Rebates: distribute to employed households ---
+        if stimulus_disbursement.tax_cuts > 0
+            total_employed_income = sum(h.income for h in households if h.employed; init=1.0)
+            for h in households
+                if h.employed && total_employed_income > 0
+                    rebate_share = h.income / total_employed_income
+                    rebate = stimulus_disbursement.tax_cuts * rebate_share
+                    h.income += rebate
+                    h.wealth += rebate
+                end
+            end
+        end
+        
+        # --- Infrastructure Spending: add to government spending (flows to contractors) ---
+        if stimulus_disbursement.spending > 0
+            # This extra spending flows through the normal govt spending channels
+            # to contractors and creates demand for private firms
+            govt.spending += stimulus_disbursement.spending
+        end
+        
+        # --- Safety Net Transfers: distribute to bottom 50% and unemployed ---
+        if stimulus_disbursement.transfers > 0
+            transfer_recipients = filter(h -> !h.employed || h.wealth_quintile <= 2, households)
+            if !isempty(transfer_recipients)
+                transfer_each = stimulus_disbursement.transfers / length(transfer_recipients)
+                for h in transfer_recipients
+                    h.income += transfer_each
+                    h.wealth += transfer_each
+                end
+            end
+        end
+        
+        # Add stimulus spending to government fiscal cost
+        govt.spending += stimulus_disbursement.tax_cuts + stimulus_disbursement.transfers
+    end
+    
+    # === Stimulus Checks (one-time during crisis activation) ===
+    if stimulus_state.is_active && stimulus_state.months_active == 1 && 
+       stimulus_params.stimulus_check_amount > 0
+        # First month of stimulus: send checks
+        for h in households
+            if !h.received_stimulus_check
+                check_amount = calculate_stimulus_check(h.income, stimulus_params)
+                if check_amount > 0
+                    h.income += check_amount
+                    h.wealth += check_amount
+                    h.received_stimulus_check = true
+                    stimulus_state.total_stimulus_checks_paid += check_amount
+                    stimulus_state.n_stimulus_checks_sent += 1
+                end
+            end
+        end
+        # Add to government spending
+        govt.spending += stimulus_state.total_stimulus_checks_paid
+    end
+    
+    # === Phase 12c: PPP-Style Firm Support ===
+    if stimulus_state.ppp_active && stimulus_params.ppp_enabled
+        for f in active_firms
+            if f.sector in (:private, :contractor, :self_employed)
+                n_emp = length(f.employees)
+                
+                # Check if newly eligible (not already enrolled)
+                if !(f.id in stimulus_state.ppp_firms_enrolled) &&
+                   firm_eligible_for_ppp(n_emp, f.sector, stimulus_params)
+                    
+                    # Calculate and disburse grant
+                    grant_amount = calculate_ppp_grant(n_emp, f.wage_offer, stimulus_params)
+                    f.cash += grant_amount
+                    
+                    # Track enrollment and baseline headcount
+                    push!(stimulus_state.ppp_firms_enrolled, f.id)
+                    stimulus_state.ppp_baseline_headcount[f.id] = n_emp
+                    stimulus_state.total_ppp_disbursed += grant_amount
+                    stimulus_state.n_ppp_firms_helped += 1
+                    
+                    # Add to government spending
+                    govt.spending += grant_amount
+                end
+            end
+        end
+        
+        # Check forgiveness for enrolled firms (at end of PPP period)
+        if stimulus_state.months_active >= stimulus_params.ppp_months_covered
+            for firm_id in collect(stimulus_state.ppp_firms_enrolled)
+                f = findfirst(ff -> ff.id == firm_id && ff.is_active, firms)
+                if f !== nothing
+                    firm = firms[f]
+                    baseline = get(stimulus_state.ppp_baseline_headcount, firm_id, 0)
+                    current = length(firm.employees)
+                    
+                    forgiveness_rate = check_ppp_forgiveness(current, baseline, stimulus_params)
+                    grant_per_firm = stimulus_params.ppp_months_covered * baseline * firm.wage_offer
+                    forgiven_amount = grant_per_firm * forgiveness_rate
+                    stimulus_state.total_ppp_forgiven += forgiven_amount
+                end
+            end
+            # Clear enrolled firms after processing
+            empty!(stimulus_state.ppp_firms_enrolled)
+            empty!(stimulus_state.ppp_baseline_headcount)
         end
     end
     
@@ -2131,6 +2316,8 @@ function run_simulation(
     qe_params::QEParams = QEParams(),
     bailout_params::BailoutParams = BailoutParams(),
     foreclosure_params::ForeclosureParams = ForeclosureParams(),
+    # Phase 12: Fiscal Stimulus
+    stimulus_params::StimulusParams = StimulusParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -2171,6 +2358,8 @@ function run_simulation(
             qe_params = qe_params,
             bailout_params = bailout_params,
             foreclosure_params = foreclosure_params,
+            # Phase 12: Stimulus params
+            stimulus_params = stimulus_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -2223,6 +2412,8 @@ function run_simulation_with_economy(
     qe_params::QEParams = QEParams(),
     bailout_params::BailoutParams = BailoutParams(),
     foreclosure_params::ForeclosureParams = ForeclosureParams(),
+    # Phase 12: Fiscal Stimulus
+    stimulus_params::StimulusParams = StimulusParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -2258,6 +2449,8 @@ function run_simulation_with_economy(
             qe_params = qe_params,
             bailout_params = bailout_params,
             foreclosure_params = foreclosure_params,
+            # Phase 12: Stimulus params
+            stimulus_params = stimulus_params,
             rng = rng,
             last_metrics = last_metrics
         )

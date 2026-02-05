@@ -119,4 +119,10 @@ to wealthy households who have lower MPC, dampening demand effects.
     shares_held::Float64 = 0.0             # Number of index "shares" owned
     cost_basis::Float64 = 0.0              # Total amount paid for shares (cumulative)
     unrealized_gain::Float64 = 0.0         # Current value - cost basis (can be negative)
+    
+    # Unemployment Insurance Tracking (Phase 12: Fiscal Stimulus)
+    # These fields track UI eligibility and prior wage for benefit calculation.
+    prior_wage::Float64 = 0.0              # Wage at last employment (for UI calculation)
+    ui_weeks_claimed::Int = 0              # Weeks of UI already claimed this spell
+    received_stimulus_check::Bool = false  # Already received one-time check
 end

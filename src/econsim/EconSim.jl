@@ -93,6 +93,10 @@ export QEParams
 export BailoutParams
 export ForeclosureParams
 
+# Phase 12: Fiscal Stimulus types
+export StimulusParams
+export StimulusState
+
 # Export stock market functions
 export initialize_stock_market!
 export update_stock_market!
@@ -157,6 +161,13 @@ export calculate_principal_reduction, execute_homeowner_bailout!
 export process_homeowner_bailouts!
 export apply_fire_sale_impact!, add_to_reo!, liquidate_reo!
 export update_federal_reserve!, fed_statistics, print_fed_report
+
+# Phase 12: Fiscal Stimulus functions
+export calculate_ui_benefit, calculate_enhanced_ui_benefit
+export calculate_progressive_tax
+export should_activate_stimulus, activate_stimulus!
+export disburse_monthly_stimulus!, calculate_stimulus_check
+export firm_eligible_for_ppp, calculate_ppp_grant, check_ppp_forgiveness
 
 #==============================================================================#
 # Calibration Data (Phase 2: Worker Heterogeneity)
