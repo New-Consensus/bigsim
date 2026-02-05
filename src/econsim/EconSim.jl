@@ -59,6 +59,9 @@ export Household
 export Firm
 export CentralBank
 export CommercialBank
+export Bank
+export BankingSector
+export BankingParams
 export UnemploymentFund
 export Government
 export HousingSector
@@ -126,6 +129,14 @@ export accept_deposit!, withdraw_deposit!, make_loan!
 export receive_loan_payment!, write_off_loan!
 export pay_deposit_interest!, calculate_period_profit!
 export reset_period_accounting!, bank_statistics
+
+# Export banking sector functions (Phase 10)
+export create_banks, initialize_banking_sector!
+export total_bank_assets, update_bank_balance_sheet!, update_banking_aggregates!
+export calculate_credit_multiplier!, assign_bank_to_mortgage, assign_bank_to_firm
+export sync_loans_to_banks!, process_firm_default!, process_foreclosure_loss!
+export process_interest_income!
+export banking_statistics, bank_details, print_banking_report
 
 #==============================================================================#
 # Calibration Data (Phase 2: Worker Heterogeneity)

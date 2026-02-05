@@ -149,6 +149,16 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     avg_gain_q5::Float64 = 0.0            # Average unrealized gain for Q5 (rich)
     avg_gain_q1::Float64 = 0.0            # Average unrealized gain for Q1 (poor)
     pct_underwater::Float64 = 0.0         # % of shareholders with negative gains
+    
+    # Banking Sector (Phase 10: Banks & Balance Sheets)
+    banking_total_assets::Float64 = 0.0   # Total assets across all banks
+    banking_total_equity::Float64 = 0.0   # Total bank equity
+    banking_avg_capital_ratio::Float64 = 0.10  # Asset-weighted avg capital ratio
+    banking_credit_multiplier::Float64 = 1.0   # Credit availability (1.0 = normal)
+    banking_insolvent_count::Int = 0      # Number of insolvent banks
+    banking_stressed_count::Int = 0       # Number of stressed (low capital) banks
+    banking_bad_debt_month::Float64 = 0.0 # Bad debt this period
+    banking_cumulative_bad_debt::Float64 = 0.0  # Total bad debt over time
 end
 
 #==============================================================================#
@@ -468,6 +478,20 @@ function collect_metrics(
         count(h -> h.unrealized_gain < 0, shareholders) / length(shareholders)
     end
     
+    #==========================================================================
+    # Phase 10: Banking Sector Metrics
+    ==========================================================================#
+    
+    banking_stats = banking_statistics(economy.banking_sector)
+    banking_total_assets = banking_stats.total_assets
+    banking_total_equity = banking_stats.total_equity
+    banking_avg_capital_ratio = banking_stats.avg_capital_ratio
+    banking_credit_multiplier = banking_stats.credit_multiplier
+    banking_insolvent_count = banking_stats.insolvent_count
+    banking_stressed_count = banking_stats.stressed_count
+    banking_bad_debt_month = economy.banking_sector.total_bad_debt_this_period
+    banking_cumulative_bad_debt = banking_stats.total_bad_debt
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -547,7 +571,16 @@ function collect_metrics(
         n_shareholders = n_shareholders,
         avg_gain_q5 = avg_gain_q5,
         avg_gain_q1 = avg_gain_q1,
-        pct_underwater = pct_underwater
+        pct_underwater = pct_underwater,
+        # Phase 10: Banking Sector
+        banking_total_assets = banking_total_assets,
+        banking_total_equity = banking_total_equity,
+        banking_avg_capital_ratio = banking_avg_capital_ratio,
+        banking_credit_multiplier = banking_credit_multiplier,
+        banking_insolvent_count = banking_insolvent_count,
+        banking_stressed_count = banking_stressed_count,
+        banking_bad_debt_month = banking_bad_debt_month,
+        banking_cumulative_bad_debt = banking_cumulative_bad_debt
     )
 end
 

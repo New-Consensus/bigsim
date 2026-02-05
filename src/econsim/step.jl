@@ -165,6 +165,9 @@ function step!(
     # Reset bank period accounting
     reset_period_accounting!(cbank)
     
+    # Phase 10: Reset banking sector period accounting
+    reset_period_accounting!(economy.banking_sector)
+    
     # Note: Deposits are a SUBSET of wealth, not separate
     # Households keep part of their wealth as bank deposits
     # We don't need to transfer - just track that deposits <= wealth
@@ -205,6 +208,10 @@ function step!(
     cbank.interest_expense += total_deposit_interest
     # Also update bank's aggregate deposit tracking
     cbank.deposits += total_deposit_interest
+    
+    # Phase 10: Process banking sector interest income
+    # Banks earn net interest margin on their loan portfolios
+    process_interest_income!(economy.banking_sector)
     
     #==========================================================================
     # Phase 3: CREDIT PHASE (Working Capital)
@@ -948,8 +955,21 @@ function step!(
             
             # --- 3. Check for foreclosure ---
             if h.months_delinquent > 0
+                # Phase 10: Capture mortgage info before foreclosure for bank loss calculation
+                pre_foreclosure_mortgage = h.mortgage_balance
+                pre_foreclosure_home_value = h.home_value
+                
                 foreclosed = process_foreclosure!(h, housing_market, housing_market_params)
                 # Foreclosed household becomes renter (will pay rent in HousingSector)
+                
+                # Phase 10: Process bank loss from foreclosure
+                if foreclosed
+                    process_foreclosure_loss!(
+                        economy.banking_sector,
+                        pre_foreclosure_mortgage,
+                        pre_foreclosure_home_value
+                    )
+                end
             end
         end
     end
@@ -1379,11 +1399,15 @@ function step!(
                     new_insolvencies += 1
                     
                     # Track the default amount (remaining debt)
-                    total_debt_defaults += total_debt(firm)
+                    default_amount = total_debt(firm)
+                    total_debt_defaults += default_amount
                     
-                    # Record bad debt on bank (Phase 10 preparation)
-                    # For now, just track it; bank balance sheet impact in Phase 10
-                    cbank.total_bad_debt += total_debt(firm)
+                    # Record bad debt on commercial bank (legacy tracking)
+                    cbank.total_bad_debt += default_amount
+                    
+                    # Phase 10: Process firm default through banking sector
+                    # This distributes losses to individual banks by market share
+                    process_firm_default!(economy.banking_sector, default_amount)
                 end
             else
                 # Has some cash buffer, reduce distress slowly
@@ -1938,6 +1962,14 @@ function step!(
     
     # Ensure debt is never negative (surplus would reduce debt)
     govt.debt = max(0.0, govt.debt)
+    
+    #==========================================================================
+    # Phase 16b: BANKING SECTOR SYNC (Phase 10)
+    # - Sync loan portfolios to individual banks
+    # - Update bank balance sheets with current loan totals
+    # - Calculate credit multiplier (credit crunch effect)
+    ==========================================================================#
+    sync_loans_to_banks!(economy.banking_sector, households, active_firms)
     
     #==========================================================================
     # Phase 17: DATA COLLECTION PHASE

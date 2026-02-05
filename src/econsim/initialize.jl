@@ -806,6 +806,24 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     @info "Initialized housing market: $(round(housing_market.homeownership_rate * 100, digits=1))% ownership, avg LTV=$(round(housing_market.avg_ltv * 100, digits=1))%"
     
     #==========================================================================
+    STEP 12: Initialize Banking Sector (Phase 10)
+    
+    Create 13 real US banks + Regional Banks aggregate, each with:
+    - Market share based on actual banking sector data
+    - Portion of mortgages and firm loans proportional to share
+    - Initial capital ratio at healthy 10%
+    ==========================================================================#
+    total_mortgage_debt_init = sum(h.mortgage_balance for h in households; init=0.0)
+    total_firm_debt_init = sum(total_debt(f) for f in firms if f.is_active; init=0.0)
+    
+    banking_sector = BankingSector()
+    initialize_banking_sector!(banking_sector, total_mortgage_debt_init, total_firm_debt_init)
+    
+    bank_stats = banking_statistics(banking_sector)
+    @info "Initialized banking sector (Phase 10): 14 banks, total assets=\$$(round(bank_stats.total_assets, digits=0)), " *
+          "avg capital ratio=$(round(bank_stats.avg_capital_ratio * 100, digits=1))%"
+    
+    #==========================================================================
     Create and return Economy
     ==========================================================================#
     economy = Economy(
@@ -813,6 +831,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         firms = firms,
         bank = bank,
         commercial_bank = commercial_bank,
+        banking_sector = banking_sector,
         unemployment_fund = unemployment_fund,
         government = government,
         housing = housing,

@@ -4,6 +4,7 @@ include("household.jl")
 include("firm.jl")
 include("bank.jl")
 include("commercial_bank.jl")
+include("banking_sector.jl")
 include("fund.jl")
 include("government.jl")
 include("housing.jl")
@@ -420,6 +421,7 @@ Container struct holding all economic entities.
 - `firms::Vector{Firm}`: All firms in the economy
 - `bank::CentralBank`: The central bank (lender of last resort)
 - `commercial_bank::CommercialBank`: Commercial bank (credit intermediation)
+- `banking_sector::BankingSector`: Individual banks with balance sheets (Phase 10)
 - `unemployment_fund::UnemploymentFund`: Automatic stabilizer fund
 - `government::Government`: Fiscal policy and counter-cyclical spending
 - `housing::HousingSector`: Housing/real estate sector (non-tradable, rising prices)
@@ -432,6 +434,10 @@ It holds mutable references to all entities and tracks the simulation step.
 The commercial bank intermediates between household savers and firm borrowers,
 implementing fractional reserve banking and enabling the credit multiplier.
 
+The banking_sector (Phase 10) tracks 13 individual banks with real US market shares.
+Banks hold mortgage and firm loans, and can become insolvent from bad debt.
+Insolvent banks stop lending, creating credit crunch dynamics.
+
 The housing sector provides a crucial inflation anchor - unlike manufactured goods
 where productivity gains reduce prices, housing prices rise with wages, preventing
 the deflation death spiral that would otherwise occur.
@@ -441,6 +447,7 @@ the deflation death spiral that would otherwise occur.
     firms::Vector{Firm} = Firm[]
     bank::CentralBank = CentralBank()
     commercial_bank::CommercialBank = CommercialBank()
+    banking_sector::BankingSector = BankingSector()
     unemployment_fund::UnemploymentFund = UnemploymentFund()
     government::Government = Government()
     housing::HousingSector = HousingSector()
