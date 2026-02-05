@@ -277,9 +277,9 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
         
         # Markup varies by sector
         if sector == :private
-            markup = params.base_markup * (0.8 + 0.4 * rand(rng))
+            markup = params.base_markup * (0.95 + 0.1 * rand(rng))  # Tighter range around target
         elseif sector == :contractor
-            markup = params.base_markup * (0.8 + 0.4 * rand(rng))  # Contractors have private-like markup
+            markup = params.base_markup * (0.95 + 0.1 * rand(rng))  # Tighter range (contractors same as private)
         elseif sector == :self_employed
             markup = 0.10  # Self-employed: lower markup
         else

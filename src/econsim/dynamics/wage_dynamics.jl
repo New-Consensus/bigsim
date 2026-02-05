@@ -221,14 +221,14 @@ function apply_sector_wage_anchoring!(firms::Vector{Firm}, households::Vector{Ho
         end
         
         if f.sector == :government
-            # Government wages: 90% of market, adjusted annually
-            # Government pay scales are set by legislation, not monthly market dynamics
-            if step % 12 == 0  # Annual adjustment only
-                target_wage = market_wage * 0.90
-                # Move 50% toward target (large annual step)
-                f.wage_offer = f.wage_offer * 0.5 + target_wage * 0.5
-                f.posted_wage = f.wage_offer
-            end
+            # Government wages: 90% of market, adjusted monthly (smooth)
+            # Previously adjusted annually (step % 12 == 0) with 50% jumps,
+            # which caused discrete spikes in avg_wage → rent spikes.
+            # Now adjusts 4%/month (≈ 50%/year effective rate, but smooth).
+            target_wage = market_wage * 0.90
+            gap = target_wage - f.wage_offer
+            f.wage_offer += gap * 0.04
+            f.posted_wage = f.wage_offer
             
         elseif f.sector == :nonprofit
             # Nonprofit wages: 85% of market, slow monthly adjustment
