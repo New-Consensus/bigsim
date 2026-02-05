@@ -64,6 +64,11 @@ Based on historical data from stock-bubble-history.md research:
     base_return::Float64 = 0.10          # 10% annual expected return
     volatility::Float64 = 0.04           # 4% monthly std dev
     pe_adjustment_speed::Float64 = 0.10  # Speed of P/E adjustment to target
+    
+    # Phase 14: Speculation/momentum dynamics (Real US Economy preset)
+    # When prices rise, FOMO brings in more buyers, pushing prices higher
+    speculation_momentum::Float64 = 0.0   # 0 = no momentum (stable), 0.05 = realistic
+    momentum_persistence::Float64 = 0.8   # How sticky is momentum (0-1)
 end
 
 """
@@ -135,6 +140,9 @@ P/E naturally mean-reverts to base_pe (~17) but can deviate during bubbles.
     
     # Tracking
     total_dividends_paid::Float64 = 0.0  # Dividends this period
+    
+    # Phase 14: Momentum state for speculation dynamics
+    momentum_state::Float64 = 0.0        # Current momentum (-1 to 1, 0 = neutral)
 end
 
 """
@@ -256,13 +264,49 @@ function update_stock_market!(
             market.crash_remaining = 0.0
             market.bubble_months = 0
             market.is_in_bubble = false
+            market.momentum_state = -0.1  # Reset momentum to slightly negative post-crash
         end
+        
+        # Crash kills momentum (fear replaces greed)
+        market.momentum_state *= 0.5
     else
         # Normal dynamics: index follows earnings with P/E mean reversion
         
-        # Target P/E: base + small random sentiment
-        pe_sentiment = randn(rng) * 0.5  # Small noise around base
-        target_pe = params.base_pe + pe_sentiment
+        # --- Phase 14: Momentum/Speculation Dynamics ---
+        # When prices rise, FOMO brings more buyers, pushing prices higher
+        # This is the self-reinforcing cycle that creates bubbles
+        if params.speculation_momentum > 0.0
+            # Update momentum based on recent returns (FOMO effect)
+            # Use annual return for more meaningful signal
+            return_signal = market.annual_return  # Already annualized
+            
+            # Momentum responds to returns with speculation coefficient
+            # Scale factor of 4 makes momentum responsive
+            momentum_input = return_signal * params.speculation_momentum * 4.0
+            
+            # "Animal spirits" - random sentiment shocks that can initiate cycles
+            # Medium shocks (6%) to get cycles started while keeping ~10-15 year cycle
+            animal_spirits = randn(rng) * 0.06
+            momentum_input += animal_spirits
+            
+            # Momentum is sticky (persistent) - use weighted average
+            # Lower weight on new input for slower building cycles
+            new_weight = 1.0 - params.momentum_persistence * 0.90
+            market.momentum_state = market.momentum_state * (1 - new_weight) + 
+                                   momentum_input * new_weight
+            
+            # Clamp momentum to reasonable range
+            market.momentum_state = clamp(market.momentum_state, -0.6, 0.6)
+        else
+            # Reset momentum when momentum dynamics disabled
+            market.momentum_state = 0.0
+        end
+        
+        # Target P/E: base + sentiment + momentum
+        # Momentum has strong effect on P/E (up to +/- 10 from base with momentum at 0.5)
+        pe_sentiment = randn(rng) * 1.5  # Random sentiment noise
+        pe_momentum_boost = market.momentum_state * 20.0  # Very strong momentum effect
+        target_pe = params.base_pe + pe_sentiment + pe_momentum_boost
         pe_change_rate = params.pe_adjustment_speed
     end
     

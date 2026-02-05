@@ -85,6 +85,11 @@ Based on Case-Shiller housing data and research from housing-bubble-history.md:
     mortgage_rate::Float64 = 0.065           # 6.5% annual rate
     mortgage_term_years::Int = 30            # 30-year mortgage
     foreclosure_months::Int = 12             # Months before foreclosure
+    
+    # Phase 14: Speculation/momentum dynamics (Real US Economy preset)
+    # Rising prices attract more buyers (FOMO), pushing prices higher
+    speculation_momentum::Float64 = 0.0      # 0 = stable, 0.03 = realistic (housing slower than stocks)
+    momentum_persistence::Float64 = 0.9      # Housing momentum is very sticky (slow to change)
 end
 
 """
@@ -162,6 +167,9 @@ The housing market differs from stocks in key ways:
     total_mortgage_debt::Float64 = 0.0       # Sum of all mortgage balances
     avg_ltv::Float64 = 0.60                  # Average LTV across homeowners
     homeownership_rate::Float64 = 0.65       # Current ownership rate
+    
+    # Phase 14: Momentum state for speculation dynamics
+    momentum_state::Float64 = 0.0            # Current momentum (-1 to 1, 0 = neutral)
 end
 
 """
@@ -325,10 +333,40 @@ function update_housing_market!(
             market.crash_remaining = 0.0
             market.bubble_months = 0
             market.is_in_bubble = false
+            market.momentum_state = -0.1  # Reset momentum to slightly negative post-crash
         end
+        
+        # Crash kills momentum (fear replaces greed)
+        market.momentum_state *= 0.7  # Slower decay than stocks (housing is stickier)
     else
-        # Normal dynamics: appreciation with noise
-        monthly_appreciation = params.base_appreciation / 12
+        # --- Phase 14: Housing Momentum/Speculation Dynamics ---
+        # Rising prices attract more buyers, pushing prices higher
+        # Housing momentum is slower but stickier than stocks
+        if params.speculation_momentum > 0.0
+            # Update momentum based on recent returns (FOMO effect)
+            return_signal = market.annual_return  # Use annual return for slower housing dynamics
+            momentum_input = return_signal * params.speculation_momentum
+            
+            # "Animal spirits" - random sentiment shocks (new developments, zoning changes, etc.)
+            # Housing animal spirits are smaller but can still initiate cycles
+            animal_spirits = randn(rng) * 0.01 * params.speculation_momentum
+            momentum_input += animal_spirits
+            
+            # Momentum is very sticky in housing (people plan purchases over years)
+            market.momentum_state = market.momentum_state * params.momentum_persistence + 
+                                   momentum_input * (1 - params.momentum_persistence)
+            
+            # Clamp momentum to prevent runaway
+            market.momentum_state = clamp(market.momentum_state, -0.15, 0.15)
+        else
+            # Reset momentum when momentum dynamics disabled
+            market.momentum_state = 0.0
+        end
+        
+        # Normal dynamics: appreciation with noise + momentum
+        base_monthly = params.base_appreciation / 12
+        momentum_boost = market.momentum_state * 1.0  # Stronger momentum effect
+        monthly_appreciation = base_monthly + momentum_boost / 12
         noise = randn(rng) * params.appreciation_volatility
         
         price_change = monthly_appreciation + noise

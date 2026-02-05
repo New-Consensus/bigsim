@@ -37,6 +37,14 @@ Parameters for banking sector dynamics.
     
     # Interest income
     net_interest_margin::Float64 = 0.025     # 2.5% annual NIM
+    
+    # Phase 14: Credit procyclicality (Real US Economy preset)
+    # During booms, banks loosen lending standards (accept higher LTVs, lend more)
+    # During busts, banks tighten (credit crunch)
+    credit_procyclicality::Float64 = 0.0     # 0 = no procyclicality, 0.3 = realistic
+    max_ltv_base::Float64 = 0.80             # Base max LTV (80%)
+    max_ltv_boom_adjustment::Float64 = 0.15  # Can rise to 95% in booms
+    max_debt_to_revenue_adjustment::Float64 = 1.0  # Firm leverage can grow 2x in booms
 end
 
 """
@@ -155,6 +163,12 @@ affecting firm borrowing capacity (credit crunch feedback loop).
     credit_multiplier::Float64 = 1.0
     insolvent_bank_count::Int = 0
     stressed_bank_count::Int = 0
+    
+    # Phase 14: Credit cycle tracking
+    # Tracks the boom/bust state for procyclical lending adjustments
+    credit_cycle_state::Float64 = 0.0     # -1 = bust, 0 = neutral, 1 = boom
+    current_max_ltv::Float64 = 0.80       # Current effective max LTV (can creep up in booms)
+    current_max_debt_to_revenue::Float64 = 3.0  # Current effective firm leverage limit
 end
 
 #==============================================================================#

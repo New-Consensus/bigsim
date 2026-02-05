@@ -1,0 +1,206 @@
+# Scenario Preset: "Real US Economy"
+# The economy we actually have. Bubbles every 10-15 years, crashes, bailouts for 
+# the rich, repeat.
+#
+# Historical pattern:
+# - 1987: Black Monday (stocks -22% in one day)
+# - 2000: Dot-com crash (stocks -49% over 2 years)
+# - 2008: GFC (stocks -57%, housing -27%)
+# - 2020: COVID crash (stocks -34%, V-shaped recovery)
+#
+# Key dynamics that create this pattern:
+# 1. Speculation/momentum: Rising prices → FOMO → more buying → higher prices
+# 2. Credit procyclicality: Booms → looser lending → more leverage → bigger bubble
+# 3. Leverage creep: LTVs drift upward, firms take on more debt in booms
+# 4. Bailout → re-inflation: Fed cuts rates, does QE, fuels next bubble
+#
+# This preset enables all these dynamics with parameters calibrated to produce
+# crashes roughly every 10-15 years (120-180 months).
+
+"""
+    real_us_economy_params()
+
+Returns a NamedTuple of all parameters configured for the "Real US Economy" scenario.
+This is the boom-bust cycle economy with speculative dynamics and bailouts.
+
+# Properties
+- Speculation momentum enabled (FOMO buying in stocks and housing)
+- Credit procyclicality (banks loosen standards in booms)
+- Leverage creep (LTVs and firm debt rise in booms)
+- Aggressive Fed response (creates the "Fed put")
+- Bank bailouts enabled (TARP-style)
+- No homeowner bailouts (what actually happened)
+"""
+function real_us_economy_params()
+    (
+        name = "Real US Economy",
+        description = "Bubbles every 10-15 years, crashes, bank bailouts, repeat.",
+        
+        # Stock market: momentum-driven, bubble-prone
+        # Key insight: Real markets have "animal spirits" - random sentiment shifts
+        # that can start momentum cycles. We model this with higher volatility
+        # and stronger momentum feedback.
+        stock_market_params = StockMarketParams(
+            base_pe = 17.0,
+            pe_bubble_threshold = 20.0,      # Bubble threshold
+            pe_severe_bubble = 28.0,
+            growth_bubble_threshold = 0.10,  # 10% annual growth = bubble
+            bubble_years_trigger = 2,        # Need 2 years of high growth
+            crash_prob_base = 0.02,          # 2% monthly when in bubble
+            crash_prob_severe = 0.08,        # 8% monthly in severe bubble
+            crash_mean = -0.40,              # Bigger crashes
+            crash_std = 0.15,
+            crash_floor = -0.60,             # Can crash up to 60%
+            volatility = 0.05,               # 5% volatility
+            pe_adjustment_speed = 0.20,      # Faster P/E adjustment
+            speculation_momentum = 0.15,     # Stronger FOMO coefficient
+            momentum_persistence = 0.92      # Momentum is very sticky
+        ),
+        
+        # Housing market: momentum-driven, slow-building bubbles
+        # Housing is slower than stocks but bubbles can still form
+        housing_market_params = HousingMarketParams(
+            base_appreciation = 0.05,        # 5% base (slightly above historical)
+            appreciation_volatility = 0.008, # Higher volatility
+            bubble_growth_threshold = 0.08,  # 8% = bubble territory
+            bubble_years_trigger = 2,        # 2 years to confirm bubble
+            price_to_income_bubble = 4.0,    # Lower P/I threshold
+            crash_prob_base = 0.004,         # 0.4% monthly in bubble
+            crash_magnitude_mean = -0.25,    # -25% mean crash
+            crash_magnitude_std = 0.10,
+            crash_floor = -0.40,             # Can crash up to 40%
+            crash_duration_years_min = 3.0,
+            crash_duration_years_max = 6.0,  # Long, grinding crashes
+            speculation_momentum = 0.05,     # Stronger momentum
+            momentum_persistence = 0.93      # Very persistent
+        ),
+        
+        # Banking: procyclical lending that amplifies bubbles
+        banking_params = BankingParams(
+            min_capital_ratio = 0.04,
+            target_capital_ratio = 0.10,
+            credit_procyclicality = 0.30,    # 30% looser in booms
+            max_ltv_base = 0.80,
+            max_ltv_boom_adjustment = 0.15,  # LTV can rise to 95% in booms
+            max_debt_to_revenue_adjustment = 1.5  # Firms can borrow 1.5x more in booms
+        ),
+        
+        # Fed: aggressive, creates the "Fed put"
+        fed_params = FedParams(
+            normal_rate = 0.05,
+            rate_floor = 0.0,
+            rate_cut_unemployment_trigger = 0.055,  # Cut earlier
+            rate_cut_stock_trigger = -0.15,   # Cut on smaller stock decline
+            rate_cut_increment = 0.005,       # Bigger cuts (50bp)
+            mortgage_spread = 0.015
+        ),
+        
+        # QE: aggressive, supports asset prices
+        qe_params = QEParams(
+            trigger_rate = 0.005,            # Start QE at 0.5%
+            monthly_purchases = 100.0,       # $100B/month
+            max_balance_sheet = 10000.0,     # Can go to $10T
+            mbs_share = 0.60
+        ),
+        
+        # Bailouts: banks only (what actually happened in 2008)
+        bailout_params = BailoutParams(
+            homeowner_bailout_enabled = false,  # This is the key difference
+            tier1_coverage = 1.0,               # 100% recap for TBTF
+            tier2_coverage = 0.85,              # 85% for mid-size
+            forced_merger_enabled = true
+        ),
+        
+        # Stimulus: some response, but not aggressive
+        stimulus_params = StimulusParams(
+            ui_enabled = true,
+            ui_weeks = 26,
+            ui_replacement_rate = 0.50,
+            enhanced_ui_enabled = false,     # No $600 boost (that was COVID-era)
+            stimulus_check_amount = 0.0,
+            ppp_enabled = false
+        ),
+        
+        # Firm debt: allows leverage creep
+        firm_debt_params = FirmDebtParams(
+            max_debt_to_revenue = 4.0,       # Higher base limit
+            principal_repayment_rate = 0.008, # Slower paydown
+            insolvency_months = 4            # More tolerance for distress
+        )
+    )
+end
+
+"""
+    load_real_us_economy()
+
+Convenience function to load the Real US Economy preset.
+"""
+load_real_us_economy() = real_us_economy_params()
+
+#==============================================================================#
+# Credit Cycle Dynamics
+#==============================================================================#
+
+"""
+    update_credit_cycle!(banking_sector::BankingSector, stock_market::StockMarket, 
+                         housing_market::HousingMarket, params::BankingParams)
+
+Update the credit cycle state based on asset prices.
+This implements the procyclical lending dynamics:
+- Rising asset prices → banks feel confident → loosen standards
+- Falling asset prices → banks get scared → tighten standards
+
+Called each step when credit_procyclicality > 0.
+"""
+function update_credit_cycle!(
+    banking_sector::BankingSector,
+    stock_market,  # Type hint causes issues with include order
+    housing_market,
+    params::BankingParams
+)
+    if params.credit_procyclicality <= 0
+        # No procyclicality - keep defaults
+        banking_sector.credit_cycle_state = 0.0
+        banking_sector.current_max_ltv = params.max_ltv_base
+        banking_sector.current_max_debt_to_revenue = 3.0
+        return
+    end
+    
+    # Calculate boom/bust signal from asset returns
+    # Use rolling annual returns from both stock and housing markets
+    stock_signal = stock_market.annual_return  # -1 to +1 typically
+    housing_signal = housing_market.annual_return
+    
+    # Weighted average (housing is more important for credit cycle)
+    combined_signal = 0.4 * stock_signal + 0.6 * housing_signal
+    
+    # Smooth update to credit cycle state (very persistent)
+    alpha = 0.05  # Slow adjustment
+    banking_sector.credit_cycle_state = banking_sector.credit_cycle_state * (1 - alpha) + 
+                                        combined_signal * alpha
+    
+    # Clamp to reasonable range
+    banking_sector.credit_cycle_state = clamp(banking_sector.credit_cycle_state, -0.5, 0.5)
+    
+    # Calculate effective lending standards
+    cycle = banking_sector.credit_cycle_state
+    procyclicality = params.credit_procyclicality
+    
+    # LTV adjustment: in booms, banks accept higher LTVs
+    # cycle=0.3, procyclicality=0.3 → adjustment = 0.3 * 0.3 * 0.15 = 0.0135
+    # cycle=0.5, procyclicality=0.3 → adjustment = 0.5 * 0.3 * 0.15 = 0.0225
+    ltv_adjustment = cycle * procyclicality * params.max_ltv_boom_adjustment
+    banking_sector.current_max_ltv = clamp(
+        params.max_ltv_base + ltv_adjustment,
+        0.70,  # Floor: never go below 70% LTV
+        0.97   # Cap: never above 97% (subprime territory)
+    )
+    
+    # Firm leverage adjustment: in booms, firms can borrow more
+    leverage_adjustment = cycle * procyclicality * params.max_debt_to_revenue_adjustment
+    banking_sector.current_max_debt_to_revenue = clamp(
+        3.0 + leverage_adjustment,
+        2.0,   # Floor: at least 2x debt/revenue
+        6.0    # Cap: never above 6x (extremely leveraged)
+    )
+end

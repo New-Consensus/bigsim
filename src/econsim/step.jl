@@ -96,6 +96,8 @@ function step!(
     stock_market_params::StockMarketParams = StockMarketParams(),
     housing_market_params::HousingMarketParams = HousingMarketParams(),
     firm_debt_params::FirmDebtParams = FirmDebtParams(),
+    # Phase 10: Banking Sector
+    banking_params::BankingParams = BankingParams(),
     # Phase 11: Federal Reserve & Crisis Mechanics
     fed_params::FedParams = FedParams(),
     qe_params::QEParams = QEParams(),
@@ -1631,6 +1633,26 @@ function step!(
     investment_results = run_household_investment_phase!(households, stock_market)
     
     #==========================================================================
+    # Phase 13e: CREDIT CYCLE UPDATE (Phase 14: Scenario Presets)
+    # - Update credit cycle state based on asset prices
+    # - Adjust effective LTV limits and firm leverage limits
+    # - This implements procyclical lending: banks loosen in booms, tighten in busts
+    #
+    # Only active when banking_params.credit_procyclicality > 0
+    # (Real US Economy preset enables this, Neolib Utopia does not)
+    ==========================================================================#
+    
+    if banking_params.credit_procyclicality > 0
+        # Import the update function from Presets module
+        update_credit_cycle!(
+            economy.banking_sector,
+            economy.stock_market,
+            economy.housing_market,
+            banking_params
+        )
+    end
+    
+    #==========================================================================
     # Phase 14: FIRM DYNAMICS PHASE
     # - Handle bankruptcies using new firm dynamics system
     # - Process new firm entry (when conditions favorable)
@@ -2311,6 +2333,8 @@ function run_simulation(
     stock_market_params::StockMarketParams = StockMarketParams(),
     housing_market_params::HousingMarketParams = HousingMarketParams(),
     firm_debt_params::FirmDebtParams = FirmDebtParams(),  # Phase 8
+    # Phase 10: Banking Sector
+    banking_params::BankingParams = BankingParams(),
     # Phase 11: Federal Reserve & Crisis Mechanics
     fed_params::FedParams = FedParams(),
     qe_params::QEParams = QEParams(),
@@ -2353,6 +2377,8 @@ function run_simulation(
             stock_market_params = stock_market_params,
             housing_market_params = housing_market_params,
             firm_debt_params = firm_debt_params,
+            # Phase 10: Banking params
+            banking_params = banking_params,
             # Phase 11: Fed params
             fed_params = fed_params,
             qe_params = qe_params,
@@ -2407,6 +2433,8 @@ function run_simulation_with_economy(
     stock_market_params::StockMarketParams = StockMarketParams(),
     housing_market_params::HousingMarketParams = HousingMarketParams(),
     firm_debt_params::FirmDebtParams = FirmDebtParams(),  # Phase 8
+    # Phase 10: Banking Sector
+    banking_params::BankingParams = BankingParams(),
     # Phase 11: Federal Reserve & Crisis Mechanics
     fed_params::FedParams = FedParams(),
     qe_params::QEParams = QEParams(),
@@ -2444,6 +2472,8 @@ function run_simulation_with_economy(
             stock_market_params = stock_market_params,
             housing_market_params = housing_market_params,
             firm_debt_params = firm_debt_params,
+            # Phase 10: Banking params
+            banking_params = banking_params,
             # Phase 11: Fed params
             fed_params = fed_params,
             qe_params = qe_params,

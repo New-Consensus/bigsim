@@ -344,4 +344,17 @@ include("scenario_simulation.jl")
 export run_scenario_simulation
 export run_scenario_experiment
 
+#==============================================================================#
+# Phase 14: Scenario Presets
+#==============================================================================#
+
+include("presets/presets.jl")
+
+using .Presets
+
+export load_preset, list_presets, describe_presets
+export load_neolib_utopia, load_real_us_economy, load_homeowner_bailout
+export neolib_utopia_params, real_us_economy_params, homeowner_bailout_params
+export update_credit_cycle!
+
 end # module
