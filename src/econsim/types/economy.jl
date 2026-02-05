@@ -7,6 +7,7 @@ include("commercial_bank.jl")
 include("fund.jl")
 include("government.jl")
 include("housing.jl")
+include("housing_market.jl")
 include("stock_market.jl")
 
 #==============================================================================#
@@ -399,6 +400,7 @@ the deflation death spiral that would otherwise occur.
     unemployment_fund::UnemploymentFund = UnemploymentFund()
     government::Government = Government()
     housing::HousingSector = HousingSector()
+    housing_market::HousingMarket = HousingMarket()
     stock_market::StockMarket = StockMarket()
     govt_spending_flow::GovtSpendingFlow = GovtSpendingFlow()
     step::Int = 0

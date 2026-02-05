@@ -94,6 +94,7 @@ function step!(
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
     stock_market_params::StockMarketParams = StockMarketParams(),
+    housing_market_params::HousingMarketParams = HousingMarketParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -893,6 +894,81 @@ function step!(
     # Housing construction (creates investment demand)
     available_credit = lending_capacity(cbank)
     housing_construction = run_housing_construction!(housing, available_credit)
+    
+    #==========================================================================
+    # Phase 9c: HOUSING MARKET UPDATE (Phase 7)
+    # - Update home price index based on market conditions
+    # - Scale household home values with market
+    # - Process mortgage payments
+    # - Check for foreclosures
+    # - Calculate housing wealth effect on consumption
+    #
+    # Housing wealth is 60-70% of median household net worth.
+    # Leverage amplification: 20% price drop = 100% equity loss at 80% LTV.
+    ==========================================================================#
+    
+    housing_market = economy.housing_market
+    
+    # Calculate median income for housing market
+    median_income = if n_employed > 0
+        sorted_wages = sort([h.wage for h in households if h.employed])
+        sorted_wages[max(1, length(sorted_wages) ÷ 2)]
+    else
+        avg_wage_for_rent
+    end
+    
+    # Update housing market (price index, bubble/crash dynamics)
+    housing_price_change = update_housing_market!(
+        housing_market,
+        median_income,
+        housing_market_params,
+        rng
+    )
+    
+    # Reset monthly foreclosure counter
+    housing_market.foreclosures_this_month = 0
+    
+    # Process each homeowner
+    for h in households
+        if h.home_value > 0
+            # --- 1. Scale home value with market ---
+            update_household_housing!(h, housing_market, housing_market_params)
+            
+            # --- 2. Process mortgage payment ---
+            # NOTE: Mortgage payments are already deducted from h.wealth in
+            # process_mortgage_payment!. We do NOT deduct from h.income because
+            # that would double-count the expense and crash consumption.
+            # In reality, mortgage payments reduce disposable income, but our
+            # consumption function uses income directly, so the wealth reduction
+            # naturally limits consumption through the wealth channel.
+            if h.mortgage_balance > 0
+                payment_made = process_mortgage_payment!(h, housing_market_params)
+            end
+            
+            # --- 3. Check for foreclosure ---
+            if h.months_delinquent > 0
+                foreclosed = process_foreclosure!(h, housing_market, housing_market_params)
+                # Foreclosed household becomes renter (will pay rent in HousingSector)
+            end
+        end
+    end
+    
+    # Update housing market aggregate statistics
+    homeowners = filter(h -> h.home_value > 0, households)
+    housing_market.total_home_equity = sum(h.home_equity for h in homeowners; init=0.0)
+    housing_market.total_mortgage_debt = sum(h.mortgage_balance for h in homeowners; init=0.0)
+    housing_market.homeownership_rate = length(homeowners) / length(households)
+    
+    if !isempty(homeowners)
+        housing_market.avg_ltv = sum(h.ltv for h in homeowners) / length(homeowners)
+    end
+    
+    # Calculate housing wealth effect (affects consumption)
+    housing_wealth_effect = calculate_housing_wealth_effect(
+        households,
+        housing_market,
+        housing_market_params
+    )
     
     #==========================================================================
     # Phase 10: CONSUMPTION PHASE
@@ -1808,6 +1884,7 @@ function run_simulation(
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
     stock_market_params::StockMarketParams = StockMarketParams(),
+    housing_market_params::HousingMarketParams = HousingMarketParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1841,6 +1918,7 @@ function run_simulation(
             pricing_params = pricing_params,
             job_search_params = job_search_params,
             stock_market_params = stock_market_params,
+            housing_market_params = housing_market_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -1853,7 +1931,8 @@ function run_simulation(
             println("Step $step: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%, " *
                    "GDP=$(round(metrics.gdp, digits=0)), " *
                    "inflation=$(round(metrics.inflation * 100, digits=2))%, " *
-                   "stock_index=$(round(metrics.stock_index, digits=1))")
+                   "stock_index=$(round(metrics.stock_index, digits=1)), " *
+                   "home_index=$(round(metrics.home_price_index, digits=1))")
         end
     end
     
@@ -1884,6 +1963,7 @@ function run_simulation_with_economy(
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
     stock_market_params::StockMarketParams = StockMarketParams(),
+    housing_market_params::HousingMarketParams = HousingMarketParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1912,6 +1992,7 @@ function run_simulation_with_economy(
             pricing_params = pricing_params,
             job_search_params = job_search_params,
             stock_market_params = stock_market_params,
+            housing_market_params = housing_market_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -1922,7 +2003,8 @@ function run_simulation_with_economy(
         if verbose && step % 100 == 0
             println("Step $step: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%, " *
                    "GDP=$(round(metrics.gdp, digits=0)), " *
-                   "stock_index=$(round(metrics.stock_index, digits=1))")
+                   "stock_index=$(round(metrics.stock_index, digits=1)), " *
+                   "home_index=$(round(metrics.home_price_index, digits=1))")
         end
     end
     

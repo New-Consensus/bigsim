@@ -41,6 +41,14 @@ Represents a household (consumer/worker) in the economy.
 - `investment_wealth::Float64`: Stock/bond holdings (distinct from liquid savings)
 - `investment_income::Float64`: Income from dividends/interest this step
 
+## Housing & Mortgage (Phase 7: Housing Market)
+- `home_value::Float64`: Current market value of home (0 if renting)
+- `mortgage_balance::Float64`: Outstanding mortgage principal
+- `mortgage_payment::Float64`: Fixed monthly mortgage payment
+- `ltv::Float64`: Loan-to-value ratio (mortgage_balance / home_value)
+- `home_equity::Float64`: home_value - mortgage_balance
+- `months_delinquent::Int`: Consecutive months of missed/partial payments
+
 # Notes
 Households earn income from wages, deposit interest, investment income, and 
 unemployment benefits. They consume based on their MPC and save the rest. 
@@ -89,4 +97,12 @@ to wealthy households who have lower MPC, dampening demand effects.
     wealth_quintile::Int = 3               # 1=bottom 20%, 5=top 20% (default: middle)
     investment_wealth::Float64 = 0.0       # Stock/bond holdings
     investment_income::Float64 = 0.0       # Dividends + interest income this step
+    
+    # Housing & Mortgage (Phase 7: Housing Market)
+    home_value::Float64 = 0.0              # Current market value of home (0 if renting)
+    mortgage_balance::Float64 = 0.0        # Outstanding mortgage principal
+    mortgage_payment::Float64 = 0.0        # Fixed monthly payment
+    ltv::Float64 = 0.0                     # Loan-to-value ratio
+    home_equity::Float64 = 0.0             # home_value - mortgage_balance
+    months_delinquent::Int = 0             # Months of missed payments
 end

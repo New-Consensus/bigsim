@@ -62,6 +62,7 @@ export CommercialBank
 export UnemploymentFund
 export Government
 export HousingSector
+export HousingMarket
 export StockMarket
 export Economy
 
@@ -77,6 +78,7 @@ export ProductivityParams
 export PricingParams
 export JobSearchParams
 export HousingParams
+export HousingMarketParams
 export SectorParams
 export GovtSpendingFlow
 export StockMarketParams
@@ -93,6 +95,16 @@ export collect_rent!
 export distribute_landlord_profits!
 export run_housing_construction!
 export housing_statistics
+
+# Export housing market functions (Phase 7)
+export initialize_housing_market!
+export update_housing_market!
+export update_household_housing!
+export process_mortgage_payment!
+export process_foreclosure!
+export calculate_mortgage_payment
+export calculate_housing_wealth_effect
+export housing_market_statistics
 
 # Export firm helper functions
 export total_debt, debt_to_equity, profit_rate, avg_profit

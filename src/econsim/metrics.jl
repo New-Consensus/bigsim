@@ -117,6 +117,21 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     stock_is_crashing::Bool = false       # Currently in crash
     stock_wealth_effect::Float64 = 0.0    # Consumption impact
     total_investment_wealth::Float64 = 0.0 # Total household investment wealth
+    
+    # Housing Market (Phase 7)
+    home_price_index::Float64 = 100.0     # National home price index
+    home_price_to_income::Float64 = 3.5   # Price-to-income ratio
+    home_annual_return::Float64 = 0.04    # Rolling 12-month return
+    home_monthly_return::Float64 = 0.0    # This month's return
+    home_is_bubble::Bool = false          # Currently in bubble territory
+    home_is_crashing::Bool = false        # Currently in crash
+    home_wealth_effect::Float64 = 0.0     # Consumption impact
+    homeownership_rate::Float64 = 0.65    # Fraction owning homes
+    avg_ltv::Float64 = 0.60               # Average loan-to-value ratio
+    total_home_equity::Float64 = 0.0      # Total household home equity
+    total_mortgage_debt::Float64 = 0.0    # Total mortgage balances
+    foreclosures_this_month::Int = 0      # Foreclosures this period
+    total_foreclosures::Int = 0           # Cumulative foreclosures
 end
 
 #==============================================================================#
@@ -351,6 +366,24 @@ function collect_metrics(
     stock_wealth_effect = sm.wealth_effect
     total_investment_wealth = sum(h.investment_wealth for h in households; init=0.0)
     
+    #==========================================================================
+    # Housing Market (Phase 7)
+    ==========================================================================#
+    hm = economy.housing_market
+    home_price_index = hm.price_index
+    home_price_to_income = hm.price_to_income
+    home_annual_return = hm.annual_return
+    home_monthly_return = hm.monthly_return
+    home_is_bubble = hm.is_in_bubble
+    home_is_crashing = hm.is_crashing
+    home_wealth_effect = hm.wealth_effect
+    homeownership_rate = hm.homeownership_rate
+    avg_ltv = hm.avg_ltv
+    total_home_equity = hm.total_home_equity
+    total_mortgage_debt = hm.total_mortgage_debt
+    foreclosures_this_month = hm.foreclosures_this_month
+    total_foreclosures = hm.total_foreclosures
+    
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -403,7 +436,20 @@ function collect_metrics(
         stock_is_bubble = stock_is_bubble,
         stock_is_crashing = stock_is_crashing,
         stock_wealth_effect = stock_wealth_effect,
-        total_investment_wealth = total_investment_wealth
+        total_investment_wealth = total_investment_wealth,
+        home_price_index = home_price_index,
+        home_price_to_income = home_price_to_income,
+        home_annual_return = home_annual_return,
+        home_monthly_return = home_monthly_return,
+        home_is_bubble = home_is_bubble,
+        home_is_crashing = home_is_crashing,
+        home_wealth_effect = home_wealth_effect,
+        homeownership_rate = homeownership_rate,
+        avg_ltv = avg_ltv,
+        total_home_equity = total_home_equity,
+        total_mortgage_debt = total_mortgage_debt,
+        foreclosures_this_month = foreclosures_this_month,
+        total_foreclosures = total_foreclosures
     )
 end
 

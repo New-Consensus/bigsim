@@ -677,6 +677,135 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     initialize_stock_market!(stock_market, initial_corporate_earnings)
     
     #==========================================================================
+    STEP 11: Initialize Housing Market (Phase 7)
+    ==========================================================================#
+    # Calculate median income for housing market initialization
+    employed_hh_init = filter(h -> h.employed, households)
+    median_income = if !isempty(employed_hh_init)
+        sorted_wages = sort([h.wage for h in employed_hh_init])
+        sorted_wages[length(sorted_wages) ÷ 2]  # Median
+    else
+        avg_wage
+    end
+    
+    housing_market = HousingMarket()
+    initialize_housing_market!(housing_market, median_income, HousingMarketParams())
+    
+    # Initialize homeownership at ~65% with realistic LTV distribution
+    # Homeownership correlates with wealth quintile and employment
+    n_homeowners_target = round(Int, params.n_households * 0.65)
+    
+    # Sort households by wealth (wealthier more likely to own)
+    sorted_hh_by_wealth = sort(collect(enumerate(households)), by=x->x[2].wealth, rev=true)
+    
+    # Assign homeownership - top 65% by wealth become homeowners
+    # But with some randomization to avoid perfect correlation
+    homeowner_pool = Int[]
+    for (i, (idx, h)) in enumerate(sorted_hh_by_wealth)
+        # Higher wealth = higher probability of ownership
+        # Top 20% (Q5): 90% ownership
+        # Q4: 80%, Q3: 70%, Q2: 60%, Q1 (bottom 20%): 40%
+        ownership_prob = if i <= params.n_households * 0.2
+            0.90
+        elseif i <= params.n_households * 0.4
+            0.80
+        elseif i <= params.n_households * 0.6
+            0.70
+        elseif i <= params.n_households * 0.8
+            0.60
+        else
+            0.40
+        end
+        
+        if rand(rng) < ownership_prob && length(homeowner_pool) < n_homeowners_target
+            push!(homeowner_pool, idx)
+        end
+    end
+    
+    # Fill remaining slots if needed
+    remaining_indices = setdiff(1:params.n_households, homeowner_pool)
+    shuffle!(rng, remaining_indices)
+    while length(homeowner_pool) < n_homeowners_target && !isempty(remaining_indices)
+        push!(homeowner_pool, pop!(remaining_indices))
+    end
+    
+    # Initialize homeowners with mortgages
+    # LTV distribution:
+    # - New buyers (first 5 years): 80-95% LTV
+    # - Established (5-15 years): 50-80% LTV  
+    # - Long-term (15+ years): 20-50% LTV
+    # - Paid off: 0% LTV
+    housing_market_params_init = HousingMarketParams()
+    
+    for idx in homeowner_pool
+        h = households[idx]
+        
+        # Determine "tenure" category (simulated years of ownership)
+        # Wealthier households tend to be more established owners
+        tenure_roll = rand(rng)
+        wealth_factor = h.wealth / max(params.initial_wealth, 1.0)
+        
+        # Adjust tenure probability by wealth (wealthier = longer tenure)
+        if tenure_roll < 0.15 + 0.10 * wealth_factor
+            # Paid off (20% for wealthy, 15% for avg)
+            ltv = 0.0
+        elseif tenure_roll < 0.35 + 0.15 * wealth_factor
+            # Long-term owner: 20-50% LTV
+            ltv = 0.20 + rand(rng) * 0.30
+        elseif tenure_roll < 0.65 + 0.10 * wealth_factor
+            # Established owner: 50-80% LTV (MEDIAN ~60%)
+            ltv = 0.50 + rand(rng) * 0.30
+        else
+            # New buyer: 80-95% LTV
+            ltv = 0.80 + rand(rng) * 0.15
+        end
+        
+        # Home value based on income and market
+        annual_income = h.wage * 12
+        if annual_income <= 0
+            annual_income = median_income * 12  # Use median for unemployed
+        end
+        
+        # Home value = 3-5× annual income (varies by wealth)
+        price_to_income_mult = 3.0 + rand(rng) * 2.0  # 3-5×
+        h.home_value = annual_income * price_to_income_mult
+        
+        # Set mortgage based on LTV
+        h.mortgage_balance = h.home_value * ltv
+        h.ltv = ltv
+        h.home_equity = h.home_value - h.mortgage_balance
+        
+        # Calculate monthly payment
+        if h.mortgage_balance > 0
+            h.mortgage_payment = calculate_mortgage_payment(
+                h.mortgage_balance,
+                housing_market_params_init.mortgage_rate,
+                housing_market_params_init.mortgage_term_years
+            )
+        else
+            h.mortgage_payment = 0.0
+        end
+        
+        h.months_delinquent = 0
+    end
+    
+    # Update housing market aggregate statistics
+    homeowners = filter(h -> h.home_value > 0, households)
+    housing_market.total_home_equity = sum(h.home_equity for h in homeowners; init=0.0)
+    housing_market.total_mortgage_debt = sum(h.mortgage_balance for h in homeowners; init=0.0)
+    housing_market.homeownership_rate = length(homeowners) / params.n_households
+    
+    if !isempty(homeowners)
+        housing_market.avg_ltv = sum(h.ltv for h in homeowners) / length(homeowners)
+        housing_market.median_home_value = begin
+            sorted_values = sort([h.home_value for h in homeowners])
+            sorted_values[length(sorted_values) ÷ 2]
+        end
+    end
+    
+    @info "Initialized housing market: $(round(housing_market.homeownership_rate * 100, digits=1))% ownership, avg LTV=$(round(housing_market.avg_ltv * 100, digits=1))%"
+    
+    #==========================================================================
     Create and return Economy
     ==========================================================================#
     economy = Economy(
@@ -687,6 +816,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         unemployment_fund = unemployment_fund,
         government = government,
         housing = housing,
+        housing_market = housing_market,
         stock_market = stock_market,
         govt_spending_flow = GovtSpendingFlow(),
         step = 0

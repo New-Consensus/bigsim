@@ -1,0 +1,565 @@
+# Housing Market for economic simulation
+# Phase 7: Home prices with leverage amplification
+
+using Random: AbstractRNG, rand, randn
+
+"""
+    HousingMarketParams
+
+Parameters for housing market dynamics and bubble/crash mechanics.
+
+# Valuation & Appreciation
+- `base_appreciation::Float64`: Normal annual appreciation rate (default: 0.04 = 4%)
+- `appreciation_volatility::Float64`: Monthly std dev of price changes (default: 0.005)
+
+# Homeownership
+- `homeownership_rate::Float64`: Target fraction of households owning homes (default: 0.65)
+- `initial_ltv_mean::Float64`: Mean initial LTV for new owners (default: 0.80)
+- `initial_ltv_std::Float64`: Std dev of initial LTV (default: 0.10)
+- `ltv_seasoning_rate::Float64`: Monthly LTV reduction from payments (default: 0.002)
+
+# Bubble Detection
+- `bubble_growth_threshold::Float64`: Annual growth above this = bubble (default: 0.10)
+- `bubble_years_trigger::Int`: Consecutive years of high growth to trigger (default: 3)
+- `price_to_income_bubble::Float64`: P/I ratio indicating bubble (default: 5.0)
+
+# Crash Mechanics
+- `crash_prob_base::Float64`: Monthly crash probability in bubble territory (default: 0.015)
+- `crash_duration_years::Tuple{Float64,Float64}`: Min/max crash duration (default: (4.0, 6.0))
+- `crash_magnitude_mean::Float64`: Mean crash magnitude (default: -0.27)
+- `crash_magnitude_std::Float64`: Std dev of crash magnitude (default: 0.08)
+- `crash_floor::Float64`: Minimum crash magnitude (default: -0.40)
+
+# Wealth Effect
+- `wealth_effect_mpc::Float64`: MPC on housing wealth changes (default: 0.07)
+- `wealth_effect_loss_mult::Float64`: Losses hurt more (default: 1.3)
+
+# Mortgage
+- `mortgage_rate::Float64`: Annual mortgage interest rate (default: 0.065)
+- `mortgage_term_years::Int`: Mortgage term in years (default: 30)
+- `foreclosure_months::Int`: Months delinquent before foreclosure (default: 12)
+
+# Notes
+Based on Case-Shiller housing data and research from housing-bubble-history.md:
+- 2006-2012: -27% peak-to-trough over 6 years
+- Leverage amplification: 20% price drop = 100% equity loss at 80% LTV
+- Housing wealth is 60-70% of median household net worth
+"""
+@kwdef struct HousingMarketParams
+    # Valuation & Appreciation
+    # NOTE: Historical US home appreciation is ~3-4%/year nominal.
+    # Higher value compensates for occasional corrections in our stochastic model.
+    base_appreciation::Float64 = 0.045       # 4.5%/year normal appreciation
+    appreciation_volatility::Float64 = 0.004 # Monthly volatility (reduced for stability)
+    
+    # Homeownership
+    homeownership_rate::Float64 = 0.65       # 65% target ownership rate
+    initial_ltv_mean::Float64 = 0.80         # Mean LTV for new buyers
+    initial_ltv_std::Float64 = 0.10          # Std dev of initial LTV
+    ltv_seasoning_rate::Float64 = 0.002      # Monthly LTV reduction (principal paydown)
+    
+    # Bubble detection
+    # NOTE: These thresholds determine when the market is considered "overheated"
+    # Higher thresholds = less sensitive bubble detection = more stable baseline
+    bubble_growth_threshold::Float64 = 0.12  # 12%+ annual = bubble territory (was 10%)
+    bubble_years_trigger::Int = 4            # Years of overheating before risk (was 3)
+    price_to_income_bubble::Float64 = 5.5    # Price/income ratio indicating bubble (was 5.0)
+    
+    # Crash mechanics (slower than stocks - Case-Shiller style)
+    # NOTE: These are tuned for baseline stability. Real crashes are rare events.
+    # In a 20-year baseline run, we expect 0-1 crashes. Crashes should be
+    # triggered by external shocks in scenario runs, not random chance.
+    crash_prob_base::Float64 = 0.002         # 0.2% monthly when in bubble (very rare)
+    crash_duration_years_min::Float64 = 3.0  # Minimum crash duration
+    crash_duration_years_max::Float64 = 5.0  # Maximum crash duration
+    crash_magnitude_mean::Float64 = -0.20    # Mean crash: -20%
+    crash_magnitude_std::Float64 = 0.05      # Std dev of crash magnitude
+    crash_floor::Float64 = -0.30             # Maximum crash: -30%
+    recovery_years::Float64 = 5.0            # Average recovery time
+    
+    # Wealth effect (stronger than stocks - housing is more of "real" wealth)
+    wealth_effect_mpc::Float64 = 0.07        # 7% MPC on housing wealth
+    wealth_effect_loss_mult::Float64 = 1.3   # Losses hurt 30% more
+    
+    # Mortgage
+    mortgage_rate::Float64 = 0.065           # 6.5% annual rate
+    mortgage_term_years::Int = 30            # 30-year mortgage
+    foreclosure_months::Int = 12             # Months before foreclosure
+end
+
+"""
+    HousingMarket
+
+Aggregate housing market tracking home prices, bubbles, and crashes.
+
+# Design
+The housing market differs from stocks in key ways:
+1. SLOWER dynamics (years, not months)
+2. LEVERAGE amplification (mortgages magnify wealth effects)
+3. REGIONAL effects (simplified to national index here)
+4. CONSUMPTION impact larger (housing is primary wealth for middle class)
+
+# Fields
+## Price Levels
+- `price_index::Float64`: National home price index (starts at 100)
+- `last_index::Float64`: Index at end of last period
+- `index_history::Vector{Float64}`: Last 36 months of index values
+
+## Valuation
+- `price_to_income::Float64`: Ratio of median home price to median income
+- `median_home_value::Float64`: Median home value in economy
+
+## Bubble State
+- `bubble_months::Int`: Consecutive months in bubble territory
+- `is_in_bubble::Bool`: Currently in bubble
+- `is_crashing::Bool`: Currently in crash/correction
+- `crash_remaining::Float64`: Remaining decline to play out
+- `crash_duration_months::Int`: How long crash will last
+- `crash_months_elapsed::Int`: Months into current crash
+- `months_since_crash::Int`: Months since last crash started
+
+## Returns
+- `monthly_return::Float64`: Return this month
+- `annual_return::Float64`: Rolling 12-month return
+- `wealth_effect::Float64`: Consumption impact from home equity changes
+
+## Foreclosures
+- `foreclosures_this_month::Int`: Number of foreclosures this period
+- `total_foreclosures::Int`: Cumulative foreclosures
+"""
+@kwdef mutable struct HousingMarket
+    # Price levels
+    price_index::Float64 = 100.0             # Current level (normalized, starts at 100)
+    last_index::Float64 = 100.0              # Previous period
+    
+    # Index history (for annual return calculation - 36 months for housing)
+    index_history::Vector{Float64} = Float64[]
+    
+    # Valuation
+    price_to_income::Float64 = 3.5           # Normal ratio ~3.5
+    median_home_value::Float64 = 0.0         # Set during initialization
+    
+    # Bubble state
+    bubble_months::Int = 0                   # Consecutive bubble months
+    is_in_bubble::Bool = false               # Currently bubbling
+    is_crashing::Bool = false                # In active crash
+    crash_remaining::Float64 = 0.0           # Remaining decline to occur
+    crash_duration_months::Int = 0           # How long crash will play out
+    crash_months_elapsed::Int = 0            # Months into current crash
+    months_since_crash::Int = 120            # Start with no recent crash (10 years)
+    
+    # Returns
+    monthly_return::Float64 = 0.0            # This month's return
+    annual_return::Float64 = 0.04            # Rolling 12-month (starts at expected)
+    wealth_effect::Float64 = 0.0             # Consumption impact
+    
+    # Foreclosures
+    foreclosures_this_month::Int = 0         # This period
+    total_foreclosures::Int = 0              # Cumulative
+    
+    # Aggregate tracking
+    total_home_equity::Float64 = 0.0         # Sum of all household home equity
+    total_mortgage_debt::Float64 = 0.0       # Sum of all mortgage balances
+    avg_ltv::Float64 = 0.60                  # Average LTV across homeowners
+    homeownership_rate::Float64 = 0.65       # Current ownership rate
+end
+
+"""
+    initialize_housing_market!(market::HousingMarket, median_income::Float64, params::HousingMarketParams)
+
+Initialize housing market with realistic starting values.
+"""
+function initialize_housing_market!(
+    market::HousingMarket, 
+    median_income::Float64,
+    params::HousingMarketParams
+)
+    # Median home value = 3.5× median annual income (historical norm)
+    annual_income = median_income * 12
+    market.median_home_value = annual_income * 3.5
+    market.price_to_income = 3.5
+    
+    market.price_index = 100.0
+    market.last_index = 100.0
+    
+    # Initialize history with 36 months of flat index
+    market.index_history = fill(100.0, 36)
+    
+    return market
+end
+
+"""
+    calculate_mortgage_payment(principal::Float64, annual_rate::Float64, term_years::Int) -> Float64
+
+Calculate monthly mortgage payment using standard amortization formula.
+"""
+function calculate_mortgage_payment(principal::Float64, annual_rate::Float64, term_years::Int)
+    if principal <= 0
+        return 0.0
+    end
+    
+    monthly_rate = annual_rate / 12
+    n_payments = term_years * 12
+    
+    if monthly_rate <= 0
+        return principal / n_payments
+    end
+    
+    # Standard amortization formula: P * r(1+r)^n / ((1+r)^n - 1)
+    payment = principal * monthly_rate * (1 + monthly_rate)^n_payments / 
+              ((1 + monthly_rate)^n_payments - 1)
+    
+    return payment
+end
+
+"""
+    update_housing_market!(
+        market::HousingMarket,
+        median_income::Float64,
+        params::HousingMarketParams,
+        rng::AbstractRNG
+    ) -> Float64
+
+Update housing market for one period. Returns the wealth effect scaling factor.
+
+# Process
+1. Calculate normal appreciation (with noise)
+2. Check for crash trigger (if in bubble)
+3. Apply crash dynamics (if crashing) - SLOW Case-Shiller style
+4. Update price index
+5. Update bubble state
+6. Calculate wealth effect multiplier
+"""
+function update_housing_market!(
+    market::HousingMarket,
+    median_income::Float64,
+    params::HousingMarketParams,
+    rng::AbstractRNG
+)
+    # --- 1. Store last index, update history ---
+    market.last_index = market.price_index
+    
+    # Update history buffer (keep last 36 months for housing)
+    push!(market.index_history, market.last_index)
+    if length(market.index_history) > 36
+        popfirst!(market.index_history)
+    end
+    index_12m_ago = length(market.index_history) >= 12 ? 
+                    market.index_history[end - 11] : market.last_index
+    
+    # --- 2. Check crash trigger ---
+    market.months_since_crash += 1
+    
+    # Only check for crash if in bubble AND enough time since last crash (5+ years)
+    if !market.is_crashing && market.is_in_bubble && market.months_since_crash > 60
+        # Calculate crash probability based on bubble severity
+        crash_prob = params.crash_prob_base
+        
+        # Higher probability after extended bubble
+        bubble_years = market.bubble_months / 12
+        if bubble_years > params.bubble_years_trigger
+            crash_prob *= (1.0 + 0.3 * (bubble_years - params.bubble_years_trigger))
+        end
+        
+        # Higher probability if price-to-income is extreme
+        if market.price_to_income > params.price_to_income_bubble
+            pi_excess = (market.price_to_income - params.price_to_income_bubble) / params.price_to_income_bubble
+            crash_prob *= (1.0 + pi_excess)
+        end
+        
+        crash_prob = min(crash_prob, 0.10)  # Cap at 10% monthly
+        
+        # Roll for crash
+        if rand(rng) < crash_prob
+            # Trigger crash
+            market.is_crashing = true
+            market.months_since_crash = 0
+            
+            # Determine crash magnitude (normal distribution, clamped)
+            crash_magnitude = params.crash_magnitude_mean + randn(rng) * params.crash_magnitude_std
+            crash_magnitude = clamp(crash_magnitude, params.crash_floor, -0.10)
+            
+            market.crash_remaining = crash_magnitude
+            
+            # Housing crashes are SLOW (4-6 years)
+            duration_years = params.crash_duration_years_min + 
+                           rand(rng) * (params.crash_duration_years_max - params.crash_duration_years_min)
+            market.crash_duration_months = round(Int, duration_years * 12)
+            market.crash_months_elapsed = 0
+        end
+    end
+    
+    # --- 3. Calculate price change ---
+    if market.is_crashing
+        # During crash: gradual decline following Case-Shiller style curve
+        market.crash_months_elapsed += 1
+        
+        # Non-linear crash curve: faster at start, slower at end
+        # Uses a smoothed decline that's faster initially
+        progress = market.crash_months_elapsed / max(market.crash_duration_months, 1)
+        
+        # S-curve for decline: d(t) = total * (3t² - 2t³) for smooth transition
+        if progress <= 1.0
+            # How much of total crash should have occurred by now
+            cumulative_target = market.crash_remaining * (3 * progress^2 - 2 * progress^3)
+            already_declined = (100.0 - market.price_index) / 100.0 * market.crash_remaining / 
+                              min(market.crash_remaining, -0.01)  # Avoid division by small numbers
+            
+            # This month's decline
+            crash_this_month = (cumulative_target - (100.0 - market.price_index) / 100.0 * 
+                               (market.crash_remaining / min(market.crash_remaining, -0.01)))
+        else
+            crash_this_month = 0.0
+        end
+        
+        # Simpler approach: distribute remaining crash over remaining months
+        months_left = max(market.crash_duration_months - market.crash_months_elapsed + 1, 1)
+        crash_this_month = market.crash_remaining / months_left
+        
+        market.price_index *= (1 + crash_this_month)
+        market.crash_remaining -= crash_this_month
+        
+        # Check if crash complete
+        if market.crash_months_elapsed >= market.crash_duration_months || abs(market.crash_remaining) < 0.001
+            market.is_crashing = false
+            market.crash_remaining = 0.0
+            market.bubble_months = 0
+            market.is_in_bubble = false
+        end
+    else
+        # Normal dynamics: appreciation with noise
+        monthly_appreciation = params.base_appreciation / 12
+        noise = randn(rng) * params.appreciation_volatility
+        
+        price_change = monthly_appreciation + noise
+        market.price_index *= (1 + price_change)
+    end
+    
+    # Floor: index can't go below 40
+    market.price_index = max(market.price_index, 40.0)
+    
+    # --- 4. Calculate returns ---
+    market.monthly_return = (market.price_index - market.last_index) / max(market.last_index, 1.0)
+    
+    # Annual return (12-month rolling)
+    if index_12m_ago > 0
+        market.annual_return = (market.price_index - index_12m_ago) / index_12m_ago
+    end
+    
+    # --- 5. Update price-to-income ratio ---
+    annual_income = median_income * 12
+    if annual_income > 0
+        current_median_value = market.median_home_value * (market.price_index / 100.0)
+        market.price_to_income = current_median_value / annual_income
+    end
+    
+    # --- 6. Update bubble state ---
+    if market.annual_return > params.bubble_growth_threshold || 
+       market.price_to_income > params.price_to_income_bubble
+        market.bubble_months += 1
+        # Need sustained high growth (12+ months) to confirm bubble
+        market.is_in_bubble = market.bubble_months >= 12
+    else
+        market.bubble_months = max(0, market.bubble_months - 1)  # Cool off slowly
+        if market.bubble_months == 0
+            market.is_in_bubble = false
+        end
+    end
+    
+    # --- 7. Calculate wealth effect multiplier ---
+    # This will be used to scale home equity and consumption effects
+    return market.monthly_return
+end
+
+"""
+    update_household_housing!(
+        h::Household,
+        market::HousingMarket,
+        params::HousingMarketParams
+    )
+
+Update a single household's housing values based on market changes.
+Applies leverage amplification to home equity.
+"""
+function update_household_housing!(
+    h,  # Household type (avoid circular dependency)
+    market::HousingMarket,
+    params::HousingMarketParams
+)
+    # Skip if not a homeowner
+    if h.home_value <= 0
+        return
+    end
+    
+    # Scale home value with market
+    scale_factor = market.price_index / market.last_index
+    h.home_value *= scale_factor
+    
+    # Recalculate equity (mortgage balance unchanged by market)
+    h.home_equity = h.home_value - h.mortgage_balance
+    
+    # Update LTV (leverage ratio)
+    if h.home_value > 0
+        h.ltv = h.mortgage_balance / h.home_value
+    else
+        h.ltv = 1.0
+    end
+end
+
+"""
+    process_mortgage_payment!(
+        h::Household,
+        params::HousingMarketParams
+    ) -> Float64
+
+Process monthly mortgage payment for a household.
+Returns the amount paid (may be less than payment_due if household can't afford it).
+"""
+function process_mortgage_payment!(
+    h,  # Household type (avoid circular dependency)
+    params::HousingMarketParams
+)
+    if h.mortgage_balance <= 0 || h.mortgage_payment <= 0
+        return 0.0
+    end
+    
+    # Check if household can afford payment
+    if h.wealth >= h.mortgage_payment
+        # Full payment
+        h.wealth -= h.mortgage_payment
+        
+        # Split into interest and principal
+        monthly_rate = params.mortgage_rate / 12
+        interest_portion = h.mortgage_balance * monthly_rate
+        principal_portion = h.mortgage_payment - interest_portion
+        
+        # Reduce mortgage balance
+        h.mortgage_balance = max(0.0, h.mortgage_balance - principal_portion)
+        
+        # Update equity
+        h.home_equity = h.home_value - h.mortgage_balance
+        
+        # Update LTV
+        if h.home_value > 0
+            h.ltv = h.mortgage_balance / h.home_value
+        end
+        
+        # Reset delinquency
+        h.months_delinquent = 0
+        
+        return h.mortgage_payment
+    else
+        # Partial or no payment - becoming delinquent
+        h.months_delinquent += 1
+        
+        # Try partial payment
+        partial = min(h.wealth * 0.5, h.mortgage_payment)  # Pay what they can
+        if partial > 0
+            h.wealth -= partial
+        end
+        
+        return partial
+    end
+end
+
+"""
+    process_foreclosure!(
+        h::Household,
+        market::HousingMarket,
+        params::HousingMarketParams
+    ) -> Bool
+
+Check if household should be foreclosed and process it.
+Returns true if foreclosure occurred.
+"""
+function process_foreclosure!(
+    h,  # Household type (avoid circular dependency)
+    market::HousingMarket,
+    params::HousingMarketParams
+)
+    # Check foreclosure conditions
+    if h.months_delinquent < params.foreclosure_months
+        return false
+    end
+    
+    if h.home_value <= 0
+        return false
+    end
+    
+    # Foreclosure: bank takes house
+    # Household loses all equity (often negative in crashes)
+    market.foreclosures_this_month += 1
+    market.total_foreclosures += 1
+    
+    # Reset household housing status
+    h.home_value = 0.0
+    h.mortgage_balance = 0.0
+    h.mortgage_payment = 0.0
+    h.home_equity = 0.0
+    h.ltv = 0.0
+    h.months_delinquent = 0
+    
+    return true
+end
+
+"""
+    calculate_housing_wealth_effect(
+        households::Vector,
+        market::HousingMarket,
+        params::HousingMarketParams
+    ) -> Float64
+
+Calculate total consumption impact from housing wealth changes.
+"""
+function calculate_housing_wealth_effect(
+    households::Vector,
+    market::HousingMarket,
+    params::HousingMarketParams
+)
+    if isempty(households)
+        return 0.0
+    end
+    
+    # Calculate total equity change
+    total_equity = 0.0
+    for h in households
+        if h.home_value > 0
+            total_equity += h.home_equity
+        end
+    end
+    
+    # Wealth effect based on market return
+    if market.monthly_return >= 0
+        # Gains: modest consumption boost
+        market.wealth_effect = total_equity * market.monthly_return * params.wealth_effect_mpc
+    else
+        # Losses: larger consumption pullback (loss aversion)
+        market.wealth_effect = total_equity * market.monthly_return * params.wealth_effect_mpc * params.wealth_effect_loss_mult
+    end
+    
+    return market.wealth_effect
+end
+
+"""
+    housing_market_statistics(market::HousingMarket) -> NamedTuple
+
+Return summary statistics for the housing market.
+"""
+function housing_market_statistics(market::HousingMarket)
+    return (
+        price_index = market.price_index,
+        price_to_income = market.price_to_income,
+        annual_return = market.annual_return,
+        is_in_bubble = market.is_in_bubble,
+        is_crashing = market.is_crashing,
+        bubble_months = market.bubble_months,
+        months_since_crash = market.months_since_crash,
+        wealth_effect = market.wealth_effect,
+        foreclosures_this_month = market.foreclosures_this_month,
+        total_foreclosures = market.total_foreclosures,
+        homeownership_rate = market.homeownership_rate,
+        avg_ltv = market.avg_ltv,
+        total_home_equity = market.total_home_equity,
+        total_mortgage_debt = market.total_mortgage_debt
+    )
+end
