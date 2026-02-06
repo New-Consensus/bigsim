@@ -10,6 +10,7 @@ import {
   Legend,
   ResponsiveContainer,
   Area,
+  AreaChart,
   ComposedChart,
   Bar,
   ReferenceLine,
@@ -420,6 +421,321 @@ export function PriceOverviewChart({ data, title = 'Prices & Price/Wage Ratio' }
             dot={false}
             yAxisId="right"
             name="Price/Wage Ratio"
+          />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+// ===== GDP Overview (Nominal GDP + Real GDP as total_production on same chart) =====
+export function GDPOverviewChart({ data, title = 'GDP Overview' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    year: d.step / 12,
+    nominal_gdp_k: d.gdp / 1000,
+    real_output_k: d.total_production / 1000,
+  }));
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'nominal_gdp_k', 'real_output_k']} subtitle="Nominal GDP (monetary value) vs Real Output (production volume). Both in thousands.">
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis
+            tickFormatter={(v) => `${v.toFixed(0)}k`}
+            label={{ value: 'Amount (thousands)', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip
+            formatter={(value) => [`${Number(value).toFixed(1)}k`, '']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          <Line
+            type="monotone"
+            dataKey="nominal_gdp_k"
+            stroke="#3b82f6"
+            strokeWidth={2}
+            dot={false}
+            name="Nominal GDP"
+          />
+          <Line
+            type="monotone"
+            dataKey="real_output_k"
+            stroke="#22c55e"
+            strokeWidth={2}
+            dot={false}
+            name="Real Output"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+// ===== Government Debt Overview (Debt + Spending/Revenue on left axis, Debt/GDP ratio on right) =====
+export function GovDebtOverviewChart({ data, title = 'Government Debt Overview' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    year: d.step / 12,
+    debt_k: (d.government_debt ?? 0) / 1000,
+    spending_k: (d.government_spending ?? 0) / 1000,
+    revenue_k: (d.government_revenue ?? 0) / 1000,
+    debt_gdp_pct: d.gdp > 0 ? ((d.government_debt ?? 0) / (d.gdp * 12)) * 100 : 0,
+  }));
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'debt_k', 'spending_k', 'revenue_k', 'debt_gdp_pct']} subtitle="Left axis: absolute amounts (thousands). Right axis: Debt-to-GDP ratio (%).">
+      <ResponsiveContainer width="100%" height={350}>
+        <ComposedChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis
+            yAxisId="left"
+            tickFormatter={(v) => `${v.toFixed(0)}k`}
+            label={{ value: 'Amount (thousands)', angle: -90, position: 'insideLeft' }}
+          />
+          <YAxis
+            yAxisId="right"
+            orientation="right"
+            tickFormatter={(v) => `${v.toFixed(0)}%`}
+            label={{ value: 'Debt/GDP %', angle: 90, position: 'insideRight' }}
+          />
+          <Tooltip
+            formatter={(value, name) => {
+              if (name === 'Debt/GDP %') return [`${Number(value).toFixed(1)}%`, name];
+              return [`${Number(value).toFixed(1)}k`, name];
+            }}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          <ReferenceLine yAxisId="right" y={100} stroke="#ef4444" strokeDasharray="5 5" label={{ value: '100%', position: 'right' }} />
+          <ReferenceLine yAxisId="right" y={60} stroke="#f59e0b" strokeDasharray="5 5" label={{ value: '60%', position: 'right' }} />
+          <Line
+            yAxisId="left"
+            type="monotone"
+            dataKey="debt_k"
+            stroke="#6b7280"
+            strokeWidth={2}
+            dot={false}
+            name="Total Debt"
+          />
+          <Line
+            yAxisId="left"
+            type="monotone"
+            dataKey="spending_k"
+            stroke="#ef4444"
+            strokeWidth={1.5}
+            dot={false}
+            name="Spending"
+          />
+          <Line
+            yAxisId="left"
+            type="monotone"
+            dataKey="revenue_k"
+            stroke="#22c55e"
+            strokeWidth={1.5}
+            dot={false}
+            name="Revenue"
+          />
+          <Area
+            yAxisId="right"
+            type="monotone"
+            dataKey="debt_gdp_pct"
+            stroke="#93c5fd"
+            fill="#dbeafe"
+            fillOpacity={0.3}
+            strokeWidth={1}
+            name="Debt/GDP %"
+          />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+// ===== Buffett Indicator (Market Cap / GDP) =====
+function computeBubbleRegionsFromData(data: { year: number; isBubble: boolean }[]) {
+  const regions: { x1: number; x2: number }[] = [];
+  let start: number | null = null;
+  for (const d of data) {
+    if (d.isBubble && start === null) start = d.year;
+    if (!d.isBubble && start !== null) {
+      regions.push({ x1: start, x2: d.year });
+      start = null;
+    }
+  }
+  if (start !== null && data.length > 0) {
+    regions.push({ x1: start, x2: data[data.length - 1].year });
+  }
+  return regions;
+}
+
+export function BuffettIndicatorChart({ data, title = 'Buffett Indicator (Market Cap / GDP)' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    year: d.step / 12,
+    buffett_pct: d.gdp > 0 ? ((d.total_investment_wealth ?? 0) / (d.gdp * 12)) * 100 : 0,
+    isBubble: !!d.stock_is_bubble,
+  }));
+
+  const bubbleRegions = computeBubbleRegionsFromData(chartData);
+  const maxY = Math.max(250, ...chartData.map((d) => d.buffett_pct));
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'buffett_pct']} subtitle="Total investment wealth as % of annual GDP. Reference lines at 100% (fair), 150% (overvalued), 190% (extreme).">
+      <ResponsiveContainer width="100%" height={350}>
+        <ComposedChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis
+            tickFormatter={(v) => `${v.toFixed(0)}%`}
+            domain={[0, 'auto']}
+            label={{ value: 'Market Cap / GDP %', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip
+            formatter={(value) => [`${Number(value).toFixed(1)}%`, 'Buffett Indicator']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          {/* Overvalued zone: light yellow 150-190 */}
+          <ReferenceArea y1={150} y2={190} fill="#fbbf24" fillOpacity={0.1} />
+          {/* Extreme bubble zone: light red above 190 */}
+          <ReferenceArea y1={190} y2={maxY} fill="#ef4444" fillOpacity={0.1} />
+          {/* Shade stock_is_bubble periods */}
+          {bubbleRegions.map((r, i) => (
+            <ReferenceArea key={`bubble-${i}`} x1={r.x1} x2={r.x2} fill="#fbbf24" fillOpacity={0.15} label={i === 0 ? { value: '🫧', position: 'insideTop' } : undefined} />
+          ))}
+          <ReferenceLine y={100} stroke="#22c55e" strokeDasharray="5 5" label={{ value: 'Fair Value', position: 'right' }} />
+          <ReferenceLine y={150} stroke="#f59e0b" strokeDasharray="5 5" label={{ value: 'Overvalued', position: 'right' }} />
+          <ReferenceLine y={190} stroke="#ef4444" strokeDasharray="5 5" label={{ value: 'Extreme Bubble', position: 'right' }} />
+          <Line
+            type="monotone"
+            dataKey="buffett_pct"
+            stroke="#3b82f6"
+            strokeWidth={2}
+            dot={false}
+            name="Buffett Indicator"
+          />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+// ===== Consumption vs Production Chart =====
+export function ConsumptionVsProductionChart({ data, title = 'Consumption vs Production' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    year: d.step / 12,
+    consumption_k: d.total_consumption / 1000,
+    production_k: d.total_production / 1000,
+  }));
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'consumption_k', 'production_k']} subtitle="Supply-demand balance. Gap indicates excess inventory buildup or shortages.">
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis
+            tickFormatter={(v) => `${v.toFixed(0)}k`}
+            label={{ value: 'Amount (thousands)', angle: -90, position: 'insideLeft' }}
+          />
+          <Tooltip
+            formatter={(value) => [`${Number(value).toFixed(1)}k`, '']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          <Line
+            type="monotone"
+            dataKey="consumption_k"
+            stroke="#3b82f6"
+            strokeWidth={2}
+            dot={false}
+            name="Total Consumption"
+          />
+          <Line
+            type="monotone"
+            dataKey="production_k"
+            stroke="#22c55e"
+            strokeWidth={2}
+            dot={false}
+            name="Total Production"
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+// ===== Mortgage Affordability Chart =====
+export function MortgageAffordabilityChart({ data, title = 'Mortgage Affordability' }: ChartProps) {
+  const chartData = data.map((d) => {
+    const monthlyRate = (d.mortgage_rate ?? 0.065) / 12;
+    const annualIncome = d.avg_wage * 12;
+    const homePrice = annualIncome * (d.home_price_to_income ?? 3.5);
+    const loanAmount = homePrice * 0.8; // 80% LTV
+    // Monthly payment approximation (interest-only simplification for display)
+    const monthlyPayment = loanAmount * monthlyRate;
+    const paymentPctIncome = d.avg_wage > 0 ? (monthlyPayment / d.avg_wage) * 100 : 0;
+
+    return {
+      year: d.step / 12,
+      mortgage_rate_pct: (d.mortgage_rate ?? 0.065) * 100,
+      payment_pct_income: paymentPctIncome,
+      homeownership_pct: (d.homeownership_rate ?? 0) * 100,
+    };
+  });
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'mortgage_rate_pct', 'payment_pct_income', 'homeownership_pct']} subtitle="Left: mortgage rate & payment as % of monthly income. Right: homeownership rate.">
+      <ResponsiveContainer width="100%" height={300}>
+        <ComposedChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis
+            yAxisId="left"
+            tickFormatter={(v) => `${v.toFixed(0)}%`}
+            label={{ value: 'Rate / Payment %', angle: -90, position: 'insideLeft' }}
+          />
+          <YAxis
+            yAxisId="right"
+            orientation="right"
+            tickFormatter={(v) => `${v.toFixed(0)}%`}
+            domain={[0, 100]}
+            label={{ value: 'Homeownership %', angle: 90, position: 'insideRight' }}
+          />
+          <Tooltip
+            formatter={(value, name) => [`${Number(value).toFixed(1)}%`, name]}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          <ReferenceLine yAxisId="left" y={30} stroke="#ef4444" strokeDasharray="5 5" label={{ value: '30% threshold', position: 'right' }} />
+          <Line
+            yAxisId="left"
+            type="monotone"
+            dataKey="mortgage_rate_pct"
+            stroke="#8b5cf6"
+            strokeWidth={1.5}
+            strokeDasharray="5 5"
+            dot={false}
+            name="Mortgage Rate"
+          />
+          <Line
+            yAxisId="left"
+            type="monotone"
+            dataKey="payment_pct_income"
+            stroke="#ef4444"
+            strokeWidth={2}
+            dot={false}
+            name="Payment % of Income"
+          />
+          <Area
+            yAxisId="right"
+            type="monotone"
+            dataKey="homeownership_pct"
+            stroke="#3b82f6"
+            fill="#dbeafe"
+            fillOpacity={0.3}
+            strokeWidth={1.5}
+            name="Homeownership Rate"
           />
         </ComposedChart>
       </ResponsiveContainer>

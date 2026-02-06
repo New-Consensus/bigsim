@@ -10,7 +10,6 @@ import {
 } from '@/lib/econsim-api';
 import {
   UnemploymentChart,
-  GDPChart,
   ProductivityChart,
   CapacityUtilChart,
   GovernmentChart,
@@ -19,11 +18,9 @@ import {
   HousingMarketChart,
   FedPolicyChart,
   BankingHealthChart,
-  DebtGDPRatioChart,
 } from '@/components/EconSimCharts';
 
 import {
-  DebtGDPChart,
   FirmBirthDeathChart,
   RealWageChart,
   HousingChart,
@@ -33,7 +30,6 @@ import {
 
 import {
   GDPGrowthRateChart,
-  RealGDPChart,
   BadDebtRatioChart,
   CreditGrowthChart,
   WealthIncomeChart,
@@ -58,6 +54,11 @@ import {
   InventoryOverviewChart,
   MarkupMarginChart,
   PriceOverviewChart,
+  GDPOverviewChart,
+  GovDebtOverviewChart,
+  BuffettIndicatorChart,
+  ConsumptionVsProductionChart,
+  MortgageAffordabilityChart,
 } from '@/components/MergedCharts';
 
 import {
@@ -720,10 +721,10 @@ export default function SimulatorPage() {
                     <h3 className="text-lg font-semibold mb-4">📈 Macroeconomic Overview</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <UnemploymentChart data={result.history} />
-                      <GDPChart data={result.history} />
+                      <GDPOverviewChart data={result.history} />
                       <GDPGrowthRateChart data={result.history} />
-                      <RealGDPChart data={result.history} />
                       <InflationOverviewChart data={result.history} />
+                      <ConsumptionVsProductionChart data={result.history} />
                     </div>
                   </div>
 
@@ -733,46 +734,24 @@ export default function SimulatorPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <GovernmentChart data={result.history} />
                       <FiscalRatiosChart data={result.history} />
-                      <DebtGDPChart data={result.history} />
-                      <DebtGDPRatioChart data={result.history} />
+                      <GovDebtOverviewChart data={result.history} />
                     </div>
                   </div>
 
-                  {/* ===== SECTION 3: Stock Market ===== */}
+                  {/* ===== SECTION 3: Bubblenomics ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">📈 Stock Market</h3>
+                    <h3 className="text-lg font-semibold mb-4">📈 Bubblenomics</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <StockMarketChart data={result.history} />
-                    </div>
-                  </div>
-
-                  {/* ===== SECTION 4: Housing Market ===== */}
-                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">🏠 Housing Market</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <HousingMarketChart data={result.history} />
-                    </div>
-                  </div>
-
-                  {/* ===== SECTION: Housing Detail ===== */}
-                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">🏡 Housing Detail</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <HomeownershipChart data={result.history} />
-                      <MortgageHealthChart data={result.history} />
+                      <BuffettIndicatorChart data={result.history} />
                       <HomePriceToIncomeChart data={result.history} />
-                    </div>
-                  </div>
-
-                  {/* ===== SECTION 5: Fed Policy ===== */}
-                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">🏛️ Fed Policy</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <FedPolicyChart data={result.history} />
+                      <RateTransmissionChart data={result.history} />
                     </div>
                   </div>
 
-                  {/* ===== SECTION 6: Banking & Credit ===== */}
+                  {/* ===== SECTION 4: Banking & Credit ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">🏦 Banking & Credit</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -783,7 +762,7 @@ export default function SimulatorPage() {
                     </div>
                   </div>
 
-                  {/* ===== SECTION 4: Business Sector ===== */}
+                  {/* ===== SECTION 5: Business Sector ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">🏭 Business Sector</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -792,19 +771,12 @@ export default function SimulatorPage() {
                       <InventoryOverviewChart data={result.history} />
                       <MarkupMarginChart data={result.history} />
                       <FirmBirthDeathChart data={result.history} />
-                    </div>
-                  </div>
-
-                  {/* ===== SECTION: Firm Health ===== */}
-                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">⚠️ Firm Health</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <FirmDistressChart data={result.history} />
                       <FirmDebtHealthChart data={result.history} />
                     </div>
                   </div>
 
-                  {/* ===== SECTION 5: Households ===== */}
+                  {/* ===== SECTION 6: Households ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">👥 Households</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -812,62 +784,48 @@ export default function SimulatorPage() {
                       <WealthOverviewChart data={result.history} />
                       <WealthIncomeChart data={result.history} />
                       <ConsumptionRateChart data={result.history} />
-                    </div>
-                  </div>
-
-                  {/* ===== SECTION: Inequality ===== */}
-                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">📊 Inequality</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <WealthInequalityChart data={result.history} />
                       <ShareholderChart data={result.history} />
                     </div>
                   </div>
 
-                  {/* ===== SECTION 6: Prices & Income ===== */}
+                  {/* ===== SECTION 7: Housing Detail ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">🏡 Housing Detail</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <HomeownershipChart data={result.history} />
+                      <MortgageHealthChart data={result.history} />
+                      <MortgageAffordabilityChart data={result.history} />
+                      <HousingChart data={result.history} />
+                      <RentGrowthChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 8: Prices & Income ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">🏷️ Prices & Income</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <PriceOverviewChart data={result.history} />
                       <DividendsChart data={result.history} />
                       <GDPComponentsChart data={result.history} />
-                    </div>
-                  </div>
-
-                  {/* ===== SECTION 10: Housing (Rental) ===== */}
-                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">🏘️ Housing (Rental)</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <HousingChart data={result.history} />
-                      <RentGrowthChart data={result.history} />
                       <LaborTightnessChart data={result.history} />
                     </div>
                   </div>
 
-                  {/* === POLICY & SECTOR CHARTS === */}
-
-                  {/* ===== Crisis Response ===== */}
+                  {/* ===== SECTION 9: Crisis Response ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">🚨 Crisis Response</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="md:col-span-2">
                         <BailoutTrackerChart data={result.history} />
                       </div>
-                      <RateTransmissionChart data={result.history} />
                       <QEBalanceSheetChart data={result.history} />
-                    </div>
-                  </div>
-
-                  {/* ===== Fiscal Stimulus ===== */}
-                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">💸 Fiscal Stimulus</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <StimulusBreakdownChart data={result.history} />
                       <StimulusRecipientsChart data={result.history} />
                     </div>
                   </div>
 
-                  {/* ===== Sector Detail ===== */}
+                  {/* ===== SECTION 10: Sector Detail ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">🏗️ Sector Detail</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
