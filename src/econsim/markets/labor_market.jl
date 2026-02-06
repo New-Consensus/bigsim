@@ -26,7 +26,7 @@ const MAX_WORKFORCE_CHANGE_RATE = 0.10  # Reduced from 0.20 - more employment in
 Maximum fraction of workforce that can be laid off per period.
 Provides additional dampening for layoffs.
 """
-const MAX_LAYOFF_RATE = 0.05  # Moderate layoff rate
+const MAX_LAYOFF_RATE = 0.03  # Moderate layoff rate (reduced from 0.05 to dampen cascading layoff spirals)
 
 #==============================================================================#
 # Demand Forecasting
@@ -257,22 +257,23 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
     current_target = f.target_employees > 0 ? f.target_employees : max(min_employees, length(f.employees))
     
     # Smooth adjustment: blend old and new target
-    # Asymmetric: MUCH faster adjustment DOWN (firms must cut costs to survive)
+    # Asymmetric: moderately faster adjustment DOWN (firms must cut costs to survive)
     # Slower adjustment UP (hiring takes time)
+    # CALIBRATION: Slower downward adjustment prevents cascading layoff spirals.
+    # When all firms fire simultaneously, lost wages → lost demand → more firing.
+    # Slower firing gives the economy time to find equilibrium without overreacting.
     if raw_target < current_target
-        # Cutting: aggressive (60%/40%) - firms must shed labor to survive
-        # Even more aggressive if distressed
         if f.months_insolvent > 6
-            blended = 0.40 * current_target + 0.60 * raw_target  # Very aggressive
-            max_change_rate = 0.40  # 40% max cut per period for distressed firms
+            blended = 0.70 * current_target + 0.30 * raw_target  # Distressed but measured
+            max_change_rate = 0.15  # 15% max cut per period for distressed firms
         else
-            blended = 0.60 * current_target + 0.40 * raw_target
-            max_change_rate = 0.25  # 25% max cut per period
+            blended = 0.80 * current_target + 0.20 * raw_target  # Gradual adjustment
+            max_change_rate = 0.10  # 10% max cut per period (was 25%)
         end
     else
-        # Growing: slower (85%/15%) - hiring takes time
-        blended = 0.85 * current_target + 0.15 * raw_target
-        max_change_rate = 0.15  # 15% max growth per period
+        # Growing: moderate (80%/20%) - hiring takes time but responds to demand
+        blended = 0.80 * current_target + 0.20 * raw_target
+        max_change_rate = 0.20  # 20% max growth per period (faster recovery)
     end
     
     # Enforce max change per period

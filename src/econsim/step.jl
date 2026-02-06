@@ -516,8 +516,30 @@ function step!(
     # in Phase 6d, so COLA adjustments would be immediately overwritten.
     for f in active_firms
         if f.sector in (:private, :contractor, :self_employed)
-            f.wage_offer *= (1.0 + cola_rate)
-            f.posted_wage *= (1.0 + cola_rate)
+            # INIT FIX: Scale COLA by firm profitability.
+            # Unconditional COLA causes wages to rise even when firms can't afford it,
+            # creating a margin squeeze that deepens recessions. In reality, firms
+            # under financial stress freeze or cut wages.
+            #
+            # Scale: Full COLA when margin >= 5%, reduced when 0-5%, half when
+            # margin is negative (firms still partially adjust for inflation to
+            # retain workers), zero when deeply unprofitable (< -10%).
+            revenue = max(f.revenue, 1.0)
+            profit_margin = f.profit / revenue
+            
+            cola_scale = if profit_margin >= 0.05
+                1.0  # Full COLA for healthy firms
+            elseif profit_margin >= 0.0
+                0.5 + 0.5 * (profit_margin / 0.05)  # 50-100% COLA
+            elseif profit_margin >= -0.10
+                0.5 * (1.0 + profit_margin / 0.10)  # 0-50% COLA (linear from -10% to 0%)
+            else
+                0.0  # No COLA for deeply unprofitable firms
+            end
+            
+            effective_cola = cola_rate * cola_scale
+            f.wage_offer *= (1.0 + effective_cola)
+            f.posted_wage *= (1.0 + effective_cola)
         end
     end
     
@@ -721,28 +743,28 @@ function step!(
     debt_ratio = govt.debt / max(annual_potential_gdp, 1.0)
     
     # Fiscal consolidation: prevent debt from ratcheting up across business cycles.
-    # Graduated approach: mild pressure at low debt, stronger at high debt.
-    # This mirrors real-world political dynamics where high debt creates pressure
-    # for fiscal responsibility.
-    if debt_ratio > 2.0  # Above 200% of GDP
+    # Graduated approach: mild pressure at moderate debt, stronger at high debt.
+    # Thresholds set generously (Japan operates at >250% for decades) to allow
+    # sufficient counter-cyclical stimulus during the initial adjustment period.
+    if debt_ratio > 3.0  # Above 300% of GDP
         # Strong fiscal consolidation: reduce spending by up to 15%
-        consolidation = min(0.15, (debt_ratio - 2.0) * 0.15)
+        consolidation = min(0.15, (debt_ratio - 3.0) * 0.15)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 1.5  # Above 150% of GDP
+    elseif debt_ratio > 2.5  # Above 250% of GDP
         # Moderate consolidation: reduce spending by up to 8%
-        consolidation = min(0.08, (debt_ratio - 1.5) * 0.16)
+        consolidation = min(0.08, (debt_ratio - 2.5) * 0.16)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 1.0  # Above 100% of GDP
+    elseif debt_ratio > 2.0  # Above 200% of GDP
         # Mild consolidation: reduce spending by up to 3%
-        consolidation = min(0.03, (debt_ratio - 1.0) * 0.06)
+        consolidation = min(0.03, (debt_ratio - 2.0) * 0.06)
         govt.spending *= (1.0 - consolidation)
     end
     
     # Hard brake at extreme levels (sovereign debt crisis):
-    # Japan has operated above 200% for decades, so use 300% as the hard cap
-    if debt_ratio > 3.0  # Above 300% - sovereign debt crisis territory
+    # Japan has operated above 250% for decades, so use 400% as the hard cap
+    if debt_ratio > 4.0  # Above 400% - sovereign debt crisis territory
         govt.spending = min(govt.spending, govt.tax_revenue * 1.05)
-    elseif debt_ratio > 2.5  # Above 250% - severe fiscal stress
+    elseif debt_ratio > 3.5  # Above 350% - severe fiscal stress
         govt.spending *= 0.92
     end
     

@@ -49,11 +49,14 @@ function generate_sector_firms(params::EconomyParams, rng::AbstractRNG)
     private_sizes = Int[]
     
     # Scale firm counts by target number of private firms
-    n_anchor = max(1, round(Int, n_target_private * 0.04))    # ~4% are anchor firms
-    n_large = max(2, round(Int, n_target_private * 0.08))     # ~8% large
-    n_medium = max(3, round(Int, n_target_private * 0.20))    # ~20% medium
-    n_small = max(4, round(Int, n_target_private * 0.30))     # ~30% small
-    n_micro = n_target_private - n_anchor - n_large - n_medium - n_small  # rest are micro
+    # SCALING FIX: Reduced micro share, increased small/medium to prevent mass
+    # bankruptcy at larger scales. Micro firms can't survive demand fluctuations
+    # and cascade into unemployment spirals.
+    n_anchor = max(1, round(Int, n_target_private * 0.05))    # ~5% anchor firms
+    n_large = max(2, round(Int, n_target_private * 0.12))     # ~12% large
+    n_medium = max(3, round(Int, n_target_private * 0.30))    # ~30% medium
+    n_small = max(4, round(Int, n_target_private * 0.35))     # ~35% small
+    n_micro = n_target_private - n_anchor - n_large - n_medium - n_small  # ~18% micro
     n_micro = max(0, n_micro)
     
     # Average firm size (target)
@@ -80,17 +83,20 @@ function generate_sector_firms(params::EconomyParams, rng::AbstractRNG)
         size = round(Int, avg_target_size * (0.4 + 0.6 * rand(rng)))
         push!(private_sizes, max(3, size))
     end
-    # Micro: 0.15-0.4× avg size (but at least 2 employees)
+    # Micro: 0.4-0.8× avg size (at least 8 employees for viability)
+    # SCALING FIX: Very small firms (<8 employees) can't survive demand fluctuations.
+    # At 10K scale, hundreds of tiny firms die in early months, creating a cascading
+    # unemployment spiral. Raising the floor to 8 prevents this.
     for _ in 1:n_micro
-        size = round(Int, avg_target_size * (0.15 + 0.25 * rand(rng)))
-        push!(private_sizes, max(2, size))
+        size = round(Int, avg_target_size * (0.40 + 0.40 * rand(rng)))
+        push!(private_sizes, max(8, size))
     end
     
     # Now scale all sizes proportionally to exactly match n_private workers
     current_total = sum(private_sizes)
     if current_total > 0 && current_total != n_private
         scale_factor = n_private / current_total
-        private_sizes = [max(2, round(Int, s * scale_factor)) for s in private_sizes]
+        private_sizes = [max(8, round(Int, s * scale_factor)) for s in private_sizes]
         
         # Fine-tune to hit exact target
         diff = n_private - sum(private_sizes)
@@ -376,11 +382,14 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         if sector == :self_employed
             firm_cash = 100.0  # Self-employed: small cash
         elseif sector == :contractor
-            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 3.0)
+            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 8.0)
         elseif sector != :private
             firm_cash = wage_offer * target_emp * 24.0  # Non-private: 24 months wages
         else
-            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 3.0)
+            # INIT FIX: 8 months of wage bill as starting cash (was 3).
+            # Firms need cash runway to survive the initialization demand
+            # calibration period without going insolvent and cascading.
+            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 8.0)
         end
         
         # Phase 3: Assign NAICS industry to private-sector firms
