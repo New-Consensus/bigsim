@@ -106,9 +106,26 @@ function update_expected_demand!(f::Firm)
     if f.capacity_utilization > 0.90 && f.inventory < 1.0
         # Supply-constrained: expected demand is at least production capacity
         production_capacity = length(f.employees) * f.productivity
-        # Assume true demand is 20% above what we could produce
-        # (we know demand > supply, just not by how much)
-        capacity_demand = production_capacity * 1.20
+        # Assume true demand is above what we could produce.
+        # MARGIN-GATED (after settling period): Once the firm has enough history
+        # (age > 12 months), gate expansion by profitability. This prevents the
+        # init-period overshoot where all firms expand simultaneously, driving
+        # unemployment to ~2% and triggering a wage-price spiral at scale.
+        # In the first 12 months, use conservative fixed expansion (10%)
+        # because profit/revenue aren't meaningful until circular flow stabilizes.
+        revenue = max(f.revenue, 1.0)
+        profit_margin = f.profit / revenue
+        if f.age <= 12
+            # Early period: conservative fixed expansion rate
+            capacity_demand = production_capacity * 1.10
+        elseif profit_margin > 0.05
+            # Profitable: expand proportional to margin strength
+            expansion_rate = min(0.15, profit_margin * 0.8)  # Cap at 15%, scales with margin
+            capacity_demand = production_capacity * (1.0 + expansion_rate)
+        else
+            # Low/negative margins: don't expand beyond actual sales
+            capacity_demand = base_demand
+        end
         f.expected_demand = max(base_demand, capacity_demand)
     else
         f.expected_demand = base_demand
@@ -239,15 +256,15 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
         months_of_cash = wage_bill > 0 ? f.cash / wage_bill : 10.0
         
         if months_of_cash > 3.0  # Healthy cash position
-            # Maintain at least 95% of current workforce
-            cash_floor = max(min_employees, round(Int, length(f.employees) * 0.95))
+            # Maintain at least 90% of current workforce.
+            # Balance: 95% was too sticky (low utilization, low margins),
+            # 85% was too aggressive (high unemployment). 90% is the sweet spot.
+            cash_floor = max(min_employees, round(Int, length(f.employees) * 0.90))
             raw_target = max(raw_target, cash_floor)
         end
         
         if months_of_cash > 6.0 && avg_profit(f) > 0  # Very healthy
             # Expand: target 1% above current (invest in growth)
-            # Phase 5 FIX: 5%/month was 80%/year — way too aggressive.
-            # 1%/month = ~12%/year, still fast growth for a healthy firm.
             growth_target = round(Int, length(f.employees) * 1.01)
             raw_target = max(raw_target, growth_target)
         end
@@ -263,11 +280,23 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
     # When all firms fire simultaneously, lost wages → lost demand → more firing.
     # Slower firing gives the economy time to find equilibrium without overreacting.
     if raw_target < current_target
+        # MARGIN-RESPONSIVE ADJUSTMENT SPEED: Firms with deeply negative margins
+        # cut faster to stop the bleeding. This prevents the 10K init transient
+        # where firms slowly bleed for 100+ months, accumulating government debt
+        # and dragging unemployment upward. Key insight: it's better to do a
+        # faster, shallower correction than a slow, deep recession.
+        revenue_check = max(f.revenue, 1.0)
+        current_margin = f.profit / revenue_check
+        
         if f.months_insolvent > 6
             blended = 0.80 * current_target + 0.20 * raw_target  # Distressed but slow
             max_change_rate = 0.08  # 8% max cut per period for distressed firms
+        elseif current_margin < -0.05
+            # Deeply unprofitable (margin < -5%): cut faster to survive
+            blended = 0.85 * current_target + 0.15 * raw_target
+            max_change_rate = 0.07  # 7% max cut — urgency without panic
         else
-            blended = 0.90 * current_target + 0.10 * raw_target  # Very gradual adjustment
+            blended = 0.90 * current_target + 0.10 * raw_target  # Gradual adjustment
             max_change_rate = 0.05  # 5% max cut per period — prevents cascading layoffs
         end
     else

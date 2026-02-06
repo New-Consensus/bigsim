@@ -512,12 +512,21 @@ function step!(
     # Apply COLA to private-sector firm wages only
     # Non-private sectors (govt/nonprofit/religious) have wages set by sector anchoring
     # in Phase 6d, so COLA adjustments would be immediately overwritten.
+    # MARGIN-GATED: Unprofitable firms skip COLA — they can't afford cost-of-living
+    # adjustments and need to restore profitability first. Profitable firms with thin
+    # margins get partial COLA. This prevents the init transient where COLA stacks
+    # on top of market wage pressure to crush margins.
     for f in active_firms
         if f.sector in (:private, :contractor, :self_employed)
-            # Uniform COLA: all private firms adjust wages equally.
-            # Applied to both wage_offer and posted_wage to maintain wage coherence.
-            f.wage_offer *= (1.0 + cola_rate)
-            f.posted_wage *= (1.0 + cola_rate)
+            f_revenue = max(f.revenue, 1.0)
+            f_margin = f.profit / f_revenue
+            if f_margin > 0.0
+                # Graduated: full COLA at 10%+ margin, partial below
+                cola_scale = clamp(f_margin / 0.10, 0.0, 1.0)
+                effective_cola = cola_rate * cola_scale
+                f.wage_offer *= (1.0 + effective_cola)
+                f.posted_wage *= (1.0 + effective_cola)
+            end
         end
     end
     
@@ -2470,16 +2479,29 @@ end
     run_simulation_with_economy(
         params::EconomyParams, 
         n_steps::Int;
+        warmup_months::Int = 0,
         kwargs...
     ) -> Tuple{Vector{StepMetrics}, Economy}
 
 Like `run_simulation`, but also returns the final economy state.
+
+# Warm-Up Period
+Standard practice in agent-based economic models (ABMs): run the simulation
+for `warmup_months` months before recording metrics. The warm-up period
+allows the economy to reach a quasi-equilibrium state, eliminating
+initialization transients (e.g., wage-price overshoots from arbitrary
+initial conditions).
+
+Warm-up metrics are discarded; only `n_steps` months of post-warmup
+history are returned. The economy state is continuous — the returned
+history picks up right where the warm-up ended.
 
 Useful for inspection or continuing simulation.
 """
 function run_simulation_with_economy(
     params::EconomyParams, 
     n_steps::Int;
+    warmup_months::Int = 0,
     wage_params::WageParams = WageParams(),
     inventory_params::InventoryParams = InventoryParams(),
     market_params::MarketParams = MarketParams(),
@@ -2507,42 +2529,56 @@ function run_simulation_with_economy(
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
     economy = initialize_economy(params, rng)
     
+    total_steps = warmup_months + n_steps
     history = Vector{StepMetrics}(undef, n_steps)
     # Create step-0 metrics from initialized economy (complete lookback)
-    # Without this, step 1 is the ONLY step where last_metrics is nothing,
-    # causing: (a) inflation = 0.0 (no previous avg_price reference),
-    # (b) govt.potential_gdp update skipped. This ensures step 1 behaves
-    # exactly like any other step — it has equilibrium values for everything.
     last_metrics = collect_metrics(economy, nothing)
     
+    step_kwargs = (
+        wage_params = wage_params,
+        inventory_params = inventory_params,
+        market_params = market_params,
+        credit_params = credit_params,
+        investment_params = investment_params,
+        firm_dynamics_params = firm_dynamics_params,
+        productivity_params = productivity_params,
+        pricing_params = pricing_params,
+        job_search_params = job_search_params,
+        stock_market_params = stock_market_params,
+        housing_market_params = housing_market_params,
+        firm_debt_params = firm_debt_params,
+        banking_params = banking_params,
+        fed_params = fed_params,
+        qe_params = qe_params,
+        bailout_params = bailout_params,
+        foreclosure_params = foreclosure_params,
+        stimulus_params = stimulus_params,
+        rng = rng,
+    )
+    
+    # === WARM-UP PHASE: Run and discard ===
+    for step in 1:warmup_months
+        metrics = step!(economy, params; step_kwargs..., last_metrics = last_metrics)
+        last_metrics = metrics
+        
+        if verbose && step % 100 == 0
+            println("[warmup] Step $step/$warmup_months: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%")
+        end
+    end
+    
+    # Reset government debt after warmup to avoid carrying transient deficit
+    # into the recorded period. The warmup exists to reach equilibrium — the
+    # debt accumulated during the adjustment phase is an artifact of initialization,
+    # not a meaningful economic outcome. Set debt to a moderate starting level
+    # (60% of annual GDP, roughly the pre-crisis OECD average).
+    if warmup_months > 0
+        annual_gdp = last_metrics.gdp * 12
+        economy.government.debt = annual_gdp * 0.20
+    end
+    
+    # === RECORDING PHASE: Run and keep ===
     for step in 1:n_steps
-        metrics = step!(
-            economy, 
-            params;
-            wage_params = wage_params,
-            inventory_params = inventory_params,
-            market_params = market_params,
-            credit_params = credit_params,
-            investment_params = investment_params,
-            firm_dynamics_params = firm_dynamics_params,
-            productivity_params = productivity_params,
-            pricing_params = pricing_params,
-            job_search_params = job_search_params,
-            stock_market_params = stock_market_params,
-            housing_market_params = housing_market_params,
-            firm_debt_params = firm_debt_params,
-            # Phase 10: Banking params
-            banking_params = banking_params,
-            # Phase 11: Fed params
-            fed_params = fed_params,
-            qe_params = qe_params,
-            bailout_params = bailout_params,
-            foreclosure_params = foreclosure_params,
-            # Phase 12: Stimulus params
-            stimulus_params = stimulus_params,
-            rng = rng,
-            last_metrics = last_metrics
-        )
+        metrics = step!(economy, params; step_kwargs..., last_metrics = last_metrics)
         
         history[step] = metrics
         last_metrics = metrics

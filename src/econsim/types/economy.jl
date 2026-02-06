@@ -107,13 +107,13 @@ Core parameters for economy initialization and simulation.
     n_firms::Int = 80
     base_wage::Float64 = 10.0
     base_productivity::Float64 = 1.0
-    base_markup::Float64 = 0.25   # Moderate markup for realistic margins
+    base_markup::Float64 = 0.35   # 35% base markup: with depreciation, demand slack yields ~8-10% net margin at scale
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
     initial_firm_cash::Float64 = 800.0   # Sufficient cash buffer to survive initial demand calibration period
     output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
     # Warm-start initialization knobs (tunable via API)
-    init_employment_rate::Float64 = 0.940    # Initial 6% unemployment — near natural rate
+    init_employment_rate::Float64 = 0.930    # Initial 7% unemployment — slightly above natural rate to prevent init overshoot
     init_inventory_months::Float64 = 2.9     # Initial inventory in months of demand
     init_debt_multiplier::Float64 = 7.0      # Initial govt debt as multiple of monthly GDP
     init_loan_fraction::Float64 = 0.40       # Fraction of firms with initial loans (reduced to lower initial interest burden)
@@ -141,9 +141,9 @@ Parameters controlling wage dynamics and labor market adjustment.
 @kwdef struct WageParams
     base_wage::Float64 = 10.0
     min_wage::Float64 = 5.0
-    wage_adjustment_speed::Float64 = 0.03   # Moderate adjustment
-    max_wage_increase::Float64 = 0.005      # Max 0.5% monthly = ~6% annual cap (realistic)
-    max_wage_decrease::Float64 = 0.005      # Max 0.5% monthly decline (symmetric)
+    wage_adjustment_speed::Float64 = 0.02   # Moderate adjustment (reduced from 0.03 to prevent wage-price spiral at scale)
+    max_wage_increase::Float64 = 0.003      # Max 0.3% monthly = ~3.6% annual cap (sustainable with ~2% inflation + 1.5% productivity)
+    max_wage_decrease::Float64 = 0.005      # Max 0.5% monthly decline (asymmetric: wages stickier upward, cut faster when needed)
     downward_stickiness::Float64 = 0.5      # Downward rigidity (realistic)
     reservation_premium::Float64 = 1.05
     reservation_decay_rate::Float64 = 0.02
@@ -271,7 +271,7 @@ Parameters for dynamic markup/pricing behavior.
 @kwdef struct PricingParams
     min_markup::Float64 = 0.15              # Minimum 15% markup (prevents race to bottom)
     max_markup::Float64 = 0.50              # Maximum 50% markup (room above target for pricing power)
-    target_markup::Float64 = 0.25            # Matches base for stability
+    target_markup::Float64 = 0.35            # 35% target markup: mean-reversion anchor for pricing dynamics
     markup_adjustment_speed::Float64 = 0.002 # 0.2% per period from inventory signal (slower to prevent deflation)
     markup_reversion_speed::Float64 = 0.10  # 10% of gap per period toward target (strong anchor to prevent drift)
     high_inventory_threshold::Float64 = 3.0 # Cut prices above 3.0 months inventory

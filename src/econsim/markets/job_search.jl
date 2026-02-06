@@ -349,10 +349,25 @@ function update_posted_wages!(
         # SUSTAINABLE GROWTH CAP: wage growth can't consistently exceed productivity growth
         # Without this, wages outpace productivity during booms, creating a profit squeeze
         # that eventually causes recession with no recovery (wages ratchet up permanently).
-        # Monthly max: ~0.2% ≈ 2.4%/year (productivity ~1% + ~1.4% headroom).
-        # COLA adds ~0.08%/month (1%/yr) on top, so total max ≈ 3.4%/yr — sustainable
+        # Monthly max: ~0.15% ≈ 1.8%/year (productivity ~1% + ~0.8% headroom).
+        # COLA adds ~0.08%/month (1%/yr) on top, so total max ≈ 2.8%/yr — sustainable
         # with ~2% inflation. This prevents the wage-price spiral that kills margins.
-        max_sustainable_wage = current_posted * 1.003
+        #
+        # MARGIN-GATED: Firms with low/negative margins get a tighter cap.
+        # This is the key mechanism preventing the init transient: even in a tight
+        # labor market, firms can't bid wages above what their margins can support.
+        base_sustainable_rate = 0.0015  # 0.15%/month base
+        revenue_for_cap = max(f.revenue, 1.0)
+        margin_for_cap = f.profit / revenue_for_cap
+        if margin_for_cap < 0.0
+            effective_rate = 0.0  # Negative margins: no posted wage growth
+        elseif margin_for_cap < 0.10
+            # Graduated: 0 at 0% margin, full rate at 10% margin
+            effective_rate = base_sustainable_rate * (margin_for_cap / 0.10)
+        else
+            effective_rate = base_sustainable_rate
+        end
+        max_sustainable_wage = current_posted * (1.0 + effective_rate)
         if new_posted > max_sustainable_wage
             new_posted = max_sustainable_wage
         end
@@ -364,8 +379,8 @@ function update_posted_wages!(
         if f.posted_wage > f.wage_offer
             gap = f.posted_wage - f.wage_offer
             f.wage_offer += gap * params.existing_wage_catch_up
-            # Cap the increase at the sustainable growth rate
-            f.wage_offer = min(f.wage_offer, f.wage_offer * 1.003)
+            # Cap the increase at the same margin-gated sustainable growth rate
+            f.wage_offer = min(f.wage_offer, f.wage_offer * (1.0 + effective_rate))
         else
             # Posted wage fell - existing wages adjust downward
             # Faster cuts for unprofitable firms (survival mode)

@@ -158,6 +158,21 @@ function update_firm_wages!(
             end
             
             adjustment = min(adjustment, params.max_wage_increase)
+            
+            # MARGIN-GATED WAGE GROWTH: Firms must be profitable to raise wages.
+            # Without this, tight labor at init causes all firms to bid wages up
+            # even while margins are being crushed, creating a wage-price spiral
+            # that takes 200+ months to self-correct at scale (10K+ agents).
+            # Gate: no wage increases below 10% margin, proportional 10-15%.
+            revenue = max(f.revenue, 1.0)
+            profit_margin = f.profit / revenue
+            if profit_margin < 0.0
+                adjustment = 0.0  # Unprofitable firms NEVER raise wages
+            elseif profit_margin < 0.15
+                # Scale: 0% at 0% margin, full at 15% margin
+                adjustment *= clamp(profit_margin / 0.15, 0.0, 1.0)
+            end
+            
             adjusted_wage = current_wage * (1.0 + adjustment)
             
         elseif unemp_gap > 0.02  # Above natural rate + 2pp buffer
