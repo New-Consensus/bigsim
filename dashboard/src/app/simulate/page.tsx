@@ -76,8 +76,8 @@ export default function SimulatorPage() {
   const [isUsingCachedResult, setIsUsingCachedResult] = useState(false);
 
   // Form state
-  const [households, setHouseholds] = useState(10000);
-  const [firms, setFirms] = useState(800);
+  const [households, setHouseholds] = useState(20000);
+  const [firms, setFirms] = useState(920);
   const [years, setYears] = useState(40);
   const [seed, setSeed] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);

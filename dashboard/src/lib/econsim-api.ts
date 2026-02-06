@@ -203,8 +203,8 @@ export interface PresetInfo {
 
 export async function runEconSimulation(config: Partial<EconSimConfig> = {}): Promise<EconSimResult> {
   const body: Record<string, unknown> = {
-    n_households: config.n_households ?? 10000,
-    n_firms: config.n_firms ?? 800,
+    n_households: config.n_households ?? 20000,
+    n_firms: config.n_firms ?? 920,
     periods: config.periods ?? 480,
     seed: config.seed ?? null,
   };

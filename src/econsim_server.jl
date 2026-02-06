@@ -68,8 +68,8 @@ end
 #==============================================================================#
 
 function run_simulation_api(;
-    n_households::Int = 10000,
-    n_firms::Int = 800,
+    n_households::Int = 20000,
+    n_firms::Int = 920,
     periods::Int = 480,
     seed::Union{Int, Nothing} = nothing,
     preset::Union{String, Nothing} = nothing,
@@ -211,8 +211,8 @@ function handle_simulate(req::HTTP.Request)
         
         # Extract parameters with defaults
         # Support both 'periods' and 'steps' for backward compatibility
-        n_households = get(body, :n_households, 10000)
-        n_firms = get(body, :n_firms, 800)
+        n_households = get(body, :n_households, 20000)
+        n_firms = get(body, :n_firms, 920)
         periods = get(body, :periods, get(body, :steps, get(body, :months, 480)))
         seed = get(body, :seed, nothing)
         preset = get(body, :preset, nothing)
