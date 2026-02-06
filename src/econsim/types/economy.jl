@@ -107,7 +107,7 @@ Core parameters for economy initialization and simulation.
     n_firms::Int = 80
     base_wage::Float64 = 10.0
     base_productivity::Float64 = 1.0
-    base_markup::Float64 = 0.35   # 35% base markup: with depreciation, demand slack yields ~8-10% net margin at scale
+    base_markup::Float64 = 0.28   # 28% base markup: balances between real US ~20-25% and need for ~8-10% net margin after costs
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
     initial_firm_cash::Float64 = 800.0   # Sufficient cash buffer to survive initial demand calibration period
@@ -251,7 +251,7 @@ Parameters for productivity growth dynamics.
 - `max_productivity::Float64`: Cap to prevent runaway growth (default: 10.0)
 """
 @kwdef struct ProductivityParams
-    base_growth_rate::Float64 = 0.0005      # 0.05%/month ≈ 0.6%/year baseline TFP growth
+    base_growth_rate::Float64 = 0.00025     # 0.025%/month ≈ 0.3%/year baseline TFP growth (post-2010 US slowdown, but not zero)
     investment_boost::Float64 = 0.001       # Productivity gain from investment (learning by doing)
     max_productivity::Float64 = 10.0        # Cap to prevent runaway
 end
@@ -269,9 +269,9 @@ Parameters for dynamic markup/pricing behavior.
 - `low_inventory_threshold::Float64`: Months of inventory to trigger price hikes (default: 1.0)
 """
 @kwdef struct PricingParams
-    min_markup::Float64 = 0.15              # Minimum 15% markup (prevents race to bottom)
-    max_markup::Float64 = 0.50              # Maximum 50% markup (room above target for pricing power)
-    target_markup::Float64 = 0.35            # 35% target markup: mean-reversion anchor for pricing dynamics
+    min_markup::Float64 = 0.10              # Minimum 10% markup (prevents race to bottom)
+    max_markup::Float64 = 0.35              # Maximum 35% markup (room above target for pricing power)
+    target_markup::Float64 = 0.28            # 28% target markup: anchors margins at ~8-10% net after costs
     markup_adjustment_speed::Float64 = 0.002 # 0.2% per period from inventory signal (slower to prevent deflation)
     markup_reversion_speed::Float64 = 0.10  # 10% of gap per period toward target (strong anchor to prevent drift)
     high_inventory_threshold::Float64 = 3.0 # Cut prices above 3.0 months inventory

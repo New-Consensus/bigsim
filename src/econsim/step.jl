@@ -448,7 +448,15 @@ function step!(
             marginal_cost = firm.wage_offer / firm.productivity
             cost_based_price = marginal_cost * (1 + firm.markup)
             
-            price_adjustment_speed = 0.50  # 50% per period — fast repricing to track costs
+            # Asymmetric price adjustment: prices are "sticky downward" in real economies.
+            # Firms raise prices quickly to track rising costs but resist cutting prices
+            # (menu costs, money illusion, loss aversion). This is well-documented in
+            # empirical price-setting literature and creates mild baseline inflation.
+            if cost_based_price >= firm.price
+                price_adjustment_speed = 0.50  # 50% per period — fast repricing upward
+            else
+                price_adjustment_speed = 0.25  # 25% per period — sticky downward (menu costs, loss aversion)
+            end
             
             if firm.price <= 0
                 firm.price = cost_based_price  # Initialize if needed
@@ -530,7 +538,7 @@ function step!(
     # Target: 1.0%/year (0.00083/month) — a mild institutional floor on wage growth.
     # Combined with posted wage dynamics (~3-5%/yr in tight markets), total wage 
     # growth is ~4-6%/yr, which matches historical US nominal wage growth.
-    target_cola_monthly = 0.00083  # 1.0%/year — institutional wage floor
+    target_cola_monthly = 0.002  # 2.4%/year — institutional wage floor (productivity + inflation expectation + institutional inertia)
     
     cola_rate = target_cola_monthly
     
