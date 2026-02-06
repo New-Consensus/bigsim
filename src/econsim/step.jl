@@ -2437,11 +2437,19 @@ function step!(
     update_qe_state!(fed, current_unemployment, qe_params)
     execute_qe_purchases!(fed, economy.banking_sector, qe_params)
     
-    # === Mark-to-market losses on bank mortgage portfolios during housing crashes ===
-    # In the real 2008 crisis, banks didn't just lose from defaults — they lost from
-    # the VALUE of their mortgage-backed securities dropping. When housing prices fall,
-    # the market value of all mortgage assets drops, even performing loans.
-    # This is what makes crashes systemic: ALL banks lose simultaneously.
+    # === Mark-to-market losses during crashes ===
+    # In reality, crashes don't just cause defaults — they immediately reduce the 
+    # market value of bank assets (MBS, corporate loan portfolios). This is what 
+    # makes crashes systemic: ALL banks lose simultaneously.
+    #
+    # Three channels, matching real US crisis patterns:
+    # - 2008 (housing crash → MBS losses)  
+    # - 2000 (stock crash → corporate loan losses)
+    # - 202X AI bubble (stock crash → corporate loan losses from data center buildout)
+    
+    mtm_total_loss = 0.0
+    
+    # Channel 1: Housing crash → mortgage portfolio losses
     if economy.housing_market.is_crashing && economy.housing_market.monthly_return < 0
         mtm_loss_rate = abs(economy.housing_market.monthly_return) * 1.5  # Amplified by leverage/panic
         for bank in economy.banking_sector.banks
@@ -2449,10 +2457,35 @@ function step!(
                 mtm_loss = bank.mortgage_loans * mtm_loss_rate
                 bank.equity -= mtm_loss
                 bank.new_bad_debt += mtm_loss
-                # Update capital ratio
-                if bank.assets > 0
-                    bank.capital_ratio = bank.equity / bank.assets
-                end
+                mtm_total_loss += mtm_loss
+            end
+        end
+    end
+    
+    # Channel 2: Stock crash → corporate loan portfolio losses
+    # When stock markets crash, corporate borrowers lose access to capital markets,
+    # revenues drop, and overleveraged firms default. Banks holding corporate loans
+    # suffer losses. This was the dot-com channel (telecom defaults) and is the
+    # AI bubble channel (data center/AI company defaults).
+    if economy.stock_market.is_crashing && economy.stock_market.monthly_return < 0
+        # Corporate loans are riskier than mortgages in a stock crash — firms go 
+        # bankrupt faster than homeowners get foreclosed
+        mtm_loss_rate = abs(economy.stock_market.monthly_return) * 2.0  # Higher multiplier
+        for bank in economy.banking_sector.banks
+            if !bank.is_insolvent
+                mtm_loss = bank.firm_loans * mtm_loss_rate
+                bank.equity -= mtm_loss
+                bank.new_bad_debt += mtm_loss
+                mtm_total_loss += mtm_loss
+            end
+        end
+    end
+    
+    # Update capital ratios after mark-to-market
+    if mtm_total_loss > 0
+        for bank in economy.banking_sector.banks
+            if bank.assets > 0
+                bank.capital_ratio = bank.equity / bank.assets
             end
         end
         update_banking_aggregates!(economy.banking_sector)
