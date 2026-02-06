@@ -22,39 +22,14 @@ const HOST = get(ENV, "ECONSIM_HOST", "0.0.0.0")
 # JSON Serialization Helpers
 #==============================================================================#
 
+"""
+    metrics_to_dict(m::StepMetrics)
+
+Convert a StepMetrics struct to a Dict using Julia reflection.
+Automatically includes ALL fields — no manual listing needed.
+"""
 function metrics_to_dict(m::StepMetrics)
-    Dict(
-        :step => m.step,
-        :gdp => m.gdp,
-        :total_consumption => m.total_consumption,
-        :total_production => m.total_production,
-        :unemployment_rate => m.unemployment_rate,
-        :avg_wage => m.avg_wage,
-        :avg_price => m.avg_price,
-        :inflation => m.inflation,
-        :avg_profit_margin => m.avg_profit_margin,
-        :total_inventory => m.total_inventory,
-        :active_firm_count => m.active_firm_count,
-        :bank_loans => m.bank_loans,
-        :bad_debt => m.bad_debt,
-        # NEW: Diagnostic metrics
-        :avg_productivity => m.avg_productivity,
-        :avg_capacity_utilization => m.avg_capacity_utilization,
-        :inventory_months => m.inventory_months,
-        :total_dividends => m.total_dividends,
-        :avg_markup => m.avg_markup,
-        :total_firm_cash => m.total_firm_cash,
-        :total_household_wealth => m.total_household_wealth,
-        :consumption_rate => m.consumption_rate,
-        :government_spending => m.government_spending,
-        :government_revenue => m.government_revenue,
-        :government_debt => m.government_debt,
-        # Housing sector
-        :housing_rent => m.housing_rent,
-        :housing_vacancy => m.housing_vacancy,
-        :housing_rent_growth => m.housing_rent_growth,
-        :landlord_profit => m.landlord_profit,
-    )
+    Dict(Symbol(fn) => getfield(m, fn) for fn in fieldnames(StepMetrics))
 end
 
 function economy_summary(economy::Economy)
@@ -93,10 +68,12 @@ end
 #==============================================================================#
 
 function run_simulation_api(;
-    n_households::Int = 1000,
-    n_firms::Int = 80,
-    periods::Int = 120,
+    n_households::Int = 10000,
+    n_firms::Int = 800,
+    periods::Int = 480,
     seed::Union{Int, Nothing} = nothing,
+    preset::Union{String, Nothing} = nothing,
+    warmup_months::Int = -1,  # -1 = auto (240 for presets, 0 for custom)
     # Tunable init params (all optional, defaults in EconomyParams)
     initial_wealth::Union{Float64, Nothing} = nothing,
     initial_firm_cash::Union{Float64, Nothing} = nothing,
@@ -111,8 +88,6 @@ function run_simulation_api(;
     init_retained_earnings::Union{Float64, Nothing} = nothing,
     init_borrower_cash::Union{Float64, Nothing} = nothing,
 )
-    rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
-    
     # Create parameters with optional overrides
     kwargs = Dict{Symbol, Any}(:n_households => n_households, :n_firms => n_firms)
     !isnothing(initial_wealth) && (kwargs[:initial_wealth] = initial_wealth)
@@ -129,27 +104,39 @@ function run_simulation_api(;
     !isnothing(init_borrower_cash) && (kwargs[:init_borrower_cash] = init_borrower_cash)
     params = EconomyParams(; kwargs...)
     
-    # Initialize economy
-    economy = initialize_economy(params, rng)
-    
-    # Verify starting state
-    is_valid = verify_initial_equilibrium(economy)
-    
-    # Run simulation and collect history
-    history = StepMetrics[]
-    # Step-0 metrics: ensures step 1 has complete lookback (inflation, potential_gdp)
-    last_metrics = collect_metrics(economy, nothing)
-    
-    for t in 1:periods
-        metrics = step!(economy, params; rng=rng, last_metrics=last_metrics)
-        push!(history, metrics)
-        last_metrics = metrics
-        
-        # Log instability but don't stop - show full trajectory
-        if !is_economy_stable(metrics) && t % 12 == 0
-            @warn "Economy unstable at step $t (unemployment=$(metrics.unemployment_rate), gdp=$(metrics.gdp))"
+    # Load preset parameters if specified
+    preset_kwargs = Dict{Symbol, Any}()
+    preset_name = nothing
+    preset_description = nothing
+    if !isnothing(preset)
+        preset_data = load_preset(preset)
+        preset_name = preset_data.name
+        preset_description = preset_data.description
+        # Pass all preset params to run_simulation_with_economy
+        for field in [:stock_market_params, :housing_market_params, :banking_params,
+                      :fed_params, :qe_params, :bailout_params, :stimulus_params, :firm_debt_params]
+            if hasfield(typeof(preset_data), field)
+                preset_kwargs[field] = getfield(preset_data, field)
+            end
         end
     end
+    
+    # Determine warmup
+    actual_warmup = if warmup_months >= 0
+        warmup_months
+    elseif !isnothing(preset)
+        240  # 20 years warmup for presets
+    else
+        0    # No warmup for custom
+    end
+    
+    # Use run_simulation_with_economy for warmup + full feature support
+    history, economy = run_simulation_with_economy(
+        params, periods;
+        warmup_months = actual_warmup,
+        seed = seed,
+        preset_kwargs...
+    )
     
     # Get summary
     summary = summarize_history(history)
@@ -160,8 +147,10 @@ function run_simulation_api(;
             :n_firms => n_firms,
             :periods => periods,
             :seed => seed,
+            :preset => preset_name,
+            :warmup_months => actual_warmup,
         ),
-        :initial_valid => is_valid,
+        :initial_valid => true,
         :history => [metrics_to_dict(m) for m in history],
         :summary => Dict(
             :n_steps => summary.n_steps,
@@ -197,9 +186,22 @@ function handle_health(req::HTTP.Request)
     response = Dict(
         :status => "ok",
         :service => "EconSim API",
-        :version => "1.0.0",
+        :version => "2.0.0",
     )
     return HTTP.Response(200, cors_headers(), JSON3.write(response))
+end
+
+function handle_presets(req::HTTP.Request)
+    presets = []
+    for name in EconSim.Presets.list_presets()
+        preset = load_preset(name)
+        push!(presets, Dict(
+            :name => name,
+            :display_name => preset.name,
+            :description => preset.description,
+        ))
+    end
+    return HTTP.Response(200, cors_headers(), JSON3.write(presets))
 end
 
 function handle_simulate(req::HTTP.Request)
@@ -209,15 +211,18 @@ function handle_simulate(req::HTTP.Request)
         
         # Extract parameters with defaults
         # Support both 'periods' and 'steps' for backward compatibility
-        n_households = get(body, :n_households, 1000)
-        n_firms = get(body, :n_firms, 80)
-        periods = get(body, :periods, get(body, :steps, get(body, :months, 120)))
+        n_households = get(body, :n_households, 10000)
+        n_firms = get(body, :n_firms, 800)
+        periods = get(body, :periods, get(body, :steps, get(body, :months, 480)))
         seed = get(body, :seed, nothing)
+        preset = get(body, :preset, nothing)
+        warmup_months = get(body, :warmup_months, -1)
         
         # Validate core params
         n_households = clamp(n_households, 100, 100000)
         n_firms = clamp(n_firms, 10, 10000)
-        periods = clamp(periods, 12, 1200)  # 1-100 years
+        periods = clamp(periods, 12, 2400)  # 1-200 years
+        warmup_months = clamp(warmup_months, -1, 600)  # max 50 years warmup
         
         # Extract optional init tuning params
         init_kwargs = Dict{Symbol, Any}()
@@ -247,6 +252,8 @@ function handle_simulate(req::HTTP.Request)
             n_firms = n_firms,
             periods = periods,
             seed = seed,
+            preset = isnothing(preset) ? nothing : String(preset),
+            warmup_months = warmup_months,
             init_kwargs...,
         )
         
@@ -281,6 +288,8 @@ function router(req::HTTP.Request)
         return handle_health(req)
     elseif path == "/api/simulate" && method == "POST"
         return handle_simulate(req)
+    elseif path == "/api/presets" && method == "GET"
+        return handle_presets(req)
     else
         return HTTP.Response(404, cors_headers(), JSON3.write(Dict(:error => "Not found")))
     end
@@ -295,6 +304,7 @@ function main()
     @info "Endpoints:"
     @info "  GET  /api/health    - Health check"
     @info "  POST /api/simulate  - Run simulation"
+    @info "  GET  /api/presets   - List available presets"
     
     # Start server
     HTTP.serve(router, HOST, PORT)

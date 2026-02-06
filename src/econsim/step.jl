@@ -105,8 +105,6 @@ function step!(
     foreclosure_params::ForeclosureParams = ForeclosureParams(),
     # Phase 12: Fiscal Stimulus
     stimulus_params::StimulusParams = StimulusParams(),
-    # Phase 15: Government fiscal dynamics
-    government_params::GovernmentParams = GovernmentParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -242,11 +240,11 @@ function step!(
             # Firm's rate = Fed rate + base spread + firm-specific risk premium
             # Risk premium based on leverage and profitability
             leverage = total_debt(firm) / max(firm.revenue * 12, 1.0)  # Debt/annual revenue
-            risk_premium = min(fed_params.max_leverage_risk_premium, leverage * fed_params.leverage_risk_factor)
+            risk_premium = min(0.05, leverage * 0.02)  # Up to 5% extra for leverage
             
             # Unprofitable firms get higher rates
             if firm.profit < 0
-                risk_premium += fed_params.unprofitable_risk_premium
+                risk_premium += 0.01
             end
             
             # Update firm's borrowing rate (affects debt service calculations)
@@ -300,7 +298,7 @@ function step!(
             labor_output = length(firm.employees) * firm.productivity
             capital_output = firm.capital_stock * investment_params.capital_productivity
             firm.production_capacity = min(labor_output, capital_output)
-            firm.capacity_utilization = firm.production_capacity > 0 ? pricing_params.default_capacity_utilization : 0.0
+            firm.capacity_utilization = firm.production_capacity > 0 ? 0.72 : 0.0
             continue
         end
         
@@ -332,7 +330,7 @@ function step!(
         # Upward adjustment: firms raise prices readily (1× speed)
         if inventory_coverage > pricing_params.high_inventory_threshold
             # Too much inventory → cut prices SLOWLY (downward stickiness)
-            firm.markup -= pricing_params.markup_adjustment_speed * pricing_params.price_cut_stickiness
+            firm.markup -= pricing_params.markup_adjustment_speed * 0.5
         elseif inventory_coverage < pricing_params.low_inventory_threshold
             # Very low inventory → raise prices readily
             firm.markup += pricing_params.markup_adjustment_speed
@@ -378,14 +376,14 @@ function step!(
         # Replenishment: rebuild inventory toward target (30% of gap per period)
         # Positive gap = need more inventory → produce extra
         # Negative gap = too much inventory → produce less  
-        replenishment = inventory_gap * pricing_params.inventory_replenishment_speed
+        replenishment = inventory_gap * 0.30
         
         # Production target = expected demand + inventory replenishment + small buffer
         # Note: total expected_demand used for production (serves all demand types)
-        production_target = firm.expected_demand + replenishment + firm.expected_demand * pricing_params.production_demand_buffer
+        production_target = firm.expected_demand + replenishment + firm.expected_demand * 0.05
         
-        # Don't produce below min_production_rate of expected demand (keep factory running)
-        production_target = max(production_target, firm.expected_demand * pricing_params.min_production_rate)
+        # Don't produce below 50% of expected demand (keep factory running)
+        production_target = max(production_target, firm.expected_demand * 0.50)
         
         # Can't exceed capacity
         output = min(potential_output, production_target)
@@ -417,7 +415,7 @@ function step!(
             marginal_cost = firm.wage_offer / firm.productivity
             cost_based_price = marginal_cost * (1 + firm.markup)
             
-            price_adjustment_speed = pricing_params.price_adjustment_speed
+            price_adjustment_speed = 0.50  # 50% per period — fast repricing to track costs
             
             if firm.price <= 0
                 firm.price = cost_based_price  # Initialize if needed
@@ -499,13 +497,15 @@ function step!(
     # Target: 1.0%/year (0.00083/month) — a mild institutional floor on wage growth.
     # Combined with posted wage dynamics (~3-5%/yr in tight markets), total wage 
     # growth is ~4-6%/yr, which matches historical US nominal wage growth.
-    cola_rate = wage_params.cola_base_rate
+    target_cola_monthly = 0.00083  # 1.0%/year — institutional wage floor
+    
+    cola_rate = target_cola_monthly
     
     # Scale by labor market conditions
-    if current_unemp > wage_params.cola_severe_slack_threshold
-        cola_rate *= wage_params.cola_severe_slack_factor  # Severe slack: minimal COLA
-    elseif current_unemp > wage_params.cola_mild_slack_threshold
-        cola_rate *= 1.0 - wage_params.cola_dampening_factor * (current_unemp - wage_params.cola_mild_slack_threshold) / wage_params.cola_dampening_range
+    if current_unemp > 0.10
+        cola_rate *= 0.30  # Severe slack: minimal COLA
+    elseif current_unemp > 0.06
+        cola_rate *= 1.0 - 0.70 * (current_unemp - 0.06) / 0.04
     end
     # No amplification for tight labor — posted wages handle that
     
@@ -522,7 +522,7 @@ function step!(
             f_margin = f.profit / f_revenue
             if f_margin > 0.0
                 # Graduated: full COLA at 10%+ margin, partial below
-                cola_scale = clamp(f_margin / wage_params.cola_margin_gate, 0.0, 1.0)
+                cola_scale = clamp(f_margin / 0.10, 0.0, 1.0)
                 effective_cola = cola_rate * cola_scale
                 f.wage_offer *= (1.0 + effective_cola)
                 f.posted_wage *= (1.0 + effective_cola)
@@ -564,7 +564,7 @@ function step!(
     # - Process hiring (match unemployed to vacancies)
     ==========================================================================#
     
-    run_labor_market!(active_firms, households, params; rng=rng, job_search_params=job_search_params)
+    run_labor_market!(active_firms, households, params; rng=rng)
     
     #==========================================================================
     # Phase 8: WAGE PAYMENT PHASE
@@ -678,9 +678,12 @@ function step!(
         # Private-sector revenue is demand-determined and independent of govt budget.
         private_sector_gdp = sum(f.revenue for f in private_firms; init=0.0)
         if private_sector_gdp > govt.potential_gdp
-            govt.potential_gdp = govt.potential_gdp * (1.0 - government_params.potential_gdp_up_speed) + private_sector_gdp * government_params.potential_gdp_up_speed
+            # Economy growing beyond potential: adjust up quickly (10%/period)
+            govt.potential_gdp = govt.potential_gdp * 0.9 + private_sector_gdp * 0.1
         else
-            govt.potential_gdp = govt.potential_gdp * (1.0 - government_params.potential_gdp_down_speed) + private_sector_gdp * government_params.potential_gdp_down_speed
+            # Economy below potential (recession): adjust down VERY slowly (1%/period)
+            # Potential GDP represents structural capacity, not current output
+            govt.potential_gdp = govt.potential_gdp * 0.99 + private_sector_gdp * 0.01
         end
     end
     
@@ -698,15 +701,23 @@ function step!(
         #   10% unemp: gap=0.05, mult=1.50 (+50%)
         #   15% unemp: gap=0.10, mult=2.00 (doubled)
         spending_multiplier = 1.0 + govt.spending_response * unemployment_gap
-        spending_multiplier = min(spending_multiplier, government_params.spending_multiplier_cap)
+        spending_multiplier = min(spending_multiplier, 2.0)  # Cap at 2.0× (was 2.5×, reduce debt buildup)
     else
         # Low unemployment: reduce spending to build fiscal surplus
-        spending_multiplier = 1.0 + unemployment_gap * government_params.surplus_response_factor
-        spending_multiplier = max(government_params.surplus_spending_floor, spending_multiplier)
+        # This is crucial for debt sustainability — the government must save
+        # during booms to fund spending during recessions.
+        # BUG 18 FIX required stronger surplus: fixing income accumulation removed
+        # artificial demand, making recessions deeper and debt higher. Stronger
+        # boom surplus compensates by building larger fiscal buffers during expansions.
+        # At 3% unemployment (2% below target): mult = 1.0 + (-0.02) × 5 = 0.90
+        # At 0% unemployment (5% below target): mult = 1.0 + (-0.05) × 5 = 0.75
+        spending_multiplier = 1.0 + unemployment_gap * 5.0
+        spending_multiplier = max(0.70, spending_multiplier)  # Floor at 70% of base (was 75%)
     end
     
     # Max spending cap scales with MONTHLY potential GDP
-    max_spending = govt.potential_gdp * government_params.max_spending_gdp_share
+    # Allow up to 50% of monthly GDP during crisis
+    max_spending = govt.potential_gdp * 0.50
     govt.spending = min(base_spending * spending_multiplier, max_spending)
     
     # ========== DEBT CEILING ENFORCEMENT (CRITICAL) ==========
@@ -722,23 +733,26 @@ function step!(
     # Graduated approach: mild pressure at moderate debt, stronger at high debt.
     # Thresholds set generously (Japan operates at >250% for decades) to allow
     # sufficient counter-cyclical stimulus during the initial adjustment period.
-    gp = government_params
-    if debt_ratio > gp.debt_consolidation_threshold_1
-        consolidation = min(gp.debt_consolidation_max_1, (debt_ratio - gp.debt_consolidation_threshold_1) * gp.debt_consolidation_rate_1)
+    if debt_ratio > 3.0  # Above 300% of GDP
+        # Strong fiscal consolidation: reduce spending by up to 15%
+        consolidation = min(0.15, (debt_ratio - 3.0) * 0.15)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > gp.debt_consolidation_threshold_2
-        consolidation = min(gp.debt_consolidation_max_2, (debt_ratio - gp.debt_consolidation_threshold_2) * gp.debt_consolidation_rate_2)
+    elseif debt_ratio > 2.5  # Above 250% of GDP
+        # Moderate consolidation: reduce spending by up to 8%
+        consolidation = min(0.08, (debt_ratio - 2.5) * 0.16)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > gp.debt_consolidation_threshold_3
-        consolidation = min(gp.debt_consolidation_max_3, (debt_ratio - gp.debt_consolidation_threshold_3) * gp.debt_consolidation_rate_3)
+    elseif debt_ratio > 2.0  # Above 200% of GDP
+        # Mild consolidation: reduce spending by up to 3%
+        consolidation = min(0.03, (debt_ratio - 2.0) * 0.06)
         govt.spending *= (1.0 - consolidation)
     end
     
-    # Hard brake at extreme levels (sovereign debt crisis)
-    if debt_ratio > gp.debt_crisis_threshold
-        govt.spending = min(govt.spending, govt.tax_revenue * gp.debt_crisis_spending_cap)
-    elseif debt_ratio > gp.debt_severe_threshold
-        govt.spending *= gp.debt_severe_spending_cut
+    # Hard brake at extreme levels (sovereign debt crisis):
+    # Japan has operated above 250% for decades, so use 400% as the hard cap
+    if debt_ratio > 4.0  # Above 400% - sovereign debt crisis territory
+        govt.spending = min(govt.spending, govt.tax_revenue * 1.05)
+    elseif debt_ratio > 3.5  # Above 350% - severe fiscal stress
+        govt.spending *= 0.92
     end
     
     # Prevent debt from going negative (would be a surplus), floor at 0
@@ -786,15 +800,15 @@ function step!(
     total_np_initial = sum(max(f.initial_employees, 1) for f in nonprofit_firms_9a; init=1)
     
     # Calculate actual costs for proper grant sizing
-    total_np_costs = sum(max(f.initial_employees, length(f.employees)) * f.wage_offer * sp.nonprofit_overhead_multiplier for f in nonprofit_firms_9a; init=0.0)
-    target_grants = total_np_costs * sp.nonprofit_grant_coverage_rate
+    total_np_costs = sum(max(f.initial_employees, length(f.employees)) * f.wage_offer * 1.3 for f in nonprofit_firms_9a; init=0.0)
+    target_grants = total_np_costs * 0.60  # Grants should cover 60% of costs
     grant_budget_avail = gf.grants
     grant_scale = min(1.0, grant_budget_avail / max(target_grants, 1.0))
     
     for f in nonprofit_firms_9a
         # Grant sized to cover 60% of this firm's actual costs
-        f_costs = max(f.initial_employees, length(f.employees)) * f.wage_offer * sp.nonprofit_overhead_multiplier
-        grant_amount = f_costs * sp.nonprofit_grant_coverage_rate * grant_scale
+        f_costs = max(f.initial_employees, length(f.employees)) * f.wage_offer * 1.3
+        grant_amount = f_costs * 0.60 * grant_scale
         f.grant_budget = grant_amount  # Track for reference
         f.cash += grant_amount  # Budget allocation
         f.revenue += grant_amount  # Counts as revenue for metrics
@@ -846,8 +860,8 @@ function step!(
         # --- Nonprofit donations: 1.5% of employed household disposable income ---
         total_np_donations = 0.0
         for h in employed_hh
-            donation = h.income * sp.nonprofit_donation_rate
-            donation = min(donation, h.wealth * sp.max_donation_wealth_rate)
+            donation = h.income * 0.015  # 1.5% of income
+            donation = min(donation, h.wealth * 0.05)  # Safety: max 5% of wealth
             h.wealth -= donation
             h.wealth = max(0.0, h.wealth)
             total_np_donations += donation
@@ -876,8 +890,8 @@ function step!(
         # Use household ID mod for stable, deterministic subset
         for h in employed_hh
             if h.id % 5 <= 1  # ~40% of households (0 and 1 out of 0-4)
-                donation = h.income * sp.religious_tithe_rate
-                donation = min(donation, h.wealth * sp.max_donation_wealth_rate)
+                donation = h.income * 0.035  # 3.5% of income (tithing)
+                donation = min(donation, h.wealth * 0.05)  # Safety cap
                 h.wealth -= donation
                 h.wealth = max(0.0, h.wealth)
                 total_rel_donations += donation
@@ -905,8 +919,8 @@ function step!(
     if !isempty(nonprofit_firms_9a) && !isempty(employed_hh)
         total_np_fees = 0.0
         for f in nonprofit_firms_9a
-            f_costs = length(f.employees) * f.wage_offer * sp.nonprofit_overhead_multiplier
-            fee_income = f_costs * sp.nonprofit_fee_coverage_rate
+            f_costs = length(f.employees) * f.wage_offer * 1.3  # Operating costs with overhead
+            fee_income = f_costs * 0.25  # Fees cover ~25% of costs
             f.cash += fee_income
             f.revenue += fee_income
             total_np_fees += fee_income
@@ -1140,9 +1154,9 @@ function step!(
         # PERFORMANCE: Reuse unemployment rate computed earlier  
         unemp_rate_for_contracts = current_unemployment
         contract_multiplier = 1.0
-        if unemp_rate_for_contracts > sp.contract_stimulus_threshold
-            contract_multiplier = 1.0 + (unemp_rate_for_contracts - sp.contract_stimulus_threshold) * sp.contract_stimulus_factor
-            contract_multiplier = min(contract_multiplier, sp.contract_stimulus_cap)
+        if unemp_rate_for_contracts > 0.06
+            contract_multiplier = 1.0 + (unemp_rate_for_contracts - 0.06) * 2.0
+            contract_multiplier = min(contract_multiplier, 1.3)  # Cap at 30% boost
         end
         adjusted_contracts = gf.contracts * contract_multiplier
         
@@ -1178,7 +1192,7 @@ function step!(
             
             # Smooth adjustment: 85% previous + 15% new target
             if f.prev_contract_revenue > 0
-                actual_contract_revenue = f.prev_contract_revenue * sp.contract_revenue_smoothing + target_contract_revenue * (1.0 - sp.contract_revenue_smoothing)
+                actual_contract_revenue = f.prev_contract_revenue * 0.85 + target_contract_revenue * 0.15
             else
                 actual_contract_revenue = target_contract_revenue  # First period: no smoothing
             end
@@ -1193,7 +1207,7 @@ function step!(
             # PERFORMANCE: Use pre-computed avg private firm revenue (hoisted outside loop)
             avg_priv_rev = _avg_priv_rev_cached
             if avg_priv_rev > 0
-                max_contract_rev = avg_priv_rev * sp.max_contract_revenue_multiplier
+                max_contract_rev = avg_priv_rev * 1.5
                 if actual_contract_revenue > max_contract_rev
                     excess = actual_contract_revenue - max_contract_rev
                     actual_contract_revenue = max_contract_rev
@@ -1339,7 +1353,7 @@ function step!(
         # Fixed 10.0 caused depreciation to be 30% of revenue when capital stock bloated.
         # Real US corporate depreciation is 10-15% of revenue.
         # Using firm's wage_offer as anchor keeps depreciation proportional to firm scale.
-        capital_cost_per_unit = firm.wage_offer * investment_params.depreciation_cost_factor
+        capital_cost_per_unit = firm.wage_offer * 0.12  # ~$1.2 at base_wage=10 (depreciation ~4% of revenue, reduces cost burden)
         depreciation_charge = depreciation_units * capital_cost_per_unit
         
         firm.costs = wage_bill + wc_interest + inv_interest + depreciation_charge
@@ -1460,7 +1474,7 @@ function step!(
             firms_in_distress += 1
             
             # Pay what we can (partial payment)
-            partial_payment = max(0.0, firm.cash * firm_debt_params.partial_payment_retention)
+            partial_payment = max(0.0, firm.cash * 0.8)  # Keep 20% for minimal operations
             firm.cash -= partial_payment
             total_debt_service_paid += partial_payment
             
@@ -1532,20 +1546,20 @@ function step!(
         revenue = max(f.revenue, 1.0)
         profit_margin = f.profit / revenue
         
-        if profit_margin < investment_params.low_margin_dividend_threshold
-            effective_rate *= investment_params.low_margin_dividend_factor
-        elseif profit_margin < investment_params.moderate_margin_dividend_threshold
-            effective_rate *= investment_params.moderate_margin_dividend_factor
+        if profit_margin < 0.02  # Less than 2% margin
+            effective_rate *= 0.3  # Only pay 30% of normal
+        elseif profit_margin < 0.05  # Less than 5% margin
+            effective_rate *= 0.6  # Pay 60% of normal
         end
         
         # Reduce dividends if cash position is weak
         wage_bill = length(f.employees) * f.wage_offer
         months_of_wages = wage_bill > 0 ? f.cash / wage_bill : 10.0
         
-        if months_of_wages < investment_params.no_dividend_cash_months
+        if months_of_wages < 1.0  # Less than 1 month cash
             effective_rate = 0.0  # No dividends - preserve cash
-        elseif months_of_wages < investment_params.reduced_dividend_cash_months
-            effective_rate *= investment_params.reduced_dividend_cash_factor
+        elseif months_of_wages < 2.0  # Less than 2 months cash
+            effective_rate *= 0.5  # Cut dividends in half
         end
         
         # Calculate and pay dividend
@@ -1613,7 +1627,7 @@ function step!(
     # Use a fixed "normalized" profit margin for valuation purposes
     # Real S&P 500 margins average ~10-12% historically
     # This decouples stock valuation from noisy/negative accounting profits
-    assumed_margin = stock_market_params.normalized_earnings_margin
+    assumed_margin = 0.10  # 10% normalized margin
     
     # Earnings proxy = revenue × assumed margin
     current_earnings = private_revenue * assumed_margin
@@ -1991,12 +2005,17 @@ function step!(
         # Can we afford current workforce?
         # Compare budget to wage_bill. Since Phase 8 already deducted wages,
         # budget > 0 means we had enough. budget < -wage_bill*0.1 means shortfall.
-        if budget >= -wage_bill * sp.govt_budget_shortfall_threshold
+        if budget >= -wage_bill * 0.1  # 90% threshold — don't fire over small shortfalls
+            # Budget sufficient — maybe hire if we have surplus
+            # Phase 5 FIX: Strict cap at initial_employees to prevent government bloat.
+            # Government establishments maintain mission-sized headcount, not grow unbounded.
+            # Only hire to REPLACE separations, never above initial headcount.
             max_headcount = f.initial_employees
             headroom = max_headcount - length(f.employees)
-            if budget > f.wage_offer * 2 && headroom > 0
+            if budget > f.wage_offer * 2 && headroom > 0  # Can afford 2+ new workers AND below cap
+                # Hire slowly (government hiring speed multiplier)
                 n_can_hire = min(headroom, floor(Int, budget / f.wage_offer))
-                n_to_hire = max(1, round(Int, n_can_hire * sp_15b.government_hiring_speed * sp.govt_hire_speed_factor))
+                n_to_hire = max(1, round(Int, n_can_hire * sp_15b.government_hiring_speed * 0.1))  # Very slow
                 
                 unemployed_for_govt = filter(h -> !h.employed, households)
                 for i in 1:min(n_to_hire, length(unemployed_for_govt))
@@ -2011,8 +2030,8 @@ function step!(
         else
             # Budget shortfall — very slow layoffs (government firing speed)
             shortfall_ratio = -budget / max(wage_bill, 1.0)
-            if shortfall_ratio > sp.govt_shortfall_fire_threshold && length(f.employees) > 1
-                n_to_fire = max(1, round(Int, length(f.employees) * shortfall_ratio * sp_15b.government_firing_speed * sp.govt_fire_speed_factor))
+            if shortfall_ratio > 0.2 && length(f.employees) > 1  # Only fire if >20% underfunded
+                n_to_fire = max(1, round(Int, length(f.employees) * shortfall_ratio * sp_15b.government_firing_speed * 0.1))
                 for i in 1:min(n_to_fire, length(f.employees))
                     emp_id = pop!(f.employees)
                     h = households[emp_id]
@@ -2052,12 +2071,13 @@ function step!(
         budget = f.cash
         wage_bill = length(f.employees) * f.wage_offer
         
-        if budget >= -wage_bill * sp.nonprofit_shortfall_threshold
+        if budget >= -wage_bill * 0.1  # 90% threshold
+            # Budget sufficient — maybe hire if surplus but cap at initial headcount
             max_headcount = f.initial_employees
             headroom = max_headcount - length(f.employees)
             if budget > f.wage_offer * 2 && headroom > 0
                 n_can_hire = min(headroom, floor(Int, budget / f.wage_offer))
-                n_to_hire = max(1, round(Int, n_can_hire * sp_15c.nonprofit_hiring_speed * sp.nonprofit_hire_speed_factor))
+                n_to_hire = max(1, round(Int, n_can_hire * sp_15c.nonprofit_hiring_speed * 0.15))
                 
                 unemployed_for_np = filter(h -> !h.employed, households)
                 for i in 1:min(n_to_hire, length(unemployed_for_np))
@@ -2070,9 +2090,10 @@ function step!(
                 end
             end
         else
+            # Budget shortfall — very slow layoffs
             shortfall_ratio = -budget / max(wage_bill, 1.0)
-            if shortfall_ratio > sp.nonprofit_shortfall_fire_threshold && length(f.employees) > 1
-                n_to_fire = max(1, round(Int, length(f.employees) * shortfall_ratio * sp_15c.nonprofit_firing_speed * sp.nonprofit_fire_speed_factor))
+            if shortfall_ratio > 0.3 && length(f.employees) > 1
+                n_to_fire = max(1, round(Int, length(f.employees) * shortfall_ratio * sp_15c.nonprofit_firing_speed * 0.05))
                 for i in 1:min(n_to_fire, length(f.employees) - 1)  # Keep at least 1
                     emp_id = pop!(f.employees)
                     if 1 <= emp_id <= length(households)
@@ -2104,7 +2125,7 @@ function step!(
         budget = f.cash
         wage_bill = length(f.employees) * f.wage_offer
         
-        if budget >= -wage_bill * sp.govt_budget_shortfall_threshold
+        if budget >= -wage_bill * 0.1
             # Budget OK — hire slowly if surplus and below initial size
             max_headcount = f.initial_employees
             headroom = max_headcount - length(f.employees)
@@ -2124,7 +2145,7 @@ function step!(
         else
             # Budget shortfall — extremely slow layoffs, minimum 1 employee
             shortfall_ratio = -budget / max(wage_bill, 1.0)
-            if shortfall_ratio > sp.religious_shortfall_fire_threshold && length(f.employees) > 1
+            if shortfall_ratio > 0.5 && length(f.employees) > 1
                 # Fire at most 1 person per period (religious orgs are very sticky)
                 emp_id = pop!(f.employees)
                 if 1 <= emp_id <= length(households)
@@ -2171,7 +2192,7 @@ function step!(
     if cbank.capital < 0
         # Emergency recapitalization - this is like a central bank backstop
         # It's "printed money" in the sense that it creates reserves
-        emergency_injection = -cbank.capital + banking_params.emergency_bank_capital_floor
+        emergency_injection = -cbank.capital + 2000.0  # Bring to +2000 minimum
         cbank.capital += emergency_injection
         cbank.reserves += emergency_injection * 0.5
         
@@ -2188,9 +2209,9 @@ function step!(
     # Previously, `max(capital_gap, capacity_gap, 1000.0)` meant at least 1000/month
     # was injected even when the bank was fine — 12,000/year = ~6% of GDP going
     # straight to government debt every month!
-    min_capital_ratio = banking_params.bank_capital_target_ratio
-    target_capital = max(cbank.loans_outstanding * min_capital_ratio, banking_params.bank_min_capital_floor)
-    min_lending_capacity = banking_params.bank_min_lending_capacity
+    min_capital_ratio = 0.10  # Target 10% capital ratio
+    target_capital = max(cbank.loans_outstanding * min_capital_ratio, 3000.0)
+    min_lending_capacity = 2000.0  # Minimum to allow firm entry
     
     current_lending_capacity = lending_capacity(cbank)
     
@@ -2201,7 +2222,7 @@ function step!(
                        (min_lending_capacity - current_lending_capacity) : 0.0
         
         proactive_injection = max(capital_gap, capacity_gap)
-        proactive_injection = min(proactive_injection, banking_params.bank_max_injection_per_period)
+        proactive_injection = min(proactive_injection, 5000.0)  # Cap per period
         
         if proactive_injection > 0
             cbank.capital += proactive_injection
@@ -2215,13 +2236,13 @@ function step!(
     
     # Bad debt forgiveness: slowly clear loan loss provisions
     if cbank.loan_loss_provision > 0
-        writeoff = cbank.loan_loss_provision * banking_params.bad_debt_writeoff_rate
+        writeoff = cbank.loan_loss_provision * 0.05  # 5% per month
         cbank.loan_loss_provision -= writeoff
     end
     
     # Also inject reserves directly if needed for lending
-    if cbank.reserves < cbank.deposits * banking_params.bank_reserve_target_ratio
-        reserve_injection = cbank.deposits * banking_params.bank_reserve_target_ratio - cbank.reserves
+    if cbank.reserves < cbank.deposits * 0.15  # Below 15% reserve ratio
+        reserve_injection = cbank.deposits * 0.15 - cbank.reserves
         cbank.reserves += reserve_injection
         # This is central bank money creation - not government debt
     end
@@ -2239,10 +2260,11 @@ function step!(
     current_annual_gdp = current_monthly_gdp * 12
     actual_debt_ratio = govt.debt / max(current_annual_gdp, 100.0)
     
-    # Hard cap on debt/GDP ratio
-    if actual_debt_ratio > banking_params.debt_hard_cap_ratio
-        # Debt restructuring: write down debt to target
-        target_debt = current_annual_gdp * banking_params.debt_restructure_target
+    # Hard cap at 300% of annual GDP
+    if actual_debt_ratio > 3.0
+        # Debt restructuring: write down debt to 250% of annual GDP
+        # This is like what happened in Greece 2012 or Argentina 2020
+        target_debt = current_annual_gdp * 2.5
         debt_writedown = govt.debt - target_debt
         govt.debt = target_debt
         
@@ -2386,14 +2408,25 @@ function run_simulation(
     qe_params::QEParams = QEParams(),
     bailout_params::BailoutParams = BailoutParams(),
     foreclosure_params::ForeclosureParams = ForeclosureParams(),
+    # Phase 12: Fiscal Stimulus
     stimulus_params::StimulusParams = StimulusParams(),
-    government_params::GovernmentParams = GovernmentParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
+    # Initialize RNG
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
+    
+    # Initialize economy
     economy = initialize_economy(params, rng)
+    
+    # Pre-allocate history
     history = Vector{StepMetrics}(undef, n_steps)
+    
+    # Create step-0 metrics from initialized economy (complete lookback)
+    # Without this, step 1 is the ONLY step where last_metrics is nothing,
+    # causing: (a) inflation = 0.0 (no previous avg_price reference),
+    # (b) govt.potential_gdp update skipped. This ensures step 1 behaves
+    # exactly like any other step — it has equilibrium values for everything.
     last_metrics = collect_metrics(economy, nothing)
     
     for step in 1:n_steps
@@ -2412,13 +2445,15 @@ function run_simulation(
             stock_market_params = stock_market_params,
             housing_market_params = housing_market_params,
             firm_debt_params = firm_debt_params,
+            # Phase 10: Banking params
             banking_params = banking_params,
+            # Phase 11: Fed params
             fed_params = fed_params,
             qe_params = qe_params,
             bailout_params = bailout_params,
             foreclosure_params = foreclosure_params,
+            # Phase 12: Stimulus params
             stimulus_params = stimulus_params,
-            government_params = government_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -2486,8 +2521,8 @@ function run_simulation_with_economy(
     qe_params::QEParams = QEParams(),
     bailout_params::BailoutParams = BailoutParams(),
     foreclosure_params::ForeclosureParams = ForeclosureParams(),
+    # Phase 12: Fiscal Stimulus
     stimulus_params::StimulusParams = StimulusParams(),
-    government_params::GovernmentParams = GovernmentParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -2496,6 +2531,7 @@ function run_simulation_with_economy(
     
     total_steps = warmup_months + n_steps
     history = Vector{StepMetrics}(undef, n_steps)
+    # Create step-0 metrics from initialized economy (complete lookback)
     last_metrics = collect_metrics(economy, nothing)
     
     step_kwargs = (
@@ -2517,7 +2553,6 @@ function run_simulation_with_economy(
         bailout_params = bailout_params,
         foreclosure_params = foreclosure_params,
         stimulus_params = stimulus_params,
-        government_params = government_params,
         rng = rng,
     )
     
@@ -2538,7 +2573,7 @@ function run_simulation_with_economy(
     # (60% of annual GDP, roughly the pre-crisis OECD average).
     if warmup_months > 0
         annual_gdp = last_metrics.gdp * 12
-        economy.government.debt = annual_gdp * params.init_warmup_debt_ratio
+        economy.government.debt = annual_gdp * 0.20
     end
     
     # === RECORDING PHASE: Run and keep ===

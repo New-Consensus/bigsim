@@ -70,17 +70,17 @@ function calculate_desired_investment(f::Firm, params::InvestmentParams)
     # Only invest a fraction of the gap per period
     desired_capital = capital_needed * params.investment_rate
     
-    # Cost of capital (simplified: capital_cost_multiplier × monthly productivity per unit of capital)
-    capital_cost_per_unit = f.productivity * params.capital_cost_multiplier
+    # Cost of capital (simplified: 10x monthly wage per unit of capital)
+    capital_cost_per_unit = f.productivity * 10
     
     desired_investment = desired_capital * capital_cost_per_unit
     
     # Multiple caps to prevent runaway investment:
-    # 1. Cap at max_investment_capital_rate of current capital stock per period
-    max_by_capital = f.capital_stock * params.max_investment_capital_rate
+    # 1. Cap at 10% of current capital stock per period
+    max_by_capital = f.capital_stock * 0.10
     
-    # 2. Cap at max_investment_revenue_rate of monthly revenue 
-    max_by_revenue = max(f.revenue, f.expected_demand * f.price) * params.max_investment_revenue_rate
+    # 2. Cap at 20% of monthly revenue 
+    max_by_revenue = max(f.revenue, f.expected_demand * f.price) * 0.20
     
     # 3. Cap at retained earnings + available credit (conservative)
     max_by_financing = f.retained_earnings + f.cash * 0.2
@@ -182,8 +182,8 @@ function execute_investment!(
     end
     
     # Convert investment spending to capital
-    # Capital cost ≈ capital_cost_multiplier × monthly productivity per unit
-    capital_cost_per_unit = max(f.productivity * params.capital_cost_multiplier, 1.0)
+    # Capital cost ≈ 10x monthly wage per unit
+    capital_cost_per_unit = max(f.productivity * 10, 1.0)
     capital_added = amount / capital_cost_per_unit
     
     f.capital_stock += capital_added
@@ -230,7 +230,7 @@ function process_investment_loan_payments!(
     params::InvestmentParams
 )
     monthly_rate = params.investment_loan_rate / 12
-    amortization_rate = params.investment_amortization_rate
+    amortization_rate = 0.05  # 5% of principal per month
     
     total_interest = 0.0
     total_principal = 0.0
@@ -338,14 +338,14 @@ function run_investment_phase!(
             # Invest to close 5% of gap per period (gradual adjustment)
             # Plus 100% of depreciation
             depreciation_this_period = f.capital_stock * params.depreciation_rate
-            maintenance_target = depreciation_this_period + capital_gap * params.maintenance_gap_fill_rate
+            maintenance_target = depreciation_this_period + capital_gap * 0.05
             
             # Cost of maintenance capital
-            capital_cost_per_unit = max(f.productivity * params.capital_cost_multiplier, 10.0)
+            capital_cost_per_unit = max(f.productivity * 10, 10.0)
             maintenance_investment = maintenance_target * capital_cost_per_unit
             
             # Cap at available cash (after keeping 2 months wages)
-            min_cash_reserve = n_employees * f.wage_offer * params.maintenance_min_cash_months
+            min_cash_reserve = n_employees * f.wage_offer * 2
             available_for_maintenance = max(0.0, f.cash - min_cash_reserve)
             actual_maintenance = min(maintenance_investment, available_for_maintenance)
             

@@ -13,6 +13,8 @@ import {
   Area,
   ComposedChart,
   Bar,
+  ReferenceArea,
+  ReferenceLine,
 } from 'recharts';
 import { StepMetrics } from '@/lib/econsim-api';
 import { ChartCard } from './ChartCard';
@@ -634,6 +636,230 @@ export function ConsumptionRateChart({ data, title = 'Consumption Rate' }: Chart
             name="Consumption Rate"
           />
         </LineChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+// ============================================================================
+// NEW CHARTS: Stock Market, Housing Market, Fed Policy, Banking, Govt Debt/GDP
+// ============================================================================
+
+// Helper: compute bubble/crash shading regions from boolean arrays
+function computeShadingRegions(data: { year: number; isBubble: boolean; isCrashing: boolean }[]) {
+  const bubbleRegions: { x1: number; x2: number }[] = [];
+  const crashRegions: { x1: number; x2: number }[] = [];
+
+  let bubbleStart: number | null = null;
+  let crashStart: number | null = null;
+
+  for (const d of data) {
+    if (d.isBubble && bubbleStart === null) bubbleStart = d.year;
+    if (!d.isBubble && bubbleStart !== null) {
+      bubbleRegions.push({ x1: bubbleStart, x2: d.year });
+      bubbleStart = null;
+    }
+    if (d.isCrashing && crashStart === null) crashStart = d.year;
+    if (!d.isCrashing && crashStart !== null) {
+      crashRegions.push({ x1: crashStart, x2: d.year });
+      crashStart = null;
+    }
+  }
+  // Close any open regions
+  if (bubbleStart !== null && data.length > 0) bubbleRegions.push({ x1: bubbleStart, x2: data[data.length - 1].year });
+  if (crashStart !== null && data.length > 0) crashRegions.push({ x1: crashStart, x2: data[data.length - 1].year });
+
+  return { bubbleRegions, crashRegions };
+}
+
+export function StockMarketChart({ data, title = 'Stock Market: Index & P/E Ratio' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    year: d.step / 12,
+    stock_index: d.stock_index ?? 100,
+    pe_ratio: d.stock_pe_ratio ?? 17,
+    isBubble: !!d.stock_is_bubble,
+    isCrashing: !!d.stock_is_crashing,
+  }));
+
+  const { bubbleRegions, crashRegions } = computeShadingRegions(chartData);
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'stock_index', 'pe_ratio']}>
+      <ResponsiveContainer width="100%" height={350}>
+        <ComposedChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis yAxisId="left" label={{ value: 'Stock Index', angle: -90, position: 'insideLeft' }} />
+          <YAxis yAxisId="right" orientation="right" label={{ value: 'P/E Ratio', angle: 90, position: 'insideRight' }} />
+          <Tooltip
+            formatter={(value, name) => [
+              `${Number(value).toFixed(1)}`,
+              name,
+            ]}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          {bubbleRegions.map((r, i) => (
+            <ReferenceArea key={`bubble-${i}`} yAxisId="left" x1={r.x1} x2={r.x2} fill="#fbbf24" fillOpacity={0.15} label={{ value: '🫧', position: 'insideTop' }} />
+          ))}
+          {crashRegions.map((r, i) => (
+            <ReferenceArea key={`crash-${i}`} yAxisId="left" x1={r.x1} x2={r.x2} fill="#ef4444" fillOpacity={0.15} label={{ value: '📉', position: 'insideTop' }} />
+          ))}
+          <Line yAxisId="left" type="monotone" dataKey="stock_index" stroke="#3b82f6" strokeWidth={2} dot={false} name="Stock Index" />
+          <Line yAxisId="right" type="monotone" dataKey="pe_ratio" stroke="#f59e0b" strokeWidth={1.5} dot={false} name="P/E Ratio" />
+          <ReferenceLine yAxisId="right" y={17} stroke="#94a3b8" strokeDasharray="5 5" label={{ value: 'Fair P/E', position: 'right' }} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+export function HousingMarketChart({ data, title = 'Housing Market: Home Prices & Price-to-Income' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    year: d.step / 12,
+    home_price_index: d.home_price_index ?? 100,
+    price_to_income: d.home_price_to_income ?? 3.5,
+    homeownership_pct: (d.homeownership_rate ?? 0.65) * 100,
+    isBubble: !!d.home_is_bubble,
+    isCrashing: !!d.home_is_crashing,
+  }));
+
+  const { bubbleRegions, crashRegions } = computeShadingRegions(chartData);
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'home_price_index', 'price_to_income', 'homeownership_pct']}>
+      <ResponsiveContainer width="100%" height={350}>
+        <ComposedChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis yAxisId="left" label={{ value: 'Home Price Index', angle: -90, position: 'insideLeft' }} />
+          <YAxis yAxisId="right" orientation="right" label={{ value: 'Price/Income', angle: 90, position: 'insideRight' }} />
+          <Tooltip
+            formatter={(value, name) => {
+              if (name === 'Homeownership') return [`${Number(value).toFixed(1)}%`, name];
+              return [Number(value).toFixed(2), name];
+            }}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          {bubbleRegions.map((r, i) => (
+            <ReferenceArea key={`hbubble-${i}`} yAxisId="left" x1={r.x1} x2={r.x2} fill="#fbbf24" fillOpacity={0.15} />
+          ))}
+          {crashRegions.map((r, i) => (
+            <ReferenceArea key={`hcrash-${i}`} yAxisId="left" x1={r.x1} x2={r.x2} fill="#ef4444" fillOpacity={0.15} />
+          ))}
+          <Line yAxisId="left" type="monotone" dataKey="home_price_index" stroke="#10b981" strokeWidth={2} dot={false} name="Home Price Index" />
+          <Line yAxisId="right" type="monotone" dataKey="price_to_income" stroke="#8b5cf6" strokeWidth={1.5} dot={false} name="Price-to-Income" />
+          <ReferenceLine yAxisId="right" y={3.5} stroke="#94a3b8" strokeDasharray="5 5" label={{ value: 'Fair P/I', position: 'right' }} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+export function FedPolicyChart({ data, title = 'Fed Policy: Interest Rates' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    year: d.step / 12,
+    fed_rate_pct: (d.fed_funds_rate ?? 0.05) * 100,
+    mortgage_rate_pct: (d.mortgage_rate ?? 0.065) * 100,
+    corporate_rate_pct: (d.corporate_rate ?? 0.07) * 100,
+    isCrisis: !!d.fed_is_crisis_mode,
+    isQE: !!d.fed_is_qe_active,
+  }));
+
+  // Crisis mode shading
+  const crisisRegions: { x1: number; x2: number }[] = [];
+  let crisisStart: number | null = null;
+  for (const d of chartData) {
+    if (d.isCrisis && crisisStart === null) crisisStart = d.year;
+    if (!d.isCrisis && crisisStart !== null) {
+      crisisRegions.push({ x1: crisisStart, x2: d.year });
+      crisisStart = null;
+    }
+  }
+  if (crisisStart !== null && chartData.length > 0) crisisRegions.push({ x1: crisisStart, x2: chartData[chartData.length - 1].year });
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'fed_rate_pct', 'mortgage_rate_pct', 'corporate_rate_pct']}>
+      <ResponsiveContainer width="100%" height={350}>
+        <ComposedChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis tickFormatter={(v) => `${v.toFixed(1)}%`} label={{ value: 'Rate %', angle: -90, position: 'insideLeft' }} />
+          <Tooltip
+            formatter={(value, name) => [`${Number(value).toFixed(2)}%`, name]}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          {crisisRegions.map((r, i) => (
+            <ReferenceArea key={`crisis-${i}`} x1={r.x1} x2={r.x2} fill="#ef4444" fillOpacity={0.1} label={{ value: '🚨 Crisis', position: 'insideTop' }} />
+          ))}
+          <Line type="monotone" dataKey="fed_rate_pct" stroke="#ef4444" strokeWidth={2} dot={false} name="Fed Funds Rate" />
+          <Line type="monotone" dataKey="mortgage_rate_pct" stroke="#3b82f6" strokeWidth={1.5} dot={false} name="Mortgage Rate" />
+          <Line type="monotone" dataKey="corporate_rate_pct" stroke="#8b5cf6" strokeWidth={1.5} dot={false} name="Corporate Rate" />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+export function BankingHealthChart({ data, title = 'Banking: Capital Ratio & Credit Multiplier' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    year: d.step / 12,
+    capital_ratio_pct: (d.banking_avg_capital_ratio ?? 0.1) * 100,
+    credit_multiplier: d.banking_credit_multiplier ?? 1.0,
+    insolvent: d.banking_insolvent_count ?? 0,
+    stressed: d.banking_stressed_count ?? 0,
+  }));
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'capital_ratio_pct', 'credit_multiplier']}>
+      <ResponsiveContainer width="100%" height={350}>
+        <ComposedChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis yAxisId="left" tickFormatter={(v) => `${v.toFixed(0)}%`} label={{ value: 'Capital Ratio %', angle: -90, position: 'insideLeft' }} />
+          <YAxis yAxisId="right" orientation="right" domain={[0, 'auto']} label={{ value: 'Credit Multiplier', angle: 90, position: 'insideRight' }} />
+          <Tooltip
+            formatter={(value, name) => {
+              if (name === 'Capital Ratio') return [`${Number(value).toFixed(1)}%`, name];
+              return [Number(value).toFixed(2), name];
+            }}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Legend />
+          <ReferenceLine yAxisId="left" y={8} stroke="#ef4444" strokeDasharray="5 5" label={{ value: 'Min (8%)', position: 'right' }} />
+          <Area yAxisId="left" type="monotone" dataKey="capital_ratio_pct" stroke="#10b981" fill="#d1fae5" strokeWidth={2} name="Capital Ratio" />
+          <Line yAxisId="right" type="monotone" dataKey="credit_multiplier" stroke="#3b82f6" strokeWidth={2} dot={false} name="Credit Multiplier" />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}
+
+export function DebtGDPRatioChart({ data, title = 'Government Debt / GDP Ratio' }: ChartProps) {
+  const chartData = data.map((d) => ({
+    year: d.step / 12,
+    debt_gdp_pct: d.gdp > 0 ? ((d.government_debt ?? 0) / (d.gdp * 12)) * 100 : 0,
+    spending_k: (d.government_spending ?? 0) / 1000,
+    revenue_k: (d.government_revenue ?? 0) / 1000,
+  }));
+
+  return (
+    <ChartCard title={title} data={chartData} columns={['year', 'debt_gdp_pct']}>
+      <ResponsiveContainer width="100%" height={300}>
+        <ComposedChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis tickFormatter={(v) => `${v.toFixed(0)}%`} label={{ value: 'Debt/GDP %', angle: -90, position: 'insideLeft' }} />
+          <Tooltip
+            formatter={(value) => [`${Number(value).toFixed(1)}%`, 'Debt/GDP']}
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+          />
+          <Area type="monotone" dataKey="debt_gdp_pct" stroke="#6b7280" fill="#e5e7eb" strokeWidth={2} name="Debt/GDP Ratio" />
+          <ReferenceLine y={100} stroke="#ef4444" strokeDasharray="5 5" label={{ value: '100%', position: 'right' }} />
+          <ReferenceLine y={60} stroke="#f59e0b" strokeDasharray="5 5" label={{ value: '60%', position: 'right' }} />
+        </ComposedChart>
       </ResponsiveContainer>
     </ChartCard>
   );

@@ -1,41 +1,6 @@
 # Government entity for economic simulation
 
 """
-    GovernmentParams
-
-Parameters for fiscal policy dynamics extracted from step.jl.
-Controls debt consolidation, spending caps, and crisis thresholds.
-"""
-@kwdef struct GovernmentParams
-    # Potential GDP adjustment speeds (asymmetric)
-    potential_gdp_up_speed::Float64 = 0.10       # Speed upward (10%/period)
-    potential_gdp_down_speed::Float64 = 0.01     # Speed downward (1%/period — very slow, prevents pro-cyclical)
-    
-    # Spending dynamics
-    spending_multiplier_cap::Float64 = 2.0       # Max counter-cyclical spending multiplier
-    surplus_response_factor::Float64 = 5.0       # Surplus spending response factor
-    surplus_spending_floor::Float64 = 0.70       # Minimum spending fraction during surplus
-    max_spending_gdp_share::Float64 = 0.50       # Max spending as fraction of monthly GDP
-    
-    # Debt consolidation (graduated)
-    debt_consolidation_threshold_1::Float64 = 3.0   # Above 300% → strong consolidation
-    debt_consolidation_max_1::Float64 = 0.15         # Max 15% spending cut
-    debt_consolidation_rate_1::Float64 = 0.15        # Rate at threshold 1
-    debt_consolidation_threshold_2::Float64 = 2.5    # Above 250% → moderate
-    debt_consolidation_max_2::Float64 = 0.08         # Max 8% spending cut
-    debt_consolidation_rate_2::Float64 = 0.16        # Rate at threshold 2
-    debt_consolidation_threshold_3::Float64 = 2.0    # Above 200% → mild
-    debt_consolidation_max_3::Float64 = 0.03         # Max 3% spending cut
-    debt_consolidation_rate_3::Float64 = 0.06        # Rate at threshold 3
-    
-    # Hard brakes
-    debt_crisis_threshold::Float64 = 4.0             # Above 400% → sovereign crisis
-    debt_crisis_spending_cap::Float64 = 1.05         # Cap spending at 105% of revenue
-    debt_severe_threshold::Float64 = 3.5             # Above 350% → severe stress
-    debt_severe_spending_cut::Float64 = 0.92         # 8% spending cut
-end
-
-"""
     Government
 
 Represents the government sector providing fiscal policy and automatic stabilizers.

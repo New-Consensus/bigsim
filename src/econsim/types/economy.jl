@@ -72,33 +72,6 @@ Parameters for multi-sector economy (private, contractor, nonprofit, government,
 
     # Enable/disable multi-sector (backward compat)
     enable_sectors::Bool = true
-    
-    # Nonprofit/Religious operations — extracted from step.jl
-    nonprofit_overhead_multiplier::Float64 = 1.3     # NP operating cost multiplier over wages
-    nonprofit_grant_coverage_rate::Float64 = 0.60    # Target fraction of NP costs covered by grants
-    nonprofit_donation_rate::Float64 = 0.015         # Household donation rate to nonprofits
-    max_donation_wealth_rate::Float64 = 0.05         # Max donation as fraction of wealth
-    nonprofit_fee_coverage_rate::Float64 = 0.25      # NP fee income as fraction of operating costs
-    religious_participation_rate::Float64 = 0.40     # Fraction of households donating to religion (via h.id % 5 <= 1)
-    religious_tithe_rate::Float64 = 0.035            # Religious donation rate (tithing)
-    
-    # Government contract dynamics — extracted from step.jl
-    contract_stimulus_threshold::Float64 = 0.06      # Unemployment threshold for contract stimulus
-    contract_stimulus_factor::Float64 = 2.0          # Stimulus factor for contracts
-    contract_stimulus_cap::Float64 = 1.3             # Maximum contract stimulus multiplier
-    contract_revenue_smoothing::Float64 = 0.85       # Previous contract revenue weight (smoothing)
-    max_contract_revenue_multiplier::Float64 = 1.5   # Max contract revenue relative to avg private firm
-    
-    # Government/Nonprofit/Religious labor management — extracted from step.jl
-    govt_budget_shortfall_threshold::Float64 = 0.1   # Budget shortfall threshold for govt layoffs
-    govt_shortfall_fire_threshold::Float64 = 0.2     # Budget shortfall ratio to trigger firing
-    govt_hire_speed_factor::Float64 = 0.1            # Government hiring speed multiplier
-    govt_fire_speed_factor::Float64 = 0.1            # Government firing speed multiplier
-    nonprofit_shortfall_threshold::Float64 = 0.1     # NP budget shortfall threshold
-    nonprofit_shortfall_fire_threshold::Float64 = 0.3  # NP budget shortfall ratio to trigger firing
-    nonprofit_hire_speed_factor::Float64 = 0.15      # Nonprofit hiring speed multiplier
-    nonprofit_fire_speed_factor::Float64 = 0.05      # Nonprofit firing speed multiplier
-    religious_shortfall_fire_threshold::Float64 = 0.5  # Religious org shortfall to trigger firing
 end
 
 """
@@ -147,9 +120,6 @@ Core parameters for economy initialization and simulation.
     init_loan_months::Float64 = 3.0          # Loan size in months of wage bill (reduced for healthier starts)
     init_retained_earnings::Float64 = 1.5    # Retained earnings as multiple of firm cash
     init_borrower_cash::Float64 = 1.0        # Cash multiplier for borrowing firms (1.0 = no reduction)
-    init_deposit_fraction::Float64 = 0.50    # Fraction of wealth held as bank deposits
-    init_stock_fraction::Float64 = 0.30      # Fraction of wealth invested in stocks
-    init_warmup_debt_ratio::Float64 = 0.20   # Debt/GDP ratio after warmup reset
     sector_params::SectorParams = SectorParams()
 end
 
@@ -177,18 +147,6 @@ Parameters controlling wage dynamics and labor market adjustment.
     downward_stickiness::Float64 = 0.5      # Downward rigidity (realistic)
     reservation_premium::Float64 = 1.05
     reservation_decay_rate::Float64 = 0.02
-    # COLA (Cost-of-Living Adjustment) parameters — extracted from step.jl
-    cola_base_rate::Float64 = 0.00083       # 1.0%/year — institutional wage floor
-    cola_severe_slack_threshold::Float64 = 0.10  # Unemployment threshold for severe COLA dampening
-    cola_severe_slack_factor::Float64 = 0.30     # COLA multiplier under severe slack
-    cola_mild_slack_threshold::Float64 = 0.06    # Unemployment threshold for mild COLA dampening
-    cola_dampening_factor::Float64 = 0.70        # Max COLA dampening in mild slack zone
-    cola_dampening_range::Float64 = 0.04         # Unemployment range for COLA dampening (0.06-0.10)
-    cola_margin_gate::Float64 = 0.10             # Profit margin threshold for full COLA
-    # Wage dynamics extracted from wage_dynamics.jl
-    natural_unemployment_rate::Float64 = 0.05    # Natural rate used in wage adjustment
-    wage_margin_gate::Float64 = 0.15             # Margin threshold for full wage increase (tight market)
-    profit_loss_cut_multiplier::Float64 = 2.0    # Wage cut speed multiplier when firm losing money
 end
 
 """
@@ -223,14 +181,6 @@ Parameters for goods market clearing mechanism.
 @kwdef struct MarketParams
     price_sensitivity::Float64 = 2.0
     rationing_threshold::Float64 = 1.01
-    # Consumption dynamics — extracted from goods_market.jl
-    consumption_floor_rate::Float64 = 0.30       # Min consumption as fraction of avg wage
-    mpc_investment_floor::Float64 = 0.30         # Min MPC for investment income
-    mpc_investment_discount::Float64 = 0.25      # MPC reduction for investment vs wage income
-    wealth_draw_rate::Float64 = 0.08             # Monthly draw rate from non-consumed wealth
-    unemployed_consumption_target::Float64 = 0.80  # Target consumption fraction for unemployed
-    max_wealth_draw_rate::Float64 = 0.08         # Max monthly wealth draw for unemployed
-    max_wealth_draw_fraction::Float64 = 0.50     # Max fraction of wealth drawn at once
 end
 
 """
@@ -261,9 +211,6 @@ Parameters for central bank lending and commercial bank operations.
     reserve_ratio::Float64 = 0.10
     capital_requirement::Float64 = 0.08
     initial_bank_capital::Float64 = 10_000.0
-    
-    # Working capital — extracted from credit.jl
-    working_capital_buffer_months::Float64 = 3.0  # Target months of operating costs as cash buffer
 end
 
 """
@@ -291,23 +238,6 @@ Parameters for firm investment decisions.
     internal_finance_rate::Float64 = 0.20   # 20% from retained earnings
     investment_loan_rate::Float64 = 0.05    # 5% annual on investment loans
     dividend_rate::Float64 = 0.40           # 40% of profits as dividends (S&P 500 typical; recirculates profit to demand)
-    # Depreciation cost factor — extracted from step.jl Phase 13
-    depreciation_cost_factor::Float64 = 0.12  # Depreciation cost per unit as fraction of wage_offer
-    # Dividend distribution thresholds — extracted from step.jl Phase 13b
-    low_margin_dividend_threshold::Float64 = 0.02   # Below 2% margin → reduced dividends
-    low_margin_dividend_factor::Float64 = 0.3       # Pay 30% of normal dividends
-    moderate_margin_dividend_threshold::Float64 = 0.05  # Below 5% margin → moderately reduced
-    moderate_margin_dividend_factor::Float64 = 0.6  # Pay 60% of normal dividends
-    no_dividend_cash_months::Float64 = 1.0          # Below 1 month cash → no dividends
-    reduced_dividend_cash_months::Float64 = 2.0     # Below 2 months cash → reduced dividends
-    reduced_dividend_cash_factor::Float64 = 0.5     # 50% dividend cut for low cash
-    # Investment mechanics — extracted from investment.jl
-    investment_amortization_rate::Float64 = 0.05    # 5%/month principal amortization
-    capital_cost_multiplier::Float64 = 10.0         # Capital cost as multiple of monthly productivity
-    max_investment_capital_rate::Float64 = 0.10     # Max investment/period as fraction of capital stock
-    max_investment_revenue_rate::Float64 = 0.20     # Max investment/period as fraction of revenue
-    maintenance_gap_fill_rate::Float64 = 0.05       # Fraction of capital gap filled for maintenance
-    maintenance_min_cash_months::Int = 2             # Min months of wages to keep as cash reserve
 end
 
 """
@@ -349,13 +279,6 @@ Parameters for dynamic markup/pricing behavior.
     # BUG 25 adjustment: target reduced from 2.0 to 1.5 months due to lower
     # goods demand after fixing the consumption budget bug. Neutral zone 0.5-3.0.
     low_inventory_threshold::Float64 = 0.5  # Raise prices below 0.5 months inventory
-    # Production dynamics — extracted from step.jl
-    price_cut_stickiness::Float64 = 0.5     # Downward price adjustment multiplier (firms cut prices reluctantly)
-    inventory_replenishment_speed::Float64 = 0.30  # Fraction of inventory gap to replenish per period
-    production_demand_buffer::Float64 = 0.05       # Extra production buffer above expected demand
-    min_production_rate::Float64 = 0.50            # Min production as fraction of expected demand (keep factory running)
-    price_adjustment_speed::Float64 = 0.50         # Price adjustment speed toward cost-based target
-    default_capacity_utilization::Float64 = 0.72   # Default capacity utilization for non-producing firms
 end
 
 """
@@ -383,20 +306,6 @@ Parameters for firm entry and exit dynamics.
     max_firms::Int = 0                      # Population cap (0 = auto: 1.5× n_firms parameter)
     entry_rate::Float64 = 0.015              # Max 1.5% of firms can enter per period (slower to prevent overshoot)
     min_firm_employees::Int = 5             # Minimum employees for viability
-    # Entry probabilities — extracted from firm_dynamics.jl
-    normal_entry_probability::Float64 = 0.40     # Entry probability in normal times
-    crisis_entry_probability::Float64 = 0.80     # Entry probability in crisis
-    recovery_entry_probability::Float64 = 0.50   # Entry probability in recovery
-    contractor_entry_chance::Float64 = 0.10      # Chance of new firm being a contractor
-    self_employed_success_rate::Float64 = 0.60   # Self-employment venture success rate
-    self_employed_max_rate::Float64 = 0.003      # Max self-employed as fraction of population
-    # Bankruptcy thresholds — extracted from firm_dynamics.jl
-    zero_employee_months::Int = 6                # Months zero-employee private firm can survive
-    zero_employee_months_self::Int = 12          # Months zero-employee self-employed can survive
-    chronic_small_firm_employees::Int = 2        # Min employees for chronic viability check
-    chronic_small_firm_age::Int = 24             # Age threshold for chronic small firm check
-    contractor_bankruptcy_months::Int = 9        # Insolvency months for contractor bankruptcy
-    contractor_bankruptcy_contract_share::Float64 = 0.4  # Min govt contract share for contractor protection
 end
 
 """
@@ -441,9 +350,6 @@ This creates financial fragility: leveraged firms are first to fail in downturns
     # Insolvency triggers
     insolvency_months::Int = 6                # Months of distress before failure (longer to survive cyclical downturns)
     distress_cash_threshold::Float64 = 0.5    # Distressed if cash < 0.5x monthly debt service (more forgiving)
-    
-    # Partial payment — extracted from step.jl
-    partial_payment_retention::Float64 = 0.8  # Fraction of cash used for partial debt payment (keep 20% for operations)
 end
 
 """
@@ -479,33 +385,6 @@ Parameters for agent-based job search and wage posting.
     turnover_ema_alpha::Float64 = 0.3        # Smoothing factor for turnover rate
     raise_existing_wages::Bool = true        # Raise wages for current employees
     existing_wage_catch_up::Float64 = 0.3    # Existing wages move 30% toward posted per month
-    
-    # Sector-specific search behavior — extracted from job_search.jl
-    govt_search_multiplier::Float64 = 0.2        # Government workers search at 20% rate
-    nonprofit_search_multiplier::Float64 = 0.25  # Nonprofit workers search at 25% rate
-    religious_search_multiplier::Float64 = 0.1   # Religious workers search at 10% rate
-    
-    # Sustainable wage growth — extracted from job_search.jl
-    sustainable_wage_growth_rate::Float64 = 0.0015  # Max sustainable monthly wage growth (0.15%/month)
-    sustainable_margin_gate::Float64 = 0.10         # Margin threshold for full sustainable wage growth
-    min_posted_wage::Float64 = 5.0                  # Floor for posted wages
-    max_wage_productivity_fraction::Float64 = 0.9   # Max wage as fraction of price × productivity
-    contractor_capacity_multiplier::Float64 = 1.2   # Max contractor employees as multiple of initial
-    
-    # Layoff rate — extracted from labor_market.jl
-    max_layoff_rate::Float64 = 0.02            # Max fraction of workforce laid off per period (prevents cascading spirals)
-    
-    # Natural separation rates by sector — extracted from labor_market.jl
-    private_separation_rate::Float64 = 0.020       # Monthly private sector separation rate
-    govt_separation_rate::Float64 = 0.010          # Monthly government sector separation rate
-    nonprofit_separation_rate::Float64 = 0.008     # Monthly nonprofit sector separation rate
-    religious_separation_rate::Float64 = 0.005     # Monthly religious org separation rate
-    self_employed_separation_rate::Float64 = 0.002 # Monthly self-employed separation rate
-    
-    # Hiring mechanics — extracted from labor_market.jl
-    hiring_match_probability::Float64 = 0.50       # Probability of successful hiring match
-    vacancy_fill_rate::Float64 = 0.30              # Fraction of vacancies fillable per period
-    min_hire_positions::Int = 2                     # Minimum positions a firm can fill per period
 end
 
 """

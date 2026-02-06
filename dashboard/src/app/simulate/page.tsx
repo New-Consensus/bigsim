@@ -15,6 +15,11 @@ import {
   CapacityUtilChart,
   GovernmentChart,
   ConsumptionRateChart,
+  StockMarketChart,
+  HousingMarketChart,
+  FedPolicyChart,
+  BankingHealthChart,
+  DebtGDPRatioChart,
 } from '@/components/EconSimCharts';
 
 import {
@@ -71,11 +76,13 @@ export default function SimulatorPage() {
   const [isUsingCachedResult, setIsUsingCachedResult] = useState(false);
 
   // Form state
-  const [households, setHouseholds] = useState(1000);
-  const [firms, setFirms] = useState(100);
-  const [years, setYears] = useState(10);
+  const [households, setHouseholds] = useState(10000);
+  const [firms, setFirms] = useState(800);
+  const [years, setYears] = useState(40);
   const [seed, setSeed] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [preset, setPreset] = useState<string>('real_us_economy');
+  const [warmupMonths, setWarmupMonths] = useState(240);
 
   // Advanced init params (undefined = use server defaults)
   const [initialWealth, setInitialWealth] = useState<string>('');
@@ -126,6 +133,8 @@ export default function SimulatorPage() {
         n_firms: firms,
         periods: years * 12,
         seed: seed ? parseInt(seed, 10) : undefined,
+        preset: preset || undefined,
+        warmup_months: warmupMonths,
         ...(initialWealth ? { initial_wealth: parseFloat(initialWealth) } : {}),
         ...(initialFirmCash ? { initial_firm_cash: parseFloat(initialFirmCash) } : {}),
         ...(baseMarkup ? { base_markup: parseFloat(baseMarkup) } : {}),
@@ -390,50 +399,66 @@ export default function SimulatorPage() {
                 
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
                   <p className="text-sm text-blue-700 font-medium">
-                    🖥️ 1,000 households max • Same economic dynamics
+                    🖥️ 10,000 households default • 40 years • Presets with warmup
                   </p>
                 </div>
                 
                 <div className="space-y-4">
-                  {/* Scenario Selector */}
+                  {/* Preset Selector */}
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">
-                      Scenario
+                      Scenario Preset
                     </label>
                     <div className="space-y-2">
-                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer bg-green-50 border-green-300">
-                        <input type="radio" name="scenario" value="baseline" defaultChecked className="text-green-600" />
+                      <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${preset === 'neolib_utopia' ? 'bg-green-50 border-green-300' : 'bg-slate-50 border-slate-200'}`}>
+                        <input type="radio" name="preset" value="neolib_utopia" checked={preset === 'neolib_utopia'} onChange={() => setPreset('neolib_utopia')} className="text-green-600" />
                         <div className="flex-1">
-                          <p className="font-medium text-sm text-green-800">Stable Baseline</p>
-                          <p className="text-xs text-green-600">No disruption</p>
+                          <p className="font-medium text-sm">Neolib Utopia</p>
+                          <p className="text-xs text-slate-500">Stable, self-correcting markets</p>
                         </div>
                         <CheckCircle className="w-4 h-4 text-green-600" />
                       </label>
-                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-not-allowed bg-slate-50 border-slate-200 opacity-50">
-                        <input type="radio" name="scenario" value="bau" disabled className="text-slate-400" />
+                      <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${preset === 'real_us_economy' ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-200'}`}>
+                        <input type="radio" name="preset" value="real_us_economy" checked={preset === 'real_us_economy'} onChange={() => setPreset('real_us_economy')} className="text-blue-600" />
                         <div className="flex-1">
-                          <p className="font-medium text-sm text-slate-500">Business As Usual</p>
-                          <p className="text-xs text-slate-400">AI + No policy change</p>
+                          <p className="font-medium text-sm">Real US Economy</p>
+                          <p className="text-xs text-slate-500">Bubbles, crashes, bank bailouts</p>
                         </div>
-                        <span className="text-[10px] bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Coming Soon</span>
+                        <AlertTriangle className="w-4 h-4 text-blue-600" />
                       </label>
-                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-not-allowed bg-slate-50 border-slate-200 opacity-50">
-                        <input type="radio" name="scenario" value="ubi" disabled className="text-slate-400" />
+                      <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${preset === 'homeowner_bailout' ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'}`}>
+                        <input type="radio" name="preset" value="homeowner_bailout" checked={preset === 'homeowner_bailout'} onChange={() => setPreset('homeowner_bailout')} className="text-amber-600" />
                         <div className="flex-1">
-                          <p className="font-medium text-sm text-slate-500">Tax & UBI</p>
-                          <p className="text-xs text-slate-400">Redistribute profits</p>
+                          <p className="font-medium text-sm">Homeowner Bailout</p>
+                          <p className="text-xs text-slate-500">Counterfactual: bail out homeowners</p>
                         </div>
-                        <span className="text-[10px] bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Coming Soon</span>
+                        <Building2 className="w-4 h-4 text-amber-600" />
                       </label>
-                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-not-allowed bg-slate-50 border-slate-200 opacity-50">
-                        <input type="radio" name="scenario" value="public" disabled className="text-slate-400" />
+                      <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${preset === '' ? 'bg-purple-50 border-purple-300' : 'bg-slate-50 border-slate-200'}`}>
+                        <input type="radio" name="preset" value="" checked={preset === ''} onChange={() => { setPreset(''); setWarmupMonths(0); }} className="text-purple-600" />
                         <div className="flex-1">
-                          <p className="font-medium text-sm text-slate-500">Public Ownership</p>
-                          <p className="text-xs text-slate-400">Shared prosperity</p>
+                          <p className="font-medium text-sm">Custom (No Preset)</p>
+                          <p className="text-xs text-slate-500">Use default parameters</p>
                         </div>
-                        <span className="text-[10px] bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Coming Soon</span>
                       </label>
                     </div>
+                  </div>
+
+                  {/* Warmup Months */}
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Warmup Period
+                    </label>
+                    <input
+                      type="number"
+                      value={warmupMonths}
+                      onChange={(e) => setWarmupMonths(Math.max(0, parseInt(e.target.value) || 0))}
+                      min={0}
+                      max={600}
+                      step={12}
+                      className="w-full px-3 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                    />
+                    <p className="text-xs text-slate-600 mt-1">= {(warmupMonths / 12).toFixed(0)} years discarded before recording ({warmupMonths} months)</p>
                   </div>
 
                   <div>
@@ -690,13 +715,39 @@ export default function SimulatorPage() {
                       <GovernmentChart data={result.history} />
                       <FiscalRatiosChart data={result.history} />
                       <DebtGDPChart data={result.history} />
+                      <DebtGDPRatioChart data={result.history} />
                     </div>
                   </div>
 
-                  {/* ===== SECTION 3: Banking & Credit ===== */}
+                  {/* ===== SECTION 3: Stock Market ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">📈 Stock Market</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <StockMarketChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 4: Housing Market ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">🏠 Housing Market</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <HousingMarketChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 5: Fed Policy ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">🏛️ Fed Policy</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <FedPolicyChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 6: Banking & Credit ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">🏦 Banking & Credit</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <BankingHealthChart data={result.history} />
                       <CreditOverviewChart data={result.history} />
                       <BadDebtRatioChart data={result.history} />
                       <CreditGrowthChart data={result.history} />
@@ -736,9 +787,9 @@ export default function SimulatorPage() {
                     </div>
                   </div>
 
-                  {/* ===== SECTION 7: Housing ===== */}
+                  {/* ===== SECTION 10: Housing (Rental) ===== */}
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
-                    <h3 className="text-lg font-semibold mb-4">🏠 Housing</h3>
+                    <h3 className="text-lg font-semibold mb-4">🏘️ Housing (Rental)</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <HousingChart data={result.history} />
                       <RentGrowthChart data={result.history} />
