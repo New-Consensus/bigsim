@@ -344,11 +344,9 @@ For each firm:
 - `households[j].employer_id`: Set to nothing
 """
 function process_layoffs!(firms::Vector{Firm}, households::Vector{Household})
-    # Build household lookup for O(1) access
-    household_by_id = Dict{Int, Household}()
-    for h in households
-        household_by_id[h.id] = h
-    end
+    # PERFORMANCE: Use direct vector indexing instead of Dict.
+    # Household IDs match vector indices (set in initialize_economy).
+    n_hh = length(households)
     
     for f in firms
         n_current = length(f.employees)
@@ -384,9 +382,9 @@ function process_layoffs!(firms::Vector{Firm}, households::Vector{Household})
             # Remove last employee (most recently hired)
             worker_id = pop!(f.employees)
             
-            # Update household status
-            if haskey(household_by_id, worker_id)
-                h = household_by_id[worker_id]
+            # Update household status (direct vector access)
+            if 1 <= worker_id <= n_hh
+                h = households[worker_id]
                 h.employed = false
                 h.employer_id = nothing
                 h.wage = 0.0
@@ -448,30 +446,28 @@ function process_hiring!(
     # Shuffle for fairness (within wage bands, random order)
     shuffle!(rng, hiring_firms)
     
-    # Get unemployed workers
-    unemployed = filter(h -> !h.employed, households)
+    # PERFORMANCE: Build unemployed index vector instead of filter() (avoids 20K allocation).
+    # Collect indices of unemployed households, then shuffle indices.
+    _unemployed_indices = Int[]
+    sizehint!(_unemployed_indices, length(households) ÷ 10)  # ~10% expected
+    for i in eachindex(households)
+        if !households[i].employed
+            push!(_unemployed_indices, i)
+        end
+    end
     
-    if isempty(unemployed)
+    n_unemployed_now = length(_unemployed_indices)
+    if n_unemployed_now == 0
         return
     end
     
-    # Shuffle unemployed for fair matching
-    shuffle!(rng, unemployed)
+    # Shuffle for fair matching
+    shuffle!(rng, _unemployed_indices)
     
     # Track which workers have been hired this round
     hired_set = Set{Int}()
     
-    # ECONOMY-WIDE HIRING CAP: Limit total hires per month
-    # In reality, matching takes time — HR processes, interviews, onboarding.
-    # BUG 23 FIX: The cap must be counter-cyclical. In a slack labor market
-    # (high unemployment), there are many applicants per vacancy — matching is
-    # FASTER, not the same speed. Firms receive more applications, can be
-    # pickier, and fill positions more quickly. In a tight labor market,
-    # candidates are scarce and hiring takes longer.
-    # Without counter-cyclical cap, recovery from recession is artificially slow:
-    # 15 hires/month - 13 separations/month = only 2 net hires/month,
-    # meaning recovery from 10% to 5% unemployment takes 2+ years.
-    n_unemployed_now = count(h -> !h.employed, households)
+    # ECONOMY-WIDE HIRING CAP
     unemp_rate_now = n_unemployed_now / max(length(households), 1)
     
     # BUG FIX: Hiring cap must offset natural separations (~15/month).
@@ -507,7 +503,8 @@ function process_hiring!(
         max_hires_this_period = max(2, ceil(Int, total_vacancies * 0.30))
         vacancies = min(total_vacancies, max_hires_this_period)
         
-        for h in unemployed
+        for _ui in _unemployed_indices
+            h = households[_ui]
             if vacancies <= 0
                 break
             end
@@ -519,16 +516,6 @@ function process_hiring!(
             
             # Worker accepts if wage >= reservation wage
             if f.wage_offer >= h.reservation_wage
-                # FRICTIONAL UNEMPLOYMENT: Workers need time between jobs
-                # Newly unemployed (< 3 months) are still searching, interviewing,
-                # or relocating. In reality, average job search takes 3-6 months.
-                # This creates a natural ~4-5% frictional unemployment floor,
-                # preventing the economy from overheating with zero unemployment
-                # (which causes unsustainable wage growth).
-#                 if h.months_unemployed < 3
-#                     continue  # Still in job transition — not available yet
-#                 end
-                
                 # HIRING FRICTION: Not every match succeeds (interviews, skill mismatches)
                 match_prob = 0.50  # 50% of eligible matches hire
                 if rand(rng) > match_prob
@@ -600,18 +587,21 @@ function run_labor_market!(
     # Without this, unemployment hits 0% during booms, causing unsustainable
     # wage growth. This creates a constant inflow into unemployment,
     # maintaining the ~4-5% frictional floor.
-    household_by_id = Dict(h.id => h for h in households)
-    firm_by_id = Dict(f.id => f for f in firms)
+    # PERFORMANCE: Build firm lookup Dict once with sizehint instead of 2 separate Dicts
+    # (household_by_id eliminated — h.id == vector index)
+    firm_by_id = Dict{Int, Firm}()
+    sizehint!(firm_by_id, length(firms))
+    for f in firms
+        firm_by_id[f.id] = f
+    end
     
     for h in households
         if h.employed && h.employer_id !== nothing && h.employer_id > 0  # Not govt
             # Phase 4: Determine separation rate based on sector
-            # Non-private workers have much lower turnover (job security, mission-driven,
-            # benefits, pensions). Government turnover ~1%/month, nonprofit ~0.8%/month,
-            # religious ~0.5%/month (vs private sector ~1.6%/month).
-            sep_rate = 0.020  # Default private sector (Phase 5: increased for healthier frictional unemployment)
-            if haskey(firm_by_id, h.employer_id)
-                emp_sector = firm_by_id[h.employer_id].sector
+            sep_rate = 0.020  # Default private sector
+            f = get(firm_by_id, h.employer_id, nothing)
+            if f !== nothing
+                emp_sector = f.sector
                 if emp_sector == :government
                     sep_rate = 0.01  # Government: very stable employment
                 elseif emp_sector == :nonprofit
@@ -624,14 +614,9 @@ function run_labor_market!(
             end
             
             if rand(rng) < sep_rate
-                # BUG 17 FIX: Originally 1.0%, then 1.3%, 1.4%.
-                # BUG 24 FIX: Increased to 1.6%. With inventory-aware production,
-                # the economy runs more efficiently (lower unemployment avg).
-                # 1.6% creates ~15 separations/month with 3-month pipeline = ~45
-                # unhireable (4.5% floor). US JOLTS shows ~3.5% monthly — still conservative.
                 # Remove from firm's employee list
-                if haskey(firm_by_id, h.employer_id)
-                    emp_list = firm_by_id[h.employer_id].employees
+                if f !== nothing
+                    emp_list = f.employees
                     idx = findfirst(==(h.id), emp_list)
                     if idx !== nothing
                         deleteat!(emp_list, idx)

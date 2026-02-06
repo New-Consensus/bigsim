@@ -55,21 +55,28 @@ function run_job_search!(
         f.applicants_this_period = 0
     end
     
+    # PERFORMANCE: Merge household reset + unemployment count into single pass
+    n_unemployed = 0
     for h in households
         h.best_outside_offer = 0.0
         h.searching = false
         h.quit_this_period = false
+        if !h.employed
+            n_unemployed += 1
+        end
     end
     
-    # Build firm lookup for quick access
-    firm_by_id = Dict(f.id => f for f in firms)
+    # PERFORMANCE: Build firm lookup with sizehint instead of comprehension
+    firm_by_id = Dict{Int, Firm}()
+    sizehint!(firm_by_id, length(firms))
+    for f in firms
+        firm_by_id[f.id] = f
+    end
     
     #==========================================================================
     Phase 1: Workers decide to search and sample firms
     ==========================================================================#
     
-    # Calculate unemployment rate to modulate search intensity
-    n_unemployed = count(h -> !h.employed, households)
     unemp_rate = n_unemployed / max(length(households), 1)
     
     for h in households
@@ -477,16 +484,44 @@ end
     sample(rng, collection, n; replace=false)
 
 Sample n items from collection randomly.
+PERFORMANCE: Uses Fisher-Yates partial shuffle to avoid shuffling entire array.
 """
 function sample(rng::AbstractRNG, collection::Vector{T}, n::Int; replace::Bool=false) where T
-    if n >= length(collection) && !replace
+    len = length(collection)
+    if n >= len && !replace
         return shuffle(rng, collection)
     end
     
     if replace
-        return [collection[rand(rng, 1:length(collection))] for _ in 1:n]
+        return [collection[rand(rng, 1:len)] for _ in 1:n]
     else
-        indices = shuffle(rng, 1:length(collection))[1:n]
-        return [collection[i] for i in indices]
+        # PERFORMANCE: Fisher-Yates partial shuffle — O(n) instead of O(len)
+        # Only shuffle the first n elements, then return them
+        result = Vector{T}(undef, n)
+        # Use reservoir-like sampling: pick n random indices without allocation
+        # Simple approach: random index selection with retry for duplicates
+        # For small n relative to len (typical: n=5, len=800), collisions are rare
+        if n <= len ÷ 4  # Few samples relative to collection
+            selected = Set{Int}()
+            sizehint!(selected, n)
+            i = 0
+            while i < n
+                idx = rand(rng, 1:len)
+                if !(idx in selected)
+                    push!(selected, idx)
+                    i += 1
+                    result[i] = collection[idx]
+                end
+            end
+        else
+            # Many samples: partial Fisher-Yates is better
+            indices = collect(1:len)
+            for i in 1:n
+                j = rand(rng, i:len)
+                indices[i], indices[j] = indices[j], indices[i]
+                result[i] = collection[indices[i]]
+            end
+        end
+        return result
     end
 end

@@ -136,13 +136,13 @@ function process_bankruptcy!(
     cbank::CommercialBank,
     central_bank::CentralBank
 )
-    # Build household lookup
-    household_by_id = Dict(h.id => h for h in households)
+    # PERFORMANCE: Use direct vector indexing (h.id == vector index)
+    n_hh = length(households)
     
     # Fire all employees
     for emp_id in firm.employees
-        if haskey(household_by_id, emp_id)
-            h = household_by_id[emp_id]
+        if 1 <= emp_id <= n_hh
+            h = households[emp_id]
             h.employed = false
             h.employer_id = nothing
             h.wage = 0.0

@@ -96,16 +96,15 @@ Calculate total available supply and per-firm output.
 function calculate_total_supply(firms::Vector{Firm})
     # NOTE: Production was already added to inventory in step.jl
     # So total supply = inventory (which already includes this period's output)
-    outputs = Float64[]
+    # PERFORMANCE: Pre-allocate outputs vector instead of push!()
+    n = length(firms)
+    outputs = Vector{Float64}(undef, n)
     total_supply = 0.0
     
-    for f in firms
+    for i in eachindex(firms)
+        f = firms[i]
         # Output here is just for compatibility with allocate_demand_by_price!
-        # It represents "capacity" for price competition allocation, not production
-        output = length(f.employees) * f.productivity
-        push!(outputs, output)
-        
-        # Total supply is just inventory (production already added to inventory in step.jl)
+        outputs[i] = length(f.employees) * f.productivity
         total_supply += f.inventory
     end
     
@@ -148,30 +147,29 @@ function allocate_demand_by_price!(
         return
     end
     
-    # Calculate prices and find minimum
-    prices = [f.price for f in firms]
-    min_price = minimum(prices)
-    
-    # Ensure min_price is positive to avoid division by zero
+    # PERFORMANCE: Find min price in single pass without allocating prices array
+    min_price = firms[1].price
+    for i in 2:n_firms
+        p = firms[i].price
+        if p < min_price
+            min_price = p
+        end
+    end
     min_price = max(min_price, 0.01)
     
-    # Calculate attractiveness using logit model
-    # A = exp(-β * (p - p_min) / p_min)
+    # PERFORMANCE: Calculate weighted attractiveness in single pass without separate arrays
     β = params.price_sensitivity
-    attractiveness = Vector{Float64}(undef, n_firms)
+    total_attract = 0.0
+    # Reuse a single Vector for weighted attractiveness (sized to n_firms)
+    weighted_attract = Vector{Float64}(undef, n_firms)
     
     for i in 1:n_firms
-        price_diff = (prices[i] - min_price) / min_price
-        attractiveness[i] = exp(-β * price_diff)
+        price_diff = (firms[i].price - min_price) / min_price
+        attract = exp(-β * price_diff)
+        wa = attract * firms[i].inventory
+        weighted_attract[i] = wa
+        total_attract += wa
     end
-    
-    # Available supply = inventory (production already added in step.jl)
-    available = [firms[i].inventory for i in 1:n_firms]
-    
-    # Weight attractiveness by available supply
-    # (can't allocate more demand than what's available)
-    weighted_attract = attractiveness .* available
-    total_attract = sum(weighted_attract)
     
     # Handle case where no firms have supply
     if total_attract <= 0
@@ -193,8 +191,8 @@ function allocate_demand_by_price!(
         demand_money = total_demand_money * share
         demand_units = demand_money / f.price
         
-        # Can't sell more than available
-        f.sales = min(demand_units, available[i])
+        # Can't sell more than available inventory
+        f.sales = min(demand_units, f.inventory)
         f.revenue = f.sales * f.price
     end
 end
@@ -263,9 +261,16 @@ function clear_goods_market!(
     #==========================================================================
     STEP 2: Calculate total demand (in money terms)
     ==========================================================================#
-    # First calculate average wage for unemployment benefits
-    employed_wages = [h.wage for h in households if h.employed]
-    avg_wage = isempty(employed_wages) ? 10.0 : sum(employed_wages) / length(employed_wages)
+    # PERFORMANCE: Calculate average wage without array allocation
+    _sum_wages_gm = 0.0
+    _n_employed_gm = 0
+    for h in households
+        if h.employed
+            _sum_wages_gm += h.wage
+            _n_employed_gm += 1
+        end
+    end
+    avg_wage = _n_employed_gm > 0 ? _sum_wages_gm / _n_employed_gm : 10.0
     
     # Calculate desired consumption for each household
     desired_consumption = Vector{Float64}(undef, length(households))
@@ -306,18 +311,13 @@ function clear_goods_market!(
         # Rationing factor: fraction of desired consumption each household gets
         rationing_factor = total_supply / total_demand_units
         
-        # Each firm sells ALL available supply
-        # Available = inventory (production already added in step.jl)
-        available_per_firm = [firms[i].inventory for i in 1:length(firms)]
-        
-        # Total revenue from selling all supply
-        total_revenue = sum(available_per_firm[i] * firms[i].price for i in 1:length(firms))
-        
-        # Set firm sales and revenue
+        # PERFORMANCE: Each firm sells ALL available supply — compute in single pass
+        total_revenue = 0.0
         for i in 1:length(firms)
             f = firms[i]
-            f.sales = available_per_firm[i]  # All supply is sold
+            f.sales = f.inventory  # All supply is sold
             f.revenue = f.sales * f.price
+            total_revenue += f.revenue
         end
         
         # Households are rationed: each gets fraction of their desired (in money terms)

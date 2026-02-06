@@ -315,10 +315,12 @@ function run_investment_phase!(
         f.investment = 0.0
     end
     
-    # Shuffle firms for fairness in credit allocation
-    shuffled_firms = shuffle(rng, collect(firms))
+    # PERFORMANCE: Shuffle indices instead of collecting + shuffling entire firms vector
+    _firm_indices = collect(eachindex(firms))
+    shuffle!(rng, _firm_indices)
     
-    for f in shuffled_firms
+    for _fi in _firm_indices
+        f = firms[_fi]
         f.is_active || continue
         
         # Step A: MAINTENANCE INVESTMENT (mandatory)

@@ -131,9 +131,14 @@ function update_firm_wages!(
     tightness::Float64, 
     params::WageParams
 )
-    # Calculate unemployment rate for better market assessment
+    # PERFORMANCE: Calculate unemployment rate without allocating
     total_hh = length(households)
-    unemployed_count = count(h -> !h.employed, households)
+    unemployed_count = 0
+    for h in households
+        if !h.employed
+            unemployed_count += 1
+        end
+    end
     unemployment_rate = unemployed_count / max(total_hh, 1)
     
     for f in firms
@@ -222,13 +227,19 @@ are set annually, nonprofits lag the market, and religious organizations
 pay significantly below market (vocational discount).
 """
 function apply_sector_wage_anchoring!(firms::Vector{Firm}, households::Vector{Household}, step::Int)
-    # Calculate current market wage (average of private sector)
-    private_firms = filter(f -> f.is_active && f.sector == :private, firms)
-    if isempty(private_firms)
+    # PERFORMANCE: Calculate market wage without filter allocation
+    _sum_priv_wage = 0.0
+    _n_priv = 0
+    for f in firms
+        if f.is_active && f.sector == :private
+            _sum_priv_wage += f.wage_offer
+            _n_priv += 1
+        end
+    end
+    if _n_priv == 0
         return
     end
-    
-    market_wage = sum(f.wage_offer for f in private_firms) / length(private_firms)
+    market_wage = _sum_priv_wage / _n_priv
     
     for f in firms
         if !f.is_active
@@ -327,13 +338,16 @@ Calculate the average wage among employed households.
 Returns base_wage if no one is employed.
 """
 function average_wage(households::Vector{Household}, base_wage::Float64 = 10.0)
-    employed = filter(h -> h.employed, households)
-    
-    if isempty(employed)
-        return base_wage
+    # PERFORMANCE: Single pass without allocation
+    _sum = 0.0
+    _n = 0
+    for h in households
+        if h.employed
+            _sum += h.wage
+            _n += 1
+        end
     end
-    
-    return sum(h.wage for h in employed) / length(employed)
+    return _n > 0 ? _sum / _n : base_wage
 end
 
 """
@@ -343,15 +357,22 @@ Calculate the standard deviation of wages among employed households.
 Returns 0.0 if fewer than 2 employed.
 """
 function wage_dispersion(households::Vector{Household})
-    employed = filter(h -> h.employed, households)
-    
-    if length(employed) < 2
-        return 0.0
+    # PERFORMANCE: Two-pass without allocation
+    _sum = 0.0
+    _n = 0
+    for h in households
+        if h.employed
+            _sum += h.wage
+            _n += 1
+        end
     end
-    
-    wages = [h.wage for h in employed]
-    avg = sum(wages) / length(wages)
-    variance = sum((w - avg)^2 for w in wages) / (length(wages) - 1)
-    
-    return sqrt(variance)
+    _n < 2 && return 0.0
+    avg = _sum / _n
+    _sumsq = 0.0
+    for h in households
+        if h.employed
+            _sumsq += (h.wage - avg)^2
+        end
+    end
+    return sqrt(_sumsq / (_n - 1))
 end

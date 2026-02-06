@@ -143,6 +143,8 @@ function step!(
     # Pre-allocate a reusable household sort buffer (avoids collect() + sort() allocs)
     _hh_sort_buf = Vector{Household}(undef, length(households))
     
+    # (Pre-computed employment indices removed — inline checks proved simpler)
+    
     # Helper: get sector for a household's employer
     function get_employer_sector(h::Household)
         h.employer_id === nothing && return :unemployed
@@ -627,12 +629,19 @@ function step!(
     ==========================================================================#
     
     # Must recompute after labor market (Phase 7) may have changed employment
-    n_employed = count(h -> h.employed, households)
+    # PERFORMANCE: Single pass for employment count + total wages
+    n_employed = 0
+    total_wages_paid = 0.0
     n_total = length(households)
+    for h in households
+        if h.employed
+            n_employed += 1
+            total_wages_paid += h.wage
+        end
+    end
     current_unemployment = n_total > 0 ? 1.0 - (n_employed / n_total) : 0.0
     
     # Collect income taxes
-    total_wages_paid = sum((h.wage for h in households if h.employed); init=0.0)
     income_tax = total_wages_paid * govt.income_tax_rate
     
     # Deduct taxes from household wealth AND income
@@ -854,12 +863,15 @@ function step!(
     # Church-attending households (~40% of US) give 2-5% of income to their church.
     ==========================================================================#
     
-    employed_hh = filter(h -> h.employed, households)
+    # PERFORMANCE: Replaced filter(h -> h.employed, households) with inline checks.
+    # Avoids allocating a ~20K employed_hh array every step.
+    _any_employed = n_employed > 0
     
-    if !isempty(employed_hh) && !isempty(nonprofit_firms_9a)
+    if _any_employed && !isempty(nonprofit_firms_9a)
         # --- Nonprofit donations: 1.5% of employed household disposable income ---
         total_np_donations = 0.0
-        for h in employed_hh
+        for h in households
+            if !h.employed; continue; end
             donation = h.income * 0.015  # 1.5% of income
             donation = min(donation, h.wealth * 0.05)  # Safety: max 5% of wealth
             h.wealth -= donation
@@ -879,16 +891,14 @@ function step!(
     end
     
     # --- Religious donations: ~40% of households tithe ~3.5% of income ---
-    # US data: ~40% of adults attend religious services regularly.
-    # Among regular attenders, average giving is 2-5% of income.
-    # We model 40% as "congregation members" donating 3.5% of income.
     # PERFORMANCE: Use cached religious_firms instead of filter()
     religious_firms_9a = religious_firms_cached
-    if !isempty(employed_hh) && !isempty(religious_firms_9a)
+    if _any_employed && !isempty(religious_firms_9a)
         total_rel_donations = 0.0
         # ~40% of employed households are "congregation members"
         # Use household ID mod for stable, deterministic subset
-        for h in employed_hh
+        for h in households
+            if !h.employed; continue; end
             if h.id % 5 <= 1  # ~40% of households (0 and 1 out of 0-4)
                 donation = h.income * 0.035  # 3.5% of income (tithing)
                 donation = min(donation, h.wealth * 0.05)  # Safety cap
@@ -916,7 +926,8 @@ function step!(
     # of operating costs, deducted from household spending.
     ==========================================================================#
     
-    if !isempty(nonprofit_firms_9a) && !isempty(employed_hh)
+    # PERFORMANCE: replaced employed_hh references with inline checks
+    if !isempty(nonprofit_firms_9a) && _any_employed
         total_np_fees = 0.0
         for f in nonprofit_firms_9a
             f_costs = length(f.employees) * f.wage_offer * 1.3  # Operating costs with overhead
@@ -928,13 +939,21 @@ function step!(
         
         # Deduct fee payments from employed households proportionally to income
         if total_np_fees > 0
-            total_employed_income = sum(h.income for h in employed_hh; init=1.0)
-            for h in employed_hh
-                fee_share = h.income / total_employed_income
-                fee_payment = total_np_fees * fee_share
-                h.wealth -= fee_payment
-                h.income -= fee_payment  # Reduces disposable income
-                h.wealth = max(0.0, h.wealth)
+            total_employed_income = 0.0
+            for h in households
+                if h.employed
+                    total_employed_income += h.income
+                end
+            end
+            total_employed_income = max(total_employed_income, 1.0)
+            for h in households
+                if h.employed
+                    fee_share = h.income / total_employed_income
+                    fee_payment = total_np_fees * fee_share
+                    h.wealth -= fee_payment
+                    h.income -= fee_payment  # Reduces disposable income
+                    h.wealth = max(0.0, h.wealth)
+                end
             end
         end
     end
@@ -1082,21 +1101,15 @@ function step!(
     # - Contractors buy intermediate goods from suppliers (multiplier effect!)
     ==========================================================================#
     
-    # Reset revenue and sales for this period
+    # PERFORMANCE: Merged revenue/sales reset + synthetic demand into single pass
     for firm in active_firms
         firm.revenue = 0.0
         firm.sales = 0.0
-    end
-    
-    # Re-establish synthetic demand signals for non-private firms AFTER reset.
-    # These firms don't sell goods but need stable demand signals to prevent
-    # the labor market from shrinking them. Their sales_history drives
-    # expected_demand which drives target_employees.
-    for f in active_firms
-        if f.sector ∉ (:private, :contractor, :self_employed)
-            synthetic_output = length(f.employees) * f.productivity
-            f.sales = synthetic_output
-            f.revenue = length(f.employees) * f.wage_offer
+        # Re-establish synthetic demand signals for non-private firms AFTER reset.
+        if firm.sector ∉ (:private, :contractor, :self_employed)
+            synthetic_output = length(firm.employees) * firm.productivity
+            firm.sales = synthetic_output
+            firm.revenue = length(firm.employees) * firm.wage_offer
         end
     end
     
@@ -1779,15 +1792,17 @@ function step!(
     
     # === Phase 12a: Unemployment Insurance (Duration-Limited) ===
     # Pay benefits to unemployed based on prior wage and weeks claimed
-    # PERFORMANCE: Keep filter here — needed for iteration below, relatively small
-    unemployed_households = filter(h -> !h.employed, households)
+    # PERFORMANCE: Iterate households directly instead of filter() (avoids allocation)
     
     total_base_ui_paid = 0.0
     total_enhanced_ui_paid = 0.0
     n_receiving_base_ui = 0
     n_receiving_enhanced_ui = 0
+    _n_unemployed_for_stimulus = 0
     
-    for h in unemployed_households
+    for h in households
+        if h.employed; continue; end
+        _n_unemployed_for_stimulus += 1
         # Update weeks claimed (convert months to weeks: 1 month ≈ 4.33 weeks)
         h.ui_weeks_claimed += 4  # Approximate weekly increment per month
         
@@ -1852,7 +1867,7 @@ function step!(
     
     # === Phase 12b: Discretionary Stimulus Check ===
     # Check if we should activate discretionary stimulus
-    current_unemployment_for_stimulus = length(unemployed_households) / length(households)
+    current_unemployment_for_stimulus = _n_unemployed_for_stimulus / length(households)
     gdp_growth_for_stimulus = if last_metrics !== nothing && last_metrics.gdp > 0
         # Approximate quarterly GDP growth from monthly
         monthly_gdp = sum(f.revenue for f in active_firms; init=0.0)
@@ -1901,12 +1916,20 @@ function step!(
         
         # --- Safety Net Transfers: distribute to bottom 50% and unemployed ---
         if stimulus_disbursement.transfers > 0
-            transfer_recipients = filter(h -> !h.employed || h.wealth_quintile <= 2, households)
-            if !isempty(transfer_recipients)
-                transfer_each = stimulus_disbursement.transfers / length(transfer_recipients)
-                for h in transfer_recipients
-                    h.income += transfer_each
-                    h.wealth += transfer_each
+            # PERFORMANCE: Count recipients first, then distribute (avoids filter allocation)
+            _n_transfer_recipients = 0
+            for h in households
+                if !h.employed || h.wealth_quintile <= 2
+                    _n_transfer_recipients += 1
+                end
+            end
+            if _n_transfer_recipients > 0
+                transfer_each = stimulus_disbursement.transfers / _n_transfer_recipients
+                for h in households
+                    if !h.employed || h.wealth_quintile <= 2
+                        h.income += transfer_each
+                        h.wealth += transfer_each
+                    end
                 end
             end
         end
@@ -1993,6 +2016,16 @@ function step!(
     # So firm.cash now reflects: budget_injection - wage_bill + any prior cash.
     ==========================================================================#
     
+    # PERFORMANCE: Pre-build unemployed list once for all non-private hiring phases (15b/c/d).
+    # Was calling filter(h -> !h.employed, households) 3 separate times.
+    _unemployed_for_hiring = Int[]  # Store indices for O(1) household access
+    for i in eachindex(households)
+        if !households[i].employed
+            push!(_unemployed_for_hiring, i)
+        end
+    end
+    _unemp_hire_offset = Ref(1)  # Track position so each sector hires different workers
+    
     # PERFORMANCE: Use cached govt_firms instead of filter()
     govt_firms_15b = govt_firms_cached
     sp_15b = params.sector_params
@@ -2017,9 +2050,14 @@ function step!(
                 n_can_hire = min(headroom, floor(Int, budget / f.wage_offer))
                 n_to_hire = max(1, round(Int, n_can_hire * sp_15b.government_hiring_speed * 0.1))  # Very slow
                 
-                unemployed_for_govt = filter(h -> !h.employed, households)
-                for i in 1:min(n_to_hire, length(unemployed_for_govt))
-                    h = unemployed_for_govt[i]
+                # PERFORMANCE: Use pre-built unemployed list instead of filter()
+                _hired_count = 0
+                while _unemp_hire_offset[] <= length(_unemployed_for_hiring) && _hired_count < n_to_hire
+                    _idx = _unemployed_for_hiring[_unemp_hire_offset[]]
+                    _unemp_hire_offset[] += 1
+                    h = households[_idx]
+                    if h.employed; continue; end  # May have been hired already
+                    _hired_count += 1
                     h.employed = true
                     h.employer_id = f.id
                     h.wage = f.wage_offer
@@ -2079,9 +2117,14 @@ function step!(
                 n_can_hire = min(headroom, floor(Int, budget / f.wage_offer))
                 n_to_hire = max(1, round(Int, n_can_hire * sp_15c.nonprofit_hiring_speed * 0.15))
                 
-                unemployed_for_np = filter(h -> !h.employed, households)
-                for i in 1:min(n_to_hire, length(unemployed_for_np))
-                    h = unemployed_for_np[i]
+                # PERFORMANCE: Use pre-built unemployed list instead of filter()
+                _hired_count_np = 0
+                while _unemp_hire_offset[] <= length(_unemployed_for_hiring) && _hired_count_np < n_to_hire
+                    _idx_np = _unemployed_for_hiring[_unemp_hire_offset[]]
+                    _unemp_hire_offset[] += 1
+                    h = households[_idx_np]
+                    if h.employed; continue; end  # May have been hired already
+                    _hired_count_np += 1
                     h.employed = true
                     h.employer_id = f.id
                     h.wage = f.wage_offer
@@ -2132,9 +2175,14 @@ function step!(
             if budget > f.wage_offer * 2 && headroom > 0
                 n_to_hire = 1  # Religious orgs hire very slowly
                 
-                unemployed_for_rel = filter(h -> !h.employed, households)
-                for i in 1:min(n_to_hire, length(unemployed_for_rel))
-                    h = unemployed_for_rel[i]
+                # PERFORMANCE: Use pre-built unemployed list instead of filter()
+                _hired_count_rel = 0
+                while _unemp_hire_offset[] <= length(_unemployed_for_hiring) && _hired_count_rel < n_to_hire
+                    _idx_rel = _unemployed_for_hiring[_unemp_hire_offset[]]
+                    _unemp_hire_offset[] += 1
+                    h = households[_idx_rel]
+                    if h.employed; continue; end  # May have been hired already
+                    _hired_count_rel += 1
                     h.employed = true
                     h.employer_id = f.id
                     h.wage = f.wage_offer
@@ -2302,7 +2350,12 @@ function step!(
     
     # Get current economic conditions for Fed decision
     current_inflation = last_metrics !== nothing ? last_metrics.inflation * 12 : 0.02  # Annualize
-    current_unemployment = count(h -> !h.employed, households) / length(households)
+    # PERFORMANCE: Reuse employment count from Phase 9 or recount cheaply
+    _n_unemp_fed = 0
+    for h in households
+        if !h.employed; _n_unemp_fed += 1; end
+    end
+    current_unemployment = _n_unemp_fed / length(households)
     stock_annual_return = economy.stock_market.annual_return
     housing_annual_return = economy.housing_market.annual_return
     
