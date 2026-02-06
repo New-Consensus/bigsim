@@ -33,7 +33,7 @@ The government acts as an automatic stabilizer:
     spending::Float64 = 0.0
     deficit::Float64 = 0.0
     debt::Float64 = 0.0
-    income_tax_rate::Float64 = 0.16        # 16% flat income tax (stable config)
+    income_tax_rate::Float64 = 0.14        # 14% flat income tax (effective rate for median US household ~15%, lower to boost demand)
     corporate_tax_rate::Float64 = 0.10     # 10% corporate profits tax
     base_spending::Float64 = 0.16          # 16% of potential GDP as baseline spending (stable)
     target_unemployment::Float64 = 0.05    # 5% natural unemployment rate

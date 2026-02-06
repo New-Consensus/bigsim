@@ -24,6 +24,13 @@ function calculate_desired_consumption(
     avg_wage::Float64, 
     benefit_rate::Float64
 )
+    # Consumption floor: all households have minimum subsistence needs (food, utilities,
+    # basic necessities). This prevents the demand collapse cascade where unemployment →
+    # zero consumption → less revenue → more layoffs → more unemployment.
+    # In reality, even destitute households consume via food stamps, charity, family support,
+    # credit cards, and informal economy. Floor = 30% of average wage.
+    consumption_floor = avg_wage * 0.30
+    
     if h.employed
         # Phase 5: Separate MPC for wage vs investment income
         # Investment MPC is lower — wealthy households save more of their dividends.
@@ -41,10 +48,11 @@ function calculate_desired_consumption(
         base_consumption = wage_consumption + investment_consumption
         
         # Wealth effect: households spend from accumulated savings 
-        # (maintenance, durables, lifestyle). 6%/month of non-consumed wealth
-        # prevents savings glut / paradox of thrift.
-        wealth_draw = (1 - h.mpc) * h.wealth * 0.055
-        return max(0.0, base_consumption + wealth_draw)
+        # (maintenance, durables, lifestyle). Prevents savings glut / paradox of thrift.
+        # 8%/month of non-consumed wealth ensures adequate aggregate demand.
+        # In reality, wealthy households spend on durables, travel, services, etc.
+        wealth_draw = (1 - h.mpc) * h.wealth * 0.08
+        return max(consumption_floor, base_consumption + wealth_draw)
     else
         # Unemployed: CONSUMPTION SMOOTHING
         # UI benefits provide base income
@@ -72,7 +80,7 @@ function calculate_desired_consumption(
         max_wealth_draw = h.wealth * 0.08
         wealth_draw = min(shortfall, max_wealth_draw, h.wealth * 0.5)  # Never more than 50% of wealth at once
         
-        return max(0.0, baseline_consumption + wealth_draw)
+        return max(consumption_floor, baseline_consumption + wealth_draw)
     end
 end
 

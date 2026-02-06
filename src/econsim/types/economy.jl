@@ -107,13 +107,13 @@ Core parameters for economy initialization and simulation.
     n_firms::Int = 80
     base_wage::Float64 = 10.0
     base_productivity::Float64 = 1.0
-    base_markup::Float64 = 0.27   # Slightly above original for better margins
+    base_markup::Float64 = 0.25   # Moderate markup for realistic margins
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
     initial_firm_cash::Float64 = 800.0   # Sufficient cash buffer to survive initial demand calibration period
     output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
     # Warm-start initialization knobs (tunable via API)
-    init_employment_rate::Float64 = 0.960    # Initial fraction employed
+    init_employment_rate::Float64 = 0.940    # Initial 6% unemployment — near natural rate
     init_inventory_months::Float64 = 2.9     # Initial inventory in months of demand
     init_debt_multiplier::Float64 = 7.0      # Initial govt debt as multiple of monthly GDP
     init_loan_fraction::Float64 = 0.40       # Fraction of firms with initial loans (reduced to lower initial interest burden)
@@ -271,7 +271,7 @@ Parameters for dynamic markup/pricing behavior.
 @kwdef struct PricingParams
     min_markup::Float64 = 0.15              # Minimum 15% markup (prevents race to bottom)
     max_markup::Float64 = 0.50              # Maximum 50% markup (room above target for pricing power)
-    target_markup::Float64 = 0.30            # Higher target for firms to drift toward over time
+    target_markup::Float64 = 0.25            # Matches base for stability
     markup_adjustment_speed::Float64 = 0.002 # 0.2% per period from inventory signal (slower to prevent deflation)
     markup_reversion_speed::Float64 = 0.10  # 10% of gap per period toward target (strong anchor to prevent drift)
     high_inventory_threshold::Float64 = 3.0 # Cut prices above 3.0 months inventory
@@ -384,7 +384,7 @@ Parameters for agent-based job search and wage posting.
     target_turnover::Float64 = 0.02          # 2% monthly turnover is "normal"
     turnover_ema_alpha::Float64 = 0.3        # Smoothing factor for turnover rate
     raise_existing_wages::Bool = true        # Raise wages for current employees
-    existing_wage_catch_up::Float64 = 0.3    # Existing wages move 30% toward posted (slower)
+    existing_wage_catch_up::Float64 = 0.3    # Existing wages move 30% toward posted per month
 end
 
 """

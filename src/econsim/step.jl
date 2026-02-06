@@ -415,7 +415,7 @@ function step!(
             marginal_cost = firm.wage_offer / firm.productivity
             cost_based_price = marginal_cost * (1 + firm.markup)
             
-            price_adjustment_speed = 0.15  # 15% per period — moderate repricing (stickier prices support margins)
+            price_adjustment_speed = 0.50  # 50% per period — fast repricing to track costs
             
             if firm.price <= 0
                 firm.price = cost_based_price  # Initialize if needed
@@ -487,59 +487,37 @@ function step!(
     # enhanced during tight labor markets.
     ==========================================================================#
     
-    # Inflation expectations: anchored at ~1.75%/year ≈ 0.00145/month
-    # In a credible monetary regime, expectations stay near target
-    # even when actual inflation temporarily deviates.
-    # BUG 24 FIX: Reduced from 2.0% (0.00165) to 1.75% (0.00145).
-    # With inventory-aware production, markup is stable at target (18%)
-    # instead of being eroded. The higher markup pass-through means
-    # COLA of 2% pushed inflation to 3.3% (above target). 1.75% COLA
-    # brings inflation to ~2.5-3.0%, within target range.
-    target_cola_monthly = 0.0030  # 3.6%/year inflation target (offsets productivity deflation + markup resistance)
+    # COLA: Cost-of-living adjustment for institutional wage stickiness.
+    # NOTE: Main wage dynamics come from update_posted_wages! (job search mechanism),
+    # which already implements Phillips-curve labor market pressure. COLA is an
+    # ADDITIONAL institutional mechanism (union contracts, minimum wage indexing).
+    # It must be small enough that combined wage growth (COLA + posted wage adjustment)
+    # doesn't consistently exceed price growth, which would crush margins.
+    # 
+    # Target: 1.0%/year (0.00083/month) — a mild institutional floor on wage growth.
+    # Combined with posted wage dynamics (~3-5%/yr in tight markets), total wage 
+    # growth is ~4-6%/yr, which matches historical US nominal wage growth.
+    target_cola_monthly = 0.00083  # 1.0%/year — institutional wage floor
     
-    # Scale COLA by labor market conditions
     cola_rate = target_cola_monthly
-    if current_unemp > 0.15
-        # Severe slack: COLA still partially maintained (50% retained —
-        # reflects union contracts, minimum wage, and institutional stickiness)
-        cola_rate *= 0.50
-    elseif current_unemp > 0.08
-        # Moderate slack: linear reduction from 100% to 50%
-        cola_rate *= 1.0 - 0.50 * (current_unemp - 0.08) / 0.07
-    elseif current_unemp < 0.04
-        # Very tight labor: COLA + catch-up (1.5× target)
-        cola_rate *= 1.5
+    
+    # Scale by labor market conditions
+    if current_unemp > 0.10
+        cola_rate *= 0.30  # Severe slack: minimal COLA
+    elseif current_unemp > 0.06
+        cola_rate *= 1.0 - 0.70 * (current_unemp - 0.06) / 0.04
     end
+    # No amplification for tight labor — posted wages handle that
     
     # Apply COLA to private-sector firm wages only
     # Non-private sectors (govt/nonprofit/religious) have wages set by sector anchoring
     # in Phase 6d, so COLA adjustments would be immediately overwritten.
     for f in active_firms
         if f.sector in (:private, :contractor, :self_employed)
-            # INIT FIX: Scale COLA by firm profitability.
-            # Unconditional COLA causes wages to rise even when firms can't afford it,
-            # creating a margin squeeze that deepens recessions. In reality, firms
-            # under financial stress freeze or cut wages.
-            #
-            # Scale: Full COLA when margin >= 5%, reduced when 0-5%, half when
-            # margin is negative (firms still partially adjust for inflation to
-            # retain workers), zero when deeply unprofitable (< -10%).
-            revenue = max(f.revenue, 1.0)
-            profit_margin = f.profit / revenue
-            
-            cola_scale = if profit_margin >= 0.05
-                1.0  # Full COLA for healthy firms
-            elseif profit_margin >= 0.0
-                0.5 + 0.5 * (profit_margin / 0.05)  # 50-100% COLA
-            elseif profit_margin >= -0.10
-                0.5 * (1.0 + profit_margin / 0.10)  # 0-50% COLA (linear from -10% to 0%)
-            else
-                0.0  # No COLA for deeply unprofitable firms
-            end
-            
-            effective_cola = cola_rate * cola_scale
-            f.wage_offer *= (1.0 + effective_cola)
-            f.posted_wage *= (1.0 + effective_cola)
+            # Uniform COLA: all private firms adjust wages equally.
+            # Applied to both wage_offer and posted_wage to maintain wage coherence.
+            f.wage_offer *= (1.0 + cola_rate)
+            f.posted_wage *= (1.0 + cola_rate)
         end
     end
     

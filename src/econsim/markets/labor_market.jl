@@ -26,7 +26,7 @@ const MAX_WORKFORCE_CHANGE_RATE = 0.10  # Reduced from 0.20 - more employment in
 Maximum fraction of workforce that can be laid off per period.
 Provides additional dampening for layoffs.
 """
-const MAX_LAYOFF_RATE = 0.03  # Moderate layoff rate (reduced from 0.05 to dampen cascading layoff spirals)
+const MAX_LAYOFF_RATE = 0.02  # Conservative layoff rate — prevents cascading layoff spirals at scale
 
 #==============================================================================#
 # Demand Forecasting
@@ -264,16 +264,18 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
     # Slower firing gives the economy time to find equilibrium without overreacting.
     if raw_target < current_target
         if f.months_insolvent > 6
-            blended = 0.70 * current_target + 0.30 * raw_target  # Distressed but measured
-            max_change_rate = 0.15  # 15% max cut per period for distressed firms
+            blended = 0.80 * current_target + 0.20 * raw_target  # Distressed but slow
+            max_change_rate = 0.08  # 8% max cut per period for distressed firms
         else
-            blended = 0.80 * current_target + 0.20 * raw_target  # Gradual adjustment
-            max_change_rate = 0.10  # 10% max cut per period (was 25%)
+            blended = 0.90 * current_target + 0.10 * raw_target  # Very gradual adjustment
+            max_change_rate = 0.05  # 5% max cut per period — prevents cascading layoffs
         end
     else
-        # Growing: moderate (80%/20%) - hiring takes time but responds to demand
-        blended = 0.80 * current_target + 0.20 * raw_target
-        max_change_rate = 0.20  # 20% max growth per period (faster recovery)
+        # Growing: gradual (85%/15%) - hiring takes time (recruitment, training, onboarding)
+        # Slower hiring prevents the economy from overshooting below natural unemployment,
+        # which triggers wage-price spirals that inevitably end in recession.
+        blended = 0.85 * current_target + 0.15 * raw_target
+        max_change_rate = 0.10  # 10% max growth per period (measured expansion)
     end
     
     # Enforce max change per period

@@ -50,7 +50,7 @@ Housing serves several crucial functions:
     
     # Financials
     landlord_income::Float64 = 0.0          # Total rent this period
-    operating_costs_rate::Float64 = 0.30    # 30% of rent goes to costs
+    operating_costs_rate::Float64 = 0.80    # 80% of rent recirculates to firms (maintenance, repairs, insurance, utilities, property mgmt, landscaping, renovations, HOA, cleaning). Only 20% is pure landlord profit.
     landlord_profit::Float64 = 0.0          # Net income to landlords
     
     # Construction

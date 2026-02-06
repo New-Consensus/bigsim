@@ -318,18 +318,22 @@ function update_posted_wages!(
         end
         
         # Factor 4: Profitability constraint (STRENGTHENED)
-        # Don't raise wages if losing money - this prevents wage-price spiral
+        # Wage growth must be sustainable relative to firm margins.
+        # Without this, tight labor markets push wages above what firms can afford,
+        # creating a margin squeeze → layoff cascade → deep recession.
         if f.profit < 0 && adjustment > 0
             adjustment = 0.0  # Do not raise wages if unprofitable
         end
         
-        # Also constrain based on profit margin
+        # Also constrain based on profit margin — graduated
         revenue = max(f.revenue, 1.0)
         profit_margin = f.profit / revenue
-        if profit_margin < 0.05 && adjustment > 0
-            # Low margin - reduce wage increases
-            adjustment *= profit_margin / 0.05
-            adjustment = max(adjustment, 0.0)
+        if profit_margin < 0.10 && adjustment > 0
+            # Below 10% margin: scale down wage increases proportionally
+            # At 10%+ margin: full adjustment
+            # At 5% margin: 50% of adjustment  
+            # At 0% margin: no adjustment
+            adjustment *= clamp(profit_margin / 0.10, 0.0, 1.0)
         end
         
         # Apply adjustment with bounds
@@ -345,10 +349,10 @@ function update_posted_wages!(
         # SUSTAINABLE GROWTH CAP: wage growth can't consistently exceed productivity growth
         # Without this, wages outpace productivity during booms, creating a profit squeeze
         # that eventually causes recession with no recovery (wages ratchet up permanently).
-        # In reality, wage growth is anchored to productivity + inflation.
-        # Monthly max: ~0.4% ≈ 4.8%/year (matches typical productivity ~1% + 2% inflation + margin)
-        # BUG 21 FIX: Raised from 0.3% to 0.4% to accommodate COLA (~0.165%/month)
-        max_sustainable_wage = current_posted * 1.004
+        # Monthly max: ~0.2% ≈ 2.4%/year (productivity ~1% + ~1.4% headroom).
+        # COLA adds ~0.08%/month (1%/yr) on top, so total max ≈ 3.4%/yr — sustainable
+        # with ~2% inflation. This prevents the wage-price spiral that kills margins.
+        max_sustainable_wage = current_posted * 1.003
         if new_posted > max_sustainable_wage
             new_posted = max_sustainable_wage
         end

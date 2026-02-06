@@ -382,14 +382,14 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         if sector == :self_employed
             firm_cash = 100.0  # Self-employed: small cash
         elseif sector == :contractor
-            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 8.0)
+            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 12.0)
         elseif sector != :private
             firm_cash = wage_offer * target_emp * 24.0  # Non-private: 24 months wages
         else
-            # INIT FIX: 8 months of wage bill as starting cash (was 3).
+            # INIT FIX: 12 months of wage bill as starting cash.
             # Firms need cash runway to survive the initialization demand
-            # calibration period without going insolvent and cascading.
-            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 8.0)
+            # calibration period (first ~24 months) without going insolvent.
+            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 12.0)
         end
         
         # Phase 3: Assign NAICS industry to private-sector firms
