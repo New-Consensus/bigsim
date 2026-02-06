@@ -124,6 +124,7 @@ export update_housing_market!
 export update_household_housing!
 export process_mortgage_payment!
 export process_foreclosure!
+export process_home_purchases!
 export calculate_mortgage_payment
 export calculate_housing_wealth_effect
 export housing_market_statistics

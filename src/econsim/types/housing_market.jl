@@ -86,6 +86,13 @@ Based on Case-Shiller housing data and research from housing-bubble-history.md:
     mortgage_term_years::Int = 30            # 30-year mortgage
     foreclosure_months::Int = 12             # Months before foreclosure
     
+    # Home-buying mechanism (BUG-002 fix: renters → homeowners)
+    # Without this, homeownership can only decrease (foreclosures remove owners, nothing adds them)
+    home_purchase_rate::Float64 = 0.008      # 0.8% of eligible renters buy per month
+    min_employment_months_to_buy::Int = 12   # Job stability requirement (months at current job)
+    base_price_to_income::Float64 = 3.5      # Home price as multiple of annual income
+    min_down_payment_pct::Float64 = 0.20     # Minimum down payment (overridden by credit cycle LTV)
+    
     # Phase 14: Speculation/momentum dynamics (Real US Economy preset)
     # Rising prices attract more buyers (FOMO), pushing prices higher
     speculation_momentum::Float64 = 0.0      # 0 = stable, 0.03 = realistic (housing slower than stocks)
@@ -538,6 +545,149 @@ function process_foreclosure!(
     h.months_delinquent = 0
     
     return true
+end
+
+"""
+    process_home_purchases!(
+        households::Vector,
+        market::HousingMarket,
+        housing_params::HousingMarketParams,
+        banking_sector,
+        unemployment_rate::Float64,
+        rng::AbstractRNG
+    ) -> Int
+
+Allow eligible renters to buy homes each month. Returns the number of purchases.
+
+# Eligibility
+- Renter (home_value == 0)
+- Employed with job stability (months_at_job >= min_employment_months_to_buy)
+- Has enough wealth for down payment
+
+# Purchase Rate
+Slightly procyclical: more buying when unemployment is low and credit is easy.
+Base rate adjusted by ±30% based on economic conditions.
+"""
+function process_home_purchases!(
+    households::Vector,
+    market::HousingMarket,
+    housing_params::HousingMarketParams,
+    banking_sector,
+    unemployment_rate::Float64,
+    rng::AbstractRNG
+)
+    n_purchases = 0
+    
+    # --- Determine effective purchase rate (procyclical) ---
+    base_rate = housing_params.home_purchase_rate
+    
+    # Procyclical adjustment: more buying when unemployment is low, credit is easy
+    # Unemployment effect: rate * (1 + adjustment) where adjustment ∈ [-0.3, 0.3]
+    # At 5% unemployment (healthy): no adjustment
+    # At 3% unemployment (boom): +0.3 boost
+    # At 10% unemployment (recession): -0.3 penalty
+    unemp_adjustment = clamp((0.05 - unemployment_rate) * 6.0, -0.3, 0.3)
+    
+    # Credit cycle effect: easier credit = more buying
+    credit_adjustment = banking_sector.credit_cycle_state * 0.3  # ±0.15 from credit cycle
+    
+    effective_rate = base_rate * (1.0 + unemp_adjustment + credit_adjustment)
+    effective_rate = clamp(effective_rate, 0.002, 0.020)  # Floor/ceiling for stability
+    
+    # --- Determine effective max LTV from banking sector ---
+    effective_max_ltv = banking_sector.current_max_ltv
+    effective_down_pct = 1.0 - effective_max_ltv  # e.g., 0.20 at 80% LTV
+    effective_down_pct = max(effective_down_pct, housing_params.min_down_payment_pct * 0.5)  # Never below half of min
+    
+    # --- Collect eligible renters ---
+    eligible = Int[]
+    for (i, h) in enumerate(households)
+        if h.home_value == 0.0 &&                                     # is a renter
+           h.employed &&                                              # currently employed
+           h.months_at_job >= housing_params.min_employment_months_to_buy  # job stability
+            # Calculate required down payment based on their income
+            annual_income = h.wage * 12
+            home_price = annual_income * housing_params.base_price_to_income
+            down_payment = home_price * effective_down_pct
+            
+            if h.wealth >= down_payment && home_price > 0
+                push!(eligible, i)
+            end
+        end
+    end
+    
+    isempty(eligible) && return 0
+    
+    # --- Randomly select buyers from eligible pool ---
+    n_to_buy = round(Int, length(eligible) * effective_rate)
+    n_to_buy = max(n_to_buy, 1)  # At least 1 if there are eligible renters
+    n_to_buy = min(n_to_buy, length(eligible))
+    
+    # Shuffle and take first n_to_buy (Fisher-Yates partial shuffle)
+    for i in 1:min(n_to_buy, length(eligible))
+        j = rand(rng, i:length(eligible))
+        eligible[i], eligible[j] = eligible[j], eligible[i]
+    end
+    
+    total_new_mortgages = 0.0
+    
+    for k in 1:n_to_buy
+        h = households[eligible[k]]
+        
+        # --- Calculate purchase details ---
+        annual_income = h.wage * 12
+        home_price = annual_income * housing_params.base_price_to_income
+        
+        # Scale with housing price index (homes cost more when market is up)
+        home_price *= (market.price_index / 100.0)
+        
+        # Ensure reasonable price bounds
+        home_price = max(home_price, market.median_home_value * 0.3)  # At least 30% of median
+        home_price = min(home_price, market.median_home_value * 3.0)  # At most 300% of median
+        
+        down_payment = home_price * effective_down_pct
+        
+        # Double-check affordability after price index adjustment
+        if h.wealth < down_payment || home_price <= 0
+            continue
+        end
+        
+        mortgage_amount = home_price - down_payment
+        
+        # Calculate monthly payment
+        monthly_payment = calculate_mortgage_payment(
+            mortgage_amount,
+            housing_params.mortgage_rate,
+            housing_params.mortgage_term_years
+        )
+        
+        # Affordability check: payment shouldn't exceed 40% of monthly income
+        if monthly_payment > h.wage * 0.40
+            continue
+        end
+        
+        # --- Execute purchase ---
+        h.wealth -= down_payment
+        h.home_value = home_price
+        h.mortgage_balance = mortgage_amount
+        h.mortgage_payment = monthly_payment
+        h.ltv = mortgage_amount / home_price
+        h.home_equity = home_price - mortgage_amount
+        h.months_delinquent = 0
+        
+        total_new_mortgages += mortgage_amount
+        n_purchases += 1
+    end
+    
+    # --- Distribute new mortgages to banks by market share ---
+    if total_new_mortgages > 0
+        for bank in banking_sector.banks
+            bank.mortgage_loans += total_new_mortgages * bank.market_share
+            bank.assets = bank.mortgage_loans + bank.firm_loans
+        end
+    end
+    
+    return n_purchases
 end
 
 """

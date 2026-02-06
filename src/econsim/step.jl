@@ -217,9 +217,40 @@ function step!(
     # Also update bank's aggregate deposit tracking
     cbank.deposits += total_deposit_interest
     
-    # Phase 10: Process banking sector interest income
+    # Phase 10: Process banking sector interest income, costs, and dividends
     # Banks earn net interest margin on their loan portfolios
-    process_interest_income!(economy.banking_sector)
+    # BUG-001 FIX: Now includes operating costs (~60% of income) and dividend payouts
+    # to prevent equity from compounding indefinitely
+    bank_dividends = process_interest_income!(economy.banking_sector)
+    
+    # BUG-001: Distribute bank dividends to households (bank shareholders)
+    # Bank stock ownership is concentrated among wealthy households,
+    # so distribute proportionally to investment wealth (like firm dividends)
+    if bank_dividends > 0 && !isempty(households)
+        total_inv_wealth = sum((h.investment_wealth for h in households); init=0.0)
+        
+        if total_inv_wealth > 0
+            for h in households
+                if h.investment_wealth > 0
+                    inv_share = h.investment_wealth / total_inv_wealth
+                    dividend = bank_dividends * inv_share
+                    h.investment_income += dividend
+                    h.income += dividend
+                    h.wealth += dividend
+                end
+            end
+        else
+            # Fallback: distribute by total wealth
+            total_hh_wealth = sum((max(h.wealth, 1.0) for h in households); init=1.0)
+            for h in households
+                wealth_share = max(h.wealth, 1.0) / total_hh_wealth
+                dividend = bank_dividends * wealth_share
+                h.investment_income += dividend
+                h.income += dividend
+                h.wealth += dividend
+            end
+        end
+    end
     
     #==========================================================================
     # Phase 2b: FED RATE FLOW-THROUGH (Phase 11: Fed & Crisis Mechanics)
@@ -1057,6 +1088,18 @@ function step!(
             end
         end
     end
+    
+    # --- 4. Renter home purchases (BUG-002 fix) ---
+    # Without this, homeownership can only decrease via foreclosures.
+    # Each month, a fraction of eligible renters buy homes.
+    process_home_purchases!(
+        households,
+        housing_market,
+        housing_market_params,
+        economy.banking_sector,
+        current_unemployment,
+        rng
+    )
     
     # Update housing market aggregate statistics
     # PERFORMANCE: Single pass instead of filter() + multiple sum() passes

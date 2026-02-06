@@ -38,6 +38,10 @@ Parameters for banking sector dynamics.
     # Interest income
     net_interest_margin::Float64 = 0.025     # 2.5% annual NIM
     
+    # Bank operating costs & profit distribution (BUG-001 fix)
+    bank_operating_cost_rate::Float64 = 0.60     # 60% of gross interest income → operating expenses
+    bank_dividend_payout_rate::Float64 = 0.40    # 40% of net income → dividends (after costs & provisions)
+    
     # Phase 14: Credit procyclicality (Real US Economy preset)
     # During booms, banks loosen lending standards (accept higher LTVs, lend more)
     # During busts, banks tighten (credit crunch)
@@ -122,6 +126,9 @@ and stops making new loans (credit crunch).
     # Period accounting
     interest_income::Float64 = 0.0
     new_bad_debt::Float64 = 0.0
+    operating_costs::Float64 = 0.0       # BUG-001: operating expenses this period
+    dividends_paid::Float64 = 0.0        # BUG-001: dividends distributed this period
+    net_income::Float64 = 0.0            # BUG-001: net income this period (after costs)
 end
 
 """
@@ -163,6 +170,9 @@ affecting firm borrowing capacity (credit crunch feedback loop).
     credit_multiplier::Float64 = 1.0
     insolvent_bank_count::Int = 0
     stressed_bank_count::Int = 0
+    
+    # BUG-001: Bank profit distribution tracking
+    total_bank_dividends::Float64 = 0.0   # Total dividends paid to shareholders this period
     
     # Phase 14: Credit cycle tracking
     # Tracks the boom/bust state for procyclical lending adjustments
@@ -641,31 +651,109 @@ end
 """
     process_interest_income!(banking::BankingSector)
 
-Calculate and add interest income for all banks.
+Calculate interest income, operating costs, and dividends for all banks.
 Called once per month.
+
+# BUG-001 Fix: Bank Profit Distribution
+Previously, NIM income was added to equity with nothing draining it, causing
+equity to compound exponentially (capital ratio reached 3020% after 40 years).
+
+Now implements realistic bank P&L:
+1. Gross interest income = assets × monthly NIM
+2. Operating costs = gross income × operating_cost_rate (~60%)
+3. Loan loss provisions (replenish reserves to 1% of assets)
+4. Net income = gross income - operating costs - provisions
+5. Dividends = net income × dividend_payout_rate (~40%)
+6. Retained earnings = net income - dividends → added to equity
+
+Capital ratio feedback: if equity/assets > target, increase dividend payout;
+if below target, cut dividends to rebuild capital.
+
+Returns total dividends paid (for distribution to households).
 """
 function process_interest_income!(banking::BankingSector)
     params = banking.params
     monthly_nim = params.net_interest_margin / 12
+    total_dividends = 0.0
     
     for bank in banking.banks
-        if !bank.is_insolvent
-            income = bank.assets * monthly_nim
-            bank.interest_income = income
-            bank.equity += income
+        if !bank.is_insolvent && bank.assets > 0
+            # === 1. Gross interest income ===
+            gross_income = bank.assets * monthly_nim
+            bank.interest_income = gross_income
             
-            # Replenish loan loss reserves (target 1% of assets)
+            # === 2. Operating costs (salaries, infrastructure, compliance) ===
+            operating_costs = gross_income * params.bank_operating_cost_rate
+            bank.operating_costs = operating_costs
+            
+            # === 3. Loan loss provisions ===
             reserve_target = bank.assets * 0.01
+            provision = 0.0
             if bank.loan_loss_reserves < reserve_target
-                provision = min(income * 0.10, reserve_target - bank.loan_loss_reserves)
+                provision = min(gross_income * 0.10, reserve_target - bank.loan_loss_reserves)
                 bank.loan_loss_reserves += provision
-                bank.equity -= provision
             end
+            
+            # === 4. Net income ===
+            net_income = gross_income - operating_costs - provision
+            bank.net_income = net_income
+            
+            # === 5. Dividends with capital ratio feedback ===
+            current_ratio = bank.equity / bank.assets
+            target_ratio = params.target_capital_ratio
+            
+            if net_income > 0
+                # Adjust payout based on capital position relative to target
+                if current_ratio > target_ratio
+                    # Above target: high payout on income
+                    effective_payout = 0.90
+                elseif current_ratio > params.stress_capital_ratio
+                    # Below target but not stressed: reduce payout proportionally
+                    buffer = (current_ratio - params.stress_capital_ratio) / 
+                             (target_ratio - params.stress_capital_ratio)
+                    effective_payout = params.bank_dividend_payout_rate * buffer
+                else
+                    # Stressed or below: no dividends, retain everything
+                    effective_payout = 0.0
+                end
+                
+                dividends = net_income * effective_payout
+                
+                # Retained earnings → equity
+                retained_earnings = net_income - dividends
+                bank.equity += retained_earnings
+            else
+                # Net loss: absorb it from equity, no dividends
+                bank.equity += net_income  # net_income is negative
+                dividends = 0.0
+            end
+            
+            # === 6. Excess capital distribution (share buybacks / special dividends) ===
+            # When equity far exceeds target, return excess capital to shareholders.
+            # Banks actively manage capital ratios — excess capital is returned.
+            # Distribute 10% of excess equity per month (converges to target over ~1 year)
+            if current_ratio > target_ratio * 1.1  # 10% buffer above target before returning
+                target_equity = bank.assets * target_ratio * 1.1  # Allow small buffer
+                excess_equity = bank.equity - target_equity
+                if excess_equity > 0
+                    # Return 10% of excess equity per month → converges in ~10 months
+                    capital_return = excess_equity * 0.10
+                    bank.equity -= capital_return
+                    dividends += capital_return
+                end
+            end
+            
+            bank.dividends_paid = dividends
+            total_dividends += dividends
         end
     end
     
+    banking.total_bank_dividends = total_dividends
+    
     # Update aggregates
     update_banking_aggregates!(banking)
+    
+    return total_dividends
 end
 
 """
@@ -677,8 +765,12 @@ function reset_period_accounting!(banking::BankingSector)
     for bank in banking.banks
         bank.new_bad_debt = 0.0
         bank.interest_income = 0.0
+        bank.operating_costs = 0.0
+        bank.dividends_paid = 0.0
+        bank.net_income = 0.0
     end
     banking.total_bad_debt_this_period = 0.0
+    banking.total_bank_dividends = 0.0
 end
 
 #==============================================================================#
