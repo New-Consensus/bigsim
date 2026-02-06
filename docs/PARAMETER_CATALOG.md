@@ -1,0 +1,262 @@
+# Parameter Catalog
+
+Every tunable control in the model, organized by domain. Parameters in **bold** are currently hardcoded in behavioral code and should be extracted to structs.
+
+**Status key:**
+- ✅ In struct (configurable via presets)
+- ⚠️ Hardcoded (hidden in behavioral code — extraction needed)
+- 📌 Const (module-level constant)
+
+---
+
+## Macro / Economy
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| macro.n_households | Household Count | 1000 | ✅ | EconomyParams | Number of households |
+| macro.n_firms | Firm Count | 80 | ✅ | EconomyParams | Number of firms |
+| macro.base_wage | Base Wage | 10.0 | ✅ | EconomyParams | Starting wage level |
+| macro.base_productivity | Base Productivity | 1.0 | ✅ | EconomyParams | Output per worker |
+| macro.initial_wealth | Initial Wealth | 100.0 | ✅ | EconomyParams | Mean household wealth |
+| macro.wealth_inequality | Wealth Inequality | 0.5 | ✅ | EconomyParams | Std dev of log-normal wealth |
+| macro.output_buffer | Output Buffer | 0.2 | ✅ | EconomyParams | Extra production beyond demand |
+
+## Initialization
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| init.employment_rate | Init Employment Rate | 0.93 | ✅ | EconomyParams | Starting employment rate |
+| init.inventory_months | Init Inventory | 2.9 | ✅ | EconomyParams | Initial inventory months |
+| init.debt_multiplier | Init Govt Debt | 7.0 | ✅ | EconomyParams | Initial govt debt × monthly GDP |
+| init.loan_fraction | Init Loan Fraction | 0.40 | ✅ | EconomyParams | Fraction of firms with loans |
+| init.loan_months | Init Loan Size | 3.0 | ✅ | EconomyParams | Loan size in months of wages |
+| init.retained_earnings | Init Retained Earnings | 1.5 | ✅ | EconomyParams | RE × firm cash |
+| init.borrower_cash | Init Borrower Cash | 1.0 | ✅ | EconomyParams | Cash multiplier for borrowers |
+| init.firm_cash | Init Firm Cash | 800.0 | ✅ | EconomyParams | Starting cash per firm |
+
+## Labor / Wages
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| labor.wage_adjustment_speed | Wage Adjustment Speed | 0.02 | ✅ | WageParams | Max wage adjustment per period |
+| labor.max_wage_increase | Max Wage Increase | 0.003/mo | ✅ | WageParams | Cap on monthly wage increases |
+| labor.max_wage_decrease | Max Wage Decrease | 0.005/mo | ✅ | WageParams | Cap on monthly wage decreases |
+| labor.downward_stickiness | Downward Stickiness | 0.5 | ✅ | WageParams | Wages fall this fraction slower |
+| labor.reservation_premium | Reservation Premium | 1.05 | ✅ | WageParams | Workers want this premium |
+| labor.reservation_decay | Reservation Decay | 0.02 | ✅ | WageParams | Monthly reservation wage decay |
+| **labor.max_layoff_rate** | **Max Layoff Rate** | **0.02** | **📌** | **labor_market.jl:29** | **Max fraction of workforce laid off per month** |
+| **labor.layoff_dampening** | **Layoff Dampening (new firm)** | **0.70** | **⚠️** | **labor_market.jl:370** | **New firms fire at 70% of max rate** |
+| **labor.cola_rate** | **COLA Rate** | **0.00083/mo (1%/yr)** | **⚠️** | **step.jl:500** | **Institutional cost-of-living adjustment** |
+| **labor.cola_high_unemp_threshold** | **COLA High Unemp Cutoff** | **0.10** | **⚠️** | **step.jl:505** | **Above this unemployment, COLA drops to 30%** |
+| **labor.cola_slack_multiplier** | **COLA Slack Multiplier** | **0.30** | **⚠️** | **step.jl:506** | **COLA multiplier in severe slack** |
+| **labor.cola_mid_unemp_threshold** | **COLA Mid Unemp Cutoff** | **0.06** | **⚠️** | **step.jl:507** | **COLA starts reducing above this** |
+| **labor.cola_margin_gate** | **COLA Margin Gate** | **0.10** | **⚠️** | **step.jl:525** | **Full COLA at 10%+ margin, partial below** |
+
+## Firms / Pricing
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| firm.base_markup | Base Markup | 0.35 | ✅ | EconomyParams | Initial firm markup (35%) |
+| firm.min_markup | Min Markup | 0.15 | ✅ | PricingParams | Floor for markup |
+| firm.max_markup | Max Markup | 0.50 | ✅ | PricingParams | Ceiling for markup |
+| firm.target_markup | Target Markup | 0.35 | ✅ | PricingParams | Mean-reversion anchor |
+| firm.markup_adjustment_speed | Markup Adjustment | 0.002 | ✅ | PricingParams | Per-period markup change from inventory |
+| firm.markup_reversion_speed | Markup Reversion | 0.10 | ✅ | PricingParams | Speed of reversion to target |
+| firm.high_inventory_threshold | High Inventory | 3.0 mo | ✅ | PricingParams | Cut prices above this |
+| firm.low_inventory_threshold | Low Inventory | 0.5 mo | ✅ | PricingParams | Raise prices below this |
+| **firm.price_adjustment_speed** | **Price Adjustment Speed** | **0.50** | **⚠️** | **step.jl:418** | **How fast price tracks cost-based price** |
+| **firm.depreciation_cost_rate** | **Depreciation Cost Rate** | **0.12** | **⚠️** | **step.jl:1356** | **Capital cost as fraction of wage (depreciation charge)** |
+
+## Firm Dynamics (Entry/Exit)
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| dynamics.entry_profit_threshold | Entry Profit Threshold | 0.08 | ✅ | FirmDynamicsParams | Industry profit rate to attract entry |
+| dynamics.exit_loss_months | Exit Loss Months | 6 | ✅ | FirmDynamicsParams | Months of losses before exit |
+| dynamics.min_entry_credit | Min Entry Credit | 5000.0 | ✅ | FirmDynamicsParams | Minimum credit for new firm |
+| dynamics.startup_capital | Startup Capital | 500.0 | ✅ | FirmDynamicsParams | Initial capital for new firm |
+| dynamics.startup_cash | Startup Cash | 1000.0 | ✅ | FirmDynamicsParams | Initial cash for new firm |
+| dynamics.min_unemployment_for_entry | Min Unemp for Entry | 0.03 | ✅ | FirmDynamicsParams | Need labor available |
+| dynamics.max_firms | Max Firms | 200 | ✅ | FirmDynamicsParams | Cap on number of firms |
+| dynamics.entry_rate | Entry Rate | 0.02 | ✅ | FirmDynamicsParams | Max new firms per period |
+| dynamics.min_firm_employees | Min Employees | 12 | ✅ | FirmDynamicsParams | Minimum firm size |
+
+## Investment / Dividends
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| invest.profit_threshold | Investment Profit Threshold | 0.02 | ✅ | InvestmentParams | Min profit to invest |
+| invest.capacity_gap_threshold | Capacity Gap Threshold | 0.75 | ✅ | InvestmentParams | Utilization trigger |
+| invest.investment_rate | Investment Rate | 0.12 | ✅ | InvestmentParams | Fill 12% of gap per period |
+| invest.depreciation_rate | Depreciation Rate | 0.010 | ✅ | InvestmentParams | 1%/mo ≈ 11%/yr |
+| invest.capital_productivity | Capital Productivity | 0.5 | ✅ | InvestmentParams | Output per capital unit |
+| invest.max_leverage | Max Leverage | 0.8 | ✅ | InvestmentParams | Max debt/equity |
+| invest.internal_finance_rate | Internal Finance | 0.20 | ✅ | InvestmentParams | Fraction from retained earnings |
+| invest.dividend_rate | Dividend Rate | 0.40 | ✅ | InvestmentParams | Profits → dividends (40%) |
+
+## Consumption / Goods Market
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| consumption.price_sensitivity | Price Sensitivity | 2.0 | ✅ | MarketParams | β in logit demand |
+| consumption.rationing_threshold | Rationing Threshold | 1.01 | ✅ | MarketParams | Demand/supply for rationing |
+| **consumption.floor_pct** | **Consumption Floor** | **0.30** | **⚠️** | **goods_market.jl:32** | **Min consumption = 30% of avg wage** |
+| **consumption.wealth_draw_rate** | **Wealth Draw Rate** | **0.08** | **⚠️** | **goods_market.jl:54,80** | **Monthly wealth drawdown for consumption** |
+| **consumption.mpc_investment** | **MPC on Investment Income** | **max(0.30, mpc-0.25)** | **⚠️** | **goods_market.jl:37** | **Marginal propensity on dividends/investment** |
+
+## Housing
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| housing.operating_costs_rate | Operating Cost Rate | 0.80 | ✅ | HousingParams | Rent → firm recirculation (80%) |
+| housing.base_appreciation | Base Appreciation | 0.05/yr | ✅ (preset) | HousingMarketParams | Normal housing price growth |
+| housing.bubble_growth_threshold | Bubble Growth Threshold | 0.08/yr | ✅ (preset) | HousingMarketParams | Growth rate = bubble |
+| housing.crash_prob_base | Housing Crash Prob | 0.004/mo | ✅ (preset) | HousingMarketParams | Monthly crash probability |
+| housing.speculation_momentum | Housing Momentum | 0.05 | ✅ (preset) | HousingMarketParams | FOMO coefficient |
+
+## Financial / Stock Market
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| stock.base_pe | Base P/E | 17.0 | ✅ (preset) | StockMarketParams | Mean-reversion P/E |
+| stock.pe_bubble_threshold | Bubble P/E | 23.0 | ✅ (preset) | StockMarketParams | P/E above this = bubble |
+| stock.pe_severe_bubble | Severe Bubble P/E | 32.0 | ✅ (preset) | StockMarketParams | Severe bubble territory |
+| stock.crash_prob_base | Crash Prob (base) | 0.03/mo | ✅ (preset) | StockMarketParams | Monthly crash probability |
+| stock.crash_prob_severe | Crash Prob (severe) | 0.10/mo | ✅ (preset) | StockMarketParams | Monthly severe crash prob |
+| stock.crash_mean | Crash Magnitude | -0.40 | ✅ (preset) | StockMarketParams | Average crash size |
+| stock.speculation_momentum | Stock Momentum | 0.25 | ✅ (preset) | StockMarketParams | FOMO coefficient |
+| stock.momentum_persistence | Momentum Persistence | 0.95 | ✅ (preset) | StockMarketParams | How sticky momentum is |
+| stock.volatility | Volatility | 0.05 | ✅ (preset) | StockMarketParams | Monthly std dev |
+| stock.pe_adjustment_speed | P/E Adjustment | 0.15 | ✅ (preset) | StockMarketParams | P/E tracking speed |
+
+## Banking / Credit
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| banking.min_capital_ratio | Min Capital Ratio | 0.04 | ✅ (preset) | BankingParams | Insolvency threshold |
+| banking.target_capital_ratio | Target Capital Ratio | 0.10 | ✅ (preset) | BankingParams | Healthy target |
+| banking.credit_procyclicality | Credit Procyclicality | 0.30 | ✅ (preset) | BankingParams | How much banks loosen in booms |
+| banking.max_ltv_base | Max LTV (base) | 0.80 | ✅ (preset) | BankingParams | Normal max loan-to-value |
+| banking.max_ltv_boom_adjustment | LTV Boom Adjustment | 0.15 | ✅ (preset) | BankingParams | LTV can rise to 95% in booms |
+| **banking.min_capital_ratio_step** | **Min Capital Ratio (step)** | **0.10** | **⚠️** | **step.jl:2212** | **Target capital ratio used in bailout logic** |
+
+## Federal Reserve / Monetary Policy
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| fed.normal_rate | Normal Rate | 0.04 | ✅ (preset) | FedParams | Normal Fed funds rate |
+| fed.rate_floor | Rate Floor | 0.0 | ✅ | FedParams | Zero lower bound |
+| fed.rate_ceiling | Rate Ceiling | 0.20 | ✅ | FedParams | Volcker-era ceiling |
+| fed.rate_cut_unemp_trigger | Unemployment Trigger | 0.08 | ✅ (preset) | FedParams | Cut rates above this |
+| fed.rate_cut_stock_trigger | Stock Trigger | -0.20 | ✅ (preset) | FedParams | Cut on 20% stock decline |
+| fed.rate_cut_housing_trigger | Housing Trigger | -0.10 | ✅ | FedParams | Cut on 10% housing decline |
+| fed.rate_cut_increment | Rate Cut Size | 0.005 | ✅ (preset) | FedParams | 50bp cuts |
+| fed.rate_hike_increment | Rate Hike Size | 0.0025 | ✅ (preset) | FedParams | 25bp hikes |
+| fed.emergency_cut_increment | Emergency Cut | 0.01 | ✅ (preset) | FedParams | 100bp emergency cuts |
+| fed.mortgage_spread | Mortgage Spread | 0.015 | ✅ (preset) | FedParams | Mortgages = fed + 1.5% |
+| fed.corporate_spread_base | Corporate Spread | 0.02 | ✅ | FedParams | Corporate = fed + 2% |
+| fed.inflation_target | Inflation Target | 0.02 | ✅ | FedParams | 2% target |
+| fed.neutral_unemployment | Neutral Unemployment | 0.05 | ✅ | FedParams | Natural rate |
+| fed.crisis_exit_months | Crisis Exit Months | 12 | ✅ | federal_reserve.jl | Consecutive normal months to exit crisis |
+| fed.crisis_hike_start_months | Crisis Hike Start | 6 | ⚠️ | federal_reserve.jl:361 | Normal months before hiking during crisis |
+
+## QE
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| qe.trigger_rate | QE Trigger Rate | 0.005 | ✅ (preset) | QEParams | Start QE at 0.5% |
+| qe.monthly_purchases | Monthly Purchases | 100.0 | ✅ (preset) | QEParams | $100B/month |
+| qe.max_balance_sheet | Max Balance Sheet | 10000.0 | ✅ (preset) | QEParams | $10T ceiling |
+| qe.mbs_share | MBS Share | 0.60 | ✅ (preset) | QEParams | 60% of QE in MBS |
+
+## Government / Fiscal
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| fiscal.income_tax_rate | Income Tax Rate | 0.14 | ✅ | GovernmentParams | Effective flat rate (14%) |
+| fiscal.spending_response | Spending Response | 10.0 | ✅ | GovernmentParams | Countercyclical multiplier |
+| **fiscal.consolidation_mild_threshold** | **Mild Consolidation** | **2.0** | **⚠️** | **step.jl:744** | **Debt/GDP ratio for mild spending cuts** |
+| **fiscal.consolidation_moderate_threshold** | **Moderate Consolidation** | **2.5** | **⚠️** | **step.jl:740** | **Debt/GDP for moderate cuts** |
+| **fiscal.consolidation_strong_threshold** | **Strong Consolidation** | **3.0** | **⚠️** | **step.jl:736** | **Debt/GDP for strong cuts** |
+| **fiscal.consolidation_crisis_threshold** | **Sovereign Crisis** | **4.0** | **⚠️** | **step.jl:752** | **Debt/GDP for emergency cuts** |
+| **fiscal.consolidation_severe_threshold** | **Severe Stress** | **3.5** | **⚠️** | **step.jl:754** | **Debt/GDP for severe stress** |
+| **fiscal.contract_stimulus_threshold** | **Contract Stimulus** | **0.06** | **⚠️** | **step.jl:1157** | **Unemployment above this → more contracting** |
+
+## Stimulus
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| stimulus.ui_enabled | UI Enabled | true | ✅ (preset) | StimulusParams | Unemployment insurance |
+| stimulus.ui_weeks | UI Duration | 26 weeks | ✅ (preset) | StimulusParams | Standard UI duration |
+| stimulus.ui_replacement_rate | UI Replacement | 0.50 | ✅ (preset) | StimulusParams | 50% wage replacement |
+| stimulus.enhanced_ui_enabled | Enhanced UI | false | ✅ (preset) | StimulusParams | COVID-style $600 boost |
+| stimulus.ppp_enabled | PPP Enabled | false | ✅ (preset) | StimulusParams | Paycheck Protection |
+
+## Firm Debt
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| debt.max_debt_to_revenue | Max Debt/Revenue | 4.0 | ✅ (preset) | FirmDebtParams | Maximum leverage |
+| debt.principal_repayment_rate | Repayment Rate | 0.008 | ✅ (preset) | FirmDebtParams | Monthly paydown |
+| debt.insolvency_months | Insolvency Months | 4 | ✅ (preset) | FirmDebtParams | Distress tolerance |
+
+## Bailouts
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| bailout.homeowner_enabled | Homeowner Bailout | false | ✅ (preset) | BailoutParams | Key counterfactual toggle |
+| bailout.tier1_coverage | Tier 1 Coverage | 1.0 | ✅ (preset) | BailoutParams | 100% recap for TBTF |
+| bailout.tier2_coverage | Tier 2 Coverage | 0.85 | ✅ (preset) | BailoutParams | 85% for mid-size |
+| bailout.forced_merger | Forced Merger | true | ✅ (preset) | BailoutParams | FDIC-style mergers |
+
+## Productivity
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| productivity.base_growth_rate | Base Growth | 0.0005/mo | ✅ | ProductivityParams | ≈ 0.6%/year TFP growth |
+| productivity.investment_boost | Investment Boost | 0.001 | ✅ | ProductivityParams | Learning by doing |
+| productivity.max | Max Productivity | 10.0 | ✅ | ProductivityParams | Runaway prevention |
+
+---
+
+## Summary
+
+| Domain | Total | ✅ In Struct | ⚠️ Hardcoded | 📌 Const |
+|--------|-------|-------------|-------------|---------|
+| Macro | 7 | 7 | 0 | 0 |
+| Init | 8 | 8 | 0 | 0 |
+| Labor/Wages | 13 | 6 | 6 | 1 |
+| Firms/Pricing | 10 | 8 | 2 | 0 |
+| Firm Dynamics | 9 | 9 | 0 | 0 |
+| Investment | 8 | 8 | 0 | 0 |
+| Consumption | 5 | 2 | 3 | 0 |
+| Housing | 5 | 5 | 0 | 0 |
+| Financial | 10 | 10 | 0 | 0 |
+| Banking | 6 | 5 | 1 | 0 |
+| Fed | 15 | 13 | 1 | 0 |
+| QE | 4 | 4 | 0 | 0 |
+| Gov/Fiscal | 8 | 2 | 6 | 0 |
+| Stimulus | 5 | 5 | 0 | 0 |
+| Firm Debt | 3 | 3 | 0 | 0 |
+| Bailouts | 4 | 4 | 0 | 0 |
+| Productivity | 3 | 3 | 0 | 0 |
+| **TOTAL** | **123** | **102** | **20** | **1** |
+
+**83% of parameters are properly in structs.** 20 remain hardcoded in behavioral code (mostly in step.jl, goods_market.jl, and labor_market.jl). These are the extraction targets.
+
+---
+
+## Extraction Priority
+
+High priority (most-tuned, most impact):
+1. `labor.cola_*` (5 params) — COLA dynamics, heavily tuned overnight
+2. `firm.price_adjustment_speed` — key pricing parameter
+3. `firm.depreciation_cost_rate` — major margin impact
+4. `consumption.floor_pct` — demand collapse prevention
+5. `consumption.wealth_draw_rate` — wealth → consumption channel
+6. `fiscal.consolidation_*` (5 params) — debt dynamics
+
+Lower priority (less frequently tuned):
+7. `labor.max_layoff_rate` — already a const, just move to struct
+8. `banking.min_capital_ratio_step` — should use BankingParams
+9. `consumption.mpc_investment` — function, not simple param
