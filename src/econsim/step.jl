@@ -1101,6 +1101,17 @@ function step!(
         rng
     )
     
+    # --- 5. Housing turnover (sell & rebuy) ---
+    # Homeowners periodically sell and buy new homes, refreshing the mortgage pool.
+    # Without this, all mortgages amortize to zero and bank assets collapse.
+    process_housing_turnover!(
+        households,
+        housing_market,
+        housing_market_params,
+        economy.banking_sector,
+        rng
+    )
+    
     # Update housing market aggregate statistics
     # PERFORMANCE: Single pass instead of filter() + multiple sum() passes
     _total_home_equity = 0.0
@@ -1118,6 +1129,14 @@ function step!(
     housing_market.total_home_equity = _total_home_equity
     housing_market.total_mortgage_debt = _total_mortgage_debt
     housing_market.homeownership_rate = _n_homeowners / length(households)
+    
+    # === Sync bank mortgage assets to actual household mortgage balances ===
+    # Without this, mortgage amortization reduces h.mortgage_balance but not bank.mortgage_loans,
+    # causing bank assets and household debt to diverge over time.
+    for bank in economy.banking_sector.banks
+        bank.mortgage_loans = _total_mortgage_debt * bank.market_share
+        bank.assets = bank.mortgage_loans + bank.firm_loans
+    end
     if _n_homeowners > 0
         housing_market.avg_ltv = _total_ltv / _n_homeowners
     end

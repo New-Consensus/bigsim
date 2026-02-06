@@ -88,8 +88,9 @@ Based on Case-Shiller housing data and research from housing-bubble-history.md:
     
     # Home-buying mechanism (BUG-002 fix: renters → homeowners)
     # Without this, homeownership can only decrease (foreclosures remove owners, nothing adds them)
-    home_purchase_rate::Float64 = 0.008      # 0.8% of eligible renters buy per month
-    min_employment_months_to_buy::Int = 12   # Job stability requirement (months at current job)
+    home_purchase_rate::Float64 = 0.03      # 3% of eligible renters buy per month
+    min_employment_months_to_buy::Int = 6   # Job stability requirement (months at current job)
+    housing_turnover_rate::Float64 = 0.004  # 0.4%/month of homeowners sell & rebuy (~5%/yr, matches US)
     base_price_to_income::Float64 = 3.5      # Home price as multiple of annual income
     min_down_payment_pct::Float64 = 0.20     # Minimum down payment (overridden by credit cycle LTV)
     
@@ -688,6 +689,95 @@ function process_home_purchases!(
     end
     
     return n_purchases
+end
+
+"""
+    process_housing_turnover!(households, market, housing_params, banking_sector, rng)
+
+Simulate housing turnover: some homeowners "sell and rebuy" (trade up/down).
+This creates new mortgages and keeps the mortgage pool alive, preventing
+the bank asset base from shrinking to zero as mortgages amortize.
+
+In the US, ~5% of homes sell per year. When an owner sells:
+1. Old mortgage is paid off (if any)
+2. Owner receives proceeds (home_value - mortgage_balance)
+3. Owner buys new home at current market price
+4. New mortgage created (80% LTV on new price)
+
+Net effect: refreshes the mortgage pool without changing homeownership rate.
+"""
+function process_housing_turnover!(
+    households::Vector,
+    market::HousingMarket,
+    housing_params::HousingMarketParams,
+    banking_sector,
+    rng::AbstractRNG
+)
+    turnover_rate = housing_params.housing_turnover_rate
+    n_turnover = 0
+    total_new_mortgages = 0.0
+    total_old_mortgages = 0.0
+    
+    for h in households
+        if h.home_value > 0 && rand(rng) < turnover_rate
+            # === Sell current home ===
+            old_mortgage = h.mortgage_balance
+            total_old_mortgages += old_mortgage
+            
+            # Proceeds: home value minus mortgage payoff
+            proceeds = h.home_value - h.mortgage_balance
+            h.wealth += max(proceeds, 0.0)  # Add equity to wealth
+            
+            # === Buy new home at current market price ===
+            annual_income = h.employed ? h.wage * 12 : h.prior_wage * 12
+            new_price = annual_income * housing_params.base_price_to_income
+            new_price *= (market.price_index / 100.0)
+            new_price = clamp(new_price, market.median_home_value * 0.3, market.median_home_value * 3.0)
+            
+            # Down payment from proceeds/savings
+            down_pct = 0.20
+            down_payment = new_price * down_pct
+            
+            if h.wealth >= down_payment
+                h.wealth -= down_payment
+                new_mortgage = new_price - down_payment
+                
+                # Calculate new monthly payment
+                monthly_payment = calculate_mortgage_payment(
+                    new_mortgage,
+                    housing_params.mortgage_rate,
+                    housing_params.mortgage_term_years
+                )
+                
+                h.home_value = new_price
+                h.mortgage_balance = new_mortgage
+                h.mortgage_payment = monthly_payment
+                h.ltv = new_mortgage / new_price
+                h.home_equity = new_price - new_mortgage
+                h.months_delinquent = 0
+                
+                total_new_mortgages += new_mortgage
+                n_turnover += 1
+            else
+                # Can't afford new home — stay in current home (undo sale)
+                # This is a simplification; they keep their old home
+                h.wealth -= max(proceeds, 0.0)  # Undo the proceeds
+                # Keep old home values unchanged
+            end
+        end
+    end
+    
+    # Update bank balance sheets with net change in mortgages
+    net_mortgage_change = total_new_mortgages - total_old_mortgages
+    if abs(net_mortgage_change) > 0
+        for bank in banking_sector.banks
+            bank.mortgage_loans += net_mortgage_change * bank.market_share
+            bank.mortgage_loans = max(bank.mortgage_loans, 0.0)  # Can't go negative
+            bank.assets = bank.mortgage_loans + bank.firm_loans
+        end
+    end
+    
+    return n_turnover
 end
 
 """

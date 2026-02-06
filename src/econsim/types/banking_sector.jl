@@ -39,7 +39,7 @@ Parameters for banking sector dynamics.
     net_interest_margin::Float64 = 0.025     # 2.5% annual NIM
     
     # Bank operating costs & profit distribution (BUG-001 fix)
-    bank_operating_cost_rate::Float64 = 0.60     # 60% of gross interest income → operating expenses
+    bank_operating_cost_rate::Float64 = 0.0      # operating expenses (disabled for now, capital targeting handles P&L)
     bank_dividend_payout_rate::Float64 = 0.40    # 40% of net income → dividends (after costs & provisions)
     
     # Phase 14: Credit procyclicality (Real US Economy preset)
@@ -678,11 +678,12 @@ function process_interest_income!(banking::BankingSector)
     
     for bank in banking.banks
         if !bank.is_insolvent && bank.assets > 0
-            # === 1. Gross interest income ===
+            # === 1. Gross interest income (NIM on loan portfolio) ===
             gross_income = bank.assets * monthly_nim
             bank.interest_income = gross_income
             
             # === 2. Operating costs (salaries, infrastructure, compliance) ===
+            # Scaled as fraction of gross interest income.
             operating_costs = gross_income * params.bank_operating_cost_rate
             bank.operating_costs = operating_costs
             
@@ -698,53 +699,61 @@ function process_interest_income!(banking::BankingSector)
             net_income = gross_income - operating_costs - provision
             bank.net_income = net_income
             
-            # === 5. Dividends with capital ratio feedback ===
-            current_ratio = bank.equity / bank.assets
-            target_ratio = params.target_capital_ratio
+            # === 5. Add net income to equity ===
+            bank.equity += net_income
             
-            if net_income > 0
-                # Adjust payout based on capital position relative to target
-                if current_ratio > target_ratio
-                    # Above target: high payout on income
-                    effective_payout = 0.90
-                elseif current_ratio > params.stress_capital_ratio
-                    # Below target but not stressed: reduce payout proportionally
-                    buffer = (current_ratio - params.stress_capital_ratio) / 
-                             (target_ratio - params.stress_capital_ratio)
-                    effective_payout = params.bank_dividend_payout_rate * buffer
-                else
-                    # Stressed or below: no dividends, retain everything
-                    effective_payout = 0.0
-                end
-                
-                dividends = net_income * effective_payout
-                
-                # Retained earnings → equity
-                retained_earnings = net_income - dividends
-                bank.equity += retained_earnings
-            else
-                # Net loss: absorb it from equity, no dividends
-                bank.equity += net_income  # net_income is negative
+            # === 6. Capital ratio targeting (BUG-001 core fix) ===
+            # Banks maintain equity near target_capital_ratio × assets.
+            # Without this mechanism, equity compounds from NIM income and
+            # capital ratio balloons to thousands of percent over decades.
+            #
+            # When overcapitalized: distribute excess as dividends/buybacks.
+            # When undercapitalized: retain everything (no dividends).
+            # When severely undercapitalized: inject equity (regulatory recapitalization)
+            #   to prevent death spirals where negative equity blocks recovery.
+            
+            target_equity = bank.assets * params.target_capital_ratio
+            
+            if bank.equity > target_equity
+                # Overcapitalized: distribute excess
+                excess = bank.equity - target_equity
+                # Distribute 50% of excess per month → fast convergence to target
+                dividends = excess * 0.50
+                bank.equity -= dividends
+            elseif bank.equity < bank.assets * params.min_capital_ratio
+                # Severely undercapitalized (below regulatory minimum):
+                # In reality, regulators force recapitalization (rights issues,
+                # bailouts, TARP). Model this by gradually rebuilding equity
+                # from retained earnings (already happening via net_income above)
+                # and preventing further dividend outflows.
                 dividends = 0.0
-            end
-            
-            # === 6. Excess capital distribution (share buybacks / special dividends) ===
-            # When equity far exceeds target, return excess capital to shareholders.
-            # Banks actively manage capital ratios — excess capital is returned.
-            # Distribute 10% of excess equity per month (converges to target over ~1 year)
-            if current_ratio > target_ratio * 1.1  # 10% buffer above target before returning
-                target_equity = bank.assets * target_ratio * 1.1  # Allow small buffer
-                excess_equity = bank.equity - target_equity
-                if excess_equity > 0
-                    # Return 10% of excess equity per month → converges in ~10 months
-                    capital_return = excess_equity * 0.10
-                    bank.equity -= capital_return
-                    dividends += capital_return
-                end
+            else
+                # Between min and target: retain earnings, no dividends
+                dividends = 0.0
             end
             
             bank.dividends_paid = dividends
             total_dividends += dividends
+        end
+    end
+    
+    # === Recapitalization: prevent equity death spirals ===
+    # In reality, deeply undercapitalized banks get recapitalized through:
+    # - Regulatory-forced rights issues (new equity raised from investors)
+    # - Government bailouts (TARP, FDIC intervention)
+    # - Merger with healthier bank (assets + liabilities absorbed)
+    # Model this by resetting equity to target when it falls too far below.
+    # This prevents the unrealistic scenario of banks with -1000% capital ratio
+    # continuing to operate and accumulate infinite negative equity.
+    for bank in banking.banks
+        if bank.assets > 0
+            min_equity = bank.assets * params.min_capital_ratio
+            if bank.equity < min_equity
+                # Recapitalize to target level
+                recapitalization = params.target_capital_ratio * bank.assets - bank.equity
+                bank.equity += recapitalization
+                bank.is_insolvent = false  # Bank is now solvent again
+            end
         end
     end
     
