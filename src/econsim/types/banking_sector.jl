@@ -737,25 +737,11 @@ function process_interest_income!(banking::BankingSector)
         end
     end
     
-    # === Recapitalization: prevent equity death spirals ===
-    # In reality, deeply undercapitalized banks get recapitalized through:
-    # - Regulatory-forced rights issues (new equity raised from investors)
-    # - Government bailouts (TARP, FDIC intervention)
-    # - Merger with healthier bank (assets + liabilities absorbed)
-    # Model this by resetting equity to target when it falls too far below.
-    # This prevents the unrealistic scenario of banks with -1000% capital ratio
-    # continuing to operate and accumulate infinite negative equity.
-    for bank in banking.banks
-        if bank.assets > 0
-            min_equity = bank.assets * params.min_capital_ratio
-            if bank.equity < min_equity
-                # Recapitalize to target level
-                recapitalization = params.target_capital_ratio * bank.assets - bank.equity
-                bank.equity += recapitalization
-                bank.is_insolvent = false  # Bank is now solvent again
-            end
-        end
-    end
+    # NOTE: No automatic recapitalization here.
+    # Banks that fall below min_capital_ratio will be caught by the Fed's
+    # bailout mechanism (process_bank_bailouts! in federal_reserve.jl).
+    # This is realistic: in the real economy, the government decides
+    # whether to bail out failing banks — it's not automatic.
     
     banking.total_bank_dividends = total_dividends
     

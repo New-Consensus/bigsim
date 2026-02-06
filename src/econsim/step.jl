@@ -2437,6 +2437,27 @@ function step!(
     update_qe_state!(fed, current_unemployment, qe_params)
     execute_qe_purchases!(fed, economy.banking_sector, qe_params)
     
+    # === Mark-to-market losses on bank mortgage portfolios during housing crashes ===
+    # In the real 2008 crisis, banks didn't just lose from defaults — they lost from
+    # the VALUE of their mortgage-backed securities dropping. When housing prices fall,
+    # the market value of all mortgage assets drops, even performing loans.
+    # This is what makes crashes systemic: ALL banks lose simultaneously.
+    if economy.housing_market.is_crashing && economy.housing_market.monthly_return < 0
+        mtm_loss_rate = abs(economy.housing_market.monthly_return) * 1.5  # Amplified by leverage/panic
+        for bank in economy.banking_sector.banks
+            if !bank.is_insolvent
+                mtm_loss = bank.mortgage_loans * mtm_loss_rate
+                bank.equity -= mtm_loss
+                bank.new_bad_debt += mtm_loss
+                # Update capital ratio
+                if bank.assets > 0
+                    bank.capital_ratio = bank.equity / bank.assets
+                end
+            end
+        end
+        update_banking_aggregates!(economy.banking_sector)
+    end
+    
     # Process bank bailouts (TARP-style)
     process_bank_bailouts!(fed, economy.banking_sector, govt, bailout_params)
     
