@@ -521,7 +521,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     household_consumption = after_drain_wages * avg_mpc
     
     # 2. Government spending (21% of GDP, matches steady-state ~20.76%)
-    govt_spending = total_wages * 0.20  # Match base_spending (was 0.23)
+    govt_spending = total_wages * 0.20  # Match base_spending
     
     # 3. Investment demand (estimate ~5% of GDP from retained earnings + loans)
     investment_demand = total_wages * 0.05
@@ -530,8 +530,9 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     total_demand = household_consumption + govt_spending + investment_demand
     
     # Also add wealth-based consumption (households spend from savings too)
+    # Match actual formula: wealth_draw = (1-MPC) * wealth * 0.055
     total_wealth = sum(h.wealth for h in households)
-    wealth_consumption = total_wealth * 0.02  # ~2% of wealth per month
+    wealth_consumption = (1.0 - avg_mpc) * total_wealth * 0.055  # Matches step.jl wealth_draw
     total_demand += wealth_consumption
     
     # Warm-start: Include housing maintenance recirculation in demand estimate
@@ -539,9 +540,10 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     total_demand += housing_maintenance
     
     # Add landlord profit recirculation (70% of rent → wealthy households → consumption)
-    # Wealthy landlords have lower MPC, so only ~55% of profit becomes consumption
+    # Wealthy landlords have lower MPC (~0.55), and they also pay tax and rent on this income
+    # Net recirculation to goods market is modest
     landlord_profit = total_wages * rent_rate * 0.70
-    landlord_consumption = landlord_profit * 0.40  # Conservative MPC for wealthy recipients
+    landlord_consumption = landlord_profit * 0.25  # Low effective recirculation rate (wealth effect mostly)
     total_demand += landlord_consumption
     
     for f in firms
@@ -643,7 +645,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     ==========================================================================#
     potential_gdp = total_wages
     expected_tax_revenue = total_wages * 0.22
-    initial_spending = potential_gdp * 0.20  # Match base_spending (was 0.23)
+    initial_spending = potential_gdp * 0.20  # Match base_spending
     initial_debt = potential_gdp * params.init_debt_multiplier
     
     government = Government(
@@ -653,7 +655,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         debt = initial_debt,
         income_tax_rate = 0.22,     # 22% effective rate (US: ~15% federal + ~5% state/local + FICA)
         corporate_tax_rate = 0.15,  # 15% corporate tax (US: 21% statutory, ~14% effective)
-        base_spending = 0.20,       # 20% of potential GDP (down from 23% - was causing structural deficit)
+        base_spending = 0.20,       # 20% of potential GDP
         target_unemployment = 0.05,
         spending_response = 10.0,
         potential_gdp = potential_gdp
@@ -952,7 +954,9 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
             employment_share = length(f.employees) / max(n_private_employed, 1)
             eq_revenue = total_demand * employment_share
             eq_wage_bill = length(f.employees) * f.wage_offer
-            depreciation_charge = f.capital_stock * 0.01 * max(f.wage_offer * 10, 10.0)
+            # Match step.jl profit calculation: depreciation_rate * capital_cost_per_unit
+            # capital_cost_per_unit = wage_offer * 0.12 (matches step.jl Phase 13)
+            depreciation_charge = f.capital_stock * 0.01 * (f.wage_offer * 0.12)
             eq_costs = eq_wage_bill + depreciation_charge
             eq_profit = eq_revenue - eq_costs
             

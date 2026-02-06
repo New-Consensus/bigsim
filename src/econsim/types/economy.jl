@@ -107,17 +107,17 @@ Core parameters for economy initialization and simulation.
     n_firms::Int = 80
     base_wage::Float64 = 10.0
     base_productivity::Float64 = 1.0
-    base_markup::Float64 = 0.25   # Increased from 0.172 for margin buffer against demand leakage (~20% gross margin)
+    base_markup::Float64 = 0.27   # Slightly above original for better margins
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
-    initial_firm_cash::Float64 = 500.0   # Sweep-optimized: forces firms to use banking system from start
+    initial_firm_cash::Float64 = 800.0   # Sufficient cash buffer to survive initial demand calibration period
     output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
     # Warm-start initialization knobs (tunable via API)
-    init_employment_rate::Float64 = 0.965    # Initial fraction employed
+    init_employment_rate::Float64 = 0.960    # Initial fraction employed
     init_inventory_months::Float64 = 2.9     # Initial inventory in months of demand
     init_debt_multiplier::Float64 = 7.0      # Initial govt debt as multiple of monthly GDP
-    init_loan_fraction::Float64 = 0.60       # Fraction of firms with initial loans
-    init_loan_months::Float64 = 4.0          # Loan size in months of wage bill
+    init_loan_fraction::Float64 = 0.40       # Fraction of firms with initial loans (reduced to lower initial interest burden)
+    init_loan_months::Float64 = 3.0          # Loan size in months of wage bill (reduced for healthier starts)
     init_retained_earnings::Float64 = 1.5    # Retained earnings as multiple of firm cash
     init_borrower_cash::Float64 = 1.0        # Cash multiplier for borrowing firms (1.0 = no reduction)
     sector_params::SectorParams = SectorParams()
@@ -231,13 +231,13 @@ Parameters for firm investment decisions.
 @kwdef struct InvestmentParams
     profit_threshold::Float64 = 0.02        # 2% profit rate to consider investing (easy trigger)
     capacity_gap_threshold::Float64 = 0.75  # Invest when capacity util > 75% (lower bar)
-    investment_rate::Float64 = 0.08         # Fill 8% of capacity gap per period (faster)
+    investment_rate::Float64 = 0.12         # Fill 12% of capacity gap per period (faster recirculation of retained earnings)
     depreciation_rate::Float64 = 0.010      # 1% monthly = ~11% annual depreciation (realistic)
     capital_productivity::Float64 = 0.5     # Output per unit capital
     max_leverage::Float64 = 0.8             # Max debt/equity ratio (more borrowing)
     internal_finance_rate::Float64 = 0.20   # 20% from retained earnings
     investment_loan_rate::Float64 = 0.05    # 5% annual on investment loans
-    dividend_rate::Float64 = 0.20           # 20% of profits as dividends (retain more for stability)
+    dividend_rate::Float64 = 0.40           # 40% of profits as dividends (S&P 500 typical; recirculates profit to demand)
 end
 
 """
@@ -269,11 +269,11 @@ Parameters for dynamic markup/pricing behavior.
 - `low_inventory_threshold::Float64`: Months of inventory to trigger price hikes (default: 1.0)
 """
 @kwdef struct PricingParams
-    min_markup::Float64 = 0.12              # Minimum 12% markup (prevents race to bottom)
-    max_markup::Float64 = 0.40              # Maximum 40% markup (room above target)
-    target_markup::Float64 = 0.25            # Natural/equilibrium markup — buffers against demand leakage
-    markup_adjustment_speed::Float64 = 0.003 # 0.3% per period from inventory signal (reduced from 0.005 to slow price-cutting)
-    markup_reversion_speed::Float64 = 0.08  # 8% of gap per period toward target (increased from 0.05 for faster recovery)
+    min_markup::Float64 = 0.15              # Minimum 15% markup (prevents race to bottom)
+    max_markup::Float64 = 0.50              # Maximum 50% markup (room above target for pricing power)
+    target_markup::Float64 = 0.30            # Higher target for firms to drift toward over time
+    markup_adjustment_speed::Float64 = 0.002 # 0.2% per period from inventory signal (slower to prevent deflation)
+    markup_reversion_speed::Float64 = 0.10  # 10% of gap per period toward target (strong anchor to prevent drift)
     high_inventory_threshold::Float64 = 3.0 # Cut prices above 3.0 months inventory
     # BUG 24 FIX: With inventory-aware production, firms maintain target inventory.
     # BUG 25 adjustment: target reduced from 2.0 to 1.5 months due to lower
@@ -297,14 +297,14 @@ Parameters for firm entry and exit dynamics.
 - `entry_rate::Float64`: Max firms to create per period as % of current (default: 0.02)
 """
 @kwdef struct FirmDynamicsParams
-    entry_profit_threshold::Float64 = 0.03  # 3% avg profit rate attracts entry (realistic — US avg ~5%)
-    exit_loss_months::Int = 18              # Exit after 18 months of losses (more forgiving)
+    entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (must be genuinely profitable)
+    exit_loss_months::Int = 24              # Exit after 24 months of losses (prevents bankruptcy cascades)
     min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
     startup_capital::Float64 = 500.0        # New firm capital
     startup_cash::Float64 = 500.0          # Matches initial_firm_cash
     min_unemployment_for_entry::Float64 = 0.02  # Need 2% unemployed (frictional level = labor available)
     max_firms::Int = 0                      # Population cap (0 = auto: 1.5× n_firms parameter)
-    entry_rate::Float64 = 0.025              # Max 1% of firms can enter per period
+    entry_rate::Float64 = 0.015              # Max 1.5% of firms can enter per period (slower to prevent overshoot)
     min_firm_employees::Int = 5             # Minimum employees for viability
 end
 
@@ -348,8 +348,8 @@ This creates financial fragility: leveraged firms are first to fail in downturns
     base_interest_rate::Float64 = 0.05        # 5% annual base rate
     
     # Insolvency triggers
-    insolvency_months::Int = 3                # Months of distress before failure
-    distress_cash_threshold::Float64 = 1.0    # Distressed if cash < 1x monthly debt service
+    insolvency_months::Int = 6                # Months of distress before failure (longer to survive cyclical downturns)
+    distress_cash_threshold::Float64 = 0.5    # Distressed if cash < 0.5x monthly debt service (more forgiving)
 end
 
 """

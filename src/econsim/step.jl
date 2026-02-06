@@ -325,12 +325,14 @@ function step!(
         
         inventory_coverage = firm.inventory / max(avg_sales, 0.01)
         
-        # Inventory-based adjustment (only at extremes)
+        # Inventory-based adjustment (only at extremes, asymmetric)
+        # Downward price stickiness: firms cut prices reluctantly (0.5× speed)
+        # Upward adjustment: firms raise prices readily (1× speed)
         if inventory_coverage > pricing_params.high_inventory_threshold
-            # Too much inventory → cut prices (reduce markup)
-            firm.markup -= pricing_params.markup_adjustment_speed
+            # Too much inventory → cut prices SLOWLY (downward stickiness)
+            firm.markup -= pricing_params.markup_adjustment_speed * 0.5
         elseif inventory_coverage < pricing_params.low_inventory_threshold
-            # Very low inventory → raise prices (increase markup)
+            # Very low inventory → raise prices readily
             firm.markup += pricing_params.markup_adjustment_speed
         end
         
@@ -413,7 +415,7 @@ function step!(
             marginal_cost = firm.wage_offer / firm.productivity
             cost_based_price = marginal_cost * (1 + firm.markup)
             
-            price_adjustment_speed = 0.25  # 25% per period — firms reprice frequently
+            price_adjustment_speed = 0.15  # 15% per period — moderate repricing (stickier prices support margins)
             
             if firm.price <= 0
                 firm.price = cost_based_price  # Initialize if needed
@@ -493,18 +495,17 @@ function step!(
     # instead of being eroded. The higher markup pass-through means
     # COLA of 2% pushed inflation to 3.3% (above target). 1.75% COLA
     # brings inflation to ~2.5-3.0%, within target range.
-    target_cola_monthly = 0.00145  # 1.75%/year inflation target
+    target_cola_monthly = 0.0030  # 3.6%/year inflation target (offsets productivity deflation + markup resistance)
     
     # Scale COLA by labor market conditions
     cola_rate = target_cola_monthly
-    if current_unemp > 0.10
-        # Severe slack: employers largely eliminate COLA (30% retained —
-        # reflects union contracts, minimum wage adjustments, and some
-        # firms still competing for scarce skilled workers)
-        cola_rate *= 0.30
-    elseif current_unemp > 0.07
-        # Moderate slack: linear reduction from 100% to 30%
-        cola_rate *= 1.0 - 0.70 * (current_unemp - 0.07) / 0.03
+    if current_unemp > 0.15
+        # Severe slack: COLA still partially maintained (50% retained —
+        # reflects union contracts, minimum wage, and institutional stickiness)
+        cola_rate *= 0.50
+    elseif current_unemp > 0.08
+        # Moderate slack: linear reduction from 100% to 50%
+        cola_rate *= 1.0 - 0.50 * (current_unemp - 0.08) / 0.07
     elseif current_unemp < 0.04
         # Very tight labor: COLA + catch-up (1.5× target)
         cola_rate *= 1.5
@@ -723,27 +724,25 @@ function step!(
     # Graduated approach: mild pressure at low debt, stronger at high debt.
     # This mirrors real-world political dynamics where high debt creates pressure
     # for fiscal responsibility.
-    if debt_ratio > 1.20  # Above 120% of GDP
+    if debt_ratio > 2.0  # Above 200% of GDP
         # Strong fiscal consolidation: reduce spending by up to 15%
-        # Scales linearly: 120% → 0%, 220% → 15% reduction
-        consolidation = min(0.15, (debt_ratio - 1.20) * 0.15)
+        consolidation = min(0.15, (debt_ratio - 2.0) * 0.15)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 0.80  # Above 80% of GDP
+    elseif debt_ratio > 1.5  # Above 150% of GDP
         # Moderate consolidation: reduce spending by up to 8%
-        # Scales linearly: 80% → 0%, 120% → 8% reduction
-        consolidation = min(0.08, (debt_ratio - 0.80) * 0.20)
+        consolidation = min(0.08, (debt_ratio - 1.5) * 0.16)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 0.40  # Above 40% of GDP (Maastricht-ish threshold)
+    elseif debt_ratio > 1.0  # Above 100% of GDP
         # Mild consolidation: reduce spending by up to 3%
-        # Scales linearly: 40% → 0%, 80% → 3% reduction
-        consolidation = min(0.03, (debt_ratio - 0.40) * 0.075)
+        consolidation = min(0.03, (debt_ratio - 1.0) * 0.06)
         govt.spending *= (1.0 - consolidation)
     end
     
     # Hard brake at extreme levels (sovereign debt crisis):
-    if debt_ratio > 2.0  # Above 200% - sovereign debt crisis territory
+    # Japan has operated above 200% for decades, so use 300% as the hard cap
+    if debt_ratio > 3.0  # Above 300% - sovereign debt crisis territory
         govt.spending = min(govt.spending, govt.tax_revenue * 1.05)
-    elseif debt_ratio > 1.5  # Above 150% - severe fiscal stress
+    elseif debt_ratio > 2.5  # Above 250% - severe fiscal stress
         govt.spending *= 0.92
     end
     
@@ -1345,7 +1344,7 @@ function step!(
         # Fixed 10.0 caused depreciation to be 30% of revenue when capital stock bloated.
         # Real US corporate depreciation is 10-15% of revenue.
         # Using firm's wage_offer as anchor keeps depreciation proportional to firm scale.
-        capital_cost_per_unit = firm.wage_offer * 0.30  # ~$3.0 at base_wage=10 (vs old $10)
+        capital_cost_per_unit = firm.wage_offer * 0.12  # ~$1.2 at base_wage=10 (depreciation ~4% of revenue, reduces cost burden)
         depreciation_charge = depreciation_units * capital_cost_per_unit
         
         firm.costs = wage_bill + wc_interest + inv_interest + depreciation_charge

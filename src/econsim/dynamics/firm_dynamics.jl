@@ -337,11 +337,10 @@ function can_create_new_firm(
     ecosystem_crisis = active_count < min_healthy_firms
     
     # Signal E: Phase 5 — Moderate unemployment creates entrepreneurship opportunity
-    # When unemployment is above frictional (>3%), there's labor available for new firms.
-    # This is the normal entrepreneurship channel — people see opportunities and start businesses.
-    # Weaker than crisis signals but always present as long as there's slack.
-    # Scale threshold with firm population size (was hardcoded 100).
-    moderate_unemployment_signal = unemployment_rate > 0.03 && active_count < effective_max
+    # When unemployment is above frictional AND industry is profitable, new firms enter.
+    # Requires BOTH conditions: labor available + profitable opportunity.
+    # Without profit check, firms enter during recessions and fragment demand further.
+    moderate_unemployment_signal = unemployment_rate > 0.05 && profit_rate > 0.01 && active_count < effective_max
     
     # Need at least one signal
     if !profit_signal && !supply_shortage_signal && !high_unemployment_signal && !ecosystem_crisis && !moderate_unemployment_signal
