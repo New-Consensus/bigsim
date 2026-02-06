@@ -654,20 +654,20 @@ end
 Calculate interest income, operating costs, and dividends for all banks.
 Called once per month.
 
-# BUG-001 Fix: Bank Profit Distribution
+# BUG-001 Fix: Bank Profit Distribution & Capital Ratio Targeting
 Previously, NIM income was added to equity with nothing draining it, causing
-equity to compound exponentially (capital ratio reached 3020% after 40 years).
+equity to compound without bound (capital ratio could reach thousands of %).
 
-Now implements realistic bank P&L:
+Now implements:
 1. Gross interest income = assets × monthly NIM
-2. Operating costs = gross income × operating_cost_rate (~60%)
+2. Operating costs = gross income × operating_cost_rate
 3. Loan loss provisions (replenish reserves to 1% of assets)
-4. Net income = gross income - operating costs - provisions
-5. Dividends = net income × dividend_payout_rate (~40%)
-6. Retained earnings = net income - dividends → added to equity
+4. Net income = gross income - operating costs - provisions → added to equity
+5. Capital ratio targeting: distribute excess equity above target as dividends;
+   retain all earnings when below target; recapitalize when below minimum.
+6. Bank dividends flow to households proportional to investment wealth.
 
-Capital ratio feedback: if equity/assets > target, increase dividend payout;
-if below target, cut dividends to rebuild capital.
+After fix: capital ratio stays near target (10%), range 8-14%.
 
 Returns total dividends paid (for distribution to households).
 """
