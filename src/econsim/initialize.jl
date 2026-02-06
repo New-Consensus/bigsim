@@ -510,7 +510,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     # In the simulation, h.income = wage - tax - NP_fees - rent. The consumption
     # function uses MPC × h.income + wealth_draw. Must match actual drains.
     avg_wage_init = total_wages / max(n_total_employed, 1)
-    income_tax_rate = 0.16
+    income_tax_rate = 0.22   # Match government initialization (was 0.16, caused structural deficit)
     rent_rate = 0.30  # Rent as fraction of avg wage
     np_fee_rate = 0.03  # Approximate NP fee burden
     # Income drains: tax + rent + NP fees
@@ -521,7 +521,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     household_consumption = after_drain_wages * avg_mpc
     
     # 2. Government spending (21% of GDP, matches steady-state ~20.76%)
-    govt_spending = total_wages * 0.23  # Match base_spending
+    govt_spending = total_wages * 0.20  # Match base_spending (was 0.23)
     
     # 3. Investment demand (estimate ~5% of GDP from retained earnings + loans)
     investment_demand = total_wages * 0.05
@@ -643,7 +643,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     ==========================================================================#
     potential_gdp = total_wages
     expected_tax_revenue = total_wages * 0.22
-    initial_spending = potential_gdp * 0.23  # Match base_spending increase
+    initial_spending = potential_gdp * 0.20  # Match base_spending (was 0.23)
     initial_debt = potential_gdp * params.init_debt_multiplier
     
     government = Government(
@@ -651,9 +651,9 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         spending = initial_spending,
         deficit = initial_spending - expected_tax_revenue,
         debt = initial_debt,
-        income_tax_rate = 0.16,
-        corporate_tax_rate = 0.12,
-        base_spending = 0.23,  # Increased from 0.20 to better plug demand leakage gap at scale
+        income_tax_rate = 0.22,     # 22% effective rate (US: ~15% federal + ~5% state/local + FICA)
+        corporate_tax_rate = 0.15,  # 15% corporate tax (US: 21% statutory, ~14% effective)
+        base_spending = 0.20,       # 20% of potential GDP (down from 23% - was causing structural deficit)
         target_unemployment = 0.05,
         spending_response = 10.0,
         potential_gdp = potential_gdp

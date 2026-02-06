@@ -278,6 +278,8 @@ function collect_metrics(
     active_firm_count = 0
     _total_rev_positive = 0.0
     _total_profit_positive = 0.0
+    _private_rev_positive = 0.0
+    _private_profit_positive = 0.0
     _sum_productivity = 0.0
     _sum_capacity_util = 0.0
     _total_sales = 0.0
@@ -311,6 +313,11 @@ function collect_metrics(
                 _total_rev_positive += f.revenue
                 _total_profit_positive += (f.revenue - f.costs)
             end
+            # Private-sector only profit margin (non-private firms are mission-driven, not profit-driven)
+            if f.sector in (:private, :contractor, :self_employed) && f.revenue > 0
+                _private_rev_positive += f.revenue
+                _private_profit_positive += (f.revenue - f.costs)
+            end
             # Sector breakdown
             if f.sector == :private
                 _private_count += 1; _private_emp += _n_emp
@@ -339,7 +346,11 @@ function collect_metrics(
         (avg_price - last_metrics.avg_price) / last_metrics.avg_price
     end
     
-    avg_profit_margin = _total_rev_positive > 0 ? _total_profit_positive / _total_rev_positive : 0.0
+    # Use private-sector only margin: non-private firms (govt, nonprofit, religious) are
+    # mission-driven with synthetic revenue that doesn't cover costs by design (they're funded
+    # by taxes/grants/donations, not markup). Including them drags margin to -30%, masking
+    # the real private-sector margin of ~8-10%.
+    avg_profit_margin = _private_rev_positive > 0 ? _private_profit_positive / _private_rev_positive : 0.0
     
     #==========================================================================
     # Financial

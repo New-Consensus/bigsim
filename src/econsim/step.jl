@@ -691,7 +691,7 @@ function step!(
         #   10% unemp: gap=0.05, mult=1.50 (+50%)
         #   15% unemp: gap=0.10, mult=2.00 (doubled)
         spending_multiplier = 1.0 + govt.spending_response * unemployment_gap
-        spending_multiplier = min(spending_multiplier, 2.5)  # Cap at 2.5× (was 3×)
+        spending_multiplier = min(spending_multiplier, 2.0)  # Cap at 2.0× (was 2.5×, reduce debt buildup)
     else
         # Low unemployment: reduce spending to build fiscal surplus
         # This is crucial for debt sustainability — the government must save
@@ -719,29 +719,32 @@ function step!(
     annual_potential_gdp = govt.potential_gdp * 12
     debt_ratio = govt.debt / max(annual_potential_gdp, 1.0)
     
-    # Mild fiscal consolidation when debt is elevated.
-    # This is NOT a hard brake (which would be pro-cyclical and destabilizing).
-    # Instead, it's a gentle bias toward smaller deficits when debt is high.
-    # In reality, governments face political pressure to consolidate when debt 
-    # is elevated — not a hard constraint, but a tendency.
-    # This prevents debt from ratcheting up across business cycles.
-    if debt_ratio > 1.0  # Above 100% of GDP
-        # Moderate fiscal consolidation: reduce spending by up to 10%
-        # Scales linearly: 100% → 0%, 200% → 10% reduction
-        consolidation = min(0.10, (debt_ratio - 1.0) * 0.10)
+    # Fiscal consolidation: prevent debt from ratcheting up across business cycles.
+    # Graduated approach: mild pressure at low debt, stronger at high debt.
+    # This mirrors real-world political dynamics where high debt creates pressure
+    # for fiscal responsibility.
+    if debt_ratio > 1.20  # Above 120% of GDP
+        # Strong fiscal consolidation: reduce spending by up to 15%
+        # Scales linearly: 120% → 0%, 220% → 15% reduction
+        consolidation = min(0.15, (debt_ratio - 1.20) * 0.15)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 0.60  # Above 60% of GDP
-        # Mild consolidation: reduce spending by up to 5%
-        # Scales linearly: 60% → 0%, 100% → 5% reduction
-        consolidation = min(0.05, (debt_ratio - 0.60) * 0.125)
+    elseif debt_ratio > 0.80  # Above 80% of GDP
+        # Moderate consolidation: reduce spending by up to 8%
+        # Scales linearly: 80% → 0%, 120% → 8% reduction
+        consolidation = min(0.08, (debt_ratio - 0.80) * 0.20)
+        govt.spending *= (1.0 - consolidation)
+    elseif debt_ratio > 0.40  # Above 40% of GDP (Maastricht-ish threshold)
+        # Mild consolidation: reduce spending by up to 3%
+        # Scales linearly: 40% → 0%, 80% → 3% reduction
+        consolidation = min(0.03, (debt_ratio - 0.40) * 0.075)
         govt.spending *= (1.0 - consolidation)
     end
     
-    # Hard brake only at extreme levels (sovereign debt crisis):
-    if debt_ratio > 3.0  # Above 300% - approaching crisis territory
-        govt.spending = min(govt.spending, govt.tax_revenue * 1.10)
-    elseif debt_ratio > 2.5  # Above 250% - severe fiscal stress
-        govt.spending *= 0.90
+    # Hard brake at extreme levels (sovereign debt crisis):
+    if debt_ratio > 2.0  # Above 200% - sovereign debt crisis territory
+        govt.spending = min(govt.spending, govt.tax_revenue * 1.05)
+    elseif debt_ratio > 1.5  # Above 150% - severe fiscal stress
+        govt.spending *= 0.92
     end
     
     # Prevent debt from going negative (would be a surplus), floor at 0
