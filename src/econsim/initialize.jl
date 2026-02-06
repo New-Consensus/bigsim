@@ -254,7 +254,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     # Pre-calculate investment wealth by quintile
     # Total investment pool = some multiple of total wealth (stocks are ~30% of household wealth)
     total_wealth = sum(wealth_values)
-    total_investment_pool = total_wealth * 0.30  # Stocks ~30% of net worth
+    total_investment_pool = total_wealth * params.init_stock_fraction  # Stocks as fraction of net worth
     
     # Count households per quintile
     quintile_counts = zeros(Int, 5)
@@ -295,7 +295,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         households[i] = Household(
             id = i,
             wealth = wealth,
-            deposits = wealth * 0.5,  # Half in bank deposits
+            deposits = wealth * params.init_deposit_fraction,
             income = 0.0,
             consumption = 0.0,
             employed = false,  # Will be set in worker assignment

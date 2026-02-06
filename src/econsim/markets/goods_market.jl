@@ -3,7 +3,8 @@
 
 """
     calculate_desired_consumption(h::Household, avg_wage::Float64, 
-                                   benefit_rate::Float64) -> Float64
+                                   benefit_rate::Float64,
+                                   market_params::MarketParams) -> Float64
 
 Calculate how much a household wants to consume this period.
 
@@ -22,21 +23,22 @@ Desired consumption in monetary units.
 function calculate_desired_consumption(
     h::Household, 
     avg_wage::Float64, 
-    benefit_rate::Float64
+    benefit_rate::Float64,
+    market_params::MarketParams
 )
     # Consumption floor: all households have minimum subsistence needs (food, utilities,
     # basic necessities). This prevents the demand collapse cascade where unemployment →
     # zero consumption → less revenue → more layoffs → more unemployment.
     # In reality, even destitute households consume via food stamps, charity, family support,
     # credit cards, and informal economy. Floor = 30% of average wage.
-    consumption_floor = avg_wage * 0.30
+    consumption_floor = avg_wage * market_params.consumption_floor_rate
     
     if h.employed
         # Phase 5: Separate MPC for wage vs investment income
         # Investment MPC is lower — wealthy households save more of their dividends.
-        # Formula: mpc_investment = max(0.30, h.mpc - 0.25)
+        # Formula: mpc_investment = max(floor, h.mpc - discount)
         # This gives Q5 (h.mpc=0.55) → mpc_inv=0.30, matching research data.
-        mpc_investment = max(0.30, h.mpc - 0.25)
+        mpc_investment = max(market_params.mpc_investment_floor, h.mpc - market_params.mpc_investment_discount)
         
         # Split income into wage and investment portions
         wage_income = h.income - h.investment_income  # Everything except investment income
@@ -51,7 +53,7 @@ function calculate_desired_consumption(
         # (maintenance, durables, lifestyle). Prevents savings glut / paradox of thrift.
         # 8%/month of non-consumed wealth ensures adequate aggregate demand.
         # In reality, wealthy households spend on durables, travel, services, etc.
-        wealth_draw = (1 - h.mpc) * h.wealth * 0.08
+        wealth_draw = (1 - h.mpc) * h.wealth * market_params.wealth_draw_rate
         return max(consumption_floor, base_consumption + wealth_draw)
     else
         # Unemployed: CONSUMPTION SMOOTHING
@@ -59,12 +61,12 @@ function calculate_desired_consumption(
         benefit = avg_wage * benefit_rate
         
         # Phase 5: Unemployed can still have investment income (dividends)
-        mpc_investment = max(0.30, h.mpc - 0.25)
+        mpc_investment = max(market_params.mpc_investment_floor, h.mpc - market_params.mpc_investment_discount)
         investment_consumption = mpc_investment * h.investment_income
         
         # Target consumption = 80% of what they'd consume if employed at avg wage
         # This represents consumption smoothing behavior (Friedman permanent income)
-        target_consumption = h.mpc * avg_wage * 0.80
+        target_consumption = h.mpc * avg_wage * market_params.unemployed_consumption_target
         
         # Income from benefits
         benefit_consumption = h.mpc * benefit
@@ -77,8 +79,8 @@ function calculate_desired_consumption(
         
         # Draw from wealth to smooth consumption (up to 8% of wealth per month)
         # This is more aggressive early, tapering as savings deplete
-        max_wealth_draw = h.wealth * 0.08
-        wealth_draw = min(shortfall, max_wealth_draw, h.wealth * 0.5)  # Never more than 50% of wealth at once
+        max_wealth_draw = h.wealth * market_params.max_wealth_draw_rate
+        wealth_draw = min(shortfall, max_wealth_draw, h.wealth * market_params.max_wealth_draw_fraction)  # Never more than configured fraction of wealth at once
         
         return max(consumption_floor, baseline_consumption + wealth_draw)
     end
@@ -272,7 +274,7 @@ function clear_goods_market!(
     total_demand_money = 0.0
     
     for (i, h) in enumerate(households)
-        desired = calculate_desired_consumption(h, avg_wage, unemployment_benefit_rate)
+        desired = calculate_desired_consumption(h, avg_wage, unemployment_benefit_rate, params)
         # Can't consume more than wealth allows
         desired = min(desired, h.wealth)
         desired_consumption[i] = desired

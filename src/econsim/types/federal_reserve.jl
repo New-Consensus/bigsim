@@ -47,6 +47,11 @@ Parameters for Federal Reserve monetary policy.
     neutral_unemployment::Float64 = 0.05
     taylor_inflation_weight::Float64 = 0.5
     taylor_unemployment_weight::Float64 = 0.5
+    
+    # Rate flow-through to firms — extracted from step.jl Phase 2b
+    max_leverage_risk_premium::Float64 = 0.05    # Max risk premium from leverage
+    leverage_risk_factor::Float64 = 0.02         # Risk premium per unit leverage
+    unprofitable_risk_premium::Float64 = 0.01    # Extra premium for unprofitable firms
 end
 
 """

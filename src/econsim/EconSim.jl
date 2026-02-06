@@ -64,6 +64,7 @@ export BankingSector
 export BankingParams
 export UnemploymentFund
 export Government
+export GovernmentParams
 export HousingSector
 export HousingMarket
 export StockMarket
@@ -221,7 +222,7 @@ export total_vacancies
 export SALES_HISTORY_LENGTH
 export EMA_ALPHA
 export MAX_WORKFORCE_CHANGE_RATE
-export MAX_LAYOFF_RATE
+# MAX_LAYOFF_RATE removed — now in JobSearchParams.max_layoff_rate
 
 #==============================================================================#
 # Agent-Based Job Search

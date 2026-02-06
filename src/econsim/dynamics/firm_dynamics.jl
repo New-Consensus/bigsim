@@ -55,12 +55,12 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # === Phase 5: Contractor bankruptcy protection ===
         # Contractors with >40% govt contract share get extra time (9 months vs standard)
         # Government contracts come with obligations — can't just shut down mid-contract
-        if f.sector == :contractor && f.govt_contract_share > 0.4
-            if f.months_insolvent >= 9 && firm_net_worth(f) < 0
+        if f.sector == :contractor && f.govt_contract_share > params.contractor_bankruptcy_contract_share
+            if f.months_insolvent >= params.contractor_bankruptcy_months && firm_net_worth(f) < 0
                 push!(bankrupt, f)
             end
             # Skip standard checks — contractor has its own threshold above
-            if f.months_insolvent < 9
+            if f.months_insolvent < params.contractor_bankruptcy_months
                 continue
             end
         end
@@ -92,7 +92,7 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # Phase 5 FIX: Self-employed firms get 12 months (not 6) since they are
         # sole proprietorships that take time to re-establish.
         # Regular firms get 6 months.
-        zero_emp_threshold = f.sector == :self_employed ? 12 : 6
+        zero_emp_threshold = f.sector == :self_employed ? params.zero_employee_months_self : params.zero_employee_months
         if length(f.employees) == 0 && f.age > zero_emp_threshold
             push!(bankrupt, f)
             continue
@@ -104,7 +104,7 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # Phase 5 FIX: Self-employed are DESIGNED to be 1-person firms.
         # Only apply this check to private/contractor sectors.
         if f.sector in (:private, :contractor)
-            if length(f.employees) <= 2 && f.age > 24 && avg_profit(f) < 0
+            if length(f.employees) <= params.chronic_small_firm_employees && f.age > params.chronic_small_firm_age && avg_profit(f) < 0
                 push!(bankrupt, f)
             end
         end
@@ -535,18 +535,17 @@ function process_firm_entry!(
             # Entry probability — lower in normal times, higher in crisis
             # Scale thresholds with firm population
             entry_prob = if active_count < crisis_threshold
-                0.8  # Crisis: most attempts succeed
+                params.crisis_entry_probability
             elseif active_count < recovery_threshold
-                0.5  # Recovery: even odds
+                params.recovery_entry_probability
             else
-                0.40  # Normal: 40% of attempts succeed (Phase 5: boosted to prevent decline)
+                params.normal_entry_probability
             end
             
             if rand(rng) < entry_prob
                 # Phase 5: Decide entry sector
-                # Small chance of contractor entry (50% of private rate)
                 entry_sector = :private
-                if rand(rng) < 0.10  # 10% chance of contractor entry
+                if rand(rng) < params.contractor_entry_chance
                     entry_sector = :contractor
                 end
                 
@@ -574,7 +573,7 @@ function process_firm_entry!(
     unemp_rate_entry = n_unemployed_entry / max(length(households), 1)
     active_self_employed = count(f -> f.is_active && f.sector == :self_employed, firms)
     
-    max_self_employed = max(20, round(Int, length(households) * 0.003))  # Scale with pop
+    max_self_employed = max(20, round(Int, length(households) * params.self_employed_max_rate))
     if unemp_rate_entry > 0.03 && active_self_employed < max_self_employed
         # Higher unemployment -> more self-employment creation
         # Base: 1 new self-employed per month when unemp > 5%
@@ -584,7 +583,7 @@ function process_firm_entry!(
         n_new_se = min(n_new_se, max_self_employed - active_self_employed)  # Don't exceed cap
         
         for _ in 1:n_new_se
-            if rand(rng) < 0.60  # 60% success rate for self-employment
+            if rand(rng) < params.self_employed_success_rate
                 se_firm = create_new_firm(
                     firms, cbank, params, econ_params;
                     financing_type = :bank,

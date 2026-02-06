@@ -45,6 +45,19 @@ Parameters for banking sector dynamics.
     max_ltv_base::Float64 = 0.80             # Base max LTV (80%)
     max_ltv_boom_adjustment::Float64 = 0.15  # Can rise to 95% in booms
     max_debt_to_revenue_adjustment::Float64 = 1.0  # Firm leverage can grow 2x in booms
+    
+    # Commercial bank health management — extracted from step.jl Phase 16b
+    emergency_bank_capital_floor::Float64 = 2000.0     # Emergency recapitalization target
+    bank_capital_target_ratio::Float64 = 0.10          # Target capital ratio for proactive maintenance
+    bank_min_capital_floor::Float64 = 3000.0           # Minimum absolute bank capital
+    bank_min_lending_capacity::Float64 = 2000.0        # Min lending capacity for firm entry
+    bank_max_injection_per_period::Float64 = 5000.0    # Max bank capital injection per period
+    bad_debt_writeoff_rate::Float64 = 0.05             # Monthly bad debt forgiveness rate
+    bank_reserve_target_ratio::Float64 = 0.15          # Target bank reserve ratio
+    
+    # Debt ceiling — extracted from step.jl Phase 16c
+    debt_hard_cap_ratio::Float64 = 3.0                 # Hard cap on debt/GDP ratio
+    debt_restructure_target::Float64 = 2.5             # Target debt/GDP after restructuring
 end
 
 """

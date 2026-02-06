@@ -25,8 +25,8 @@ const MAX_WORKFORCE_CHANGE_RATE = 0.10  # Reduced from 0.20 - more employment in
 """
 Maximum fraction of workforce that can be laid off per period.
 Provides additional dampening for layoffs.
+Now configurable via JobSearchParams.max_layoff_rate (default: 0.02).
 """
-const MAX_LAYOFF_RATE = 0.02  # Conservative layoff rate — prevents cascading layoff spirals at scale
 
 #==============================================================================#
 # Demand Forecasting
@@ -343,7 +343,7 @@ For each firm:
 - `households[j].employed`: Set to false for laid off workers
 - `households[j].employer_id`: Set to nothing
 """
-function process_layoffs!(firms::Vector{Firm}, households::Vector{Household})
+function process_layoffs!(firms::Vector{Firm}, households::Vector{Household}; job_search_params::JobSearchParams = JobSearchParams())
     # Build household lookup for O(1) access
     household_by_id = Dict{Int, Household}()
     for h in households
@@ -365,9 +365,9 @@ function process_layoffs!(firms::Vector{Firm}, households::Vector{Household})
         # Phase 5: Sector-aware layoff speed
         # Contractors with government contracts fire at 70% of normal speed
         # (government contracts come with obligations — can't just dump workers)
-        effective_layoff_rate = MAX_LAYOFF_RATE
+        effective_layoff_rate = job_search_params.max_layoff_rate
         if f.sector == :contractor && f.govt_contract_share > 0.4
-            effective_layoff_rate = MAX_LAYOFF_RATE * 0.70  # 70% of normal speed
+            effective_layoff_rate = job_search_params.max_layoff_rate * 0.70  # 70% of normal speed
         end
         
         # Limit to max layoff rate of workforce per period
@@ -436,7 +436,8 @@ function process_hiring!(
     firms::Vector{Firm}, 
     households::Vector{Household},
     params::EconomyParams;
-    rng::AbstractRNG = Random.default_rng()
+    rng::AbstractRNG = Random.default_rng(),
+    job_search_params::JobSearchParams = JobSearchParams()
 )
     # Get list of firms with vacancies, sorted by wage offer (higher pays first)
     hiring_firms = filter(f -> length(f.employees) < f.target_employees, firms)
@@ -502,9 +503,8 @@ function process_hiring!(
     for f in hiring_firms
         total_vacancies = f.target_employees - length(f.employees)
         
-        # Hiring friction: firms can fill at most 2 positions per month or 30% of vacancies
-        # Job search, interviews, onboarding take time — you can't hire instantly
-        max_hires_this_period = max(2, ceil(Int, total_vacancies * 0.30))
+        # Hiring friction: firms can fill at most min_hire_positions per month or vacancy_fill_rate of vacancies
+        max_hires_this_period = max(job_search_params.min_hire_positions, ceil(Int, total_vacancies * job_search_params.vacancy_fill_rate))
         vacancies = min(total_vacancies, max_hires_this_period)
         
         for h in unemployed
@@ -530,7 +530,7 @@ function process_hiring!(
 #                 end
                 
                 # HIRING FRICTION: Not every match succeeds (interviews, skill mismatches)
-                match_prob = 0.50  # 50% of eligible matches hire
+                match_prob = job_search_params.hiring_match_probability
                 if rand(rng) > match_prob
                     continue  # Match failed — try next worker
                 end
@@ -592,7 +592,8 @@ function run_labor_market!(
     firms::Vector{Firm},
     households::Vector{Household},
     params::EconomyParams;
-    rng::AbstractRNG = Random.default_rng()
+    rng::AbstractRNG = Random.default_rng(),
+    job_search_params::JobSearchParams = JobSearchParams()
 )
     # Phase 0: NATURAL SEPARATIONS (frictional unemployment source)
     # Even in a booming economy, ~1% of workers are separated each month:
@@ -609,17 +610,17 @@ function run_labor_market!(
             # Non-private workers have much lower turnover (job security, mission-driven,
             # benefits, pensions). Government turnover ~1%/month, nonprofit ~0.8%/month,
             # religious ~0.5%/month (vs private sector ~1.6%/month).
-            sep_rate = 0.020  # Default private sector (Phase 5: increased for healthier frictional unemployment)
+            sep_rate = job_search_params.private_separation_rate
             if haskey(firm_by_id, h.employer_id)
                 emp_sector = firm_by_id[h.employer_id].sector
                 if emp_sector == :government
-                    sep_rate = 0.01  # Government: very stable employment
+                    sep_rate = job_search_params.govt_separation_rate
                 elseif emp_sector == :nonprofit
-                    sep_rate = 0.008  # Nonprofits: mission-driven retention
+                    sep_rate = job_search_params.nonprofit_separation_rate
                 elseif emp_sector == :religious
-                    sep_rate = 0.005  # Religious: extremely stable (vocational)
+                    sep_rate = job_search_params.religious_separation_rate
                 elseif emp_sector == :self_employed
-                    sep_rate = 0.002  # Self-employed: you do not randomly fire yourself
+                    sep_rate = job_search_params.self_employed_separation_rate
                 end
             end
             
@@ -665,7 +666,7 @@ function run_labor_market!(
         # grow their workforce beyond contract scope. Limits positive feedback loop
         # where more capacity -> more contract share -> more revenue -> more hiring.
         if f.sector == :contractor && f.initial_employees > 0
-            max_contractor_target = round(Int, f.initial_employees * 1.2)  # 20% growth cap (Phase 5: tighter)
+            max_contractor_target = round(Int, f.initial_employees * job_search_params.contractor_capacity_multiplier)
             f.target_employees = min(f.target_employees, max_contractor_target)
             
             # Phase 5 FIX: If actual employees EXCEED the cap (e.g. from job search poaching),
@@ -677,10 +678,10 @@ function run_labor_market!(
     end
     
     # Phase 3: Process layoffs (private sector only)
-    process_layoffs!(private_sector_firms, households)
+    process_layoffs!(private_sector_firms, households; job_search_params=job_search_params)
     
     # Phase 4: Process hiring (PRIVATE sector firms only — non-private hire in Phases 15b/c/d)
-    process_hiring!(private_sector_firms, households, params; rng=rng)
+    process_hiring!(private_sector_firms, households, params; rng=rng, job_search_params=job_search_params)
 end
 
 #==============================================================================#

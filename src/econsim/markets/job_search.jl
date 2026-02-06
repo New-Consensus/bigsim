@@ -340,10 +340,10 @@ function update_posted_wages!(
         new_posted = current_posted * (1.0 + adjustment)
         
         # Floor: can't go below minimum wage
-        new_posted = max(new_posted, 5.0)
+        new_posted = max(new_posted, params.min_posted_wage)
         
         # Ceiling: can't exceed productivity-based max
-        max_wage = f.price * f.productivity * 0.9
+        max_wage = f.price * f.productivity * params.max_wage_productivity_fraction
         new_posted = min(new_posted, max_wage)
         
         # SUSTAINABLE GROWTH CAP: wage growth can't consistently exceed productivity growth
@@ -356,14 +356,13 @@ function update_posted_wages!(
         # MARGIN-GATED: Firms with low/negative margins get a tighter cap.
         # This is the key mechanism preventing the init transient: even in a tight
         # labor market, firms can't bid wages above what their margins can support.
-        base_sustainable_rate = 0.0015  # 0.15%/month base
+        base_sustainable_rate = params.sustainable_wage_growth_rate
         revenue_for_cap = max(f.revenue, 1.0)
         margin_for_cap = f.profit / revenue_for_cap
         if margin_for_cap < 0.0
             effective_rate = 0.0  # Negative margins: no posted wage growth
-        elseif margin_for_cap < 0.10
-            # Graduated: 0 at 0% margin, full rate at 10% margin
-            effective_rate = base_sustainable_rate * (margin_for_cap / 0.10)
+        elseif margin_for_cap < params.sustainable_margin_gate
+            effective_rate = base_sustainable_rate * (margin_for_cap / params.sustainable_margin_gate)
         else
             effective_rate = base_sustainable_rate
         end
