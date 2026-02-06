@@ -107,7 +107,7 @@ Core parameters for economy initialization and simulation.
     n_firms::Int = 80
     base_wage::Float64 = 10.0
     base_productivity::Float64 = 1.0
-    base_markup::Float64 = 0.172  # Warm-start: matches steady-state avg markup
+    base_markup::Float64 = 0.25   # Increased from 0.172 for margin buffer against demand leakage (~20% gross margin)
     initial_wealth::Float64 = 100.0
     wealth_inequality::Float64 = 0.5
     initial_firm_cash::Float64 = 500.0   # Sweep-optimized: forces firms to use banking system from start
@@ -269,11 +269,11 @@ Parameters for dynamic markup/pricing behavior.
 - `low_inventory_threshold::Float64`: Months of inventory to trigger price hikes (default: 1.0)
 """
 @kwdef struct PricingParams
-    min_markup::Float64 = 0.10              # Minimum 10% markup
-    max_markup::Float64 = 0.30              # Maximum 30% markup
-    target_markup::Float64 = 0.172           # Natural/equilibrium markup (mean-reversion target)
-    markup_adjustment_speed::Float64 = 0.005 # 0.5% per period from inventory signal (weak)
-    markup_reversion_speed::Float64 = 0.05  # 5% of gap per period toward target (gentler)
+    min_markup::Float64 = 0.12              # Minimum 12% markup (prevents race to bottom)
+    max_markup::Float64 = 0.40              # Maximum 40% markup (room above target)
+    target_markup::Float64 = 0.25            # Natural/equilibrium markup — buffers against demand leakage
+    markup_adjustment_speed::Float64 = 0.003 # 0.3% per period from inventory signal (reduced from 0.005 to slow price-cutting)
+    markup_reversion_speed::Float64 = 0.08  # 8% of gap per period toward target (increased from 0.05 for faster recovery)
     high_inventory_threshold::Float64 = 3.0 # Cut prices above 3.0 months inventory
     # BUG 24 FIX: With inventory-aware production, firms maintain target inventory.
     # BUG 25 adjustment: target reduced from 2.0 to 1.5 months due to lower
@@ -303,7 +303,7 @@ Parameters for firm entry and exit dynamics.
     startup_capital::Float64 = 500.0        # New firm capital
     startup_cash::Float64 = 500.0          # Matches initial_firm_cash
     min_unemployment_for_entry::Float64 = 0.02  # Need 2% unemployed (frictional level = labor available)
-    max_firms::Int = 120                   # Population cap (50% above initial 80, room for growth)
+    max_firms::Int = 0                      # Population cap (0 = auto: 1.5× n_firms parameter)
     entry_rate::Float64 = 0.025              # Max 1% of firms can enter per period
     min_firm_employees::Int = 5             # Minimum employees for viability
 end

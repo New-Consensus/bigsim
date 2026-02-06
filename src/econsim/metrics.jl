@@ -235,77 +235,111 @@ function collect_metrics(
     # Output & Activity
     ==========================================================================#
     
-    # Total consumption from households (goods + housing)
-    # BUG 20 FIX: Include housing rent in consumption metric.
-    # Housing is ~30% of household spending but was invisible in the metric.
-    # In national accounts (PCE), rent is the largest consumption category.
-    goods_consumption = sum((h.consumption for h in households); init=0.0)
+    # PERFORMANCE: Single pass over households for consumption, wage, unemployment
+    goods_consumption = 0.0
+    n_households = length(households)
+    n_unemployed = 0
+    _sum_wages = 0.0
+    _n_employed = 0
+    _total_hh_wealth = 0.0
+    _total_inv_wealth = 0.0
+    _total_shares = 0.0
+    _total_cost_basis = 0.0
+    _total_unrealized = 0.0
+    _n_shareholders = 0
+    for h in households
+        goods_consumption += h.consumption
+        if !h.employed
+            n_unemployed += 1
+        else
+            _sum_wages += h.wage
+            _n_employed += 1
+        end
+        _total_hh_wealth += h.wealth
+        _total_inv_wealth += h.investment_wealth
+        if h.shares_held > 0
+            _total_shares += h.shares_held
+            _total_cost_basis += h.cost_basis
+            _total_unrealized += h.unrealized_gain
+            _n_shareholders += 1
+        end
+    end
+    
     housing_consumption = economy.housing.landlord_income
     total_consumption = goods_consumption + housing_consumption
     
-    # Total production = employees * productivity for all firms
-    active_firms = filter(f -> f.is_active, firms)
-    total_production = sum(
-        (length(f.employees) * f.productivity for f in active_firms);
-        init=0.0
-    )
+    # PERFORMANCE: Single pass over firms for production, GDP, prices, inventory, profit margin, diagnostics
+    # PERFORMANCE: No separate active_firms array needed — all computed in single pass
+    total_production = 0.0
+    gdp = 0.0
+    _sum_price = 0.0
+    _n_active = 0
+    total_inventory = 0.0
+    active_firm_count = 0
+    _total_rev_positive = 0.0
+    _total_profit_positive = 0.0
+    _sum_productivity = 0.0
+    _sum_capacity_util = 0.0
+    _total_sales = 0.0
+    _total_dividends = 0.0
+    _sum_markup = 0.0
+    _total_firm_cash = 0.0
+    # Sector counts
+    _private_count = 0; _nonprofit_count = 0; _government_count = 0; _religious_count = 0
+    _contractor_count = 0; _self_employed_count = 0
+    _private_emp = 0; _nonprofit_emp = 0; _government_emp = 0; _religious_emp = 0
+    _contractor_emp = 0; _self_employed_emp = 0
     
-    # GDP = Total firm revenue (includes consumption, government, and inter-firm)
-    # This is the actual economic activity
-    gdp = sum(f.revenue for f in active_firms; init=0.0)
-    
-    #==========================================================================
-    # Labor Market
-    ==========================================================================#
-    
-    n_households = length(households)
-    n_unemployed = count(h -> !h.employed, households)
-    unemployment_rate = n_unemployed / n_households
-    
-    # Average wage among employed
-    employed_households = filter(h -> h.employed, households)
-    avg_wage = if isempty(employed_households)
-        0.0
-    else
-        sum(h.wage for h in employed_households) / length(employed_households)
+    for f in firms
+        total_inventory += f.inventory
+        if length(f.employees) > 0 || f.cash > 0
+            active_firm_count += 1
+        end
+        if f.is_active
+            _n_active += 1
+            _n_emp = length(f.employees)
+            total_production += _n_emp * f.productivity
+            gdp += f.revenue
+            _sum_price += f.price
+            _sum_productivity += f.productivity
+            _sum_capacity_util += f.capacity_utilization
+            _total_sales += f.sales
+            _total_dividends += max(0.0, f.profit) * 0.20
+            _sum_markup += f.markup
+            _total_firm_cash += f.cash
+            if f.revenue > 0
+                _total_rev_positive += f.revenue
+                _total_profit_positive += (f.revenue - f.costs)
+            end
+            # Sector breakdown
+            if f.sector == :private
+                _private_count += 1; _private_emp += _n_emp
+            elseif f.sector == :nonprofit
+                _nonprofit_count += 1; _nonprofit_emp += _n_emp
+            elseif f.sector == :government
+                _government_count += 1; _government_emp += _n_emp
+            elseif f.sector == :religious
+                _religious_count += 1; _religious_emp += _n_emp
+            elseif f.sector == :contractor
+                _contractor_count += 1; _contractor_emp += _n_emp
+            elseif f.sector == :self_employed
+                _self_employed_count += 1; _self_employed_emp += _n_emp
+            end
+        end
     end
     
-    #==========================================================================
-    # Prices & Inflation
-    ==========================================================================#
+    unemployment_rate = n_unemployed / n_households
+    avg_wage = _n_employed > 0 ? _sum_wages / _n_employed : 0.0
     
-    # Average price across ACTIVE firms only (inactive firms have stale prices)
-    avg_price = isempty(active_firms) ? 1.0 : sum(f.price for f in active_firms) / length(active_firms)
+    avg_price = _n_active > 0 ? _sum_price / _n_active : 1.0
     
-    # Inflation vs last period
     inflation = if isnothing(last_metrics) || last_metrics.avg_price <= 0
         0.0
     else
         (avg_price - last_metrics.avg_price) / last_metrics.avg_price
     end
     
-    #==========================================================================
-    # Firm Health
-    ==========================================================================#
-    
-    # Total inventory
-    total_inventory = sum((f.inventory for f in firms); init=0.0)
-    
-    # Active firm count (firms with at least 1 employee or positive cash)
-    active_firm_count = count(f -> length(f.employees) > 0 || f.cash > 0, firms)
-    
-    # Average profit margin: revenue-weighted average of (revenue - costs) / revenue
-    # Revenue-weighting prevents tiny firms with near-zero revenue from producing
-    # extreme outliers (e.g., a firm with revenue=0.01 and costs=33 gives -3299% margin,
-    # which drags the unweighted average to absurd values like -3237%).
-    firms_with_revenue = filter(f -> f.revenue > 0, active_firms)
-    avg_profit_margin = if isempty(firms_with_revenue)
-        0.0
-    else
-        total_rev = sum(f.revenue for f in firms_with_revenue)
-        total_profit = sum(f.revenue - f.costs for f in firms_with_revenue)
-        total_profit / max(total_rev, 1.0)
-    end
+    avg_profit_margin = _total_rev_positive > 0 ? _total_profit_positive / _total_rev_positive : 0.0
     
     #==========================================================================
     # Financial
@@ -330,50 +364,21 @@ function collect_metrics(
     # NEW: Diagnostic Metrics
     ==========================================================================#
     
-    # Average productivity
-    avg_productivity = if isempty(active_firms)
-        1.0
-    else
-        sum(f.productivity for f in active_firms) / length(active_firms)
+    # PERFORMANCE: All these were computed in the single-pass loops above
+    avg_productivity = _n_active > 0 ? _sum_productivity / _n_active : 1.0
+    avg_capacity_utilization = _n_active > 0 ? _sum_capacity_util / _n_active : 0.0
+    inventory_months = total_inventory / max(_total_sales, 0.001)
+    total_dividends = _total_dividends
+    avg_markup = _n_active > 0 ? _sum_markup / _n_active : 0.20
+    total_firm_cash = _total_firm_cash
+    total_household_wealth = _total_hh_wealth
+    
+    # Consumption rate needs total income (computed in a separate quick pass)
+    _total_income = 0.0
+    for h in households
+        _total_income += h.income
     end
-    
-    # Average capacity utilization
-    avg_capacity_utilization = if isempty(active_firms)
-        0.0
-    else
-        sum(f.capacity_utilization for f in active_firms) / length(active_firms)
-    end
-    
-    # Inventory in months of sales
-    total_sales = sum(f.sales for f in active_firms; init=0.001)
-    inventory_months = total_inventory / max(total_sales, 0.001)
-    
-    # Total dividends (estimated from profits * base dividend rate)
-    # Note: actual dividend rate is 0.20 with dynamic reductions in step.jl.
-    # This metric uses the base rate as an approximation.
-    # BUG 35 FIX: Was using 0.5 (50%), but actual dividend_rate is 0.20 (20%).
-    total_dividends = sum(max(0.0, f.profit) * 0.20 for f in active_firms; init=0.0)
-    
-    # Average markup
-    avg_markup = if isempty(active_firms)
-        0.20
-    else
-        sum(f.markup for f in active_firms) / length(active_firms)
-    end
-    
-    # Total firm cash
-    total_firm_cash = sum(f.cash for f in active_firms; init=0.0)
-    
-    # Total household wealth
-    total_household_wealth = sum(h.wealth for h in households; init=0.0)
-    
-    # Consumption rate: PCE / Disposable Personal Income
-    # BUG 25 FIX: h.income is now disposable after tax AND rent.
-    # To compute the standard PCE/DPI ratio (where DPI = income - tax, before rent):
-    #   DPI = sum(h.income) + total_rent = (wages - tax - rent) + rent = wages - tax
-    # PCE = goods_consumption + housing_consumption
-    # consumption_rate = PCE / DPI
-    total_disposable_income = sum(h.income for h in households; init=0.001) + housing_consumption
+    total_disposable_income = _total_income + housing_consumption
     consumption_rate = total_consumption / max(total_disposable_income, 0.001)
     
     #==========================================================================
@@ -390,21 +395,19 @@ function collect_metrics(
     # Sector Breakdown
     ==========================================================================#
     
-    private_firm_count = count(f -> f.sector == :private && f.is_active, firms)
-    nonprofit_firm_count = count(f -> f.sector == :nonprofit && f.is_active, firms)
-    government_firm_count = count(f -> f.sector == :government && f.is_active, firms)
-    religious_firm_count = count(f -> f.sector == :religious && f.is_active, firms)
-    
-    private_employment = sum(length(f.employees) for f in firms if f.sector == :private && f.is_active; init=0)
-    nonprofit_employment = sum(length(f.employees) for f in firms if f.sector == :nonprofit && f.is_active; init=0)
-    government_employment = sum(length(f.employees) for f in firms if f.sector == :government && f.is_active; init=0)
-    religious_employment = sum(length(f.employees) for f in firms if f.sector == :religious && f.is_active; init=0)
-    
-    # Additional sector breakdown
-    contractor_firm_count = count(f -> f.sector == :contractor && f.is_active, firms)
-    self_employed_count = count(f -> f.sector == :self_employed && f.is_active, firms)
-    contractor_employment = sum(length(f.employees) for f in firms if f.sector == :contractor && f.is_active; init=0)
-    self_employed_employment = sum(length(f.employees) for f in firms if f.sector == :self_employed && f.is_active; init=0)
+    # PERFORMANCE: All sector counts computed in single-pass loop above
+    private_firm_count = _private_count
+    nonprofit_firm_count = _nonprofit_count
+    government_firm_count = _government_count
+    religious_firm_count = _religious_count
+    private_employment = _private_emp
+    nonprofit_employment = _nonprofit_emp
+    government_employment = _government_emp
+    religious_employment = _religious_emp
+    contractor_firm_count = _contractor_count
+    self_employed_count = _self_employed_count
+    contractor_employment = _contractor_emp
+    self_employed_employment = _self_employed_emp
     
     # Government spending flow
     gf = economy.govt_spending_flow
@@ -424,7 +427,8 @@ function collect_metrics(
     stock_is_bubble = sm.is_in_bubble
     stock_is_crashing = sm.is_crashing
     stock_wealth_effect = sm.wealth_effect
-    total_investment_wealth = sum(h.investment_wealth for h in households; init=0.0)
+    # PERFORMANCE: Use pre-computed value from single-pass loop
+    total_investment_wealth = _total_inv_wealth
     
     #==========================================================================
     # Housing Market (Phase 7)
@@ -448,31 +452,34 @@ function collect_metrics(
     # Firm Debt & Insolvency (Phase 8)
     ==========================================================================#
     
-    # Calculate total firm debt and debt-to-revenue ratios for private sector
-    private_sector_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
-    
-    total_firm_debt = sum(total_debt(f) for f in private_sector_firms; init=0.0)
-    
-    # Calculate average debt-to-revenue ratio (annualized)
-    debt_to_revenue_ratios = Float64[]
-    for f in private_sector_firms
-        annual_revenue = f.revenue * 12  # Annualize monthly revenue
-        if annual_revenue > 0
-            ratio = total_debt(f) / annual_revenue
-            push!(debt_to_revenue_ratios, ratio)
+    # PERFORMANCE: Single pass for firm debt metrics instead of multiple filter+sum+count
+    total_firm_debt = 0.0
+    _sum_debt_ratios = 0.0
+    _n_debt_ratios = 0
+    firms_in_distress = 0
+    insolvencies_this_month = 0
+    total_insolvencies = 0
+    for f in firms
+        if f.is_active && f.sector in (:private, :contractor, :self_employed)
+            fd = total_debt(f)
+            total_firm_debt += fd
+            annual_revenue = f.revenue * 12
+            if annual_revenue > 0
+                _sum_debt_ratios += fd / annual_revenue
+                _n_debt_ratios += 1
+            end
+            if f.months_debt_distress > 0
+                firms_in_distress += 1
+            end
+            if f.is_insolvent
+                insolvencies_this_month += 1
+            end
+        end
+        if !f.is_active && f.is_insolvent
+            total_insolvencies += 1
         end
     end
-    avg_debt_to_revenue = isempty(debt_to_revenue_ratios) ? 0.0 : 
-                          sum(debt_to_revenue_ratios) / length(debt_to_revenue_ratios)
-    
-    # Count firms in debt distress
-    firms_in_distress = count(f -> f.months_debt_distress > 0, private_sector_firms)
-    
-    # Count insolvencies this period (firms newly marked as insolvent)
-    insolvencies_this_month = count(f -> f.is_insolvent && f.is_active, private_sector_firms)
-    
-    # Cumulative insolvencies (inactive firms that were insolvent)
-    total_insolvencies = count(f -> !f.is_active && f.is_insolvent, firms)
+    avg_debt_to_revenue = _n_debt_ratios > 0 ? _sum_debt_ratios / _n_debt_ratios : 0.0
     
     # Debt defaults this month (tracked via bank bad debt increase)
     # Note: This is a cumulative value; for "this month" we'd need to track delta
@@ -482,34 +489,31 @@ function collect_metrics(
     # Investment Tracking (Phase 9: Individual Investment Tracking)
     ==========================================================================#
     
-    total_shares_held = sum(h.shares_held for h in households; init=0.0)
-    total_cost_basis = sum(h.cost_basis for h in households; init=0.0)
-    total_unrealized_gain = sum(h.unrealized_gain for h in households; init=0.0)
-    n_shareholders = count(h -> h.shares_held > 0, households)
+    # PERFORMANCE: Use values from single-pass household loop + one more pass for quintile detail
+    total_shares_held = _total_shares
+    total_cost_basis = _total_cost_basis
+    total_unrealized_gain = _total_unrealized
+    n_shareholders = _n_shareholders
     
-    # Calculate average unrealized gain by quintile
-    q5_holders = filter(h -> h.wealth_quintile == 5 && h.shares_held > 0, households)
-    q1_holders = filter(h -> h.wealth_quintile == 1 && h.shares_held > 0, households)
-    
-    avg_gain_q5 = if isempty(q5_holders)
-        0.0
-    else
-        sum(h.unrealized_gain for h in q5_holders) / length(q5_holders)
+    # Calculate average unrealized gain by quintile and underwater count in one pass
+    _sum_gain_q5 = 0.0; _n_q5 = 0
+    _sum_gain_q1 = 0.0; _n_q1 = 0
+    _n_underwater = 0
+    for h in households
+        if h.shares_held > 0
+            if h.wealth_quintile == 5
+                _sum_gain_q5 += h.unrealized_gain; _n_q5 += 1
+            elseif h.wealth_quintile == 1
+                _sum_gain_q1 += h.unrealized_gain; _n_q1 += 1
+            end
+            if h.unrealized_gain < 0
+                _n_underwater += 1
+            end
+        end
     end
-    
-    avg_gain_q1 = if isempty(q1_holders)
-        0.0
-    else
-        sum(h.unrealized_gain for h in q1_holders) / length(q1_holders)
-    end
-    
-    # Percent of shareholders underwater (negative unrealized gain)
-    shareholders = filter(h -> h.shares_held > 0, households)
-    pct_underwater = if isempty(shareholders)
-        0.0
-    else
-        count(h -> h.unrealized_gain < 0, shareholders) / length(shareholders)
-    end
+    avg_gain_q5 = _n_q5 > 0 ? _sum_gain_q5 / _n_q5 : 0.0
+    avg_gain_q1 = _n_q1 > 0 ? _sum_gain_q1 / _n_q1 : 0.0
+    pct_underwater = _n_shareholders > 0 ? _n_underwater / _n_shareholders : 0.0
     
     #==========================================================================
     # Phase 10: Banking Sector Metrics
@@ -558,11 +562,19 @@ function collect_metrics(
     stimulus_is_active = stimulus.is_active
     stimulus_months_active = stimulus.months_active
     
-    # Count households receiving UI
-    n_receiving_ui = count(h -> !h.employed && h.ui_weeks_claimed > 0 && 
-                           h.ui_weeks_claimed <= 26, households)
-    n_receiving_enhanced_ui = count(h -> !h.employed && stimulus.enhanced_ui_active && 
-                                    h.ui_weeks_claimed > 0, households)
+    # PERFORMANCE: Count UI recipients in one pass
+    n_receiving_ui = 0
+    n_receiving_enhanced_ui = 0
+    for h in households
+        if !h.employed && h.ui_weeks_claimed > 0
+            if h.ui_weeks_claimed <= 26
+                n_receiving_ui += 1
+            end
+            if stimulus.enhanced_ui_active
+                n_receiving_enhanced_ui += 1
+            end
+        end
+    end
     
     # Count PPP firms
     n_ppp_firms = length(stimulus.ppp_firms_enrolled)

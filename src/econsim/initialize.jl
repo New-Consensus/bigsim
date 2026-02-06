@@ -31,31 +31,64 @@ function generate_sector_firms(params::EconomyParams, rng::AbstractRNG)
     firms_spec = Tuple{Symbol, Int}[]
     
     #=== PRIVATE SECTOR: heterogeneous size distribution ===#
-    # Define firm size buckets and generate sizes
+    # SCALING FIX: The firm size template must scale with n_firms.
+    # Previously, exactly 24 firms were hardcoded (2 anchor + 4 large + 8 medium + 10 small).
+    # At 10K households, this produced ~1650 micro firms (2-5 employees each) to fill the
+    # remaining workers, creating a death spiral: tiny firms can't cover fixed costs.
+    #
+    # New approach: Use n_firms to control the target number of private firms.
+    # Distribute n_private workers across a scaled firm template that respects the
+    # requested n_firms. The size distribution follows a Pareto-like shape:
+    # ~8% anchor, ~16% large, ~32% medium, ~44% small/micro.
+    
+    # Calculate target number of private firms (exclude non-private sectors)
+    # Non-private firms: nonprofit(5) + government(4) + contractor(4) + religious(3) + self_employed(n_self)
+    n_nonprivate_firms = 5 + 4 + 4 + 3 + n_self
+    n_target_private = max(10, params.n_firms - n_nonprivate_firms)
+    
     private_sizes = Int[]
     
-    # Anchor firms: 2 firms, 100-150 employees each
-    for _ in 1:2
-        push!(private_sizes, rand(rng, 100:150))
+    # Scale firm counts by target number of private firms
+    n_anchor = max(1, round(Int, n_target_private * 0.04))    # ~4% are anchor firms
+    n_large = max(2, round(Int, n_target_private * 0.08))     # ~8% large
+    n_medium = max(3, round(Int, n_target_private * 0.20))    # ~20% medium
+    n_small = max(4, round(Int, n_target_private * 0.30))     # ~30% small
+    n_micro = n_target_private - n_anchor - n_large - n_medium - n_small  # rest are micro
+    n_micro = max(0, n_micro)
+    
+    # Average firm size (target)
+    avg_target_size = n_private / max(n_target_private, 1)
+    
+    # Generate firm sizes in each bucket, scaled relative to avg_target_size
+    # Anchor: 5-8× avg size
+    for _ in 1:n_anchor
+        size = round(Int, avg_target_size * (5.0 + 3.0 * rand(rng)))
+        push!(private_sizes, max(10, size))
     end
-    # Large firms: 4 firms, 51-100 employees each
-    for _ in 1:4
-        push!(private_sizes, rand(rng, 51:100))
+    # Large: 2.5-5× avg size
+    for _ in 1:n_large
+        size = round(Int, avg_target_size * (2.5 + 2.5 * rand(rng)))
+        push!(private_sizes, max(8, size))
     end
-    # Medium firms: 8 firms, 16-50 employees each
-    for _ in 1:8
-        push!(private_sizes, rand(rng, 16:50))
+    # Medium: 1.0-2.5× avg size
+    for _ in 1:n_medium
+        size = round(Int, avg_target_size * (1.0 + 1.5 * rand(rng)))
+        push!(private_sizes, max(5, size))
     end
-    # Small firms: 10 firms, 6-15 employees each
-    for _ in 1:10
-        push!(private_sizes, rand(rng, 6:15))
+    # Small: 0.4-1.0× avg size
+    for _ in 1:n_small
+        size = round(Int, avg_target_size * (0.4 + 0.6 * rand(rng)))
+        push!(private_sizes, max(3, size))
+    end
+    # Micro: 0.15-0.4× avg size (but at least 2 employees)
+    for _ in 1:n_micro
+        size = round(Int, avg_target_size * (0.15 + 0.25 * rand(rng)))
+        push!(private_sizes, max(2, size))
     end
     
-    # Check if we need to scale down or add micro firms
+    # Now scale all sizes proportionally to exactly match n_private workers
     current_total = sum(private_sizes)
-    
-    if current_total > n_private
-        # Scale down ALL firm sizes proportionally to fit budget
+    if current_total > 0 && current_total != n_private
         scale_factor = n_private / current_total
         private_sizes = [max(2, round(Int, s * scale_factor)) for s in private_sizes]
         
@@ -69,37 +102,12 @@ function generate_sector_firms(params::EconomyParams, rng::AbstractRNG)
             end
         elseif diff < 0
             # Remove workers from largest firms
+            sort_perm = sortperm(private_sizes, rev=true)
             for _ in 1:abs(diff)
-                idx = argmax(private_sizes)
-                if private_sizes[idx] > 2
-                    private_sizes[idx] -= 1
-                end
-            end
-        end
-    else
-        # Add micro firms to fill remaining workers
-        remaining = n_private - current_total
-        if remaining > 0
-            n_micro = max(1, round(Int, remaining / 3.5))
-            for i in 1:n_micro
-                push!(private_sizes, rand(rng, 2:5))
-            end
-            # Adjust to hit exact target
-            diff = n_private - sum(private_sizes)
-            if diff > 0
-                for _ in 1:diff
-                    idx = rand(rng, 1:length(private_sizes))
-                    private_sizes[idx] += 1
-                end
-            elseif diff < 0
-                # Remove from largest micro firms first (end of list)
-                sort_perm = sortperm(private_sizes, rev=true)
-                for _ in 1:abs(diff)
-                    for idx in sort_perm
-                        if private_sizes[idx] > 2
-                            private_sizes[idx] -= 1
-                            break
-                        end
+                for idx in sort_perm
+                    if private_sizes[idx] > 2
+                        private_sizes[idx] -= 1
+                        break
                     end
                 end
             end
@@ -361,14 +369,18 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         capital = initial_capital * (0.9 + 0.2 * rand(rng))
         
         # Cash varies by sector
+        # SCALING FIX: Private/contractor firm cash must scale with firm size.
+        # Previously used flat `params.initial_firm_cash` (500) regardless of size.
+        # A 100-employee firm needs much more working capital than a 5-employee firm.
+        # Use 3 months of wage bill as starting cash (consistent with loan sizing).
         if sector == :self_employed
             firm_cash = 100.0  # Self-employed: small cash
         elseif sector == :contractor
-            firm_cash = params.initial_firm_cash  # Contractors: like private
+            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 3.0)
         elseif sector != :private
             firm_cash = wage_offer * target_emp * 24.0  # Non-private: 24 months wages
         else
-            firm_cash = params.initial_firm_cash
+            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 3.0)
         end
         
         # Phase 3: Assign NAICS industry to private-sector firms
@@ -494,12 +506,22 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     n_total_employed = sum(length(f.employees) for f in firms)
     
     # 1. Household consumption (from ALL wages, spent at private firms)
-    after_tax_wages = total_wages * (1.0 - 0.16)  # Match income_tax_rate
+    # Estimate household consumption for demand initialization.
+    # In the simulation, h.income = wage - tax - NP_fees - rent. The consumption
+    # function uses MPC × h.income + wealth_draw. Must match actual drains.
+    avg_wage_init = total_wages / max(n_total_employed, 1)
+    income_tax_rate = 0.16
+    rent_rate = 0.30  # Rent as fraction of avg wage
+    np_fee_rate = 0.03  # Approximate NP fee burden
+    # Income drains: tax + rent + NP fees
+    effective_disposable_rate = 1.0 - income_tax_rate - rent_rate - np_fee_rate
+    effective_disposable_rate = max(0.30, effective_disposable_rate)  # Floor at 30%
+    after_drain_wages = total_wages * effective_disposable_rate
     avg_mpc = sum(h.mpc for h in households) / length(households)
-    household_consumption = after_tax_wages * avg_mpc
+    household_consumption = after_drain_wages * avg_mpc
     
     # 2. Government spending (21% of GDP, matches steady-state ~20.76%)
-    govt_spending = total_wages * 0.21
+    govt_spending = total_wages * 0.23  # Match base_spending
     
     # 3. Investment demand (estimate ~5% of GDP from retained earnings + loans)
     investment_demand = total_wages * 0.05
@@ -513,8 +535,14 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     total_demand += wealth_consumption
     
     # Warm-start: Include housing maintenance recirculation in demand estimate
-    housing_maintenance = total_wages * 0.30 * 0.30  # rent (~30% wages) × operating cost rate (30%)
+    housing_maintenance = total_wages * rent_rate * 0.30  # rent × operating cost rate (30%)
     total_demand += housing_maintenance
+    
+    # Add landlord profit recirculation (70% of rent → wealthy households → consumption)
+    # Wealthy landlords have lower MPC, so only ~55% of profit becomes consumption
+    landlord_profit = total_wages * rent_rate * 0.70
+    landlord_consumption = landlord_profit * 0.40  # Conservative MPC for wealthy recipients
+    total_demand += landlord_consumption
     
     for f in firms
         if f.sector in (:private, :contractor, :self_employed)
@@ -615,7 +643,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     ==========================================================================#
     potential_gdp = total_wages
     expected_tax_revenue = total_wages * 0.22
-    initial_spending = potential_gdp * 0.21
+    initial_spending = potential_gdp * 0.23  # Match base_spending increase
     initial_debt = potential_gdp * params.init_debt_multiplier
     
     government = Government(
@@ -625,7 +653,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         debt = initial_debt,
         income_tax_rate = 0.16,
         corporate_tax_rate = 0.12,
-        base_spending = 0.20,
+        base_spending = 0.23,  # Increased from 0.20 to better plug demand leakage gap at scale
         target_unemployment = 0.05,
         spending_response = 10.0,
         potential_gdp = potential_gdp

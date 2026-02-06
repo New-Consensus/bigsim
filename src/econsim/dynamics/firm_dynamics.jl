@@ -275,7 +275,12 @@ function can_create_new_firm(
 )
     # Check firm count (hard cap)
     active_count = count(f -> f.is_active, firms)
-    active_count >= params.max_firms && return (false, :none)
+    # max_firms=0 means auto: scale with household count.
+    # Target: ~12 households per firm (avg firm size). Allow 50% headroom.
+    # This prevents runaway firm creation while scaling properly.
+    n_hh = length(households)
+    effective_max = params.max_firms > 0 ? params.max_firms : max(120, round(Int, n_hh / 8))
+    active_count >= effective_max && return (false, :none)
     
     # Check labor availability — need enough unemployed to staff a new firm
     n_unemployed = count(h -> !h.employed, households)
@@ -290,8 +295,10 @@ function can_create_new_firm(
     has_bank_credit = credit_available >= params.min_entry_credit
     
     # Emergency government-backed lending only for genuine crises
-    critical_firm_shortage = active_count < 40
-    severe_crisis = active_count < 20
+    # Scale thresholds with firm population
+    total_firms_for_crisis = length(firms)
+    critical_firm_shortage = active_count < max(40, round(Int, total_firms_for_crisis * 0.4))
+    severe_crisis = active_count < max(20, round(Int, total_firms_for_crisis * 0.2))
     emergency_available = severe_crisis || (critical_firm_shortage && govt_debt_ratio < 3.0)
     
     if !has_bank_credit && !emergency_available
@@ -321,16 +328,20 @@ function can_create_new_firm(
     
     # Signal C: High unemployment + few firms
     # Only when unemployment is genuinely high AND firm count is low
-    high_unemployment_signal = unemployment_rate > 0.12 && active_count < 70
+    # Scale with firm population size (was hardcoded 70).
+    high_unemployment_signal = unemployment_rate > 0.12 && active_count < max(70, round(Int, length(firms) * 0.7))
     
     # Signal D: CRITICAL - firm count is dangerously low (ecosystem collapse)
-    ecosystem_crisis = active_count < 30
+    # Scale threshold with initial firm population (was hardcoded 30).
+    min_healthy_firms = max(30, round(Int, length(firms) * 0.3))
+    ecosystem_crisis = active_count < min_healthy_firms
     
     # Signal E: Phase 5 — Moderate unemployment creates entrepreneurship opportunity
     # When unemployment is above frictional (>3%), there's labor available for new firms.
     # This is the normal entrepreneurship channel — people see opportunities and start businesses.
     # Weaker than crisis signals but always present as long as there's slack.
-    moderate_unemployment_signal = unemployment_rate > 0.03 && active_count < 100
+    # Scale threshold with firm population size (was hardcoded 100).
+    moderate_unemployment_signal = unemployment_rate > 0.03 && active_count < effective_max
     
     # Need at least one signal
     if !profit_signal && !supply_shortage_signal && !high_unemployment_signal && !ecosystem_crisis && !moderate_unemployment_signal
@@ -474,11 +485,14 @@ function process_firm_entry!(
     active_count = count(f -> f.is_active, firms)
     
     # Base entry: at most 1-2 firms per period in normal times
-    # Only crisis modes allow more
-    if active_count < 30
+    # Only crisis modes allow more. Scale thresholds with firm population.
+    total_firms_count = length(firms)
+    crisis_threshold = max(30, round(Int, total_firms_count * 0.3))
+    recovery_threshold = max(60, round(Int, total_firms_count * 0.6))
+    if active_count < crisis_threshold
         # Crisis mode: aggressive entry to rebuild
         max_new_firms = max(3, round(Int, active_count * params.entry_rate * 2))
-    elseif active_count < 60
+    elseif active_count < recovery_threshold
         # Recovery mode
         max_new_firms = max(2, round(Int, active_count * params.entry_rate))
     else
@@ -490,8 +504,10 @@ function process_firm_entry!(
     # Harder to enter as market gets more crowded
     # Key insight: More firms don't create more demand — they fragment it.
     # Each new firm steals demand from existing ones, making all firms smaller.
+    # Scale ideal firm count based on total (not just active) to match initialization.
     n_households = length(households)
-    ideal_firm_count = n_households ÷ 10  # ~10 workers per firm is ideal
+    total_firm_count = length(firms)
+    ideal_firm_count = max(total_firm_count, n_households ÷ 10)
     if active_count > ideal_firm_count * 0.9  # Start throttling at 90% of ideal
         # Strong crowding: quadratic penalty as firm count exceeds ideal
         excess_ratio = (active_count - ideal_firm_count * 0.9) / (ideal_firm_count * 0.5)
@@ -518,9 +534,10 @@ function process_firm_entry!(
         
         if can_enter
             # Entry probability — lower in normal times, higher in crisis
-            entry_prob = if active_count < 30
+            # Scale thresholds with firm population
+            entry_prob = if active_count < crisis_threshold
                 0.8  # Crisis: most attempts succeed
-            elseif active_count < 60
+            elseif active_count < recovery_threshold
                 0.5  # Recovery: even odds
             else
                 0.40  # Normal: 40% of attempts succeed (Phase 5: boosted to prevent decline)
@@ -558,13 +575,14 @@ function process_firm_entry!(
     unemp_rate_entry = n_unemployed_entry / max(length(households), 1)
     active_self_employed = count(f -> f.is_active && f.sector == :self_employed, firms)
     
-    if unemp_rate_entry > 0.03 && active_self_employed < 20
+    max_self_employed = max(20, round(Int, length(households) * 0.003))  # Scale with pop
+    if unemp_rate_entry > 0.03 && active_self_employed < max_self_employed
         # Higher unemployment -> more self-employment creation
         # Base: 1 new self-employed per month when unemp > 5%
         # Extra: +1 for every 2% above 5%
         n_new_se = 1 + floor(Int, (unemp_rate_entry - 0.03) / 0.02)
         n_new_se = min(n_new_se, 3)  # Cap at 3 per month
-        n_new_se = min(n_new_se, 20 - active_self_employed)  # Don't exceed 20 total
+        n_new_se = min(n_new_se, max_self_employed - active_self_employed)  # Don't exceed cap
         
         for _ in 1:n_new_se
             if rand(rng) < 0.60  # 60% success rate for self-employment

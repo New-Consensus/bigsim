@@ -118,17 +118,30 @@ function step!(
     fund = economy.unemployment_fund
     govt = economy.government
     
-    # Filter to active firms for most operations
+    # ===== PERFORMANCE: Pre-compute filtered collections once per step =====
+    # Instead of calling filter() ~20 times throughout the step (each allocating
+    # a new array), we compute all needed subsets once and reuse everywhere.
+    
+    # Active firms (reused ~15 times)
     active_firms = filter(f -> f.is_active, firms)
     
-    # Sector-filtered firm lists (goods market, investment, govt spending = private only)
+    # Sector-filtered firm lists (reused in multiple phases)
     private_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
+    govt_firms_cached = filter(f -> f.sector == :government, active_firms)
+    nonprofit_firms_cached = filter(f -> f.sector == :nonprofit, active_firms)
+    religious_firms_cached = filter(f -> f.sector == :religious, active_firms)
+    contractor_firms_cached = filter(f -> f.sector == :contractor, active_firms)
     
-    # Build firm lookup for sector checks
+    # Build firm lookup using the firms vector directly (firms[id] == firm with that id)
+    # Since firm IDs may not match indices, use a Dict but build it once
     firm_by_id = Dict{Int, Firm}()
+    sizehint!(firm_by_id, length(firms))
     for f in firms
         firm_by_id[f.id] = f
     end
+    
+    # Pre-allocate a reusable household sort buffer (avoids collect() + sort() allocs)
+    _hh_sort_buf = Vector{Household}(undef, length(households))
     
     # Helper: get sector for a household's employer
     function get_employer_sector(h::Household)
@@ -159,16 +172,15 @@ function step!(
     # instead of ~8, inflating total income by 3x and making consumption/income
     # look like 30% instead of ~70%.
     ==========================================================================#
-    for h in households
-        h.income = 0.0
-    end
+    # PERFORMANCE: Merged Phase 1b (income reset) + Phase 2 (deposit sync + interest)
+    # into a single pass over households (was 3 separate loops).
     
     #==========================================================================
-    # Phase 2: BANKING PHASE
+    # Phase 2: BANKING PHASE (merged with Phase 1b income reset)
+    # - Reset household income (BUG 18 FIX)
     # - Reset commercial bank period accounting
-    # - Transfer household savings to commercial bank deposits
-    # - Pay deposit interest to households
-    # - This makes savings available as loanable funds
+    # - Ensure deposits don't exceed wealth (BUG 32 FIX)
+    # - Pay deposit interest to households (BUG 30 FIX)
     ==========================================================================#
     
     # Reset bank period accounting
@@ -177,36 +189,21 @@ function step!(
     # Phase 10: Reset banking sector period accounting
     reset_period_accounting!(economy.banking_sector)
     
-    # Note: Deposits are a SUBSET of wealth, not separate
-    # Households keep part of their wealth as bank deposits
-    # We don't need to transfer - just track that deposits <= wealth
-    
-    # Ensure deposits don't exceed wealth
-    # BUG 32 FIX: When household wealth drops below deposits (from consumption,
-    # tax, rent, etc.), the excess deposits must be withdrawn. Previously, only
-    # h.deposits was capped but cbank.deposits was NOT reduced, creating a
-    # growing desynchronization (~11% over 20 years). In reality, when a customer
-    # spends from their bank account, the bank's deposit liability decreases.
+    deposit_rate_monthly = cbank.deposit_rate / 12
+    total_deposit_interest = 0.0
     for h in households
+        # Phase 1b: Reset income each period (BUG 18 FIX)
+        h.income = 0.0
+        
+        # Ensure deposits don't exceed wealth (BUG 32 FIX)
         if h.deposits > h.wealth
             withdrawal = h.deposits - h.wealth
             h.deposits = h.wealth
             cbank.deposits -= withdrawal
         end
-    end
-    
-    # Pay deposit interest to households (from commercial bank)
-    # BUG 30 FIX: Previously, deposit interest was added to household wealth
-    # but NOT deducted from the bank. This created money from nothing —
-    # ~165/month ≈ 0.9% of GDP. Over 20 years, 39,658 in phantom money.
-    # In reality, deposit interest is paid from the bank's net interest margin
-    # (loan interest earned minus deposit interest paid). The bank's reserves
-    # must be decremented, and interest_expense tracked for P&L.
-    deposit_rate_monthly = cbank.deposit_rate / 12
-    total_deposit_interest = 0.0
-    for h in households
+        
+        # Pay deposit interest (BUG 30 FIX)
         interest_earned = h.deposits * deposit_rate_monthly
-        # Interest adds to both wealth and deposits
         h.income += interest_earned
         h.wealth += interest_earned
         h.deposits += interest_earned
@@ -416,7 +413,7 @@ function step!(
             marginal_cost = firm.wage_offer / firm.productivity
             cost_based_price = marginal_cost * (1 + firm.markup)
             
-            price_adjustment_speed = 0.10  # 10% per period (was 3% — way too sticky)
+            price_adjustment_speed = 0.25  # 25% per period — firms reprice frequently
             
             if firm.price <= 0
                 firm.price = cost_based_price  # Initialize if needed
@@ -565,16 +562,19 @@ function step!(
     # - Update household income and wealth
     ==========================================================================#
     
-    # Build household lookup for efficient access
-    household_by_id = Dict(h.id => h for h in households)
+    # PERFORMANCE: Use households vector directly instead of building a Dict.
+    # Since h.id == vector index (set in initialize_economy), households[id] == household.
+    # This eliminates O(n) Dict allocation every step.
+    # Keep the name for compatibility with code that uses haskey() — define a thin wrapper.
+    # Actually, downstream code uses households[emp_id] directly via the vector.
     
     for firm in active_firms
         wage_bill = 0.0
         
         # Pay each employee
         for emp_id in firm.employees
-            if haskey(household_by_id, emp_id)
-                h = household_by_id[emp_id]
+            if 1 <= emp_id <= length(households)
+                h = households[emp_id]
                 
                 # Pay wage (income already reset to 0 at step start — BUG 18 FIX)
                 h.income += firm.wage_offer
@@ -616,7 +616,7 @@ function step!(
     # - Calculate counter-cyclical spending
     ==========================================================================#
     
-    # Calculate unemployment rate for counter-cyclical spending
+    # Must recompute after labor market (Phase 7) may have changed employment
     n_employed = count(h -> h.employed, households)
     n_total = length(households)
     current_unemployment = n_total > 0 ? 1.0 - (n_employed / n_total) : 0.0
@@ -772,9 +772,9 @@ function step!(
     gf.transfers = total_govt_spend * sp.govt_transfers_share              # 15%
     
     # --- Direct Payroll: Budget allocated to government establishments ---
-    govt_firms_9a = filter(f -> f.sector == :government && f.is_active, firms)
-    total_govt_workers_9a = sum(length(f.employees) for f in govt_firms_9a; init=1)
-    for f in govt_firms_9a
+    # PERFORMANCE: Use cached govt_firms instead of filter()
+    total_govt_workers_9a = sum(length(f.employees) for f in govt_firms_cached; init=1)
+    for f in govt_firms_cached
         worker_share = length(f.employees) / total_govt_workers_9a
         f.cash += gf.direct_payroll * worker_share  # Budget allocation
     end
@@ -784,7 +784,8 @@ function step!(
     # Grants target 60% of nonprofit operating costs, scaling proportionally if 
     # the budget is insufficient. This tracks wage growth (from COLA) automatically,
     # preventing the slow cash drain where grants lag behind rising wages.
-    nonprofit_firms_9a = filter(f -> f.sector == :nonprofit && f.is_active, firms)
+    # PERFORMANCE: Use cached nonprofit_firms instead of filter()
+    nonprofit_firms_9a = nonprofit_firms_cached
     total_np_initial = sum(max(f.initial_employees, 1) for f in nonprofit_firms_9a; init=1)
     
     # Calculate actual costs for proper grant sizing
@@ -808,15 +809,21 @@ function step!(
     # --- Transfers: Direct to households ---
     # Social Security analog, supplemental income, etc.
     # Distribute to unemployed + bottom 50% of wealth (progressive targeting)
-    transfer_recipients = sort(collect(households), by=h->h.wealth)
+    # PERFORMANCE: Use pre-allocated sort buffer instead of collect() + sort()
+    # Must copy NOW (after wealth has been modified by tax/transfers above)
+    copyto!(_hh_sort_buf, households)
+    sort!(_hh_sort_buf, by=h->h.wealth)
     n_recipients = max(1, round(Int, length(households) * 0.50))  # bottom 50%
     # Also include all unemployed
     recipient_set = Set{Int}()
-    for h in filter(h -> !h.employed, households)
-        push!(recipient_set, h.id)
+    sizehint!(recipient_set, n_recipients + count(h -> !h.employed, households))
+    for h in households
+        if !h.employed
+            push!(recipient_set, h.id)
+        end
     end
     for i in 1:n_recipients
-        push!(recipient_set, transfer_recipients[i].id)
+        push!(recipient_set, _hh_sort_buf[i].id)
     end
     transfer_per_person = gf.transfers / max(length(recipient_set), 1)
     for h in households
@@ -864,7 +871,8 @@ function step!(
     # US data: ~40% of adults attend religious services regularly.
     # Among regular attenders, average giving is 2-5% of income.
     # We model 40% as "congregation members" donating 3.5% of income.
-    religious_firms_9a = filter(f -> f.sector == :religious && f.is_active, firms)
+    # PERFORMANCE: Use cached religious_firms instead of filter()
+    religious_firms_9a = religious_firms_cached
     if !isempty(employed_hh) && !isempty(religious_firms_9a)
         total_rel_donations = 0.0
         # ~40% of employed households are "congregation members"
@@ -960,9 +968,13 @@ function step!(
     housing_market = economy.housing_market
     
     # Calculate median income for housing market
+    # PERFORMANCE: Approximate median with a partial sort (selection) instead of full sort.
+    # nth! is O(n) vs O(n log n) for sort, and avoids allocating a sorted copy.
     median_income = if n_employed > 0
-        sorted_wages = sort([h.wage for h in households if h.employed])
-        sorted_wages[max(1, length(sorted_wages) ÷ 2)]
+        _wage_buf = [h.wage for h in households if h.employed]
+        mid_idx = max(1, length(_wage_buf) ÷ 2)
+        partialsort!(_wage_buf, mid_idx)
+        _wage_buf[mid_idx]
     else
         avg_wage_for_rent
     end
@@ -1017,13 +1029,24 @@ function step!(
     end
     
     # Update housing market aggregate statistics
-    homeowners = filter(h -> h.home_value > 0, households)
-    housing_market.total_home_equity = sum(h.home_equity for h in homeowners; init=0.0)
-    housing_market.total_mortgage_debt = sum(h.mortgage_balance for h in homeowners; init=0.0)
-    housing_market.homeownership_rate = length(homeowners) / length(households)
-    
-    if !isempty(homeowners)
-        housing_market.avg_ltv = sum(h.ltv for h in homeowners) / length(homeowners)
+    # PERFORMANCE: Single pass instead of filter() + multiple sum() passes
+    _total_home_equity = 0.0
+    _total_mortgage_debt = 0.0
+    _total_ltv = 0.0
+    _n_homeowners = 0
+    for h in households
+        if h.home_value > 0
+            _n_homeowners += 1
+            _total_home_equity += h.home_equity
+            _total_mortgage_debt += h.mortgage_balance
+            _total_ltv += h.ltv
+        end
+    end
+    housing_market.total_home_equity = _total_home_equity
+    housing_market.total_mortgage_debt = _total_mortgage_debt
+    housing_market.homeownership_rate = _n_homeowners / length(households)
+    if _n_homeowners > 0
+        housing_market.avg_ltv = _total_ltv / _n_homeowners
     end
     
     # Calculate housing wealth effect (affects consumption)
@@ -1111,12 +1134,14 @@ function step!(
     # Direct payroll (40%) and grants (25%) were allocated in Phase 9a.
     # Transfers (15%) went directly to households in Phase 9a.
     
-    contractor_firms = filter(f -> f.sector == :contractor && f.is_active, firms)
+    # PERFORMANCE: Use cached contractor_firms instead of filter()
+    contractor_firms = contractor_firms_cached
     if gf.contracts > 0 && !isempty(contractor_firms)
         # === Phase 5: Counter-cyclical stimulus ===
         # When unemployment is high, govt increases contract spending (Keynesian stimulus).
         # Extra money comes from deficit spending during downturns.
-        unemp_rate_for_contracts = count(h -> !h.employed, households) / length(households)
+        # PERFORMANCE: Reuse unemployment rate computed earlier  
+        unemp_rate_for_contracts = current_unemployment
         contract_multiplier = 1.0
         if unemp_rate_for_contracts > 0.06
             contract_multiplier = 1.0 + (unemp_rate_for_contracts - 0.06) * 2.0
@@ -1136,6 +1161,20 @@ function step!(
         # Distribute based on initial_employees (stable, not current capacity which creates feedback loop)
         total_contractor_initial = sum(max(f.initial_employees, 1) for f in contractor_firms; init=1.0)
         
+        # PERFORMANCE: Pre-compute avg private firm revenue outside contractor loop
+        _avg_priv_rev_cached = 0.0
+        _n_pure_private_cached = 0
+        _sum_priv_rev_cached = 0.0
+        for ff in active_firms
+            if ff.sector == :private
+                _n_pure_private_cached += 1
+                _sum_priv_rev_cached += ff.revenue
+            end
+        end
+        if _n_pure_private_cached > 0
+            _avg_priv_rev_cached = _sum_priv_rev_cached / _n_pure_private_cached
+        end
+        
         for f in contractor_firms
             initial_share = max(f.initial_employees, 1) / total_contractor_initial
             target_contract_revenue = adjusted_contracts * initial_share
@@ -1154,11 +1193,8 @@ function step!(
             # Cap contract revenue per firm at 1.5× average private firm revenue.
             # Prevents contracts from making contractor firms unrealistically large
             # relative to comparable private firms.
-            avg_priv_rev = 0.0
-            priv_firms_for_cap = filter(ff -> ff.sector == :private && ff.is_active, firms)
-            if !isempty(priv_firms_for_cap)
-                avg_priv_rev = sum(ff.revenue for ff in priv_firms_for_cap) / length(priv_firms_for_cap)
-            end
+            # PERFORMANCE: Use pre-computed avg private firm revenue (hoisted outside loop)
+            avg_priv_rev = _avg_priv_rev_cached
             if avg_priv_rev > 0
                 max_contract_rev = avg_priv_rev * 1.5
                 if actual_contract_revenue > max_contract_rev
@@ -1294,13 +1330,19 @@ function step!(
         # reduces dividends and corporate taxes — keeping more cash in the firm
         # for actual capital maintenance.
         #
-        # Depreciation charge = physical depreciation × fixed replacement cost
-        # Uses a fixed cost base (initial productivity × base factor) rather than
-        # wage_offer, so depreciation doesn't grow with wages over time.
-        # This prevents the profit squeeze where rising wages inflate depreciation
-        # costs even when capital stock is stable.
+        # Depreciation charge = physical depreciation × replacement cost
+        # Uses wage-anchored replacement cost (0.30 × wage_offer) instead of fixed $10.
+        # Previous fixed $10 caused depreciation to be 30-35% of revenue when capital
+        # stock accumulated through maintenance+growth investment, causing persistent
+        # negative margins (-12% to -15%) at all scales.
+        # With 0.30 × wage ≈ $3 at base_wage=10, depreciation is ~10% of revenue,
+        # matching real US corporate depreciation (10-15% of revenue).
         depreciation_units = firm.capital_stock * investment_params.depreciation_rate
-        capital_cost_per_unit = max(firm.productivity * 10, 10.0)
+        # Depreciation charge: use wage-anchored replacement cost instead of fixed constant.
+        # Fixed 10.0 caused depreciation to be 30% of revenue when capital stock bloated.
+        # Real US corporate depreciation is 10-15% of revenue.
+        # Using firm's wage_offer as anchor keeps depreciation proportional to firm scale.
+        capital_cost_per_unit = firm.wage_offer * 0.30  # ~$3.0 at base_wage=10 (vs old $10)
         depreciation_charge = depreciation_units * capital_cost_per_unit
         
         firm.costs = wage_bill + wc_interest + inv_interest + depreciation_charge
@@ -1666,8 +1708,13 @@ function step!(
     )
     
     # Refresh active_firms after dynamics (some may have exited)
+    # PERFORMANCE: Must re-filter since firm dynamics changes is_active status
     active_firms = filter(f -> f.is_active, firms)
     private_firms = filter(f -> f.sector in (:private, :contractor, :self_employed), active_firms)
+    # Also refresh sector caches (firms may have entered/exited)
+    govt_firms_cached = filter(f -> f.sector == :government, active_firms)
+    nonprofit_firms_cached = filter(f -> f.sector == :nonprofit, active_firms)
+    religious_firms_cached = filter(f -> f.sector == :religious, active_firms)
     
     #==========================================================================
     # Phase 15: STABILIZER PHASE (Enhanced with Phase 12: Fiscal Stimulus)
@@ -1692,14 +1739,20 @@ function step!(
         end
     end
     
-    # Calculate average wage for benefit calculation
-    employed_wages = [h.wage for h in households if h.employed]
-    avg_wage = isempty(employed_wages) ? wage_params.base_wage : 
-               sum(employed_wages) / length(employed_wages)
+    # PERFORMANCE: Calculate avg wage and total wages in one pass without array allocation
+    _sum_employed_wages = 0.0
+    _n_employed_for_ui = 0
+    for h in households
+        if h.employed
+            _sum_employed_wages += h.wage
+            _n_employed_for_ui += 1
+        end
+    end
+    avg_wage = _n_employed_for_ui > 0 ? _sum_employed_wages / _n_employed_for_ui : wage_params.base_wage
     
     # Collect UI contributions from employed (payroll tax)
     # BUG 27 FIX: UI contributions must be deducted from household wealth.
-    total_wages_for_ui = sum(employed_wages; init=0.0)
+    total_wages_for_ui = _sum_employed_wages
     ui_tax_rate = stimulus_params.ui_enabled ? stimulus_params.ui_payroll_tax_rate : fund.contribution_rate
     contributions = total_wages_for_ui * ui_tax_rate
     fund.balance += contributions
@@ -1715,6 +1768,7 @@ function step!(
     
     # === Phase 12a: Unemployment Insurance (Duration-Limited) ===
     # Pay benefits to unemployed based on prior wage and weeks claimed
+    # PERFORMANCE: Keep filter here — needed for iteration below, relatively small
     unemployed_households = filter(h -> !h.employed, households)
     
     total_base_ui_paid = 0.0
@@ -1928,7 +1982,8 @@ function step!(
     # So firm.cash now reflects: budget_injection - wage_bill + any prior cash.
     ==========================================================================#
     
-    govt_firms_15b = filter(f -> f.sector == :government && f.is_active, firms)
+    # PERFORMANCE: Use cached govt_firms instead of filter()
+    govt_firms_15b = govt_firms_cached
     sp_15b = params.sector_params
     
     for f in govt_firms_15b
@@ -1997,7 +2052,8 @@ function step!(
     # Hiring and firing are slow (mission-driven, not market-driven).
     ==========================================================================#
     
-    nonprofit_firms_15c = filter(f -> f.sector == :nonprofit && f.is_active, firms)
+    # PERFORMANCE: Use cached nonprofit_firms instead of filter()
+    nonprofit_firms_15c = nonprofit_firms_cached
     sp_15c = params.sector_params
     
     for f in nonprofit_firms_15c
@@ -2029,8 +2085,8 @@ function step!(
                 n_to_fire = max(1, round(Int, length(f.employees) * shortfall_ratio * sp_15c.nonprofit_firing_speed * 0.05))
                 for i in 1:min(n_to_fire, length(f.employees) - 1)  # Keep at least 1
                     emp_id = pop!(f.employees)
-                    if haskey(household_by_id, emp_id)
-                        h = household_by_id[emp_id]
+                    if 1 <= emp_id <= length(households)
+                        h = households[emp_id]
                         h.employed = false
                         h.employer_id = nothing
                         h.wage = 0.0
@@ -2050,7 +2106,8 @@ function step!(
     # Minimum 1 employee always maintained (pastor/priest).
     ==========================================================================#
     
-    religious_firms_15d = filter(f -> f.sector == :religious && f.is_active, firms)
+    # PERFORMANCE: Use cached religious_firms instead of filter()
+    religious_firms_15d = religious_firms_cached
     sp_15d = params.sector_params
     
     for f in religious_firms_15d
@@ -2080,8 +2137,8 @@ function step!(
             if shortfall_ratio > 0.5 && length(f.employees) > 1
                 # Fire at most 1 person per period (religious orgs are very sticky)
                 emp_id = pop!(f.employees)
-                if haskey(household_by_id, emp_id)
-                    h = household_by_id[emp_id]
+                if 1 <= emp_id <= length(households)
+                    h = households[emp_id]
                     h.employed = false
                     h.employer_id = nothing
                     h.wage = 0.0
