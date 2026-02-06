@@ -188,6 +188,7 @@ The Fed conducts monetary policy through:
 ## Crisis Mode
 - `is_crisis_mode::Bool`: Fed in crisis response mode
 - `months_in_crisis::Int`: Duration of current crisis
+- `consecutive_normal_months::Int`: Consecutive months of normal conditions (for crisis exit)
 - `crisis_start_step::Int`: Step when crisis began
 
 ## Bailout Tracking
@@ -228,6 +229,7 @@ not as debt service.
     # Crisis mode
     is_crisis_mode::Bool = false
     months_in_crisis::Int = 0
+    consecutive_normal_months::Int = 0     # For crisis exit: consecutive months where conditions are normal
     crisis_start_step::Int = 0
     
     # Bailout tracking
@@ -354,11 +356,13 @@ function update_fed_rate!(
         # Normal cut toward target
         adjustment = -min(params.rate_cut_increment, fed.fed_funds_rate - fed.target_rate)
     elseif fed.fed_funds_rate < fed.target_rate
-        # Hike toward target (only if not in crisis)
-        if !fed.is_crisis_mode
+        # Hike toward target
+        # Allow hiking even during crisis if conditions have been normal for 6+ months
+        # (gradual normalization). This prevents rates being stuck at 0% forever.
+        if !fed.is_crisis_mode || fed.consecutive_normal_months >= 6
             adjustment = min(params.rate_hike_increment, fed.target_rate - fed.fed_funds_rate)
         else
-            adjustment = 0.0  # No hikes during crisis
+            adjustment = 0.0  # No hikes during active crisis
         end
     else
         adjustment = 0.0
@@ -369,15 +373,24 @@ function update_fed_rate!(
     fed.fed_funds_rate = clamp(fed.fed_funds_rate, params.rate_floor, params.rate_ceiling)
     
     # Check if crisis is over
-    if fed.is_crisis_mode && 
-       unemployment < params.rate_cut_unemployment_trigger &&
-       stock_annual_return > 0 &&
-       housing_annual_return > 0
-        # Crisis conditions have normalized
-        fed.months_in_crisis += 1
-        if fed.months_in_crisis > 24  # 2 years of normal conditions
+    # Crisis exit requires sustained normalization, not just one good month.
+    # We track consecutive_normal_months separately from months_in_crisis.
+    if fed.is_crisis_mode
+        conditions_normal = unemployment < params.rate_cut_unemployment_trigger &&
+                           stock_annual_return > -0.05 &&  # Stocks not falling >5%/yr (relaxed from >0)
+                           housing_annual_return > -0.05    # Housing not falling >5%/yr
+        
+        if conditions_normal
+            fed.consecutive_normal_months += 1
+        else
+            fed.consecutive_normal_months = 0  # Reset on any bad month
+        end
+        
+        # Need 12 consecutive normal months to exit crisis (was 24, too strict)
+        if fed.consecutive_normal_months >= 12
             fed.is_crisis_mode = false
             fed.months_in_crisis = 0
+            fed.consecutive_normal_months = 0
         end
     end
 end

@@ -40,21 +40,27 @@ function real_us_economy_params()
         # Key insight: Real markets have "animal spirits" - random sentiment shifts
         # that can start momentum cycles. We model this with higher volatility
         # and stronger momentum feedback.
+        #
+        # Tuning notes (2026-02-06):
+        # - pe_bubble_threshold must be well above base_pe (17), otherwise normal 
+        #   fluctuations trigger "bubble" without P/E ever reaching crash territory
+        # - crash_prob_base at 0.02 gives ~22% annual crash prob once in bubble
+        # - With 2-3 year bubbles, expect ~1-4 crashes per 40 years
         stock_market_params = StockMarketParams(
             base_pe = 17.0,
-            pe_bubble_threshold = 20.0,      # Bubble threshold
-            pe_severe_bubble = 28.0,
-            growth_bubble_threshold = 0.10,  # 10% annual growth = bubble
+            pe_bubble_threshold = 23.0,      # Bubble territory — must be reachable by momentum from base_pe 17
+            pe_severe_bubble = 32.0,         # Dot-com level
+            growth_bubble_threshold = 0.15,  # 15% annual growth = bubble
             bubble_years_trigger = 2,        # Need 2 years of high growth
-            crash_prob_base = 0.02,          # 2% monthly when in bubble
-            crash_prob_severe = 0.08,        # 8% monthly in severe bubble
-            crash_mean = -0.40,              # Bigger crashes
+            crash_prob_base = 0.03,          # 3% monthly when in bubble (~31% annual)
+            crash_prob_severe = 0.10,        # 10% monthly when severe (~72% annual)
+            crash_mean = -0.40,              # Bigger crashes (avg -40%)
             crash_std = 0.15,
             crash_floor = -0.60,             # Can crash up to 60%
             volatility = 0.05,               # 5% volatility
-            pe_adjustment_speed = 0.20,      # Faster P/E adjustment
-            speculation_momentum = 0.15,     # Stronger FOMO coefficient
-            momentum_persistence = 0.92      # Momentum is very sticky
+            pe_adjustment_speed = 0.15,      # Moderate P/E adjustment (was 0.20)
+            speculation_momentum = 0.25,     # Strong FOMO — needs to push P/E from 17 to 23+ for bubbles
+            momentum_persistence = 0.95      # Very sticky momentum — bubbles build over years
         ),
         
         # Housing market: momentum-driven, slow-building bubbles
@@ -86,12 +92,21 @@ function real_us_economy_params()
         ),
         
         # Fed: aggressive, creates the "Fed put"
+        # Tuning notes (2026-02-06):
+        # - unemployment trigger was 5.5% but steady-state unemp is ~7%, 
+        #   causing PERMANENT crisis mode. Raised to 8% so Fed only panics
+        #   during actual recessions, not normal conditions.
+        # - In expansion: Fed should hike to 3-5%. In recession: cut to 0%.
+        #   This cycling is what fuels the next bubble (low rates → speculation).
         fed_params = FedParams(
-            normal_rate = 0.05,
+            normal_rate = 0.04,               # 4% normal rate (realistic long-run average)
             rate_floor = 0.0,
-            rate_cut_unemployment_trigger = 0.055,  # Cut earlier
-            rate_cut_stock_trigger = -0.15,   # Cut on smaller stock decline
-            rate_cut_increment = 0.005,       # Bigger cuts (50bp)
+            rate_cut_unemployment_trigger = 0.08,  # Only cut at 8%+ (actual recession, not normal churn)
+            rate_cut_stock_trigger = -0.20,   # 20% stock decline triggers cuts (was -15%, too sensitive)
+            rate_cut_housing_trigger = -0.10, # 10% housing decline
+            rate_cut_increment = 0.005,       # 50bp cuts
+            rate_hike_increment = 0.0025,     # 25bp hikes (slower on the way up)
+            emergency_cut_increment = 0.01,   # 100bp emergency cuts
             mortgage_spread = 0.015
         ),
         

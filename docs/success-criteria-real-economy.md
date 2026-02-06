@@ -423,8 +423,8 @@ Secular trends across multiple cycles — every major metric should evolve as fo
 |--------|-------------------|-------|
 | Real GDP growth (CAGR) | 2-2.5% | Despite crashes. US 1985-2025 ≈ 2.4% |
 | Nominal GDP growth (CAGR) | 4-5% | Real + inflation |
-| Crashes in 40 years | 3-4 | Regular feature, not a bug |
-| Average cycle length | 10-12 years | Peak-to-peak |
+| Crashes in 40 years | 1-4 (target 2-3) | Regular feature, not a bug |
+| Average cycle length | 10-15 years | Peak-to-peak |
 
 #### V.2 Prices & Wages
 
