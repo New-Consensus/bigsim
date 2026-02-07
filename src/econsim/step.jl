@@ -2558,6 +2558,31 @@ function step!(
     
     calculate_period_profit!(cbank)
     
+    # Phase 16: CommercialBank dividend distribution (prevent money leak)
+    # Interest income on working capital loans must flow back to households,
+    # otherwise it accumulates in bank capital and exits circulation.
+    # calculate_period_profit! retains 80% of profit in capital; remaining 20% vanishes.
+    # We distribute 50% of profit as dividends, adjusting capital accordingly.
+    if cbank.profit > 0
+        cbank_dividend_rate = 0.50  # 50% payout ratio (matches firm dividend rate)
+        cbank_dividends = cbank.profit * cbank_dividend_rate
+        cbank.capital -= cbank_dividends
+        
+        # Distribute to households proportionally to investment wealth (like firm dividends)
+        total_inv_wealth = sum((h.investment_wealth for h in households); init=0.0)
+        if total_inv_wealth > 0
+            for h in households
+                if h.investment_wealth > 0
+                    inv_share = h.investment_wealth / total_inv_wealth
+                    dividend = cbank_dividends * inv_share
+                    h.investment_income += dividend
+                    h.income += dividend
+                    h.wealth += dividend
+                end
+            end
+        end
+    end
+    
     #==========================================================================
     # Phase 16b: BANK HEALTH MANAGEMENT (CRITICAL)
     # 
