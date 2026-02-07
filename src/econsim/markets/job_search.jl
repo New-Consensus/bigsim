@@ -114,8 +114,11 @@ function run_job_search!(
                 h.searching = rand(rng) < search_prob
             end
         else
-            # Unemployed always search
-            h.searching = rand(rng) < params.unemployed_search_prob
+            # Only actively unemployed search (not caregivers or discouraged)
+            if h.labor_status == :unemployed
+                h.searching = rand(rng) < params.unemployed_search_prob
+            end
+            # Caregivers and discouraged do NOT search — they're non-participants
         end
         
         if !h.searching

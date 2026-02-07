@@ -17,6 +17,31 @@ include("fiscal_stimulus.jl")
 # Parameter Structs
 #==============================================================================#
 
+"""
+    LaborForceParams
+
+Parameters for labor force participation dynamics (Phase 13).
+Controls transitions between employed, unemployed, caregiver, and discouraged statuses.
+
+Caregivers are stay-at-home parents/eldercare providers (~7% of working-age).
+Discouraged workers have given up job search (~3-5% of working-age).
+
+These enable reporting U-3 (official unemployment) vs U-6 (broad unemployment)
+and labor force participation rate (LFPR).
+"""
+@kwdef struct LaborForceParams
+    init_caregiver_rate::Float64 = 0.07        # 7% start as caregivers
+    init_discouraged_rate::Float64 = 0.03      # 3% start as discouraged
+    employed_to_caregiver::Float64 = 0.001     # 0.1% monthly (income-neutral!)
+    caregiver_to_unemployed::Float64 = 0.012   # 1.2% monthly (~7yr avg duration, targets ~1400 at equilibrium)
+    unemployed_to_discouraged_base::Float64 = 0.04   # 4% monthly base rate (any unemployed person can become discouraged)
+    unemployed_to_discouraged_6mo::Float64 = 0.05   # 5% monthly after 6mo unemployed
+    unemployed_to_discouraged_12mo::Float64 = 0.10  # 10% monthly after 12mo
+    discouraged_to_unemployed_base::Float64 = 0.01   # 1% monthly in normal times (slow re-entry)
+    discouraged_to_unemployed_boom::Float64 = 0.03   # 3% monthly when unemp < 4% (jobs plentiful)
+    discouraged_to_unemployed_random::Float64 = 0.005 # 0.5% monthly (rare spontaneous re-entry)
+end
+
 
 
 """

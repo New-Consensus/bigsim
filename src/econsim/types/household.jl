@@ -85,6 +85,11 @@ to wealthy households who have lower MPC, dampening demand effects.
     months_unemployed::Int = 0
     months_at_job::Int = 0
     
+    # Labor Force Status (Phase 13: Labor Force Participation)
+    # :employed, :unemployed, :caregiver, :discouraged
+    # employed::Bool kept for backward compatibility; always == (labor_status == :employed)
+    labor_status::Symbol = :unemployed
+    
     # Job Search (Agent-Based)
     best_outside_offer::Float64 = 0.0
     searching::Bool = false

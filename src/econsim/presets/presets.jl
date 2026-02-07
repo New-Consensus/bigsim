@@ -11,6 +11,7 @@ module Presets
 # Import parent module types
 using ..EconSim: StockMarketParams, HousingMarketParams, BankingParams
 using ..EconSim: FedParams, QEParams, BailoutParams, StimulusParams, FirmDebtParams
+using ..EconSim: LaborForceParams
 using ..EconSim: BankingSector
 
 # Include preset definitions

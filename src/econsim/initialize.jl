@@ -501,7 +501,76 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         h.employer_id = nothing
         h.wage = 0.0
         h.months_unemployed = 1  # Start with some unemployment history
+        h.labor_status = :unemployed
     end
+    
+    # Set labor_status for employed households
+    for idx in 1:(worker_idx - 1)
+        h_idx = shuffled_indices[idx]
+        households[h_idx].labor_status = :employed
+    end
+    
+    #==========================================================================
+    STEP 3b: Initialize labor force non-participants (Phase 13: Labor Force Participation)
+    Convert some households to :caregiver and :discouraged.
+    Caregivers come from the employed pool (they left jobs).
+    Discouraged come from the unemployed pool (they gave up looking).
+    Selection is random (NOT income-biased per Zack's constraint).
+    ==========================================================================#
+    
+    n_caregiver_target = round(Int, params.n_households * 0.07)  # 7% caregivers
+    n_discouraged_target = round(Int, params.n_households * 0.03)  # 3% discouraged
+    
+    # Convert some employed → caregiver (they left the workforce)
+    employed_hh_indices = [shuffled_indices[idx] for idx in 1:(worker_idx - 1)]
+    shuffle!(rng, employed_hh_indices)
+    n_to_caregiver = min(n_caregiver_target, length(employed_hh_indices))
+    
+    for i in 1:n_to_caregiver
+        h_idx = employed_hh_indices[i]
+        h = households[h_idx]
+        h.labor_status = :caregiver
+        
+        # Remove from firm's employees list
+        if h.employer_id !== nothing
+            for f in firms
+                if f.id == h.employer_id
+                    filter!(eid -> eid != h.id, f.employees)
+                    f.target_employees = length(f.employees)
+                    break
+                end
+            end
+        end
+        
+        h.employed = false
+        h.employer_id = nothing
+        h.wage = 0.0
+    end
+    
+    # Convert some unemployed → discouraged (they gave up looking)
+    unemployed_hh_indices = Int[]
+    for idx in worker_idx:params.n_households
+        h_idx = shuffled_indices[idx]
+        if households[h_idx].labor_status == :unemployed
+            push!(unemployed_hh_indices, h_idx)
+        end
+    end
+    shuffle!(rng, unemployed_hh_indices)
+    n_to_discouraged = min(n_discouraged_target, length(unemployed_hh_indices))
+    
+    for i in 1:n_to_discouraged
+        h_idx = unemployed_hh_indices[i]
+        h = households[h_idx]
+        h.labor_status = :discouraged
+        h.months_unemployed = 6 + rand(rng, 0:12)  # Already been out 6-18 months
+    end
+    
+    _n_emp_init = count(h -> h.employed, households)
+    _n_unemp_init = count(h -> h.labor_status == :unemployed, households)
+    _n_cg_init = count(h -> h.labor_status == :caregiver, households)
+    _n_dc_init = count(h -> h.labor_status == :discouraged, households)
+    @info "Initialized labor force (Phase 13): $_n_cg_init caregivers, $_n_dc_init discouraged, " *
+          "$_n_emp_init employed, $_n_unemp_init unemployed"
     
     #==========================================================================
     STEP 4 & 5: Initialize sales history and inventory (PRIVATE FIRMS ONLY)

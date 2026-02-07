@@ -87,6 +87,9 @@ export SectorParams
 export GovtSpendingFlow
 export StockMarketParams
 
+# Phase 13: Labor Force Participation
+export LaborForceParams
+
 # Phase 11: Fed & Crisis Mechanics parameter types
 export FedParams
 export QEParams

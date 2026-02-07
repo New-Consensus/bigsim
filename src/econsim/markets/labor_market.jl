@@ -386,6 +386,7 @@ function process_layoffs!(firms::Vector{Firm}, households::Vector{Household})
             if 1 <= worker_id <= n_hh
                 h = households[worker_id]
                 h.employed = false
+                h.labor_status = :unemployed  # Phase 13: sync labor_status
                 h.employer_id = nothing
                 h.wage = 0.0
                 # months_unemployed will increment in wage dynamics phase
@@ -448,10 +449,13 @@ function process_hiring!(
     
     # PERFORMANCE: Build unemployed index vector instead of filter() (avoids 20K allocation).
     # Collect indices of unemployed households, then shuffle indices.
+    # Phase 13: Only include :unemployed status (not :caregiver or :discouraged — 
+    # they are not in the labor force and not looking for work).
     _unemployed_indices = Int[]
     sizehint!(_unemployed_indices, length(households) ÷ 10)  # ~10% expected
     for i in eachindex(households)
-        if !households[i].employed
+        h = households[i]
+        if !h.employed && h.labor_status == :unemployed
             push!(_unemployed_indices, i)
         end
     end
@@ -525,6 +529,7 @@ function process_hiring!(
                 # Hire the worker
                 push!(f.employees, h.id)
                 h.employed = true
+                h.labor_status = :employed  # Phase 13: sync labor_status
                 h.employer_id = f.id
                 h.wage = f.wage_offer
                 h.months_unemployed = 0
@@ -623,6 +628,7 @@ function run_labor_market!(
                     end
                 end
                 h.employed = false
+                h.labor_status = :unemployed  # Phase 13: sync labor_status
                 h.employer_id = nothing
                 h.wage = 0.0
                 h.months_unemployed = 0

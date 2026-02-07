@@ -141,7 +141,10 @@ function real_us_economy_params()
             max_debt_to_revenue = 4.0,       # Higher base limit
             principal_repayment_rate = 0.008, # Slower paydown
             insolvency_months = 4            # More tolerance for distress
-        )
+        ),
+        
+        # Labor force participation (Phase 13)
+        labor_force_params = LaborForceParams()
     )
 end
 

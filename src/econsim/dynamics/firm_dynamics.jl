@@ -144,6 +144,7 @@ function process_bankruptcy!(
         if 1 <= emp_id <= n_hh
             h = households[emp_id]
             h.employed = false
+            h.labor_status = :unemployed  # Phase 13: sync labor_status
             h.employer_id = nothing
             h.wage = 0.0
             # Don't reset months_unemployed - they just became unemployed

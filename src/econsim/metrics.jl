@@ -50,6 +50,11 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     
     # Labor Market
     unemployment_rate::Float64 = 0.0
+    unemployment_rate_u3::Float64 = 0.0    # unemployed / (employed + unemployed) — official rate
+    unemployment_rate_u6::Float64 = 0.0    # (unemployed + discouraged) / (employed + unemployed + discouraged)
+    labor_force_participation::Float64 = 0.0  # (employed + unemployed) / total working-age
+    n_caregivers::Int = 0
+    n_discouraged::Int = 0
     avg_wage::Float64 = 0.0
     
     # Prices
@@ -235,10 +240,12 @@ function collect_metrics(
     # Output & Activity
     ==========================================================================#
     
-    # PERFORMANCE: Single pass over households for consumption, wage, unemployment
+    # PERFORMANCE: Single pass over households for consumption, wage, unemployment, labor status
     goods_consumption = 0.0
     n_households = length(households)
     n_unemployed = 0
+    _n_caregivers = 0
+    _n_discouraged = 0
     _sum_wages = 0.0
     _n_employed = 0
     _total_hh_wealth = 0.0
@@ -249,7 +256,11 @@ function collect_metrics(
     _n_shareholders = 0
     for h in households
         goods_consumption += h.consumption
-        if !h.employed
+        if h.labor_status == :caregiver
+            _n_caregivers += 1
+        elseif h.labor_status == :discouraged
+            _n_discouraged += 1
+        elseif !h.employed
             n_unemployed += 1
         else
             _sum_wages += h.wage
@@ -335,7 +346,32 @@ function collect_metrics(
         end
     end
     
-    unemployment_rate = n_unemployed / n_households
+    # Backward-compatible unemployment_rate: non-employed (excluding caregivers) / non-caregiver population.
+    # Caregivers are voluntary non-participants (stay-at-home parents) — they are NOT labor market slack.
+    # Including them would inflate the rate from ~7% to ~14%, breaking all internal step function logic
+    # (hiring caps, government spending, Fed decisions) that was calibrated for ~5-7%.
+    n_labor_eligible = n_households - _n_caregivers
+    n_not_employed_eligible = n_unemployed + _n_discouraged  # People who WANT to work
+    unemployment_rate = n_labor_eligible > 0 ? n_not_employed_eligible / n_labor_eligible : 0.0
+    
+    # U-3: official unemployment = (unemployed + discouraged who are "recent") / labor force
+    # In our model, the labor force = everyone except caregivers.
+    # "Unemployed" in the BLS sense = not working AND actively seeking = 
+    # anyone with labor_status :unemployed (plus those laid off this step).
+    # 
+    # Key insight: In the real world, U-3 excludes only "not in labor force" (caregivers, 
+    # students, retired, etc). Discouraged workers ARE counted in U-6 but NOT U-3.
+    # Our model's labor force = employed + unemployed (those actively seeking).
+    # Discouraged = gave up seeking, NOT in labor force for U-3 purposes.
+    labor_force = _n_employed + n_unemployed
+    unemployment_rate_u3 = labor_force > 0 ? n_unemployed / labor_force : 0.0
+    
+    # U-6: broad unemployment = (unemployed + discouraged) / (labor force + discouraged)
+    broad_labor_force = labor_force + _n_discouraged
+    unemployment_rate_u6 = broad_labor_force > 0 ? (n_unemployed + _n_discouraged) / broad_labor_force : 0.0
+    
+    # LFPR: labor force participation rate = labor force / total working-age
+    labor_force_participation = n_households > 0 ? labor_force / n_households : 0.0
     avg_wage = _n_employed > 0 ? _sum_wages / _n_employed : 0.0
     
     avg_price = _n_active > 0 ? _sum_price / _n_active : 1.0
@@ -602,6 +638,11 @@ function collect_metrics(
         total_consumption = total_consumption,
         total_production = total_production,
         unemployment_rate = unemployment_rate,
+        unemployment_rate_u3 = unemployment_rate_u3,
+        unemployment_rate_u6 = unemployment_rate_u6,
+        labor_force_participation = labor_force_participation,
+        n_caregivers = _n_caregivers,
+        n_discouraged = _n_discouraged,
         avg_wage = avg_wage,
         avg_price = avg_price,
         inflation = inflation,

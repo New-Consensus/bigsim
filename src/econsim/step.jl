@@ -27,6 +27,93 @@ function is_govt_worker(h::Household, firms::Vector{Firm})
 end
 
 #==============================================================================#
+# Labor Force Transitions (Phase 13: Labor Force Participation)
+#==============================================================================#
+
+"""
+    process_labor_transitions!(households, firms, labor_params::LaborForceParams, 
+                                unemployment_rate_u3::Float64, rng)
+
+Process monthly labor force status transitions:
+- employed → caregiver (small random chance, income-neutral)
+- caregiver → unemployed (re-enters labor force, starts looking)
+- unemployed → discouraged (gives up after long unemployment)
+- discouraged → unemployed (starts looking again, economy-dependent)
+
+When someone becomes a caregiver: removed from firm, becomes non-participant.
+When someone re-enters (caregiver/discouraged → unemployed): joins labor force,
+the existing job search mechanism finds them work.
+"""
+function process_labor_transitions!(households, firms, labor_params::LaborForceParams, 
+                                     unemployment_rate_u3::Float64, rng)
+    # Build firm lookup for removing employees from firms
+    firm_by_id = Dict{Int, Firm}()
+    for f in firms
+        firm_by_id[f.id] = f
+    end
+    
+    for h in households
+        if h.labor_status == :employed
+            # employed → caregiver (income-neutral random chance)
+            if rand(rng) < labor_params.employed_to_caregiver
+                h.labor_status = :caregiver
+                h.employed = false
+                h.prior_wage = h.wage  # Save for UI if they re-enter later
+                h.wage = 0.0
+                h.months_unemployed = 0
+                h.months_at_job = 0
+                
+                # Remove from firm
+                if h.employer_id !== nothing
+                    f = get(firm_by_id, h.employer_id, nothing)
+                    if f !== nothing
+                        filter!(eid -> eid != h.id, f.employees)
+                    end
+                end
+                h.employer_id = nothing
+            end
+            
+        elseif h.labor_status == :caregiver
+            # caregiver → unemployed (re-enters labor force)
+            if rand(rng) < labor_params.caregiver_to_unemployed
+                h.labor_status = :unemployed
+                # employed stays false, they start looking for work
+                h.months_unemployed = 0
+            end
+            
+        elseif h.labor_status == :unemployed
+            # unemployed → discouraged (gives up)
+            # Rate depends on duration: longer unemployment → higher chance of giving up
+            discouraged_rate = labor_params.unemployed_to_discouraged_base
+            if h.months_unemployed >= 12
+                discouraged_rate = labor_params.unemployed_to_discouraged_12mo
+            elseif h.months_unemployed >= 6
+                discouraged_rate = labor_params.unemployed_to_discouraged_6mo
+            end
+            if rand(rng) < discouraged_rate
+                h.labor_status = :discouraged
+            end
+            
+        elseif h.labor_status == :discouraged
+            # discouraged → unemployed (starts looking again)
+            # Rate depends on economy: higher re-entry when unemployment is low
+            reentry_rate = if unemployment_rate_u3 < 0.04
+                labor_params.discouraged_to_unemployed_boom
+            else
+                labor_params.discouraged_to_unemployed_base
+            end
+            # Also a small random chance regardless of conditions
+            reentry_rate = max(reentry_rate, labor_params.discouraged_to_unemployed_random)
+            
+            if rand(rng) < reentry_rate
+                h.labor_status = :unemployed
+                h.months_unemployed = 0  # Fresh start looking
+            end
+        end
+    end
+end
+
+#==============================================================================#
 # Step Function
 #==============================================================================#
 
@@ -105,6 +192,8 @@ function step!(
     foreclosure_params::ForeclosureParams = ForeclosureParams(),
     # Phase 12: Fiscal Stimulus
     stimulus_params::StimulusParams = StimulusParams(),
+    # Phase 13: Labor Force Participation
+    labor_force_params::LaborForceParams = LaborForceParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -606,6 +695,37 @@ function step!(
     ==========================================================================#
     
     run_labor_market!(active_firms, households, params; rng=rng)
+    
+    #==========================================================================
+    # Phase 7b: LABOR FORCE TRANSITIONS (Phase 13: Labor Force Participation)
+    # Process transitions between employed/unemployed/caregiver/discouraged.
+    # Runs AFTER labor market matching so new hires are already placed.
+    # Caregivers and discouraged are non-participants — not counted in U-3.
+    ==========================================================================#
+    
+    # Compute current U-3 for discouraged re-entry logic
+    _n_emp_for_lf = 0
+    _n_unemp_for_lf = 0
+    for h in households
+        if h.labor_status == :employed
+            _n_emp_for_lf += 1
+        elseif h.labor_status == :unemployed
+            _n_unemp_for_lf += 1
+        end
+    end
+    _lf_total = _n_emp_for_lf + _n_unemp_for_lf
+    _current_u3 = _lf_total > 0 ? _n_unemp_for_lf / _lf_total : 0.0
+    
+    process_labor_transitions!(households, firms, labor_force_params, _current_u3, rng)
+    
+    # Ensure employed bool stays in sync with labor_status after transitions
+    for h in households
+        if h.labor_status == :employed
+            h.employed = true
+        else
+            h.employed = false
+        end
+    end
     
     #==========================================================================
     # Phase 8: WAGE PAYMENT PHASE
@@ -1828,8 +1948,10 @@ function step!(
             h.prior_wage = h.wage  # Update prior wage while employed
             h.ui_weeks_claimed = 0  # Reset UI counter while employed
             h.received_stimulus_check = false  # Reset for next stimulus round
-        else
-            h.months_unemployed += 1  # Already tracked elsewhere, but ensure increment
+        elseif h.labor_status == :unemployed || h.labor_status == :discouraged
+            # Phase 13: Both unemployed and discouraged track time without work
+            # (used for discouraged transition thresholds). Caregivers don't increment.
+            h.months_unemployed += 1
         end
     end
     
@@ -1872,6 +1994,9 @@ function step!(
     
     for h in households
         if h.employed; continue; end
+        # Phase 13: Only :unemployed receive UI. Caregivers left voluntarily,
+        # discouraged have exhausted benefits or are no longer actively seeking.
+        if h.labor_status != :unemployed; continue; end
         _n_unemployed_for_stimulus += 1
         # Update weeks claimed (convert months to weeks: 1 month ≈ 4.33 weeks)
         h.ui_weeks_claimed += 4  # Approximate weekly increment per month
@@ -2088,9 +2213,11 @@ function step!(
     
     # PERFORMANCE: Pre-build unemployed list once for all non-private hiring phases (15b/c/d).
     # Was calling filter(h -> !h.employed, households) 3 separate times.
+    # Phase 13: Only include :unemployed (not caregivers or discouraged — non-participants).
     _unemployed_for_hiring = Int[]  # Store indices for O(1) household access
     for i in eachindex(households)
-        if !households[i].employed
+        h = households[i]
+        if !h.employed && h.labor_status == :unemployed
             push!(_unemployed_for_hiring, i)
         end
     end
@@ -2129,6 +2256,7 @@ function step!(
                     if h.employed; continue; end  # May have been hired already
                     _hired_count += 1
                     h.employed = true
+                    h.labor_status = :employed  # Phase 13: sync labor_status
                     h.employer_id = f.id
                     h.wage = f.wage_offer
                     h.months_unemployed = 0
@@ -2144,6 +2272,7 @@ function step!(
                     emp_id = pop!(f.employees)
                     h = households[emp_id]
                     h.employed = false
+                    h.labor_status = :unemployed  # Phase 13: sync labor_status
                     h.employer_id = nothing
                     h.wage = 0.0
                     h.months_unemployed = 0
@@ -2196,6 +2325,7 @@ function step!(
                     if h.employed; continue; end  # May have been hired already
                     _hired_count_np += 1
                     h.employed = true
+                    h.labor_status = :employed  # Phase 13: sync labor_status
                     h.employer_id = f.id
                     h.wage = f.wage_offer
                     h.months_unemployed = 0
@@ -2212,6 +2342,7 @@ function step!(
                     if 1 <= emp_id <= length(households)
                         h = households[emp_id]
                         h.employed = false
+                        h.labor_status = :unemployed  # Phase 13: sync labor_status
                         h.employer_id = nothing
                         h.wage = 0.0
                         h.months_unemployed = 0
@@ -2254,6 +2385,7 @@ function step!(
                     if h.employed; continue; end  # May have been hired already
                     _hired_count_rel += 1
                     h.employed = true
+                    h.labor_status = :employed  # Phase 13: sync labor_status
                     h.employer_id = f.id
                     h.wage = f.wage_offer
                     h.months_unemployed = 0
@@ -2269,6 +2401,7 @@ function step!(
                 if 1 <= emp_id <= length(households)
                     h = households[emp_id]
                     h.employed = false
+                    h.labor_status = :unemployed  # Phase 13: sync labor_status
                     h.employer_id = nothing
                     h.wage = 0.0
                     h.months_unemployed = 0
@@ -2587,6 +2720,8 @@ function run_simulation(
     foreclosure_params::ForeclosureParams = ForeclosureParams(),
     # Phase 12: Fiscal Stimulus
     stimulus_params::StimulusParams = StimulusParams(),
+    # Phase 13: Labor Force Participation
+    labor_force_params::LaborForceParams = LaborForceParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -2631,6 +2766,8 @@ function run_simulation(
             foreclosure_params = foreclosure_params,
             # Phase 12: Stimulus params
             stimulus_params = stimulus_params,
+            # Phase 13: Labor Force Participation
+            labor_force_params = labor_force_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -2700,6 +2837,8 @@ function run_simulation_with_economy(
     foreclosure_params::ForeclosureParams = ForeclosureParams(),
     # Phase 12: Fiscal Stimulus
     stimulus_params::StimulusParams = StimulusParams(),
+    # Phase 13: Labor Force Participation
+    labor_force_params::LaborForceParams = LaborForceParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -2730,6 +2869,7 @@ function run_simulation_with_economy(
         bailout_params = bailout_params,
         foreclosure_params = foreclosure_params,
         stimulus_params = stimulus_params,
+        labor_force_params = labor_force_params,
         rng = rng,
     )
     
