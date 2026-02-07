@@ -376,18 +376,27 @@ function update_fed_rate!(
     # Crisis exit requires sustained normalization, not just one good month.
     # We track consecutive_normal_months separately from months_in_crisis.
     if fed.is_crisis_mode
-        conditions_normal = unemployment < params.rate_cut_unemployment_trigger &&
-                           stock_annual_return > -0.05 &&  # Stocks not falling >5%/yr (relaxed from >0)
-                           housing_annual_return > -0.05    # Housing not falling >5%/yr
+        # Crisis exit: labor market must be OK + assets not in freefall.
+        # Use a lenient threshold for asset returns — we want to exit crisis
+        # during normal post-crash recovery, not wait for a full bull market.
+        # The entry triggers (-20% stocks, -10% housing) are much stricter than
+        # exit conditions — this asymmetry is realistic (Fed is slow to tighten).
+        labor_ok = unemployment < params.rate_cut_unemployment_trigger
+        assets_ok = stock_annual_return > -0.15 && housing_annual_return > -0.10
         
-        if conditions_normal
+        if labor_ok && assets_ok
             fed.consecutive_normal_months += 1
+        elseif !labor_ok
+            fed.consecutive_normal_months = 0  # Labor deterioration: full reset
         else
-            fed.consecutive_normal_months = 0  # Reset on any bad month
+            # Asset weakness but labor OK: slow decay instead of full reset
+            # This prevents stock volatility from perpetually blocking crisis exit
+            fed.consecutive_normal_months = max(0, fed.consecutive_normal_months - 1)
         end
         
-        # Need 12 consecutive normal months to exit crisis (was 24, too strict)
-        if fed.consecutive_normal_months >= 12
+        # Need 6 consecutive normal months to exit crisis
+        # (12 was too strict — with 2-3 stock crashes per 60yr, Fed never exits)
+        if fed.consecutive_normal_months >= 6
             fed.is_crisis_mode = false
             fed.months_in_crisis = 0
             fed.consecutive_normal_months = 0
