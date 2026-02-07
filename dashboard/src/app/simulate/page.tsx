@@ -735,13 +735,20 @@ export default function SimulatorPage() {
                     />
                     <MetricCard
                       label="Employed"
-                      value={result.final.n_employed.toString()}
+                      value={(() => {
+                        const f = result.final as unknown as Record<string, number>;
+                        if (f.n_employed != null) return f.n_employed.toString();
+                        const h = result.history[result.history.length - 1];
+                        return ((h.private_employment ?? 0) + (h.government_employment ?? 0) + 
+                         (h.nonprofit_employment ?? 0) + (h.religious_employment ?? 0) +
+                         (h.contractor_employment ?? 0) + (h.self_employed_employment ?? 0)).toString();
+                      })()}
                       icon="💼"
                       color="green"
                     />
                     <MetricCard
                       label="Avg Wage"
-                      value={`$${result.final.avg_wage.toFixed(2)}`}
+                      value={`$${(result.final.avg_wage ?? 0).toFixed(2)}`}
                       icon="💰"
                       color="blue"
                     />
