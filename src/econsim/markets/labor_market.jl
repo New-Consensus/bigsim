@@ -497,27 +497,26 @@ function process_hiring!(
     elseif unemp_rate_now > 0.07
         cap_rate = 0.020 + (unemp_rate_now - 0.07) / 0.02 * 0.005
     elseif unemp_rate_now > 0.06
-        cap_rate = 0.018
+        cap_rate = 0.020  # Moderate slack
     elseif unemp_rate_now > 0.05
-        cap_rate = 0.015  # Above target: moderate hiring
+        cap_rate = 0.018  # Above target: solid hiring
     elseif unemp_rate_now > 0.04
         # Near target range (4-5%): hiring roughly replaces separations
-        cap_rate = 0.012
+        cap_rate = 0.014
     elseif unemp_rate_now > 0.03
-        # Below target: tighten to let unemployment rise toward 4%
-        cap_rate = 0.008
+        # Below target: tighten somewhat to let unemployment rise toward 4%
+        cap_rate = 0.010
     elseif unemp_rate_now > 0.02
-        # Well below target: significantly restrict hiring
-        cap_rate = 0.005
+        # Well below target: restrict hiring more firmly
+        cap_rate = 0.007
     else
-        # Extremely low (<2%): minimal hiring — frictional floor enforcement
-        cap_rate = 0.003
+        # Extremely low (<2%): strong friction — frictional floor enforcement
+        cap_rate = 0.005
     end
-    # Floor of 6 (not 12): enough to prevent total hiring freeze but low enough
-    # to maintain frictional unemployment. With 50% match probability, floor of 6
-    # yields ~3 actual hires/month — well below the ~15 separations/month,
-    # ensuring unemployment rises when it's too low.
-    max_hires_economy = max(6, round(Int, length(households) * cap_rate))
+    # Floor of 8: enough to prevent total hiring freeze and structural drift upward,
+    # but lower than the old floor of 12 which allowed too-fast clearing.
+    # With 50% match probability, floor of 8 yields ~4 actual hires/month.
+    max_hires_economy = max(8, round(Int, length(households) * cap_rate))
     total_hired = 0
     
     # Match workers to firms
