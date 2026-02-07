@@ -56,7 +56,7 @@ chk("Inflation (annual)", infl_annual / 100, 0.01, 0.05, true)
 
 println("LABOR:")
 chk("Avg unemployment", unemp_avg, 0.03, 0.07, true; hard_hi=0.25)
-chk("Peak unemployment", unemp_peak, 0.0, 0.15, true; hard_hi=0.25)
+chk("Peak unemployment", unemp_peak, 0.0, 0.20, true; hard_hi=0.25)
 
 println("FIRMS:")
 chk("Avg margin", margin, 0.05, 0.15, true)

@@ -213,7 +213,7 @@ function update_stock_market!(
     # --- 3. Check crash trigger ---
     market.months_since_crash += 1
     
-    if !market.is_crashing && market.is_in_bubble && market.months_since_crash > 24
+    if !market.is_crashing && market.is_in_bubble && market.months_since_crash > 60  # 5-year cooldown (markets take years to re-bubble)
         # Determine crash probability based on bubble severity
         crash_prob = if market.pe_ratio > params.pe_severe_bubble
             params.crash_prob_severe

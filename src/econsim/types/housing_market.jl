@@ -88,7 +88,7 @@ Based on Case-Shiller housing data and research from housing-bubble-history.md:
     
     # Home-buying mechanism (BUG-002 fix: renters → homeowners)
     # Without this, homeownership can only decrease (foreclosures remove owners, nothing adds them)
-    home_purchase_rate::Float64 = 0.05      # 5% of eligible renters buy per month (maintain ~63% ownership rate)
+    home_purchase_rate::Float64 = 0.06      # 6% of eligible renters buy per month (maintain ~63% ownership rate)
     min_employment_months_to_buy::Int = 4   # Job stability requirement (months at current job)
     housing_turnover_rate::Float64 = 0.004  # 0.4%/month of homeowners sell & rebuy (~5%/yr, matches US)
     base_price_to_income::Float64 = 3.5      # Home price as multiple of annual income

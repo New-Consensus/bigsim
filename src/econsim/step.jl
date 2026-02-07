@@ -2470,7 +2470,7 @@ function step!(
     if economy.stock_market.is_crashing && economy.stock_market.monthly_return < 0
         # Corporate loans are riskier than mortgages in a stock crash — firms go 
         # bankrupt faster than homeowners get foreclosed
-        mtm_loss_rate = abs(economy.stock_market.monthly_return) * 2.0  # Higher multiplier
+        mtm_loss_rate = abs(economy.stock_market.monthly_return) * 1.2  # Moderate multiplier (corporate loans less levered than MBS)
         for bank in economy.banking_sector.banks
             if !bank.is_insolvent
                 mtm_loss = bank.firm_loans * mtm_loss_rate

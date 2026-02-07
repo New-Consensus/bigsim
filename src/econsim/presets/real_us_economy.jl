@@ -48,18 +48,18 @@ function real_us_economy_params()
         # - With 2-3 year bubbles, expect ~1-4 crashes per 40 years
         stock_market_params = StockMarketParams(
             base_pe = 17.0,
-            pe_bubble_threshold = 23.0,      # Bubble territory — must be reachable by momentum from base_pe 17
+            pe_bubble_threshold = 22.0,      # Bubble territory — reachable from base_pe 17 (needs +5 P/E points)
             pe_severe_bubble = 32.0,         # Dot-com level
             growth_bubble_threshold = 0.15,  # 15% annual growth = bubble
             bubble_years_trigger = 2,        # Need 2 years of high growth
-            crash_prob_base = 0.03,          # 3% monthly when in bubble (~31% annual)
+            crash_prob_base = 0.02,          # 2% monthly when in bubble (~22% annual)
             crash_prob_severe = 0.10,        # 10% monthly when severe (~72% annual)
             crash_mean = -0.40,              # Bigger crashes (avg -40%)
             crash_std = 0.15,
             crash_floor = -0.60,             # Can crash up to 60%
             volatility = 0.05,               # 5% volatility
             pe_adjustment_speed = 0.15,      # Moderate P/E adjustment (was 0.20)
-            speculation_momentum = 0.25,     # Strong FOMO — needs to push P/E from 17 to 23+ for bubbles
+            speculation_momentum = 0.30,     # Strong FOMO — needs to push P/E from 17 to 21+ for bubbles
             momentum_persistence = 0.95      # Very sticky momentum — bubbles build over years
         ),
         
