@@ -150,7 +150,12 @@ function collect_rent!(
     total_rent = 0.0
     
     for h in households
-        # Everyone pays rent (simplified - no homeownership distinction)
+        # Skip homeowners — they pay housing costs through mortgage payments
+        # Renters (h.home_value == 0) pay rent to the housing sector
+        if h.home_value > 0
+            continue  # Homeowner: housing cost is mortgage, not rent
+        end
+
         rent_payment = housing.current_rent
         
         # Can't pay more than you have
@@ -164,8 +169,9 @@ function collect_rent!(
     end
     
     housing.landlord_income = total_rent
-    housing.occupied_units = length(households)  # Everyone housed
-    housing.vacancy_rate = 1.0 - (housing.occupied_units / max(housing.total_units, 1))
+    n_renters = count(h -> h.home_value <= 0, households)
+    housing.occupied_units = n_renters
+    housing.vacancy_rate = 1.0 - (n_renters / max(housing.total_units, 1))
     
     # === LANDLORD PROFIT ===
     # Operating costs are real spending (maintenance, property tax, repairs)
