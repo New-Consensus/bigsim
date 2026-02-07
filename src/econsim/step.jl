@@ -845,20 +845,34 @@ function step!(
     for firm in active_firms
         wage_bill = 0.0
         
+        # BUG-12 FIX: Religious firms must not pay wages from negative cash.
+        # They can never go bankrupt (hardcoded in firm_dynamics.jl), so negative
+        # cash = money created from nothing. Cap wages at available cash.
+        n_emps = length(firm.employees)
+        full_wage_bill = firm.wage_offer * n_emps
+        if firm.sector == :religious && firm.cash < full_wage_bill
+            available_cash = max(0.0, firm.cash)
+            # Scale wages proportionally: workers get partial pay
+            wage_ratio = n_emps > 0 ? available_cash / max(full_wage_bill, 1.0) : 0.0
+            actual_wage = firm.wage_offer * wage_ratio
+        else
+            actual_wage = firm.wage_offer
+        end
+        
         # Pay each employee
         for emp_id in firm.employees
             if 1 <= emp_id <= length(households)
                 h = households[emp_id]
                 
                 # Pay wage (income already reset to 0 at step start — BUG 18 FIX)
-                h.income += firm.wage_offer
-                h.wealth += firm.wage_offer
-                h.wage = firm.wage_offer
+                h.income += actual_wage
+                h.wealth += actual_wage
+                h.wage = actual_wage
                 
                 # Increment job tenure
                 h.months_at_job += 1
                 
-                wage_bill += firm.wage_offer
+                wage_bill += actual_wage
             end
         end
         
@@ -1088,6 +1102,16 @@ function step!(
     for f in govt_firms_cached
         worker_share = length(f.employees) / total_govt_workers_9a
         f.cash += gf.direct_payroll * worker_share  # Budget allocation
+        
+        # BUG-13 FIX: Cap government firm cash to prevent unbounded accumulation.
+        # When firms lose workers, budget injection > wage bill, and slow hiring
+        # means excess cash piles up for months. Cap at 3 months of full-staff wages.
+        max_govt_cash = f.wage_offer * max(f.initial_employees, 1) * 3.0
+        if f.cash > max_govt_cash
+            excess = f.cash - max_govt_cash
+            f.cash = max_govt_cash
+            govt.tax_revenue += excess  # Return excess to government
+        end
     end
     
     # --- Grants: Revenue allocated to nonprofit establishments ---

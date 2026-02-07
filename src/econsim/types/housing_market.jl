@@ -593,7 +593,7 @@ function process_home_purchases!(
     credit_adjustment = banking_sector.credit_cycle_state * 0.3  # ±0.15 from credit cycle
     
     effective_rate = base_rate * (1.0 + unemp_adjustment + credit_adjustment)
-    effective_rate = clamp(effective_rate, 0.002, 0.020)  # Floor/ceiling for stability
+    effective_rate = clamp(effective_rate, 0.003, 0.025)  # Floor/ceiling for stability
     
     # --- Determine effective max LTV from banking sector ---
     effective_max_ltv = banking_sector.current_max_ltv
