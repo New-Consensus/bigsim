@@ -941,19 +941,9 @@ function step!(
         end
     end
     
-    # Tax investment income (dividends + bank interest distributed to households)
-    # US effective rate on qualified dividends / capital gains: ~15-20%
-    investment_tax_rate = govt.investment_tax_rate
-    investment_tax = 0.0
-    for h in households
-        if h.investment_income > 0
-            tax = h.investment_income * investment_tax_rate
-            h.wealth -= tax
-            h.income -= tax
-            h.wealth = max(0.0, h.wealth)
-            investment_tax += tax
-        end
-    end
+    # NOTE: Investment income tax moved to Phase 16d (after all dividends distributed).
+    # Firm dividends (Phase 13b) and CommercialBank dividends (Phase 16) are the main
+    # sources — taxing here in Phase 9 would miss them entirely due to phase ordering.
     
     # Collect corporate taxes from profitable firms (use last period's profit)
     total_profits = sum((max(0.0, f.profit) for f in active_firms); init=0.0)
@@ -967,7 +957,7 @@ function step!(
         end
     end
     
-    govt.tax_revenue = income_tax + corporate_tax + investment_tax
+    govt.tax_revenue = income_tax + corporate_tax
     
     #==========================================================================
     # Phase 9 (transfer programs): EITC, SNAP, Medicaid
@@ -2839,6 +2829,27 @@ function step!(
     
     # Liquidate REO inventory
     liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+    
+    #==========================================================================
+    # Phase 16d: INVESTMENT INCOME TAX
+    # Tax dividends and investment income AFTER all sources have been distributed:
+    # - Firm dividends (Phase 13b)
+    # - Banking sector dividends (Phase 10)
+    # - CommercialBank dividends (Phase 16)
+    # Previously in Phase 9, this missed 90%+ of investment income due to ordering.
+    ==========================================================================#
+    investment_tax_rate = govt.investment_tax_rate
+    investment_tax = 0.0
+    for h in households
+        if h.investment_income > 0
+            tax = h.investment_income * investment_tax_rate
+            h.wealth -= tax
+            h.income -= tax
+            h.wealth = max(0.0, h.wealth)
+            investment_tax += tax
+        end
+    end
+    govt.tax_revenue += investment_tax  # Add to revenue collected in Phase 9
     
     #==========================================================================
     # Phase 17: DATA COLLECTION PHASE
