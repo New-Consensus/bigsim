@@ -495,16 +495,16 @@ function process_hiring!(
     # Need cap ≈ 28 attempts → cap_rate ≈ 0.028 at equilibrium.
     # Rates are scale-independent; floor handles very small economies.
     if unemp_rate_now > 0.09
-        cap_rate = 0.080  # High unemployment: aggressive recovery
+        cap_rate = 0.090  # High unemployment: aggressive recovery
     elseif unemp_rate_now > 0.07
-        cap_rate = 0.060 + (unemp_rate_now - 0.07) / 0.02 * 0.020
+        cap_rate = 0.070 + (unemp_rate_now - 0.07) / 0.02 * 0.020
     elseif unemp_rate_now > 0.06
-        cap_rate = 0.055  # Moderate slack: strong hiring
+        cap_rate = 0.060  # Moderate slack: strong hiring
     elseif unemp_rate_now > 0.05
-        cap_rate = 0.045  # Above target: solid recovery
+        cap_rate = 0.050  # Above target: solid recovery
     elseif unemp_rate_now > 0.04
         # Target range (4-5%): hiring roughly matches separations
-        cap_rate = 0.028
+        cap_rate = 0.032
     elseif unemp_rate_now > 0.03
         # Below target: tighten to let unemployment rise toward 4%
         cap_rate = 0.020
