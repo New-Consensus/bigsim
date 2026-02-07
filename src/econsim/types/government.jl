@@ -35,9 +35,9 @@ The government acts as an automatic stabilizer:
     debt::Float64 = 0.0
     income_tax_rate::Float64 = 0.22        # 22% effective rate (federal income 12% + FICA 7.65% + state ~3%)
     corporate_tax_rate::Float64 = 0.12     # 12% corporate profits tax (effective rate after deductions)
-    base_spending::Float64 = 0.16          # 16% of potential GDP as baseline spending (stable)
+    base_spending::Float64 = 0.17          # 17% of potential GDP as baseline spending (with counter-cyclical adj reaches ~20-22%)
     target_unemployment::Float64 = 0.05    # 5% natural unemployment rate
-    spending_response::Float64 = 10.0      # +10% spending per 1pp above target (gap in decimal: 10*0.01=10%)
+    spending_response::Float64 = 8.0       # +8% spending per 1pp above target (reduced from 10 to limit deficit growth)
     potential_gdp::Float64 = 0.0           # Estimated potential GDP at full employment (set at init)
     # Transfer program tracking (reset each step, populated by process_government_transfers!)
     monthly_eitc_spending::Float64 = 0.0

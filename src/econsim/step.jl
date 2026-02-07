@@ -818,8 +818,8 @@ function step!(
     
     # Ensure employed bool stays in sync with labor_status after transitions
     for h in households
-        if h.labor_status == :employed
-            h.employed = true
+        if h.labor_status == :employed || h.labor_status == :caregiver
+            h.employed = true  # Caregivers stay employed (partner works)
         else
             h.employed = false
         end
@@ -1031,25 +1031,22 @@ function step!(
     # Graduated approach: mild pressure at moderate debt, stronger at high debt.
     # Thresholds set generously (Japan operates at >250% for decades) to allow
     # sufficient counter-cyclical stimulus during the initial adjustment period.
-    if debt_ratio > 2.0  # Above 200% of GDP (Japan territory)
-        # Strong fiscal consolidation: reduce spending by up to 15%
-        consolidation = min(0.15, (debt_ratio - 2.0) * 0.15)
+    if debt_ratio > 1.5  # Above 150% of GDP — strong consolidation
+        consolidation = min(0.20, (debt_ratio - 1.5) * 0.20)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 1.5  # Above 150% of GDP
-        # Moderate consolidation: reduce spending by up to 8%
-        consolidation = min(0.08, (debt_ratio - 1.5) * 0.16)
+    elseif debt_ratio > 1.0  # Above 100% of GDP — moderate
+        consolidation = min(0.10, (debt_ratio - 1.0) * 0.20)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 1.0  # Above 100% of GDP (US current level)
-        # Mild consolidation: reduce spending by up to 3%
-        consolidation = min(0.03, (debt_ratio - 1.0) * 0.06)
+    elseif debt_ratio > 0.6  # Above 60% of GDP — mild
+        consolidation = min(0.05, (debt_ratio - 0.6) * 0.125)
         govt.spending *= (1.0 - consolidation)
     end
     
     # Hard brake at extreme levels (sovereign debt crisis):
     # Japan has operated above 250% for decades, so use 400% as the hard cap
-    if debt_ratio > 4.0  # Above 400% - sovereign debt crisis territory
+    if debt_ratio > 2.5  # Sovereign crisis at 250%
         govt.spending = min(govt.spending, govt.tax_revenue * 1.05)
-    elseif debt_ratio > 3.5  # Above 350% - severe fiscal stress
+    elseif debt_ratio > 2.0  # Severe stress at 200%
         govt.spending *= 0.92
     end
     
@@ -1164,6 +1161,7 @@ function step!(
             donation = h.income * 0.015  # 1.5% of income
             donation = min(donation, h.wealth * 0.05)  # Safety: max 5% of wealth
             h.wealth -= donation
+            h.income -= donation
             h.wealth = max(0.0, h.wealth)
             total_np_donations += donation
         end
@@ -1192,6 +1190,7 @@ function step!(
                 donation = h.income * 0.035  # 3.5% of income (tithing)
                 donation = min(donation, h.wealth * 0.05)  # Safety cap
                 h.wealth -= donation
+                h.income -= donation
                 h.wealth = max(0.0, h.wealth)
                 total_rel_donations += donation
             end
@@ -2108,6 +2107,7 @@ function step!(
         if h.employed
             ui_tax = h.wage * ui_tax_rate
             h.wealth -= ui_tax
+            h.income -= ui_tax
             h.wealth = max(0.0, h.wealth)
         end
     end
