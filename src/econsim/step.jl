@@ -1799,21 +1799,25 @@ function step!(
             continue
         end
         
-        # Calculate total debt (working capital + investment loans)
-        debt = total_debt(firm)
+        # Phase 13a handles WORKING CAPITAL loans only.
+        # Investment loans are already serviced in Phase 4 via
+        # process_investment_loan_payments!() — including them here
+        # would cause double amortization (2%/month instead of 1%/month),
+        # keeping firm debt/GDP artificially low (~7% vs target 25-80%).
+        wc_debt = firm.loan_balance
         
-        if debt <= 0
+        if wc_debt <= 0
             firm.debt_service_due = 0.0
             firm.months_debt_distress = max(0, firm.months_debt_distress - 1)
             continue
         end
         
-        # Calculate debt service:
-        # 1. Interest = debt × monthly rate
-        # 2. Principal = debt × repayment rate
+        # Calculate debt service on working capital only:
+        # 1. Interest = wc_debt × monthly rate
+        # 2. Principal = wc_debt × repayment rate
         monthly_interest_rate = firm.firm_interest_rate / 12
-        interest_payment = debt * monthly_interest_rate
-        principal_payment = debt * firm_debt_params.principal_repayment_rate
+        interest_payment = wc_debt * monthly_interest_rate
+        principal_payment = wc_debt * firm_debt_params.principal_repayment_rate
         
         debt_service = interest_payment + principal_payment
         firm.debt_service_due = debt_service
@@ -1824,13 +1828,8 @@ function step!(
             firm.cash -= debt_service
             total_debt_service_paid += debt_service
             
-            # Pay down principal (reduce both loan types proportionally)
-            if debt > 0
-                wc_share = firm.loan_balance / debt
-                inv_share = firm.investment_loan / debt
-                firm.loan_balance = max(0.0, firm.loan_balance - principal_payment * wc_share)
-                firm.investment_loan = max(0.0, firm.investment_loan - principal_payment * inv_share)
-            end
+            # Pay down working capital principal only
+            firm.loan_balance = max(0.0, firm.loan_balance - principal_payment)
             
             # Recover from distress (slowly)
             firm.months_debt_distress = max(0, firm.months_debt_distress - 1)

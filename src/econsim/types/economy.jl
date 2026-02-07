@@ -207,7 +207,7 @@ Parameters controlling wage dynamics and labor market adjustment.
     reservation_decay_rate::Float64 = 0.02
 
     # COLA (cost-of-living adjustment) parameters
-    target_cola_monthly::Float64 = 0.002         # 2.4%/year institutional wage floor
+    target_cola_monthly::Float64 = 0.0025        # 3.0%/year institutional wage floor (anchors inflation near 2%)
     cola_severe_slack_threshold::Float64 = 0.10  # Unemployment above this → minimal COLA
     cola_severe_slack_rate::Float64 = 0.30       # COLA multiplier during severe slack (30% of normal)
     cola_scaling_threshold::Float64 = 0.06       # Unemployment above this → COLA scales down
