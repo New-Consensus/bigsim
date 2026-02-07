@@ -349,17 +349,21 @@ function update_stock_market!(
     
     # --- 6. Update index ---
     if !market.is_crashing && market.initial_market_cap > 0
-        # Index reflects market cap changes (earnings growth + P/E changes)
-        market.price_index = (new_market_cap / market.initial_market_cap) * 100.0
+        # Buyback / reinvestment effect: firms use retained earnings to buy back
+        # shares and reinvest in growth, reducing the effective share count over time.
+        # This means the same level of aggregate earnings supports a HIGHER index.
+        # base_return (10%/yr) captures total expected equity return; earnings growth
+        # (~2-3%/yr from revenue growth) is already in the fundamental formula below.
+        # The remaining ~5%/yr comes from buybacks/reinvestment, modeled by shrinking
+        # initial_market_cap (the denominator). This compounds naturally across steps.
+        buyback_rate = params.base_return * 0.5 / 12  # ~5%/yr monthly buyback effect
+        market.initial_market_cap *= (1 - buyback_rate)
+        market.initial_market_cap = max(market.initial_market_cap, 1.0)  # Floor
         
-        # Equity premium drift: base_return captures total expected return on equities
-        # (historically ~10%/yr). The earnings × P/E formula above already captures
-        # organic earnings growth (~2-3%/yr from revenue growth). The remainder comes
-        # from share buybacks and retained earnings reinvestment that compound the
-        # per-share value over time. We apply 50% of base_return as drift to avoid
-        # double-counting with the organic earnings growth already in the formula.
-        equity_drift = params.base_return * 0.5 / 12  # ~5%/yr monthly drift
-        market.price_index *= (1 + equity_drift)
+        # Index reflects market cap changes (earnings growth + P/E changes)
+        # The shrinking initial_market_cap makes the index grow over time
+        # even when earnings are flat (buyback effect)
+        market.price_index = (new_market_cap / market.initial_market_cap) * 100.0
         
         # Add small random volatility (2% monthly std dev)
         volatility_shock = randn(rng) * 0.02
