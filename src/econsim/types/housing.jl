@@ -88,10 +88,13 @@ function initialize_housing!(
 )
     n_households = length(households)
     
-    # Housing supply: slightly more units than households (natural vacancy)
-    housing.total_units = round(Int, n_households * 1.05)
-    housing.occupied_units = n_households  # Everyone housed initially
-    housing.vacancy_rate = 1.0 - (n_households / housing.total_units)
+    # Housing supply: rental units sized to renter population (not all households)
+    # Homeowners don't rent, so total_units tracks the rental housing stock.
+    n_renters = count(h -> h.home_value <= 0, households)
+    n_renters = max(n_renters, round(Int, n_households * 0.35))  # Floor at 35% (minimum renter share)
+    housing.total_units = round(Int, n_renters * 1.07)  # 7% vacancy buffer
+    housing.occupied_units = n_renters
+    housing.vacancy_rate = 1.0 - (n_renters / max(housing.total_units, 1))
     
     # Rent = 30% of average wage (affordable housing norm)
     housing.base_rent = avg_wage * 0.30
