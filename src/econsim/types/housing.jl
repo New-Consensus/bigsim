@@ -174,6 +174,17 @@ function collect_rent!(
     housing.landlord_income = total_rent
     n_renters = count(h -> h.home_value <= 0, households)
     housing.occupied_units = n_renters
+    # Dynamically resize rental stock to match renter population
+    # Prevents vacancy blowup when homeownership changes the renter/owner split.
+    # Rental market adjusts: excess units are "converted" (demolished/repurposed).
+    target_units = round(Int, n_renters * 1.07)  # 7% natural vacancy buffer
+    if housing.total_units > target_units * 1.5
+        # Large surplus: shrink faster (market adjustment)
+        housing.total_units = round(Int, housing.total_units * 0.95 + target_units * 0.05)
+    elseif housing.total_units > target_units
+        # Mild surplus: slow adjustment
+        housing.total_units = round(Int, housing.total_units * 0.99 + target_units * 0.01)
+    end
     housing.vacancy_rate = 1.0 - (n_renters / max(housing.total_units, 1))
     
     # === LANDLORD PROFIT ===
