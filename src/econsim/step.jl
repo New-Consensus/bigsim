@@ -896,7 +896,11 @@ function step!(
             total_wages_paid += h.wage
         end
     end
-    current_unemployment = n_total > 0 ? 1.0 - (n_employed / n_total) : 0.0
+    # Use labor-force-based unemployment (U-3 style) for government spending decisions.
+    # Discouraged workers are not in the labor force and shouldn't trigger stimulus.
+    n_labor_force = n_employed + count(h -> h.labor_status == :unemployed, households)
+    n_unemployed_active = count(h -> h.labor_status == :unemployed, households)
+    current_unemployment = n_labor_force > 0 ? n_unemployed_active / n_labor_force : 0.0
     
     # Collect income taxes
     income_tax = total_wages_paid * govt.income_tax_rate
@@ -1027,17 +1031,17 @@ function step!(
     # Graduated approach: mild pressure at moderate debt, stronger at high debt.
     # Thresholds set generously (Japan operates at >250% for decades) to allow
     # sufficient counter-cyclical stimulus during the initial adjustment period.
-    if debt_ratio > 3.0  # Above 300% of GDP
+    if debt_ratio > 2.0  # Above 200% of GDP (Japan territory)
         # Strong fiscal consolidation: reduce spending by up to 15%
-        consolidation = min(0.15, (debt_ratio - 3.0) * 0.15)
+        consolidation = min(0.15, (debt_ratio - 2.0) * 0.15)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 2.5  # Above 250% of GDP
+    elseif debt_ratio > 1.5  # Above 150% of GDP
         # Moderate consolidation: reduce spending by up to 8%
-        consolidation = min(0.08, (debt_ratio - 2.5) * 0.16)
+        consolidation = min(0.08, (debt_ratio - 1.5) * 0.16)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 2.0  # Above 200% of GDP
+    elseif debt_ratio > 1.0  # Above 100% of GDP (US current level)
         # Mild consolidation: reduce spending by up to 3%
-        consolidation = min(0.03, (debt_ratio - 2.0) * 0.06)
+        consolidation = min(0.03, (debt_ratio - 1.0) * 0.06)
         govt.spending *= (1.0 - consolidation)
     end
     
