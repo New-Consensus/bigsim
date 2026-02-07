@@ -133,7 +133,12 @@ function process_government_transfers!(
     total_medicaid_value = 0.0
 
     for h in households
-        monthly_income = h.income  # Already post-tax at this point
+        # BUG 01/02 FIX: Snapshot pre-transfer income for eligibility checks.
+        # In real US policy, EITC is not counted as income for SNAP/Medicaid eligibility.
+        # Previously, h.income was mutated by EITC before SNAP/Medicaid checked it,
+        # causing cascading eligibility distortion.
+        pre_transfer_income = h.income  # Snapshot BEFORE any transfers
+        monthly_income = pre_transfer_income
 
         # === EITC + CTC ===
         # Must have earned income (employed). This is a work incentive, not welfare.

@@ -236,7 +236,7 @@ function update_stock_market!(
         # Progressive ramp with floor: starts low, accelerates with bubble size
         # Floor of 0.2% monthly (~2.4% annual) just for being in bubble territory
         # Then ramps up quadratically toward crash_prob_base at severe level
-        floor_prob = 0.005  # 0.5% monthly (~6% annual) background risk for being overvalued
+        floor_prob = 0.003  # 0.3% monthly (~3.5% annual) background risk for being overvalued
         if bubble_intensity >= 1.0
             crash_prob = params.crash_prob_severe * bubble_intensity  # Accelerates beyond severe
         else

@@ -726,7 +726,6 @@ function process_housing_turnover!(
         if h.home_value > 0 && rand(rng) < turnover_rate
             # === Sell current home ===
             old_mortgage = h.mortgage_balance
-            total_old_mortgages += old_mortgage
             
             # Proceeds: home value minus mortgage payoff
             proceeds = h.home_value - h.mortgage_balance
@@ -761,6 +760,10 @@ function process_housing_turnover!(
                 h.months_delinquent = 0
                 
                 total_new_mortgages += new_mortgage
+                # BUG 04 FIX: Only count old mortgage payoff for successful turnovers.
+                # Previously this was accumulated for ALL attempts (including failed ones),
+                # causing net_mortgage_change to incorrectly shrink bank balance sheets.
+                total_old_mortgages += old_mortgage
                 n_turnover += 1
             else
                 # Can't afford new home — stay in current home (undo sale)

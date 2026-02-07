@@ -158,8 +158,14 @@ function process_bankruptcy!(
     end
     empty!(firm.employees)
     
-    # BUG 29 FIX: Write off working capital loans through CommercialBank (was CentralBank).
-    # All lending now flows through CommercialBank.
+    # BUG 14 FIX: Calculate liquidation value BEFORE writing off debt.
+    # Creditors are senior to shareholders — remaining cash goes to debt first,
+    # only the remainder (if any) goes to shareholders.
+    total_debt = firm.loan_balance + firm.investment_loan
+    liquidation_value = max(0.0, firm.cash - total_debt)
+    
+    # Write off loans through CommercialBank.
+    # Bank loss = shortfall between total debt and available cash.
     if firm.loan_balance > 0
         write_off_loan!(cbank, firm.loan_balance)
         firm.loan_balance = 0.0
@@ -171,12 +177,9 @@ function process_bankruptcy!(
         firm.investment_loan = 0.0
     end
     
-    # BUG 29 FIX: Liquidate remaining assets to shareholders (households).
-    # Previously, firm cash was simply zeroed out — destroyed from the
-    # circular flow. In reality, when a firm liquidates, remaining cash
-    # after debt repayment goes to shareholders. This prevents money
-    # destruction and keeps the circular flow intact.
-    liquidation_value = max(0.0, firm.cash - firm.loan_balance)
+    # Liquidate remaining assets to shareholders (households).
+    # After debt repayment, any remaining cash goes to shareholders.
+    # This prevents money destruction and keeps the circular flow intact.
     if liquidation_value > 0 && !isempty(households)
         # Distribute to all households proportionally to wealth (shareholders)
         total_hh_wealth = sum((max(h.wealth, 1.0) for h in households); init=1.0)
