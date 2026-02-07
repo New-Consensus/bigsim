@@ -7,6 +7,7 @@ import {
   checkEconSimHealth,
   EconSimResult,
   EconSimConfig,
+  StepMetrics,
 } from '@/lib/econsim-api';
 import {
   UnemploymentChart,
@@ -129,7 +130,30 @@ export default function SimulatorPage() {
   useEffect(() => {
     fetch('/cached-simulation.json')
       .then(res => res.json())
-      .then((data: EconSimResult) => {
+      .then((raw: Partial<EconSimResult> & { history?: StepMetrics[] }) => {
+        // Cached JSON may only have history — synthesize summary/final from it
+        const history = raw.history ?? [];
+        if (history.length === 0) return;
+
+        const final = history[history.length - 1];
+        const avg = (arr: number[]) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+
+        const summary = raw.summary ?? {
+          avg_unemployment: avg(history.map(h => h.unemployment_rate)),
+          max_unemployment: Math.max(...history.map(h => h.unemployment_rate)),
+          avg_inflation: avg(history.map(h => h.inflation)),
+          gdp_growth: history.length > 60 
+            ? (final.gdp / Math.max(history[0].gdp, 0.001)) ** (12 / history.length) - 1 
+            : 0,
+        };
+
+        const data: EconSimResult = {
+          config: raw.config ?? { n_households: 20000, n_firms: 920, periods: history.length, preset: (raw as Record<string, unknown>).preset as string ?? 'real_us_economy' },
+          initial_valid: raw.initial_valid ?? true,
+          history,
+          summary: summary as EconSimResult['summary'],
+          final: (raw.final ?? final) as EconSimResult['final'],
+        };
         setResult(data);
         setIsUsingCachedResult(true);
       })
