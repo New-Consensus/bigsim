@@ -222,7 +222,7 @@ Process monthly payments on investment loans.
 
 Investment loans have:
 - Monthly interest payments
-- Gradual principal amortization (5% of balance per month = ~60% per year)
+- Gradual principal amortization (1% of balance per month ≈ 12%/year, ~8-year maturity)
 """
 function process_investment_loan_payments!(
     cbank::CommercialBank, 
@@ -230,7 +230,7 @@ function process_investment_loan_payments!(
     params::InvestmentParams
 )
     monthly_rate = params.investment_loan_rate / 12
-    amortization_rate = 0.05  # 5% of principal per month
+    amortization_rate = 0.01  # 1% of principal per month ≈ 12%/year ≈ 8-year maturity
     
     total_interest = 0.0
     total_principal = 0.0
