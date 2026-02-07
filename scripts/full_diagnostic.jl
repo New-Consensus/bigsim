@@ -87,7 +87,7 @@ println("  Crisis months:   $(crisis_months) / $(length(h))  ($(round(crisis_mon
 println("  Stock index:     $(round(h[1].stock_index)) -> $(round(h[end].stock_index))")
 
 # Count passes
-local pass_count = 0
+pass_count = 0
 total = 15
 for (val, lo, hi) in [
     (gdp_cagr, 0.01, 0.04), (infl_annual/100, 0.01, 0.05),

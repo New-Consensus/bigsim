@@ -478,48 +478,27 @@ function process_hiring!(
     # ECONOMY-WIDE HIRING CAP
     unemp_rate_now = n_unemployed_now / max(length(households), 1)
     
-    # HIRING FRICTION: Real labor markets have significant search/matching delays.
-    # Average time to fill a vacancy is ~36 days (~1.2 months). Only 40-60% of
-    # vacancies fill in any given month. This, combined with natural separations
-    # (~1-2% of workers/month), creates frictional unemployment of ~4-5%.
-    #
-    # The cap must balance two forces:
-    # 1. Enough hiring to offset separations (prevent drift to 8%+)
-    # 2. Slow enough matching to maintain frictional floor (~4%)
-    #
-    # With ~14-19 separations/month (1.5-2% of ~950 employed) and 50% match
-    # probability, we need ~28-38 hiring attempts/month at equilibrium to 
-    # replace separations. But we want some NET unemployment accumulation
-    # to maintain the frictional floor, so the cap should be BELOW full
-    # replacement at low unemployment.
-    # Calibration: With ~18K employed, separations are ~270-360/month (1.5-2%).
-    # With 50% match probability, we need cap to allow ~600-800 attempts/month
-    # at equilibrium (4-5% unemp). At 20K households, that's cap_rate ~0.03-0.04.
-    # Below 4% unemp: cap must be BELOW replacement to create frictional floor.
-    # Above 7% unemp: fast recovery to prevent permanent recession.
+    # BUG FIX: Hiring cap must offset natural separations (~15/month).
+    # With 50% match probability, need >= 30 attempts to replace separations.
+    # Old cap of 4-10 at low unemployment created structural drift to 7-9%.
+    # But cap must also tighten at very low unemployment to maintain frictional floor.
     if unemp_rate_now > 0.09
-        cap_rate = 0.060  # High unemployment: rapid recovery
+        cap_rate = 0.025  # High unemployment: many candidates
     elseif unemp_rate_now > 0.07
-        cap_rate = 0.045 + (unemp_rate_now - 0.07) / 0.02 * 0.015
-    elseif unemp_rate_now > 0.06
-        cap_rate = 0.040  # Moderate slack: healthy hiring
-    elseif unemp_rate_now > 0.05
-        cap_rate = 0.035  # Above target: solid hiring
-    elseif unemp_rate_now > 0.04
-        # Near target range (4-5%): hiring roughly matches separations
-        cap_rate = 0.030
-    elseif unemp_rate_now > 0.03
-        # Below target: tighten to let unemployment rise toward 4%
-        cap_rate = 0.022
-    elseif unemp_rate_now > 0.02
-        # Well below target: restrict hiring significantly
-        cap_rate = 0.015
-    else
-        # Extremely low (<2%): strong friction — frictional floor enforcement
+        cap_rate = 0.020 + (unemp_rate_now - 0.07) / 0.02 * 0.005
+    elseif unemp_rate_now < 0.025
+        # Very low unemployment: tighten to maintain frictional floor
         cap_rate = 0.010
+    elseif unemp_rate_now < 0.035
+        # Near frictional floor: allow replacement but not expansion
+        cap_rate = 0.012
+    elseif unemp_rate_now < 0.045
+        cap_rate = 0.015
+    elseif unemp_rate_now < 0.06
+        cap_rate = 0.018
+    else
+        cap_rate = 0.020  # Moderate slack
     end
-    # Floor of 12: prevents total hiring freeze. With 50% match probability,
-    # floor of 12 yields ~6 actual hires/month — a bare minimum.
     max_hires_economy = max(12, round(Int, length(households) * cap_rate))
     total_hired = 0
     
