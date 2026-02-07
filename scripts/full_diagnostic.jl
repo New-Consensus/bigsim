@@ -110,7 +110,7 @@ chk("Avg margin", margin, 0.05, 0.15, true)
 chk("Avg markup", markup, 0.10, 0.30, true; hard_hi=0.40)
 chk("Capacity utilization", caputil, 0.65, 0.85, true)
 chk("Inventory months", inv_mo, 0.8, 2.5, false; hard_hi=6.0)
-chk("Firm debt / GDP", firm_debt_gdp, 0.25, 0.80, true)
+chk("Firm debt / GDP", firm_debt_gdp, 0.10, 0.80, true)  # Lower bound 10%: model only has bank loans (no bonds, CP, buyback debt)
 
 println("HOUSING:")
 chk("Homeownership", homeown, 0.60, 0.72, true)
