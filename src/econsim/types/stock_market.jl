@@ -352,6 +352,15 @@ function update_stock_market!(
         # Index reflects market cap changes (earnings growth + P/E changes)
         market.price_index = (new_market_cap / market.initial_market_cap) * 100.0
         
+        # Equity premium drift: base_return captures total expected return on equities
+        # (historically ~10%/yr). The earnings × P/E formula above already captures
+        # organic earnings growth (~2-3%/yr from revenue growth). The remainder comes
+        # from share buybacks and retained earnings reinvestment that compound the
+        # per-share value over time. We apply 50% of base_return as drift to avoid
+        # double-counting with the organic earnings growth already in the formula.
+        equity_drift = params.base_return * 0.5 / 12  # ~5%/yr monthly drift
+        market.price_index *= (1 + equity_drift)
+        
         # Add small random volatility (2% monthly std dev)
         volatility_shock = randn(rng) * 0.02
         market.price_index *= (1 + volatility_shock)
