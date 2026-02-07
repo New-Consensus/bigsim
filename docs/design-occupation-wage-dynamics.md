@@ -864,3 +864,27 @@ Wait — this doesn't match the target of 2.5. We need to account for **within-t
 This tells us the **pass-through rates must account for the compounding** — even small differences compound dramatically over 60 years. The actual calibration will require running simulations and iterating, because the tier boundaries, within-tier variance, and equilibrium wage dynamics all interact.
 
 **Key insight:** The pass-through rates in this design should be treated as **starting points for calibration**, not final values. The simulation itself will reveal the right balance.
+
+---
+
+## Appendix: Critical Clarification — Pre-AI vs AI Scenarios
+
+**Added 2026-02-07 based on discussion with Zack**
+
+The three-tier system described above (1.7×/0.6×/0.3× productivity pass-through) models the **pre-AI historical economy (1980-2020)**. This is the baseline — the economy CrashLab must reproduce accurately before layering AI scenarios on top.
+
+### The AI scenario is fundamentally different.
+
+The standard economist narrative says "AI complements high-skill workers, making them more productive." **This is wrong for SHEs (Scalable Human Equivalents).** AI doesn't make knowledge workers more productive — it makes them unnecessary.
+
+When the AI disruption scenario activates:
+- **Tier pass-through rates become irrelevant** — workers aren't getting productivity gains, they're getting fired
+- **No class of workers benefits** from AI during the disruption — compare to Great Depression
+- **Productivity gains go to capital** (firms/shareholders), not any tier of workers
+- **Knowledge workers (Tier 1) are hit hardest** — their jobs are the most directly replaceable by AI
+- **Physical/service workers (Tier 3) are temporarily protected** — AI can't do plumbing or nursing yet
+- **Tier 2 gets squeezed from both sides** — routine tasks automated, displaced Tier 1 workers compete for remaining jobs
+
+See `memory/crashlab-ai-scenario-thesis.md` for the full SHE thesis and simulation design requirements.
+
+The implementation plan (Phases A-D) still applies, but Phase D (AI integration) needs to implement the SHE disruption model, not a simple "AI makes some workers more productive" model.
