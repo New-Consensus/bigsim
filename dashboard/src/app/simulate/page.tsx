@@ -50,7 +50,6 @@ import {
   WealthOverviewChart,
   CreditOverviewChart,
   InflationOverviewChart,
-  FiscalRatiosChart,
   InventoryOverviewChart,
   MarkupMarginChart,
   PriceOverviewChart,
@@ -70,6 +69,14 @@ import {
   WealthInequalityChart,
   ShareholderChart,
 } from '@/components/NewCharts';
+
+import {
+  LaborForceStatusChart,
+  BubbleDynamicsChart,
+  BankSystemicRiskChart,
+  GovernmentTransfersChart,
+  FiscalRatiosEnhancedChart,
+} from '@/components/NewIndicatorCharts';
 
 import { 
   Sparkles, 
@@ -721,6 +728,7 @@ export default function SimulatorPage() {
                     <h3 className="text-lg font-semibold mb-4">📈 Macroeconomic Overview</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <UnemploymentChart data={result.history} />
+                      <LaborForceStatusChart data={result.history} />
                       <GDPOverviewChart data={result.history} />
                       <GDPGrowthRateChart data={result.history} />
                       <InflationOverviewChart data={result.history} />
@@ -733,7 +741,8 @@ export default function SimulatorPage() {
                     <h3 className="text-lg font-semibold mb-4">🏛️ Government Sector</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <GovernmentChart data={result.history} />
-                      <FiscalRatiosChart data={result.history} />
+                      <FiscalRatiosEnhancedChart data={result.history} />
+                      <GovernmentTransfersChart data={result.history} />
                       <GovDebtOverviewChart data={result.history} />
                     </div>
                   </div>
@@ -742,6 +751,9 @@ export default function SimulatorPage() {
                   <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
                     <h3 className="text-lg font-semibold mb-4">📈 Bubblenomics</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="md:col-span-2">
+                        <BubbleDynamicsChart data={result.history} />
+                      </div>
                       <StockMarketChart data={result.history} />
                       <HousingMarketChart data={result.history} />
                       <BuffettIndicatorChart data={result.history} />
@@ -756,6 +768,7 @@ export default function SimulatorPage() {
                     <h3 className="text-lg font-semibold mb-4">🏦 Banking & Credit</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <BankingHealthChart data={result.history} />
+                      <BankSystemicRiskChart data={result.history} />
                       <CreditOverviewChart data={result.history} />
                       <BadDebtRatioChart data={result.history} />
                       <CreditGrowthChart data={result.history} />
