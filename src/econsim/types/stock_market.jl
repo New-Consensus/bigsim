@@ -214,18 +214,40 @@ function update_stock_market!(
     market.months_since_crash += 1
     
     if !market.is_crashing && market.is_in_bubble && market.months_since_crash > 60  # 5-year cooldown (markets take years to re-bubble)
-        # Determine crash probability based on bubble severity
-        crash_prob = if market.pe_ratio > params.pe_severe_bubble
-            params.crash_prob_severe
-        elseif market.pe_ratio > params.pe_bubble_threshold
-            params.crash_prob_base * (1 + (market.pe_ratio - params.pe_bubble_threshold) / 10)
+        # Determine crash probability: PROGRESSIVE with bubble size
+        # Key insight: small overvaluations correct gradually. Big bubbles are fragile.
+        # Probability starts near zero and ramps up with how far above threshold we are.
+        #
+        # bubble_intensity = 0 at threshold, 1 at severe_bubble
+        # crash_prob scales as intensity^2 (quadratic) — slow start, fast ramp
+        #
+        # Example with base_pe=17, threshold=22, severe=32:
+        #   P/E 22 → intensity 0.0 → prob ~0%     (just crossed, very stable)
+        #   P/E 24 → intensity 0.2 → prob ~0.08%   (barely frothy)
+        #   P/E 27 → intensity 0.5 → prob ~0.5%    (getting bubbly)
+        #   P/E 30 → intensity 0.8 → prob ~1.3%    (fragile)
+        #   P/E 32 → intensity 1.0 → prob ~2%      (severe, will pop soon)
+        #   P/E 35+ → intensity >1 → prob ~3-10%   (extreme, almost certain to pop)
+        
+        bubble_range = max(params.pe_severe_bubble - params.pe_bubble_threshold, 1.0)
+        bubble_intensity = (market.pe_ratio - params.pe_bubble_threshold) / bubble_range
+        bubble_intensity = max(0.0, bubble_intensity)  # Can go above 1.0 for extreme bubbles
+        
+        # Progressive ramp with floor: starts low, accelerates with bubble size
+        # Floor of 0.2% monthly (~2.4% annual) just for being in bubble territory
+        # Then ramps up quadratically toward crash_prob_base at severe level
+        floor_prob = 0.005  # 0.5% monthly (~6% annual) background risk for being overvalued
+        if bubble_intensity >= 1.0
+            crash_prob = params.crash_prob_severe * bubble_intensity  # Accelerates beyond severe
         else
-            0.0
+            crash_prob = floor_prob + params.crash_prob_base * bubble_intensity * bubble_intensity
         end
         
-        # Higher probability after extended bubble
+        # Duration matters too: longer bubbles are more fragile
+        # But gentler than before — 25% boost after trigger period (was 50%)
         if market.bubble_months > params.bubble_years_trigger * 12
-            crash_prob *= 1.5
+            duration_factor = 1.0 + 0.25 * min((market.bubble_months - params.bubble_years_trigger * 12) / 24.0, 2.0)
+            crash_prob *= duration_factor
         end
         
         # Roll for crash
