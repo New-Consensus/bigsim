@@ -3053,6 +3053,31 @@ function run_simulation_with_economy(
     if warmup_months > 0
         annual_gdp = last_metrics.gdp * 12
         economy.government.debt = annual_gdp * 0.20
+        
+        # Reset Fed accumulated state — warmup crisis/QE artifacts shouldn't carry over
+        fed = economy.federal_reserve
+        fed.is_crisis_mode = false
+        fed.months_in_crisis = 0
+        fed.consecutive_normal_months = 0
+        fed.cumulative_qe_purchases = 0.0
+        fed.total_bank_bailout_cost = 0.0
+        fed.total_homeowner_bailout_cost = 0.0
+        fed.banks_bailed_out = 0
+        fed.homeowners_helped = 0
+        fed.fed_funds_rate = fed.target_rate  # Start at Taylor rule target, not stuck at 0
+        
+        # Reset banking sector accumulated bad debt
+        for bank in economy.banking_sector.banks
+            bank.cumulative_bad_debt = 0.0
+        end
+        
+        # Reset firm debt distress counters
+        for f in economy.firms
+            f.months_debt_distress = 0
+        end
+        
+        # Reset cumulative housing metrics
+        economy.housing_market.total_foreclosures = 0
     end
     
     # === RECORDING PHASE: Run and keep ===
