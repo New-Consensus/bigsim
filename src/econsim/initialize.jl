@@ -530,21 +530,9 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         h_idx = employed_hh_indices[i]
         h = households[h_idx]
         h.labor_status = :caregiver
-        
-        # Remove from firm's employees list
-        if h.employer_id !== nothing
-            for f in firms
-                if f.id == h.employer_id
-                    filter!(eid -> eid != h.id, f.employees)
-                    f.target_employees = length(f.employees)
-                    break
-                end
-            end
-        end
-        
-        h.employed = false
-        h.employer_id = nothing
-        h.wage = 0.0
+        h.prior_wage = h.wage  # Record wage for stats
+        # NOTE: Household stays employed — partner still works at the firm.
+        # Only labor_status changes for reporting purposes.
     end
     
     # Convert some unemployed → discouraged (they gave up looking)

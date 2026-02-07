@@ -603,11 +603,15 @@ function process_home_purchases!(
     # --- Collect eligible renters ---
     eligible = Int[]
     for (i, h) in enumerate(households)
-        if h.home_value == 0.0 &&                                     # is a renter
-           h.employed &&                                              # currently employed
-           h.months_at_job >= housing_params.min_employment_months_to_buy  # job stability
+        # Caregivers can buy homes: they represent households where one partner works.
+        # Employed workers need job stability; caregivers need sufficient wealth.
+        is_eligible_worker = h.employed && h.months_at_job >= housing_params.min_employment_months_to_buy
+        is_caregiver_buyer = h.labor_status == :caregiver  # Caregiver = partner works
+        if h.home_value == 0.0 && (is_eligible_worker || is_caregiver_buyer)
             # Calculate required down payment based on their income
-            annual_income = h.wage * 12
+            # Caregivers use prior_wage (partner's income in their household)
+            effective_wage = h.wage > 0 ? h.wage : h.prior_wage
+            annual_income = effective_wage * 12
             home_price = annual_income * housing_params.base_price_to_income
             down_payment = home_price * effective_down_pct
             

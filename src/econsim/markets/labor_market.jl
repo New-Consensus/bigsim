@@ -386,7 +386,11 @@ function process_layoffs!(firms::Vector{Firm}, households::Vector{Household})
             if 1 <= worker_id <= n_hh
                 h = households[worker_id]
                 h.employed = false
-                h.labor_status = :unemployed  # Phase 13: sync labor_status
+                if h.labor_status == :caregiver
+                    h.labor_status = :unemployed  # Partner lost job, caregiver enters labor force
+                else
+                    h.labor_status = :unemployed  # Phase 13: sync labor_status
+                end
                 h.employer_id = nothing
                 h.wage = 0.0
                 # months_unemployed will increment in wage dynamics phase

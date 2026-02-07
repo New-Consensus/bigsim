@@ -144,7 +144,13 @@ function process_bankruptcy!(
         if 1 <= emp_id <= n_hh
             h = households[emp_id]
             h.employed = false
-            h.labor_status = :unemployed  # Phase 13: sync labor_status
+            # Phase 13: caregivers whose partner lost their job become unemployed
+            # (they need to find work now). Others were already unemployed-equivalent.
+            if h.labor_status == :caregiver
+                h.labor_status = :unemployed  # Partner lost job, need to work
+            else
+                h.labor_status = :unemployed
+            end
             h.employer_id = nothing
             h.wage = 0.0
             # Don't reset months_unemployed - they just became unemployed

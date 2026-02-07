@@ -55,30 +55,26 @@ function process_labor_transitions!(households, firms, labor_params::LaborForceP
     for h in households
         if h.labor_status == :employed
             # employed → caregiver (income-neutral random chance)
+            # KEY DESIGN: The household stays employed (partner works).
+            # We only change labor_status for reporting purposes.
+            # This models a dual-adult household where one person stays home
+            # but the household still earns income and works at a firm.
+            # The "caregiver" is not the whole household — just one member.
             if rand(rng) < labor_params.employed_to_caregiver
                 h.labor_status = :caregiver
-                h.employed = false
-                h.prior_wage = h.wage  # Save for UI if they re-enter later
-                h.wage = 0.0
-                h.months_unemployed = 0
-                h.months_at_job = 0
-                
-                # Remove from firm
-                if h.employer_id !== nothing
-                    f = get(firm_by_id, h.employer_id, nothing)
-                    if f !== nothing
-                        filter!(eid -> eid != h.id, f.employees)
-                    end
-                end
-                h.employer_id = nothing
+                # employed stays true — partner still works
+                # wage stays same — household income from partner
+                # employer_id stays same — partner's employer
+                h.prior_wage = h.wage  # Record for stats
             end
             
         elseif h.labor_status == :caregiver
             # caregiver → unemployed (re-enters labor force)
             if rand(rng) < labor_params.caregiver_to_unemployed
-                h.labor_status = :unemployed
-                # employed stays false, they start looking for work
-                h.months_unemployed = 0
+                h.labor_status = :employed
+                # Caregiver returns to being "just employed" — the person who was
+                # staying home is now also looking for work or has re-entered.
+                # Household was already employed (partner), status just changes back.
             end
             
         elseif h.labor_status == :unemployed
