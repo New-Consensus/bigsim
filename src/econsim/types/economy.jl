@@ -205,6 +205,15 @@ Parameters controlling wage dynamics and labor market adjustment.
     downward_stickiness::Float64 = 0.5      # Downward rigidity (realistic)
     reservation_premium::Float64 = 1.05
     reservation_decay_rate::Float64 = 0.02
+
+    # COLA (cost-of-living adjustment) parameters
+    target_cola_monthly::Float64 = 0.002         # 2.4%/year institutional wage floor
+    cola_severe_slack_threshold::Float64 = 0.10  # Unemployment above this → minimal COLA
+    cola_severe_slack_rate::Float64 = 0.30       # COLA multiplier during severe slack (30% of normal)
+    cola_scaling_threshold::Float64 = 0.06       # Unemployment above this → COLA scales down
+    cola_scaling_coefficient::Float64 = 0.70     # Coefficient for COLA interpolation
+    cola_scaling_range::Float64 = 0.04           # Divisor for COLA interpolation range
+    cola_margin_threshold::Float64 = 0.10        # Firm margin above this → full COLA application
 end
 
 """
@@ -291,6 +300,7 @@ Parameters for firm investment decisions.
     capacity_gap_threshold::Float64 = 0.75  # Invest when capacity util > 75% (lower bar)
     investment_rate::Float64 = 0.12         # Fill 12% of capacity gap per period (faster recirculation of retained earnings)
     depreciation_rate::Float64 = 0.010      # 1% monthly = ~11% annual depreciation (realistic)
+    depreciation_cost_fraction::Float64 = 0.12  # Depreciation cost per unit as fraction of wage (~$1.2 at base_wage=10)
     capital_productivity::Float64 = 0.5     # Output per unit capital
     max_leverage::Float64 = 0.8             # Max debt/equity ratio (more borrowing)
     internal_finance_rate::Float64 = 0.20   # 20% from retained earnings

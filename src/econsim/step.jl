@@ -730,15 +730,15 @@ function step!(
     # Target: 1.0%/year (0.00083/month) — a mild institutional floor on wage growth.
     # Combined with posted wage dynamics (~3-5%/yr in tight markets), total wage 
     # growth is ~4-6%/yr, which matches historical US nominal wage growth.
-    target_cola_monthly = 0.002  # 2.4%/year — institutional wage floor (productivity + inflation expectation + institutional inertia)
+    target_cola_monthly = wage_params.target_cola_monthly
     
     cola_rate = target_cola_monthly
     
     # Scale by labor market conditions
-    if current_unemp > 0.10
-        cola_rate *= 0.30  # Severe slack: minimal COLA
-    elseif current_unemp > 0.06
-        cola_rate *= 1.0 - 0.70 * (current_unemp - 0.06) / 0.04
+    if current_unemp > wage_params.cola_severe_slack_threshold
+        cola_rate *= wage_params.cola_severe_slack_rate  # Severe slack: minimal COLA
+    elseif current_unemp > wage_params.cola_scaling_threshold
+        cola_rate *= 1.0 - wage_params.cola_scaling_coefficient * (current_unemp - wage_params.cola_scaling_threshold) / wage_params.cola_scaling_range
     end
     # No amplification for tight labor — posted wages handle that
     
@@ -754,8 +754,8 @@ function step!(
             f_revenue = max(f.revenue, 1.0)
             f_margin = f.profit / f_revenue
             if f_margin > 0.0
-                # Graduated: full COLA at 10%+ margin, partial below
-                cola_scale = clamp(f_margin / 0.10, 0.0, 1.0)
+                # Graduated: full COLA at margin threshold+, partial below
+                cola_scale = clamp(f_margin / wage_params.cola_margin_threshold, 0.0, 1.0)
                 effective_cola = cola_rate * cola_scale
                 f.wage_offer *= (1.0 + effective_cola)
                 f.posted_wage *= (1.0 + effective_cola)
@@ -943,8 +943,7 @@ function step!(
     
     # Tax investment income (dividends + bank interest distributed to households)
     # US effective rate on qualified dividends / capital gains: ~15-20%
-    # Using 15% as the blended effective rate
-    investment_tax_rate = 0.15
+    investment_tax_rate = govt.investment_tax_rate
     investment_tax = 0.0
     for h in households
         if h.investment_income > 0
@@ -1033,7 +1032,7 @@ function step!(
         #   10% unemp: gap=0.05, mult=1.50 (+50%)
         #   15% unemp: gap=0.10, mult=2.00 (doubled)
         spending_multiplier = 1.0 + govt.spending_response * unemployment_gap
-        spending_multiplier = min(spending_multiplier, 2.0)  # Cap at 2.0× (was 2.5×, reduce debt buildup)
+        spending_multiplier = min(spending_multiplier, govt.spending_multiplier_cap)
     else
         # Low unemployment: reduce spending to build fiscal surplus
         # This is crucial for debt sustainability — the government must save
@@ -1043,13 +1042,13 @@ function step!(
         # boom surplus compensates by building larger fiscal buffers during expansions.
         # At 3% unemployment (2% below target): mult = 1.0 + (-0.02) × 5 = 0.90
         # At 0% unemployment (5% below target): mult = 1.0 + (-0.05) × 5 = 0.75
-        spending_multiplier = 1.0 + unemployment_gap * 5.0
-        spending_multiplier = max(0.70, spending_multiplier)  # Floor at 70% of base
+        spending_multiplier = 1.0 + unemployment_gap * govt.surplus_spending_response
+        spending_multiplier = max(govt.surplus_spending_floor, spending_multiplier)
     end
     
     # Max spending cap scales with MONTHLY potential GDP
     # Allow up to 50% of monthly GDP during crisis
-    max_spending = govt.potential_gdp * 0.50
+    max_spending = govt.potential_gdp * govt.max_spending_gdp_share
     govt.spending = min(base_spending * spending_multiplier, max_spending)
     
     # ========== DEBT CEILING ENFORCEMENT (CRITICAL) ==========
@@ -1065,23 +1064,23 @@ function step!(
     # Graduated approach: mild pressure at moderate debt, stronger at high debt.
     # Thresholds set generously (Japan operates at >250% for decades) to allow
     # sufficient counter-cyclical stimulus during the initial adjustment period.
-    if debt_ratio > 1.5  # Above 150% of GDP — strong consolidation
-        consolidation = min(0.20, (debt_ratio - 1.5) * 0.20)
+    if debt_ratio > govt.fiscal_strong_threshold  # Above 150% of GDP — strong consolidation
+        consolidation = min(govt.fiscal_strong_cap, (debt_ratio - govt.fiscal_strong_threshold) * govt.fiscal_strong_rate)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 1.0  # Above 100% of GDP — moderate
-        consolidation = min(0.10, (debt_ratio - 1.0) * 0.20)
+    elseif debt_ratio > govt.fiscal_moderate_threshold  # Above 100% of GDP — moderate
+        consolidation = min(govt.fiscal_moderate_cap, (debt_ratio - govt.fiscal_moderate_threshold) * govt.fiscal_moderate_rate)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 0.6  # Above 60% of GDP — mild
-        consolidation = min(0.05, (debt_ratio - 0.6) * 0.125)
+    elseif debt_ratio > govt.fiscal_mild_threshold  # Above 60% of GDP — mild
+        consolidation = min(govt.fiscal_mild_cap, (debt_ratio - govt.fiscal_mild_threshold) * govt.fiscal_mild_rate)
         govt.spending *= (1.0 - consolidation)
     end
     
     # Hard brake at extreme levels (sovereign debt crisis):
     # Japan has operated above 250% for decades, so use 400% as the hard cap
-    if debt_ratio > 2.0  # Sovereign crisis at 200%
-        govt.spending = min(govt.spending, govt.tax_revenue * 1.02)  # Near-balanced budget
-    elseif debt_ratio > 1.75  # Severe stress at 175%
-        govt.spending *= 0.90
+    if debt_ratio > govt.sovereign_crisis_threshold  # Sovereign crisis
+        govt.spending = min(govt.spending, govt.tax_revenue * govt.sovereign_crisis_spending_cap)
+    elseif debt_ratio > govt.severe_stress_threshold  # Severe stress
+        govt.spending *= govt.severe_stress_multiplier
     end
     
     # Prevent debt from going negative (would be a surplus), floor at 0
@@ -1729,7 +1728,7 @@ function step!(
         # Fixed 10.0 caused depreciation to be 30% of revenue when capital stock bloated.
         # Real US corporate depreciation is 10-15% of revenue.
         # Using firm's wage_offer as anchor keeps depreciation proportional to firm scale.
-        capital_cost_per_unit = firm.wage_offer * 0.12  # ~$1.2 at base_wage=10 (depreciation ~4% of revenue, reduces cost burden)
+        capital_cost_per_unit = firm.wage_offer * investment_params.depreciation_cost_fraction  # ~$1.2 at base_wage=10 (depreciation ~4% of revenue, reduces cost burden)
         depreciation_charge = depreciation_units * capital_cost_per_unit
         
         firm.costs = wage_bill + wc_interest + inv_interest + depreciation_charge
@@ -2003,7 +2002,7 @@ function step!(
     # Use a fixed "normalized" profit margin for valuation purposes
     # Real S&P 500 margins average ~10-12% historically
     # This decouples stock valuation from noisy/negative accounting profits
-    assumed_margin = 0.10  # 10% normalized margin
+    assumed_margin = stock_market_params.earnings_margin_proxy
     
     # Earnings proxy = revenue × assumed margin
     current_earnings = private_revenue * assumed_margin
@@ -2710,11 +2709,11 @@ function step!(
     current_annual_gdp = current_monthly_gdp * 12
     actual_debt_ratio = govt.debt / max(current_annual_gdp, 100.0)
     
-    # Hard cap at 300% of annual GDP
-    if actual_debt_ratio > 3.0
-        # Debt restructuring: write down debt to 250% of annual GDP
+    # Hard cap at debt_hard_cap × annual GDP
+    if actual_debt_ratio > govt.debt_hard_cap
+        # Debt restructuring: write down debt to restructure target × annual GDP
         # This is like what happened in Greece 2012 or Argentina 2020
-        target_debt = current_annual_gdp * 2.5
+        target_debt = current_annual_gdp * govt.debt_restructure_target
         debt_writedown = govt.debt - target_debt
         govt.debt = target_debt
         
@@ -3096,7 +3095,7 @@ function run_simulation_with_economy(
     # (60% of annual GDP, roughly the pre-crisis OECD average).
     if warmup_months > 0
         annual_gdp = last_metrics.gdp * 12
-        economy.government.debt = annual_gdp * 0.20
+        economy.government.debt = annual_gdp * economy.government.post_warmup_debt_ratio
         
         # Reset Fed accumulated state — warmup crisis/QE artifacts shouldn't carry over
         fed = economy.federal_reserve

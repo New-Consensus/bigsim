@@ -35,10 +35,42 @@ The government acts as an automatic stabilizer:
     debt::Float64 = 0.0
     income_tax_rate::Float64 = 0.22        # 22% effective rate (federal income 12% + FICA 7.65% + state ~3%)
     corporate_tax_rate::Float64 = 0.12     # 12% corporate profits tax (effective rate after deductions)
+    investment_tax_rate::Float64 = 0.15    # 15% tax on dividends/capital gains (US blended effective rate)
     base_spending::Float64 = 0.17          # 17% of potential GDP as baseline spending (with counter-cyclical adj reaches ~20-22%)
     target_unemployment::Float64 = 0.05    # 5% natural unemployment rate
     spending_response::Float64 = 8.0       # +8% spending per 1pp above target (reduced from 10 to limit deficit growth)
     potential_gdp::Float64 = 0.0           # Estimated potential GDP at full employment (set at init)
+
+    # Counter-cyclical spending bounds
+    spending_multiplier_cap::Float64 = 2.0        # Max spending multiplier during recession (cap on counter-cyclical)
+    surplus_spending_response::Float64 = 5.0      # Spending reduction per pp below target unemployment
+    surplus_spending_floor::Float64 = 0.70        # Min spending as fraction of base during booms
+    max_spending_gdp_share::Float64 = 0.50        # Max spending as fraction of monthly potential GDP
+
+    # Fiscal consolidation thresholds (debt-to-annual-GDP ratios)
+    fiscal_strong_threshold::Float64 = 1.5        # Above 150% → strong consolidation
+    fiscal_strong_rate::Float64 = 0.20            # Rate of consolidation per unit above threshold
+    fiscal_strong_cap::Float64 = 0.20             # Max spending cut from strong consolidation
+    fiscal_moderate_threshold::Float64 = 1.0      # Above 100% → moderate consolidation
+    fiscal_moderate_rate::Float64 = 0.20           # Rate per unit above threshold
+    fiscal_moderate_cap::Float64 = 0.10           # Max spending cut from moderate consolidation
+    fiscal_mild_threshold::Float64 = 0.6          # Above 60% → mild consolidation
+    fiscal_mild_rate::Float64 = 0.125             # Rate per unit above threshold
+    fiscal_mild_cap::Float64 = 0.05               # Max spending cut from mild consolidation
+
+    # Sovereign debt crisis hard brakes
+    sovereign_crisis_threshold::Float64 = 2.0     # At 200% debt/GDP: near-balanced budget
+    sovereign_crisis_spending_cap::Float64 = 1.02 # Cap spending at 102% of revenue
+    severe_stress_threshold::Float64 = 1.75       # At 175% debt/GDP: spending reduction
+    severe_stress_multiplier::Float64 = 0.90      # Cut spending by 10%
+
+    # Debt hard cap and restructuring
+    debt_hard_cap::Float64 = 3.0                  # 300% debt/GDP → forced restructuring
+    debt_restructure_target::Float64 = 2.5        # Restructure down to 250%
+
+    # Post-warmup debt reset
+    post_warmup_debt_ratio::Float64 = 0.20        # Reset debt to 20% of annual GDP after warmup
+
     # Transfer program tracking (reset each step, populated by process_government_transfers!)
     monthly_eitc_spending::Float64 = 0.0
     monthly_snap_spending::Float64 = 0.0

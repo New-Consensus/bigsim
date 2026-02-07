@@ -69,6 +69,11 @@ Based on historical data from stock-bubble-history.md research:
     # When prices rise, FOMO brings in more buyers, pushing prices higher
     speculation_momentum::Float64 = 0.0   # 0 = no momentum (stable), 0.05 = realistic
     momentum_persistence::Float64 = 0.8   # How sticky is momentum (0-1)
+
+    # Earnings proxy for stock valuation
+    # Actual firm profits can be negative; this uses revenue × margin for stability
+    # Real S&P 500 margins average ~10-12% historically
+    earnings_margin_proxy::Float64 = 0.10 # 10% normalized margin for valuation
 end
 
 """
