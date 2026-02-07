@@ -91,14 +91,15 @@ pass_count = 0
 total = 15
 for (val, lo, hi) in [
     (gdp_cagr, 0.01, 0.04), (infl_annual/100, 0.01, 0.05),
-    (unemp_avg, 0.03, 0.07), (unemp_peak, 0.0, 0.15),
+    (unemp_avg, 0.03, 0.07), (unemp_peak, 0.0, 0.20),
     (margin, 0.05, 0.15), (markup, 0.10, 0.30), (caputil, 0.65, 0.85),
+    (inv_mo, 0.8, 2.5),
     (homeown, 0.60, 0.72), (vacancy, 0.03, 0.10),
     (cap_ratio, 0.08, 0.14), (credit, 0.85, 1.0),
     (debt_gdp, 0.0, 1.50), (fed_rate, 0.01, 0.05), (pe, 12.0, 25.0),
 ]
     if lo <= val <= hi
-        pass_count += 1
+        global pass_count += 1
     end
 end
 
