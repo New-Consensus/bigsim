@@ -82,10 +82,14 @@ function calculate_desired_investment(f::Firm, params::InvestmentParams)
     # 2. Cap at 20% of monthly revenue 
     max_by_revenue = max(f.revenue, f.expected_demand * f.price) * 0.20
     
-    # 3. Cap at retained earnings + available credit (conservative)
-    max_by_financing = f.retained_earnings + f.cash * 0.2
+    # NOTE: We no longer cap desired investment by current cash/earnings.
+    # The financing function (calculate_financing) properly handles
+    # internal vs external (bank loan) financing with leverage limits.
+    # The old cap (retained_earnings + cash*0.2) prevented firms from
+    # expressing demand for bank credit, keeping firm debt/GDP at ~9%
+    # vs the US reality of 50-80%.
     
-    return min(desired_investment, max_by_capital, max_by_revenue, max_by_financing)
+    return min(desired_investment, max_by_capital, max_by_revenue)
 end
 
 """
@@ -230,7 +234,7 @@ function process_investment_loan_payments!(
     params::InvestmentParams
 )
     monthly_rate = params.investment_loan_rate / 12
-    amortization_rate = 0.01  # 1% of principal per month ≈ 12%/year ≈ 8-year maturity
+    amortization_rate = 0.007  # 0.7% of principal per month ≈ 8.4%/year ≈ 12-year maturity
     
     total_interest = 0.0
     total_principal = 0.0
