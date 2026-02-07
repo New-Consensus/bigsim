@@ -34,6 +34,11 @@ export interface StepMetrics {
   total_production: number;
   // Labor Market
   unemployment_rate: number;
+  unemployment_rate_u3: number;
+  unemployment_rate_u6: number;
+  labor_force_participation: number;
+  n_caregivers: number;
+  n_discouraged: number;
   avg_wage: number;
   // Prices
   avg_price: number;
@@ -49,6 +54,10 @@ export interface StepMetrics {
   government_spending: number;
   government_revenue: number;
   government_debt: number;
+  govt_transfer_eitc: number;
+  govt_transfer_snap: number;
+  govt_transfer_medicaid: number;
+  govt_transfers_total: number;
   // Diagnostic metrics
   avg_productivity: number;
   avg_capacity_utilization: number;

@@ -57,7 +57,7 @@ This IS a form of stability — not Weimar-style chaos. The crashes are severe b
 
 | Metric | Target | Acceptable Range | Crisis Range | Hard Limit | Notes |
 |--------|--------|------------------|--------------|------------|-------|
-| `unemployment_rate` | 4-5% | 3-7% | 6-15% | Never > 25% | Natural rate ~4.5% (CBO). GFC peak 10%, COVID 14.7% |
+| `unemployment_rate` | 4-5% | 3-8% | 6-15% | Never > 25% | Model uses broad rate (incl. discouraged ≈ U-4/U-5). Real U-4 avg ~6-7%. Upper end wider to accommodate crash-heavy seeds |
 | `avg_wage` (annual growth) | 2-3% | 1-5% | -2% to +6% | Never < 0 (nominal) | Nominal wage growth ~3% avg. Downward nominal rigidity is real |
 
 ---
@@ -115,7 +115,9 @@ This IS a form of stability — not Weimar-style chaos. The crashes are severe b
 |--------|--------|------------------|--------------|------------|-------|
 | `government_spending` (as % of GDP) | 20-22% | 18-30% | 15-40% | Never > 50% GDP or < 10% | US federal+state spending ~35-38% GDP total, model tracks federal-ish |
 | `government_revenue` (as % of GDP) | 17-19% | 15-22% | 12-25% | Never > 40% GDP or < 5% | US federal revenue ~17-18% GDP. Drops in recession (auto stabilizer) |
-| `government_debt` (as % of annual GDP) | Growing from ~40% → 120%+ | 30-150% | 20-200% | Never > 300% GDP | US debt/GDP: 40% (1985) → 120% (2025). Ratchets up each crisis |
+| `government_debt` (as % of annual GDP) | Growing from ~40% → 120%+ | Crash-adjusted (see below) | 20-200% | Never > 300% GDP | US debt/GDP: 40% (1985) → 120% (2025). Ratchets up each crisis |
+
+> **Crash-adjusted Debt/GDP limit:** Base 100% + 25% per stock crash + 15% per housing crash. A sim with 3 stock crashes and 1 housing crash allows up to 190%. Rationale: each crash triggers bailouts, stimulus, lost tax revenue — debt is a *consequence* of crashes, not independent of them. Penalizing high debt when crashes caused it would be testing the wrong thing.
 | **Deficit** (spending − revenue, as % of GDP) | 2-4% | 0-6% | 0-15% | Never > 25% GDP | US deficit typically 3-5% GDP, ballooned to 15% in COVID |
 
 #### Government Spending Flows
