@@ -497,11 +497,11 @@ function process_hiring!(
     if unemp_rate_now > 0.09
         cap_rate = 0.080  # High unemployment: aggressive recovery
     elseif unemp_rate_now > 0.07
-        cap_rate = 0.055 + (unemp_rate_now - 0.07) / 0.02 * 0.025
+        cap_rate = 0.060 + (unemp_rate_now - 0.07) / 0.02 * 0.020
     elseif unemp_rate_now > 0.06
-        cap_rate = 0.050  # Moderate slack: strong hiring
+        cap_rate = 0.055  # Moderate slack: strong hiring
     elseif unemp_rate_now > 0.05
-        cap_rate = 0.042  # Above target: solid recovery
+        cap_rate = 0.045  # Above target: solid recovery
     elseif unemp_rate_now > 0.04
         # Target range (4-5%): hiring roughly matches separations
         cap_rate = 0.028
