@@ -941,6 +941,21 @@ function step!(
         end
     end
     
+    # Tax investment income (dividends + bank interest distributed to households)
+    # US effective rate on qualified dividends / capital gains: ~15-20%
+    # Using 15% as the blended effective rate
+    investment_tax_rate = 0.15
+    investment_tax = 0.0
+    for h in households
+        if h.investment_income > 0
+            tax = h.investment_income * investment_tax_rate
+            h.wealth -= tax
+            h.income -= tax
+            h.wealth = max(0.0, h.wealth)
+            investment_tax += tax
+        end
+    end
+    
     # Collect corporate taxes from profitable firms (use last period's profit)
     total_profits = sum((max(0.0, f.profit) for f in active_firms); init=0.0)
     corporate_tax = total_profits * govt.corporate_tax_rate
@@ -953,7 +968,7 @@ function step!(
         end
     end
     
-    govt.tax_revenue = income_tax + corporate_tax
+    govt.tax_revenue = income_tax + corporate_tax + investment_tax
     
     #==========================================================================
     # Phase 9 (transfer programs): EITC, SNAP, Medicaid
