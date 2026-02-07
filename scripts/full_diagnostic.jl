@@ -33,6 +33,13 @@ wage_start = mean([h[i].avg_wage for i in 1:12])
 wage_end = mean([h[i].avg_wage for i in (n-11):n])
 wage_cagr = wage_start > 0 ? (wage_end / wage_start)^(1/(n/12)) - 1 : 0.0
 
+# Real wage growth: deflate wages by price index (normalized to 1.0 at start)
+price_start = mean([h[i].avg_price for i in 1:12])
+price_end = mean([h[i].avg_price for i in (n-11):n])
+real_wage_start = price_start > 0 ? wage_start / 1.0 : wage_start  # price index = 1.0 at start
+real_wage_end = price_start > 0 ? wage_end / (price_end / price_start) : wage_end
+real_wage_cagr = real_wage_start > 0 ? (real_wage_end / real_wage_start)^(1/(n/12)) - 1 : 0.0
+
 # ── Firms ──────────────────────────────────────────────────────────────
 margin = mean([m.avg_profit_margin for m in h])
 markup = mean([m.avg_markup for m in h])
@@ -104,6 +111,7 @@ println("LABOR:")
 chk("Avg unemployment", unemp_avg, 0.03, 0.08, true; hard_hi=0.25)
 chk("Peak unemployment", unemp_peak, 0.0, 0.20, true; hard_hi=0.25)
 chk("Wage growth (annual)", wage_cagr, 0.01, 0.05, true)
+chk("Real wage growth (annual)", real_wage_cagr, 0.00, 0.03, true)
 
 println("FIRMS:")
 chk("Avg margin", margin, 0.05, 0.15, true)
