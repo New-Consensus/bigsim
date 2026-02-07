@@ -1043,8 +1043,8 @@ function step!(
         # boom surplus compensates by building larger fiscal buffers during expansions.
         # At 3% unemployment (2% below target): mult = 1.0 + (-0.02) × 5 = 0.90
         # At 0% unemployment (5% below target): mult = 1.0 + (-0.05) × 5 = 0.75
-        spending_multiplier = 1.0 + unemployment_gap * 6.0
-        spending_multiplier = max(0.65, spending_multiplier)  # Floor at 65% of base (stronger boom surplus)
+        spending_multiplier = 1.0 + unemployment_gap * 5.0
+        spending_multiplier = max(0.70, spending_multiplier)  # Floor at 70% of base
     end
     
     # Max spending cap scales with MONTHLY potential GDP
