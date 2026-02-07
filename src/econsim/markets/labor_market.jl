@@ -492,42 +492,44 @@ function process_hiring!(
     # replace separations. But we want some NET unemployment accumulation
     # to maintain the frictional floor, so the cap should be BELOW full
     # replacement at low unemployment.
+    # Calibration: With ~18K employed, separations are ~270-360/month (1.5-2%).
+    # With 50% match probability, we need cap to allow ~600-800 attempts/month
+    # at equilibrium (4-5% unemp). At 20K households, that's cap_rate ~0.03-0.04.
+    # Below 4% unemp: cap must be BELOW replacement to create frictional floor.
+    # Above 7% unemp: fast recovery to prevent permanent recession.
     if unemp_rate_now > 0.09
-        cap_rate = 0.025  # High unemployment: many candidates, fast recovery
+        cap_rate = 0.060  # High unemployment: rapid recovery
     elseif unemp_rate_now > 0.07
-        cap_rate = 0.020 + (unemp_rate_now - 0.07) / 0.02 * 0.005
+        cap_rate = 0.045 + (unemp_rate_now - 0.07) / 0.02 * 0.015
     elseif unemp_rate_now > 0.06
-        cap_rate = 0.020  # Moderate slack
+        cap_rate = 0.040  # Moderate slack: healthy hiring
     elseif unemp_rate_now > 0.05
-        cap_rate = 0.018  # Above target: solid hiring
+        cap_rate = 0.035  # Above target: solid hiring
     elseif unemp_rate_now > 0.04
-        # Near target range (4-5%): hiring roughly replaces separations
-        cap_rate = 0.016
+        # Near target range (4-5%): hiring roughly matches separations
+        cap_rate = 0.030
     elseif unemp_rate_now > 0.03
         # Below target: tighten to let unemployment rise toward 4%
-        cap_rate = 0.012
+        cap_rate = 0.022
     elseif unemp_rate_now > 0.02
-        # Well below target: restrict hiring
-        cap_rate = 0.009
+        # Well below target: restrict hiring significantly
+        cap_rate = 0.015
     else
         # Extremely low (<2%): strong friction — frictional floor enforcement
-        cap_rate = 0.006
+        cap_rate = 0.010
     end
-    # Floor of 10: prevents total hiring freeze and structural drift upward,
-    # while being lower than the old floor of 12 which allowed too-fast clearing.
-    # With 50% match probability, floor of 10 yields ~5 actual hires/month.
-    max_hires_economy = max(10, round(Int, length(households) * cap_rate))
+    # Floor of 12: prevents total hiring freeze. With 50% match probability,
+    # floor of 12 yields ~6 actual hires/month — a bare minimum.
+    max_hires_economy = max(12, round(Int, length(households) * cap_rate))
     total_hired = 0
     
     # Match workers to firms
     for f in hiring_firms
         total_vacancies = f.target_employees - length(f.employees)
         
-        # Hiring friction: firms can fill at most 1 position per month or 40% of vacancies
-        # Real-world avg time to fill a position is 36 days (~1.2 months).
-        # Only ~50% of vacancies fill in any given month. Combined with the 50%
-        # match probability below, effective fill rate is ~20-25% per month.
-        max_hires_this_period = max(1, ceil(Int, total_vacancies * 0.40))
+        # Hiring friction: firms can fill at most 2 positions per month or 30% of vacancies
+        # Job search, interviews, onboarding take time — you can't hire instantly
+        max_hires_this_period = max(2, ceil(Int, total_vacancies * 0.30))
         vacancies = min(total_vacancies, max_hires_this_period)
         
         for _ui in _unemployed_indices
