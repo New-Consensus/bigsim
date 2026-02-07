@@ -1043,8 +1043,8 @@ function step!(
         # boom surplus compensates by building larger fiscal buffers during expansions.
         # At 3% unemployment (2% below target): mult = 1.0 + (-0.02) × 5 = 0.90
         # At 0% unemployment (5% below target): mult = 1.0 + (-0.05) × 5 = 0.75
-        spending_multiplier = 1.0 + unemployment_gap * 5.0
-        spending_multiplier = max(0.70, spending_multiplier)  # Floor at 70% of base (was 75%)
+        spending_multiplier = 1.0 + unemployment_gap * 6.0
+        spending_multiplier = max(0.65, spending_multiplier)  # Floor at 65% of base (stronger boom surplus)
     end
     
     # Max spending cap scales with MONTHLY potential GDP
@@ -1078,10 +1078,10 @@ function step!(
     
     # Hard brake at extreme levels (sovereign debt crisis):
     # Japan has operated above 250% for decades, so use 400% as the hard cap
-    if debt_ratio > 2.5  # Sovereign crisis at 250%
-        govt.spending = min(govt.spending, govt.tax_revenue * 1.05)
-    elseif debt_ratio > 2.0  # Severe stress at 200%
-        govt.spending *= 0.92
+    if debt_ratio > 2.0  # Sovereign crisis at 200%
+        govt.spending = min(govt.spending, govt.tax_revenue * 1.02)  # Near-balanced budget
+    elseif debt_ratio > 1.75  # Severe stress at 175%
+        govt.spending *= 0.90
     end
     
     # Prevent debt from going negative (would be a surplus), floor at 0
