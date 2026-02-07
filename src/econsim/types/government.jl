@@ -39,4 +39,8 @@ The government acts as an automatic stabilizer:
     target_unemployment::Float64 = 0.05    # 5% natural unemployment rate
     spending_response::Float64 = 10.0      # +10% spending per 1pp above target (gap in decimal: 10*0.01=10%)
     potential_gdp::Float64 = 0.0           # Estimated potential GDP at full employment (set at init)
+    # Transfer program tracking (reset each step, populated by process_government_transfers!)
+    monthly_eitc_spending::Float64 = 0.0
+    monthly_snap_spending::Float64 = 0.0
+    monthly_medicaid_spending::Float64 = 0.0
 end

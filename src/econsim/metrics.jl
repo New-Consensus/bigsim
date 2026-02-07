@@ -181,6 +181,12 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     mortgage_rate::Float64 = 0.065        # Current mortgage rate (Fed + spread)
     corporate_rate::Float64 = 0.07        # Current corporate borrowing rate
     
+    # Government Transfer Programs (EITC, SNAP, Medicaid)
+    govt_transfer_eitc::Float64 = 0.0         # Monthly EITC spending
+    govt_transfer_snap::Float64 = 0.0         # Monthly SNAP spending
+    govt_transfer_medicaid::Float64 = 0.0     # Monthly Medicaid value
+    govt_transfers_total::Float64 = 0.0       # Total transfers (EITC + SNAP + Medicaid + existing UI)
+
     # Fiscal Stimulus (Phase 12: Fiscal Stimulus)
     stimulus_is_active::Bool = false          # Is discretionary stimulus active
     stimulus_months_active::Int = 0           # How long stimulus has been running
@@ -406,6 +412,11 @@ function collect_metrics(
     government_spending = govt.spending
     government_revenue = govt.tax_revenue
     government_debt = govt.debt
+    
+    # Transfer program metrics
+    govt_transfer_eitc = govt.monthly_eitc_spending
+    govt_transfer_snap = govt.monthly_snap_spending
+    govt_transfer_medicaid = govt.monthly_medicaid_spending
     
     #==========================================================================
     # NEW: Diagnostic Metrics
@@ -654,6 +665,11 @@ function collect_metrics(
         government_spending = government_spending,
         government_revenue = government_revenue,
         government_debt = government_debt,
+        # Transfer programs
+        govt_transfer_eitc = govt_transfer_eitc,
+        govt_transfer_snap = govt_transfer_snap,
+        govt_transfer_medicaid = govt_transfer_medicaid,
+        govt_transfers_total = govt_transfer_eitc + govt_transfer_snap + govt_transfer_medicaid,
         avg_productivity = avg_productivity,
         avg_capacity_utilization = avg_capacity_utilization,
         inventory_months = inventory_months,

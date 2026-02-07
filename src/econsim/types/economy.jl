@@ -112,6 +112,39 @@ Tracks how government spending flows through channels each step.
     transfers::Float64 = 0.0         # → households directly
 end
 """
+    TransferParams
+
+Parameters for government transfer programs (EITC, SNAP, Medicaid).
+These represent ~\$870B/year in real-world transfers that act as automatic stabilizers.
+
+# Programs
+- **EITC + Child Tax Credit**: Work-conditioned transfers (~\$180B/year = ~0.66% of GDP)
+- **SNAP (food assistance)**: Strong automatic stabilizer (~\$113B/year = ~0.41% of GDP)
+- **Medicaid**: Modeled as consumption boost for eligible households (~\$580B federal/year = ~2.1% of GDP)
+"""
+@kwdef struct TransferParams
+    # EITC + Child Tax Credit (combined work-conditioned transfers)
+    eitc_enabled::Bool = true
+    eitc_income_threshold::Float64 = 0.80    # Eligible if income < 80% of median wage
+    eitc_max_benefit_rate::Float64 = 0.15    # Max benefit = 15% of median wage per month
+    eitc_phase_out_start::Float64 = 0.40     # Phase out starts at 40% of median
+    eitc_phase_out_rate::Float64 = 0.20      # Reduces by 20 cents per dollar above phase_out_start
+
+    # SNAP (food assistance) — STRONG automatic stabilizer
+    snap_enabled::Bool = true
+    snap_income_threshold::Float64 = 0.50    # Eligible if income < 50% of median wage (~130% FPL)
+    snap_max_benefit::Float64 = 0.08         # Max monthly benefit = 8% of median wage (~\$400/mo)
+    snap_benefit_reduction_rate::Float64 = 0.30  # Benefit reduces by 30 cents per dollar of income
+    snap_recession_multiplier::Float64 = 0.15    # +15% spending per 1pp unemployment above baseline
+    snap_baseline_unemployment::Float64 = 0.05   # Baseline unemployment for recession calc
+
+    # Medicaid (modeled as reduced cost of living for eligible households)
+    medicaid_enabled::Bool = true
+    medicaid_income_threshold::Float64 = 0.55  # Eligible if income < 55% of median (~138% FPL)
+    medicaid_consumption_boost::Float64 = 0.05 # Effectively increases disposable income by 5%
+end
+
+"""
     EconomyParams
 
 Core parameters for economy initialization and simulation.

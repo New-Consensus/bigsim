@@ -90,6 +90,9 @@ export StockMarketParams
 # Phase 13: Labor Force Participation
 export LaborForceParams
 
+# Government Transfer Programs
+export TransferParams
+
 # Phase 11: Fed & Crisis Mechanics parameter types
 export FedParams
 export QEParams
@@ -338,6 +341,7 @@ include("step.jl")
 export step!
 export run_simulation
 export run_simulation_with_economy
+export process_government_transfers!
 
 #==============================================================================#
 # Scenario Integration (Phase 5)

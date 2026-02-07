@@ -110,6 +110,106 @@ function process_labor_transitions!(households, firms, labor_params::LaborForceP
 end
 
 #==============================================================================#
+# Government Transfer Programs (EITC, SNAP, Medicaid)
+#==============================================================================#
+
+"""
+    process_government_transfers!(households, govt, transfer_params, median_wage, unemployment_rate)
+
+Apply government transfer programs to eligible households:
+- **EITC**: Work-conditioned credit for low-wage employed households
+- **SNAP**: Food assistance with recession-responsive automatic stabilizer
+- **Medicaid**: Consumption boost for low-income households (models reduced medical costs)
+
+Called AFTER tax collection, BEFORE consumption. All transfers are funded by
+government (deducted from govt.revenue, contributing to deficit).
+"""
+function process_government_transfers!(
+    households, govt::Government, transfer_params::TransferParams,
+    median_wage::Float64, unemployment_rate::Float64
+)
+    total_eitc = 0.0
+    total_snap = 0.0
+    total_medicaid_value = 0.0
+
+    for h in households
+        monthly_income = h.income  # Already post-tax at this point
+
+        # === EITC + CTC ===
+        # Must have earned income (employed). This is a work incentive, not welfare.
+        if transfer_params.eitc_enabled && h.employed
+            threshold = median_wage * transfer_params.eitc_income_threshold
+            phase_out_start = median_wage * transfer_params.eitc_phase_out_start
+            max_benefit = median_wage * transfer_params.eitc_max_benefit_rate
+
+            if h.wage < threshold
+                if h.wage <= phase_out_start
+                    # Phase-in: benefit increases with income (incentivizes work)
+                    benefit = min(h.wage * 0.30, max_benefit)  # 30% phase-in rate
+                else
+                    # Phase-out: benefit decreases above phase_out_start
+                    reduction = (h.wage - phase_out_start) * transfer_params.eitc_phase_out_rate
+                    benefit = max(0.0, max_benefit - reduction)
+                end
+
+                h.income += benefit
+                h.wealth += benefit
+                total_eitc += benefit
+                govt.tax_revenue -= benefit  # Cost to government
+            end
+        end
+
+        # === SNAP (food assistance) ===
+        # Strong automatic stabilizer: expands when unemployment is high
+        if transfer_params.snap_enabled
+            snap_threshold = median_wage * transfer_params.snap_income_threshold
+            snap_max = median_wage * transfer_params.snap_max_benefit
+
+            # Recession boost: SNAP expands when unemployment is high
+            # +15% per 1 percentage point above baseline
+            # e.g., baseline=5%, current=10% → excess=5pp → boost=1.75 (75% more)
+            recession_boost = 1.0
+            if unemployment_rate > transfer_params.snap_baseline_unemployment
+                excess_unemp = unemployment_rate - transfer_params.snap_baseline_unemployment
+                recession_boost = 1.0 + (excess_unemp / 0.01) * transfer_params.snap_recession_multiplier
+                recession_boost = min(recession_boost, 3.0)  # Cap at 3× (pandemic-level)
+            end
+
+            effective_max = snap_max * recession_boost
+
+            if monthly_income < snap_threshold
+                # Benefit = max - 30% of income (standard SNAP formula)
+                benefit = max(0.0, effective_max - monthly_income * transfer_params.snap_benefit_reduction_rate)
+                h.income += benefit
+                h.wealth += benefit
+                total_snap += benefit
+                govt.tax_revenue -= benefit  # Cost to government
+            end
+        end
+
+        # === Medicaid (as consumption boost) ===
+        # Reduces medical cost burden for low-income households
+        if transfer_params.medicaid_enabled
+            medicaid_threshold = median_wage * transfer_params.medicaid_income_threshold
+            if monthly_income < medicaid_threshold
+                boost = monthly_income * transfer_params.medicaid_consumption_boost
+                h.income += boost
+                h.wealth += boost
+                total_medicaid_value += boost
+                govt.tax_revenue -= boost  # Cost to government
+            end
+        end
+    end
+
+    # Store in Government struct for metrics collection
+    govt.monthly_eitc_spending = total_eitc
+    govt.monthly_snap_spending = total_snap
+    govt.monthly_medicaid_spending = total_medicaid_value
+
+    return (eitc=total_eitc, snap=total_snap, medicaid=total_medicaid_value)
+end
+
+#==============================================================================#
 # Step Function
 #==============================================================================#
 
@@ -190,6 +290,8 @@ function step!(
     stimulus_params::StimulusParams = StimulusParams(),
     # Phase 13: Labor Force Participation
     labor_force_params::LaborForceParams = LaborForceParams(),
+    # Government Transfer Programs (EITC, SNAP, Medicaid)
+    transfer_params::TransferParams = TransferParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -829,6 +931,34 @@ function step!(
     end
     
     govt.tax_revenue = income_tax + corporate_tax
+    
+    #==========================================================================
+    # Phase 9 (transfer programs): EITC, SNAP, Medicaid
+    # Applied AFTER tax collection, BEFORE consumption.
+    # These boost disposable income for eligible low-income households.
+    # Median wage is the reference point for all thresholds.
+    ==========================================================================#
+    
+    # Compute median wage from employed households for transfer thresholds
+    # PERFORMANCE: Use partial sort (selection algorithm) — O(n) vs O(n log n)
+    if n_employed > 0
+        _wage_buf_transfers = [h.wage for h in households if h.employed]
+        _mid_idx_transfers = max(1, length(_wage_buf_transfers) ÷ 2)
+        partialsort!(_wage_buf_transfers, _mid_idx_transfers)
+        _median_wage_transfers = _wage_buf_transfers[_mid_idx_transfers]
+    else
+        _median_wage_transfers = 10.0  # Fallback
+    end
+    
+    # Reset transfer tracking
+    govt.monthly_eitc_spending = 0.0
+    govt.monthly_snap_spending = 0.0
+    govt.monthly_medicaid_spending = 0.0
+    
+    process_government_transfers!(
+        households, govt, transfer_params,
+        _median_wage_transfers, current_unemployment
+    )
     
     # Update potential GDP estimate (structural capacity of the economy)
     # CRITICAL: Potential GDP must be ASYMMETRIC — fast up, very slow down.
@@ -2718,6 +2848,8 @@ function run_simulation(
     stimulus_params::StimulusParams = StimulusParams(),
     # Phase 13: Labor Force Participation
     labor_force_params::LaborForceParams = LaborForceParams(),
+    # Government Transfer Programs
+    transfer_params::TransferParams = TransferParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -2764,6 +2896,8 @@ function run_simulation(
             stimulus_params = stimulus_params,
             # Phase 13: Labor Force Participation
             labor_force_params = labor_force_params,
+            # Transfer Programs
+            transfer_params = transfer_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -2835,6 +2969,8 @@ function run_simulation_with_economy(
     stimulus_params::StimulusParams = StimulusParams(),
     # Phase 13: Labor Force Participation
     labor_force_params::LaborForceParams = LaborForceParams(),
+    # Government Transfer Programs
+    transfer_params::TransferParams = TransferParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -2866,6 +3002,7 @@ function run_simulation_with_economy(
         foreclosure_params = foreclosure_params,
         stimulus_params = stimulus_params,
         labor_force_params = labor_force_params,
+        transfer_params = transfer_params,
         rng = rng,
     )
     

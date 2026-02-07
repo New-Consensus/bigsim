@@ -144,7 +144,9 @@ function real_us_economy_params()
         ),
         
         # Labor force participation (Phase 13)
-        labor_force_params = LaborForceParams()
+        labor_force_params = LaborForceParams(),
+        
+        # Government Transfer Programs (EITC, SNAP, Medicaid)
     )
 end
 
