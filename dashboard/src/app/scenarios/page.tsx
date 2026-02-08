@@ -59,8 +59,8 @@ interface TabConfig {
 const tabs: TabConfig[] = [
   {
     id: 'baseline',
-    label: 'Business As Usual',
-    shortLabel: 'Baseline',
+    label: 'Mad Max: Do Nothing',
+    shortLabel: 'Mad Max',
     icon: AlertTriangle,
     color: 'text-red-400',
     bgColor: 'bg-red-500/20',
@@ -69,8 +69,8 @@ const tabs: TabConfig[] = [
   },
   {
     id: 'ubi',
-    label: 'Tax and Redistribute (UBI)',
-    shortLabel: 'UBI',
+    label: 'Elysium: Tax & Redistribute',
+    shortLabel: 'Elysium',
     icon: Banknote,
     color: 'text-amber-400',
     bgColor: 'bg-amber-500/20',
@@ -79,8 +79,8 @@ const tabs: TabConfig[] = [
   },
   {
     id: 'public',
-    label: 'Public Ownership Transition',
-    shortLabel: 'Public Ownership',
+    label: 'Star Trek: Shared Ownership',
+    shortLabel: 'Star Trek',
     icon: Building2,
     color: 'text-green-400',
     bgColor: 'bg-green-500/20',
@@ -223,6 +223,25 @@ function BaselineTab() {
 
   return (
     <div className="space-y-8">
+      {/* Movie Analogy */}
+      <div className="bg-red-900/30 rounded-xl p-6 border border-red-500/30 mb-8">
+        <div className="flex items-start gap-4">
+          <div className="text-5xl">💀</div>
+          <div>
+            <h3 className="text-xl font-bold text-red-400 mb-2">
+              The Mad Max Scenario
+            </h3>
+            <p className="text-gray-300 text-sm">
+              Like the post-apocalyptic wasteland of <em>Mad Max</em>, this future 
+              emerges from doing nothing. The old systems break down, resources 
+              concentrate in fewer hands, and most people are left fighting over 
+              scraps. Not because anyone planned it — but because no one planned 
+              the alternative.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Premise Section */}
       <div>
         <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
@@ -338,6 +357,26 @@ function UBITab() {
 
   return (
     <div className="space-y-8">
+      {/* Movie Analogy */}
+      <div className="bg-amber-900/30 rounded-xl p-6 border border-amber-500/30 mb-8">
+        <div className="flex items-start gap-4">
+          <div className="text-5xl">🏰</div>
+          <div>
+            <h3 className="text-xl font-bold text-amber-400 mb-2">
+              The Elysium Scenario
+            </h3>
+            <p className="text-gray-300 text-sm">
+              In the film <em>Elysium</em>, the wealthy live on a pristine space 
+              station while everyone else struggles on a ruined Earth. The elites 
+              have the technology to fix everything — they just don&apos;t share it. 
+              UBI is the political equivalent: acknowledge the problem, write 
+              checks, but never change the underlying structure. It&apos;s a band-aid 
+              on a severed artery.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Premise Section */}
       <div>
         <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
@@ -727,6 +766,25 @@ function PublicOwnershipTab() {
 
   return (
     <div className="space-y-8">
+      {/* Movie Analogy */}
+      <div className="bg-green-900/30 rounded-xl p-6 border border-green-500/30 mb-8">
+        <div className="flex items-start gap-4">
+          <div className="text-5xl">🚀</div>
+          <div>
+            <h3 className="text-xl font-bold text-green-400 mb-2">
+              The Star Trek Scenario
+            </h3>
+            <p className="text-gray-300 text-sm">
+              In <em>Star Trek</em>, humanity figured it out. Technology made 
+              abundance possible, and society restructured so everyone benefited. 
+              Nobody works because they <em>have</em> to — they work because they 
+              <em>want</em> to. This isn&apos;t science fiction economics. It&apos;s the 
+              logical outcome when productivity gains are shared instead of hoarded.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Premise Section */}
       <div>
         <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
@@ -941,17 +999,17 @@ export default function ScenariosPage() {
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium mb-6 bg-white/10">
               <FlaskConical className="w-4 h-4" />
-              <span>Policy Laboratory</span>
+              <span>Three Futures</span>
             </div>
             
             <h1 className="heading-display text-4xl md:text-5xl lg:text-6xl mb-6 text-white">
-              Three Futures: <span className="text-[var(--nc-yellow)]">How We Respond to AI</span>
+              Three Futures for the <span className="text-[var(--nc-yellow)]">AI Economy</span>
             </h1>
             
             <p className="text-xl text-gray-300 mb-6 max-w-3xl mx-auto">
-              AI will be able to do most knowledge work within years. The question isn't <em>if</em> mass 
-              displacement happens, but <strong className="text-white">how we respond</strong>. These three 
-              scenarios show radically different outcomes based on policy choices.
+              When AI can do most knowledge work, the economy doesn&apos;t just slow down — it breaks. 
+              The circular flow of wages and spending that keeps society running snaps. 
+              <strong className="text-white">What happens next depends entirely on what we do about it.</strong>
             </p>
 
             <div className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300">
@@ -1002,11 +1060,11 @@ export default function ScenariosPage() {
       <div className="bg-[var(--nc-dark-80)] border-t border-gray-700">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
-            This is why we built <span className="text-[var(--nc-yellow)]">CrashLab</span>
+            These aren&apos;t predictions. They&apos;re <span className="text-[var(--nc-yellow)]">simulations</span>.
           </h2>
           <p className="text-gray-400 max-w-2xl mx-auto mb-8">
-            To show these dynamics mathematically. Our open-source simulator lets you test assumptions, 
-            adjust parameters, and see for yourself how different policies lead to different outcomes.
+            CrashLab models these scenarios with 1 million households, 50,000 firms, and real 
+            economic dynamics. The math doesn&apos;t lie. The question is what we do about it.
           </p>
           
           <div className="flex flex-wrap justify-center gap-4">
