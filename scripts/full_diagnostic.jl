@@ -14,7 +14,7 @@ for k in keys(preset)
     k in (:name, :description) && continue
     preset_kwargs[k] = preset[k]
 end
-history, eco = run_simulation_with_economy(params, 720; seed=123, warmup_months=240, preset_kwargs...)
+history, eco = run_simulation_with_economy(params, 720; seed=456, warmup_months=240, preset_kwargs...)
 h = history
 n = length(h)
 
