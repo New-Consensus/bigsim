@@ -4,13 +4,11 @@ import Link from 'next/link';
 import { 
   Rocket, 
   Target, 
-  Users, 
   Github, 
   BookOpen, 
   Mail,
   ExternalLink,
-  Heart,
-  Sparkles
+  Heart
 } from 'lucide-react';
 
 export default function AboutPage() {
@@ -25,8 +23,8 @@ export default function AboutPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <h1 className="heading-display text-4xl md:text-5xl mb-6 text-white">About CrashLab</h1>
           <p className="text-xl text-gray-300 max-w-2xl">
-            Understanding AI's economic impact before it's too late. 
-            Built by <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="text-[var(--nc-yellow)] hover:underline">New Consensus</a> to help humanity prepare.
+            We built an economic simulator because nobody was doing the math on AI displacement. 
+            The results changed how we think about policy.
           </p>
         </div>
       </div>
@@ -40,48 +38,37 @@ export default function AboutPage() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(150, 162, 255, 0.2)' }}>
                 <Target className="w-6 h-6 text-[#96a2ff]" />
               </div>
-              <h2 className="text-3xl font-bold">Our mission</h2>
+              <h2 className="text-3xl font-bold">Why CrashLab exists</h2>
             </div>
             
             <div className="prose prose-lg max-w-none">
               <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
-                CrashLab exists to help humanity understand and prepare for AI-driven economic transitions.
-                We believe the best way to avoid crisis is to understand the dynamics <em>before</em> they unfold.
+                <strong className="text-[var(--nc-dark)]">We built CrashLab because nobody 
+                was doing the math.</strong>
               </p>
               
               <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
-                This project is part of <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="link-bold">New Consensus</a>, 
-                a think tank building the intellectual foundation for a new economic paradigm.
+                Everyone&apos;s talking about AI replacing jobs. Tech leaders say &quot;we&apos;ll 
+                figure it out.&quot; Politicians propose UBI. Economists wave their hands 
+                about &quot;creative destruction.&quot; But nobody was actually simulating what 
+                happens to the economy when 25% of workers are permanently displaced.
               </p>
-            </div>
-
-            {/* Mission cards */}
-            <div className="grid md:grid-cols-2 gap-6 mt-10">
-              <div className="card group">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center transition" style={{ backgroundColor: 'rgba(124, 58, 237, 0.15)' }}>
-                    <Sparkles className="w-5 h-5 text-[#7c3aed]" />
-                  </div>
-                  <h3 className="font-bold text-lg">Simulate before reality</h3>
-                </div>
-                <p className="text-[var(--nc-dark-70)]">
-                  Test economic policies in simulation before implementing them in the real world. 
-                  Understand what works, what fails, and why.
-                </p>
-              </div>
-
-              <div className="card group">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center transition" style={{ backgroundColor: 'rgba(0, 176, 97, 0.15)' }}>
-                    <Users className="w-5 h-5 text-[#00b061]" />
-                  </div>
-                  <h3 className="font-bold text-lg">Open &amp; Accessible</h3>
-                </div>
-                <p className="text-[var(--nc-dark-70)]">
-                  CrashLab is open source. Anyone can explore the model, challenge our assumptions, 
-                  and contribute to making it better.
-                </p>
-              </div>
+              
+              <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
+                So we did. And the results are stark: without structural change, the 
+                economy doesn&apos;t recover. UBI can&apos;t work because profits collapse under 
+                competition. The only path to shared prosperity is shared ownership of 
+                the AI systems that create the abundance.
+              </p>
+              
+              <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
+                CrashLab is part of <a href="https://newconsensus.com" target="_blank" 
+                rel="noopener noreferrer" className="link-bold">New Consensus</a>, a 
+                think tank that doesn&apos;t just analyze problems — we propose solutions. 
+                Our <a href="https://newconsensus.com/mfa" target="_blank" 
+                rel="noopener noreferrer" className="link-bold">Mission for America</a> is 
+                the policy framework. CrashLab is the evidence.
+              </p>
             </div>
           </section>
 
