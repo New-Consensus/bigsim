@@ -340,8 +340,8 @@ Parameters for dynamic markup/pricing behavior.
     min_markup::Float64 = 0.10              # Minimum 10% markup (prevents race to bottom)
     max_markup::Float64 = 0.35              # Maximum 35% markup (room above target for pricing power)
     target_markup::Float64 = 0.28            # 28% target markup: anchors margins at ~8-10% net after costs
-    markup_adjustment_speed::Float64 = 0.002 # 0.2% per period from inventory signal (slower to prevent deflation)
-    markup_reversion_speed::Float64 = 0.10  # 10% of gap per period toward target (strong anchor to prevent drift)
+    markup_adjustment_speed::Float64 = 0.004 # 0.4% per period from inventory signal (tuned to push inflation solidly above 1%)
+    markup_reversion_speed::Float64 = 0.06  # 6% of gap per period toward target (slower reversion → firms hold higher markups → more price pressure)
     high_inventory_threshold::Float64 = 3.0 # Cut prices above 3.0 months inventory
     # BUG 24 FIX: With inventory-aware production, firms maintain target inventory.
     # BUG 25 adjustment: target reduced from 2.0 to 1.5 months due to lower

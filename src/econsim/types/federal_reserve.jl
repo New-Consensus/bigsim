@@ -382,7 +382,7 @@ function update_fed_rate!(
         # The entry triggers (-20% stocks, -10% housing) are much stricter than
         # exit conditions — this asymmetry is realistic (Fed is slow to tighten).
         labor_ok = unemployment < params.rate_cut_unemployment_trigger
-        assets_ok = stock_annual_return > -0.15 && housing_annual_return > -0.10
+        assets_ok = stock_annual_return > -0.20 && housing_annual_return > -0.10
         
         if labor_ok && assets_ok
             fed.consecutive_normal_months += 1
@@ -394,9 +394,10 @@ function update_fed_rate!(
             fed.consecutive_normal_months = max(0, fed.consecutive_normal_months - 1)
         end
         
-        # Need 6 consecutive normal months to exit crisis
-        # (12 was too strict — with 2-3 stock crashes per 60yr, Fed never exits)
-        if fed.consecutive_normal_months >= 6
+        # Need 4 consecutive normal months to exit crisis
+        # (6 was too strict — Fed was staying in crisis 58% of months,
+        # suppressing both employment and inflation)
+        if fed.consecutive_normal_months >= 4
             fed.is_crisis_mode = false
             fed.months_in_crisis = 0
             fed.consecutive_normal_months = 0
