@@ -80,7 +80,6 @@ import {
 } from '@/components/NewIndicatorCharts';
 
 import { 
-  Sparkles, 
   TrendingUp, 
   TrendingDown, 
   Users, 
@@ -210,164 +209,28 @@ export default function SimulatorPage() {
 
   return (
     <div className="min-h-screen bg-[var(--nc-cream)]">
-      {/* ========== HERO SECTION: THE FULL PICTURE ========== */}
+      {/* ========== HERO SECTION ========== */}
       <section className="relative bg-[var(--nc-dark)] text-white overflow-hidden">
         {/* Decorative background elements */}
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[var(--nc-blue)] opacity-5 rounded-full blur-[150px] translate-x-1/3 -translate-y-1/3 pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[var(--nc-yellow)] opacity-5 rounded-full blur-[150px] -translate-x-1/3 translate-y-1/3 pointer-events-none"></div>
         
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-          <div className="text-center max-w-4xl mx-auto mb-12">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
+          <div className="text-center max-w-4xl mx-auto">
             <div className="inline-flex items-center gap-2 bg-[var(--nc-yellow)] text-[var(--nc-dark)] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
-              <Sparkles className="w-4 h-4" />
-              The Full Picture
+              <Beaker className="w-4 h-4" />
+              Economic Simulator
             </div>
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight text-white">
-              1 Million Household<br />
-              <span className="text-[var(--nc-yellow)]">Simulation</span>
+            <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight text-white">
+              Run the Model Yourself
             </h1>
-            <p className="text-xl text-gray-300 leading-relaxed max-w-3xl mx-auto">
-              Our full model simulates a scaled US economy: 1 million households, 50,000 firms, 
-              3 banks, 1 government. Real economic dynamics at realistic scale.
+            <p className="text-xl text-gray-300 leading-relaxed max-w-3xl mx-auto mb-4">
+              CrashLab simulates a scaled US economy with individual households and firms 
+              making their own decisions. Watch feedback loops, policy responses, and economic 
+              dynamics unfold in real time.
             </p>
-          </div>
-
-          {/* Four Scenario Cards */}
-          <h2 className="text-2xl font-bold text-white text-center mb-8">Four possible futures:</h2>
-          <div className="grid md:grid-cols-2 gap-6 max-w-6xl mx-auto">
-            {/* Card 1: Stable Economy Baseline */}
-            <div className="bg-[var(--nc-dark-80)] rounded-2xl border border-[var(--nc-dark-70)] overflow-hidden hover:border-[var(--nc-green)] transition-all duration-300">
-              <div className="p-5 border-b border-[var(--nc-dark-70)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--nc-green)] flex items-center justify-center">
-                    <CheckCircle className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white">Stable Baseline</h3>
-                    <p className="text-xs text-gray-400">No AI disruption</p>
-                  </div>
-                </div>
-              </div>
-              <div className="p-5 space-y-3">
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div><p className="text-green-400 font-bold text-sm">+2.1%/yr</p><p className="text-[10px] text-gray-500">GDP</p></div>
-                  <div><p className="text-green-400 font-bold text-sm">4.2%</p><p className="text-[10px] text-gray-500">Unemployment</p></div>
-                  <div><p className="text-green-400 font-bold text-sm">Stable</p><p className="text-[10px] text-gray-500">Economy</p></div>
-                </div>
-                <div className="relative h-24 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
-                  <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
-                    <path d="M 0 50 Q 100 47 200 43 T 400 35" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.8"/>
-                    <path d="M 0 45 Q 100 43 200 40 T 400 33" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.6"/>
-                    <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
-                    <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
-                    <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Business As Usual (Death Spiral) */}
-            <div className="bg-[var(--nc-dark-80)] rounded-2xl border border-[var(--nc-dark-70)] overflow-hidden hover:border-[var(--nc-red)] transition-all duration-300">
-              <div className="p-5 border-b border-[var(--nc-dark-70)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--nc-red)] flex items-center justify-center">
-                    <AlertTriangle className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white">Business As Usual</h3>
-                    <p className="text-xs text-gray-400">AI + No policy change</p>
-                  </div>
-                </div>
-              </div>
-              <div className="p-5 space-y-3">
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div><p className="text-red-400 font-bold text-sm">40-50%</p><p className="text-[10px] text-gray-500">Unemployment</p></div>
-                  <div><p className="text-red-400 font-bold text-sm">-50%</p><p className="text-[10px] text-gray-500">GDP</p></div>
-                  <div><p className="text-red-400 font-bold text-sm">Collapse</p><p className="text-[10px] text-gray-500">Permanent</p></div>
-                </div>
-                <div className="relative h-24 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
-                  <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
-                    <line x1="100" y1="0" x2="100" y2="85" stroke="#ef4444" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
-                    <path d="M 0 35 L 100 33 L 130 45 L 200 63 L 300 69 L 400 71" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.8"/>
-                    <path d="M 0 50 L 100 50 L 130 30 L 200 10 L 300 5 L 400 3" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.6"/>
-                    <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
-                    <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
-                    <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 3: Tax & UBI Attempt (Fails) */}
-            <div className="bg-[var(--nc-dark-80)] rounded-2xl border border-[var(--nc-dark-70)] overflow-hidden hover:border-yellow-500 transition-all duration-300">
-              <div className="p-5 border-b border-[var(--nc-dark-70)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-yellow-500 flex items-center justify-center">
-                    <Banknote className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white">Tax & UBI Attempt</h3>
-                    <p className="text-xs text-gray-400">AI + Redistribute profits</p>
-                  </div>
-                </div>
-              </div>
-              <div className="p-5 space-y-3">
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div><p className="text-yellow-400 font-bold text-sm">$6T/yr</p><p className="text-[10px] text-gray-500">UBI Cost</p></div>
-                  <div><p className="text-yellow-400 font-bold text-sm">136%</p><p className="text-[10px] text-gray-500">of Tax Rev</p></div>
-                  <div><p className="text-red-400 font-bold text-sm">Debt Spiral</p><p className="text-[10px] text-gray-500">Fails</p></div>
-                </div>
-                <div className="relative h-24 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
-                  <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
-                    <line x1="100" y1="0" x2="100" y2="85" stroke="#eab308" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
-                    <path d="M 0 45 L 100 43 L 150 37 L 200 45 L 280 60 L 400 70" fill="none" stroke="#eab308" strokeWidth="2" opacity="0.8"/>
-                    <path d="M 0 55 L 100 55 L 150 45 L 200 50 L 280 65 L 400 73" fill="none" stroke="#ef4444" strokeWidth="2" opacity="0.6" strokeDasharray="4"/>
-                    <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
-                    <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
-                    <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 4: Public Ownership (Success) */}
-            <div className="bg-[var(--nc-dark-80)] rounded-2xl border border-[var(--nc-dark-70)] overflow-hidden hover:border-[var(--nc-blue)] transition-all duration-300">
-              <div className="p-5 border-b border-[var(--nc-dark-70)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[var(--nc-blue)] flex items-center justify-center">
-                    <Building2 className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white">Public Ownership</h3>
-                    <p className="text-xs text-gray-400">AI + Shared prosperity</p>
-                  </div>
-                </div>
-              </div>
-              <div className="p-5 space-y-3">
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div><p className="text-blue-400 font-bold text-sm">4%</p><p className="text-[10px] text-gray-500">Unemployment</p></div>
-                  <div><p className="text-blue-400 font-bold text-sm">+40%</p><p className="text-[10px] text-gray-500">GDP/capita</p></div>
-                  <div><p className="text-green-400 font-bold text-sm">25hr</p><p className="text-[10px] text-gray-500">Work Week</p></div>
-                </div>
-                <div className="relative h-24 bg-[var(--nc-dark-90)] rounded-lg overflow-hidden">
-                  <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
-                    <line x1="100" y1="0" x2="100" y2="85" stroke="#3b82f6" strokeWidth="1" strokeDasharray="3" opacity="0.4"/>
-                    <path d="M 0 45 L 100 43 L 150 35 L 200 30 L 300 20 L 400 13" fill="none" stroke="#3b82f6" strokeWidth="2" opacity="0.8"/>
-                    <path d="M 0 50 L 100 50 L 150 45 L 200 40 L 300 35 L 400 33" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.6"/>
-                    <text x="10" y="95" fill="#6b7280" fontSize="10">0</text>
-                    <text x="195" y="95" fill="#6b7280" fontSize="10">5</text>
-                    <text x="380" y="95" fill="#6b7280" fontSize="10">10 yrs</text>
-                  </svg>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Coming Soon Note */}
-          <div className="text-center mt-10">
-            <p className="text-gray-400 text-sm">
-              <Sparkles className="w-4 h-4 inline mr-2" />
-              Full results from our 130M household simulation, <span className="text-[var(--nc-yellow)] font-semibold">coming soon</span>
+            <p className="text-gray-500 text-sm">
+              Want the narrative first? <Link href="/scenarios" className="text-[var(--nc-yellow)] hover:underline">Read the Three Futures →</Link>
             </p>
           </div>
         </div>
@@ -876,6 +739,132 @@ export default function SimulatorPage() {
                       <SectorEmploymentChart data={result.history} />
                     </div>
                   </div>
+
+                  {/* ===== NARRATIVE: WHAT THE MODEL TELLS US ===== */}
+                  <section className="mt-16 py-16 bg-[var(--nc-dark)] rounded-2xl">
+                    <div className="max-w-4xl mx-auto px-6">
+                      <h2 className="text-3xl font-bold text-white text-center mb-4">
+                        What the Model Tells Us
+                      </h2>
+                      <p className="text-gray-400 text-center mb-12 max-w-2xl mx-auto">
+                        We haven&apos;t yet run the full AI displacement scenarios in our 1M household model. 
+                        But based on the economic dynamics the model consistently demonstrates, here&apos;s 
+                        what we expect to see.
+                      </p>
+
+                      <div className="space-y-12">
+                        {/* Mad Max */}
+                        <div className="border-l-4 border-red-500 pl-6">
+                          <h3 className="text-xl font-bold text-red-400 mb-2">💀 Mad Max: Business as Usual</h3>
+                          <p className="text-gray-300 text-sm mb-4">
+                            When we remove 25% of workers from the simulation without policy intervention, 
+                            the model&apos;s demand spiral kicks in hard. Here&apos;s what we&apos;d expect:
+                          </p>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
+                              <p className="text-red-400 font-bold">40-50%</p>
+                              <p className="text-gray-500 text-xs">Peak unemployment</p>
+                            </div>
+                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
+                              <p className="text-red-400 font-bold">-50%</p>
+                              <p className="text-gray-500 text-xs">GDP collapse</p>
+                            </div>
+                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
+                              <p className="text-red-400 font-bold">Mass</p>
+                              <p className="text-gray-500 text-xs">Firm bankruptcies</p>
+                            </div>
+                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
+                              <p className="text-red-400 font-bold">Permanent</p>
+                              <p className="text-gray-500 text-xs">No recovery</p>
+                            </div>
+                          </div>
+                          <p className="text-gray-400 text-sm">
+                            The model already shows that without stabilizers, even moderate shocks spiral 
+                            into high-unemployment equilibria. A 25% permanent labor force reduction would 
+                            trigger cascading firm failures, bank stress, and a self-reinforcing demand 
+                            collapse. The economy doesn&apos;t bounce back because the jobs are gone forever.
+                          </p>
+                        </div>
+
+                        {/* Elysium */}
+                        <div className="border-l-4 border-amber-500 pl-6">
+                          <h3 className="text-xl font-bold text-amber-400 mb-2">🏰 Elysium: Tax &amp; UBI</h3>
+                          <p className="text-gray-300 text-sm mb-4">
+                            UBI acts as a massive stabilizer — initially. The model would show a brief period 
+                            of maintained demand, followed by fiscal collapse:
+                          </p>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                            <div className="bg-amber-900/20 rounded-lg p-3 text-center">
+                              <p className="text-amber-400 font-bold">Temporary</p>
+                              <p className="text-gray-500 text-xs">Stabilization</p>
+                            </div>
+                            <div className="bg-amber-900/20 rounded-lg p-3 text-center">
+                              <p className="text-amber-400 font-bold">$6T/yr</p>
+                              <p className="text-gray-500 text-xs">Required transfers</p>
+                            </div>
+                            <div className="bg-amber-900/20 rounded-lg p-3 text-center">
+                              <p className="text-amber-400 font-bold">300%+</p>
+                              <p className="text-gray-500 text-xs">Debt/GDP ratio</p>
+                            </div>
+                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
+                              <p className="text-red-400 font-bold">Yr 7-8</p>
+                              <p className="text-gray-500 text-xs">System failure</p>
+                            </div>
+                          </div>
+                          <p className="text-gray-400 text-sm">
+                            The government spending charts would show an unsustainable ramp. The model&apos;s 
+                            debt ceiling mechanisms would trigger austerity, collapsing the UBI payments 
+                            just when they&apos;re needed most. Worse: as AI competition destroys corporate 
+                            profits, the tax base to fund UBI evaporates. You can see this dynamic already 
+                            in the model&apos;s fiscal ratios.
+                          </p>
+                        </div>
+
+                        {/* Star Trek */}
+                        <div className="border-l-4 border-green-500 pl-6">
+                          <h3 className="text-xl font-bold text-green-400 mb-2">🚀 Star Trek: Shared Ownership</h3>
+                          <p className="text-gray-300 text-sm mb-4">
+                            Public ownership changes the fundamental dynamics. Instead of taxing profits 
+                            (which vanish), the public captures value directly:
+                          </p>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                            <div className="bg-green-900/20 rounded-lg p-3 text-center">
+                              <p className="text-green-400 font-bold">4%</p>
+                              <p className="text-gray-500 text-xs">Unemployment</p>
+                            </div>
+                            <div className="bg-green-900/20 rounded-lg p-3 text-center">
+                              <p className="text-green-400 font-bold">25 hrs</p>
+                              <p className="text-gray-500 text-xs">Work week</p>
+                            </div>
+                            <div className="bg-green-900/20 rounded-lg p-3 text-center">
+                              <p className="text-green-400 font-bold">+40%</p>
+                              <p className="text-gray-500 text-xs">GDP per capita</p>
+                            </div>
+                            <div className="bg-green-900/20 rounded-lg p-3 text-center">
+                              <p className="text-green-400 font-bold">Stable</p>
+                              <p className="text-gray-500 text-xs">Sustainable</p>
+                            </div>
+                          </div>
+                          <p className="text-gray-400 text-sm">
+                            In this scenario, the model&apos;s circular flow stays intact. Revenue from 
+                            publicly-owned AI enterprises flows directly to public services and reduced 
+                            work hours rather than needing to be taxed. The consumption rate stays healthy, 
+                            firms see stable demand, and the economy reaches a new, higher-productivity 
+                            equilibrium with shorter work weeks.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="text-center mt-12">
+                        <p className="text-gray-500 text-sm mb-4">
+                          Full AI scenario simulations coming soon. 
+                          <Link href="/scenarios" className="text-[var(--nc-yellow)] hover:underline ml-1">
+                            Read the full analysis →
+                          </Link>
+                        </p>
+                      </div>
+                    </div>
+                  </section>
                 </div>
               )}
             </div>
