@@ -16,8 +16,8 @@ import {
 } from "lucide-react";
 
 const navItems = [
+  { href: "/scenarios", label: "Three Futures", icon: FlaskRound },
   { href: "/simulate", label: "Simulator", icon: Beaker },
-  { href: "/scenarios", label: "Scenarios", icon: FlaskRound },
   { href: "/explained", label: "How It Works", icon: BookOpen },
   { href: "/methodology", label: "Methodology", icon: FileText },
   { href: "/about", label: "About", icon: Info },

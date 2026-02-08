@@ -18,13 +18,13 @@ import { NavLinks } from "./NavLinks";
 import { MobileMenu } from "./MobileMenu";
 
 export const metadata: Metadata = {
-  title: "CrashLab - Understanding AI's Economic Impact",
-  description: "An agent-based economic simulator helping policymakers, researchers, and citizens understand how AI may transform our economy, and what we can do about it.",
-  keywords: "AI economy, economic simulation, agent-based modeling, unemployment, UBI, job guarantee, New Consensus",
+  title: "CrashLab — Three Futures for the AI Economy",
+  description: "AI will replace most knowledge workers. What happens next depends on policy. CrashLab simulates three futures: collapse, stagnation, or shared prosperity. An open-source economic simulator from New Consensus.",
+  keywords: "AI economy, economic simulation, agent-based modeling, unemployment, UBI, public ownership, three futures, New Consensus, Mission for America",
   authors: [{ name: "New Consensus" }],
   openGraph: {
-    title: "CrashLab - Understanding AI's Economic Impact",
-    description: "Simulate AI-driven economic transitions before they happen.",
+    title: "CrashLab — Three Futures for the AI Economy",
+    description: "AI will replace most knowledge workers. CrashLab simulates what happens next — and what we can do about it.",
     type: "website",
     url: "https://crashlab.newconsensus.com",
   },
@@ -81,9 +81,9 @@ function Footer() {
               <span>CrashLab</span>
             </div>
             <p className="text-gray-400 text-sm max-w-md mb-6">
-              An open-source economic simulation platform helping us understand 
-              AI's impact on the economy before it's too late. Built to test policy 
-              interventions and explore economic dynamics.
+              CrashLab simulates what happens when AI replaces most knowledge workers.
+              Three scenarios. Three very different outcomes. The policy choices we make now
+              determine which future we get.
             </p>
             <p className="text-gray-500 text-sm">
               A project of <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="text-[var(--nc-blue)] hover:text-white transition">New Consensus</a>
@@ -95,15 +95,15 @@ function Footer() {
             <h4 className="font-semibold mb-4 text-[var(--nc-yellow)] uppercase tracking-wider text-sm">Resources</h4>
             <ul className="space-y-3 text-sm text-gray-400">
               <li>
-                <Link href="/simulate" className="hover:text-white transition flex items-center gap-2">
-                  <Beaker className="w-4 h-4" />
-                  Simulator
+                <Link href="/scenarios" className="hover:text-white transition flex items-center gap-2">
+                  <FlaskRound className="w-4 h-4" />
+                  Three Futures
                 </Link>
               </li>
               <li>
-                <Link href="/scenarios" className="hover:text-white transition flex items-center gap-2">
-                  <FlaskRound className="w-4 h-4" />
-                  Scenarios
+                <Link href="/simulate" className="hover:text-white transition flex items-center gap-2">
+                  <Beaker className="w-4 h-4" />
+                  Simulator
                 </Link>
               </li>
               <li>
