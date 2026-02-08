@@ -314,10 +314,22 @@ flowchart TD
             </div>
 
             <CalloutBox color="blue" icon={<FlaskConical className="w-6 h-6" />}>
-              <strong>That's why CrashLab exists:</strong> To let policymakers test different 
+              <strong>That&apos;s why CrashLab exists:</strong> To let policymakers test different 
               interventions in simulation before implementing them in the real world. 
               What tax rates work? When should interventions trigger? What combinations are stable?
             </CalloutBox>
+
+            <div className="mt-8">
+              <Link 
+                href="/scenarios" 
+                className="inline-flex items-center gap-2 bg-[var(--nc-dark)] text-white px-6 py-3 rounded-xl font-semibold hover:bg-[var(--nc-dark-80)] transition"
+              >
+                See the Three Futures →
+              </Link>
+              <p className="text-sm text-[var(--nc-dark-50)] mt-2">
+                What happens under each policy response? Mad Max, Elysium, or Star Trek.
+              </p>
+            </div>
           </Section>
 
           {/* Section 5: How Our Model Works */}
