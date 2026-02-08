@@ -12,11 +12,6 @@ import {
   Landmark, 
   Banknote,
   ArrowRight,
-  Rocket,
-  Github,
-  ExternalLink,
-  Beaker,
-  Sparkles,
   Zap
 } from 'lucide-react';
 
@@ -29,37 +24,101 @@ export default function LandingPage() {
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[var(--nc-blue)] opacity-5 rounded-full blur-[150px] translate-x-1/3 -translate-y-1/3 pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[var(--nc-yellow)] opacity-5 rounded-full blur-[150px] -translate-x-1/3 translate-y-1/3 pointer-events-none"></div>
         
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
-          <div className="max-w-3xl">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
+          <div className="text-center max-w-4xl mx-auto mb-16">
             <div className="inline-flex items-center gap-2 bg-[var(--nc-yellow)] text-[var(--nc-dark)] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
               <FlaskConical className="w-4 h-4" />
-              A project of New Consensus
+              A New Consensus Project
             </div>
             <h1 className="heading-display text-4xl md:text-6xl mb-6 leading-tight text-white">
-              What happens when AI<br />can do{' '}
-              <span className="text-[var(--nc-yellow)]">most jobs</span>{' '}
-              better than humans?
+              AI will replace most workers.<br />
+              <span className="text-[var(--nc-yellow)]">What happens next?</span>
             </h1>
-            <p className="text-xl text-gray-300 mb-10 leading-relaxed max-w-2xl">
-              CrashLab is an economic simulator that helps policymakers, researchers, 
-              and citizens understand AI's impact on the economy before it's too late to prepare.
+            <p className="text-xl text-gray-300 mb-4 leading-relaxed max-w-3xl mx-auto">
+              CrashLab is an economic simulator that models what happens when AI displaces 
+              25% of all workers. The answer depends entirely on policy. 
+              We found <strong className="text-white">three possible futures</strong>.
             </p>
-            <div className="flex flex-wrap gap-4">
-              <Link 
-                href="/simulate" 
-                className="btn btn-primary text-lg flex items-center gap-2"
-              >
-                <Beaker className="w-5 h-5" />
-                Launch Simulator
-              </Link>
-              <Link 
-                href="/explained" 
-                className="btn btn-outline-light text-lg flex items-center gap-2"
-              >
-                <BookOpen className="w-5 h-5" />
-                How It Works
-              </Link>
-            </div>
+          </div>
+
+          {/* Three Futures Cards */}
+          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            {/* Mad Max Card */}
+            <Link href="/scenarios" className="group">
+              <div className="bg-gradient-to-br from-red-900/80 to-red-950/90 rounded-2xl p-6 border border-red-500/30 hover:border-red-500/60 transition-all duration-300 hover:-translate-y-1 h-full">
+                <div className="text-4xl mb-4">💀</div>
+                <div className="text-red-400 text-xs font-bold uppercase tracking-wider mb-2">
+                  Do Nothing
+                </div>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  Mad Max
+                </h3>
+                <p className="text-gray-300 text-sm mb-4">
+                  Business as usual. AI replaces workers, demand collapses, 
+                  and the economy enters a permanent depression. No policy can reverse it.
+                </p>
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-red-400 font-bold">50% unemployment</span>
+                  <span className="text-red-400 font-bold">-50% GDP</span>
+                </div>
+              </div>
+            </Link>
+
+            {/* Elysium Card */}
+            <Link href="/scenarios" className="group">
+              <div className="bg-gradient-to-br from-amber-900/80 to-amber-950/90 rounded-2xl p-6 border border-amber-500/30 hover:border-amber-500/60 transition-all duration-300 hover:-translate-y-1 h-full">
+                <div className="text-4xl mb-4">🏰</div>
+                <div className="text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
+                  Tax &amp; Redistribute
+                </div>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  Elysium
+                </h3>
+                <p className="text-gray-300 text-sm mb-4">
+                  UBI funded by taxing AI profits. Sounds logical — but profits collapse 
+                  under competition, and you can&apos;t tax what doesn&apos;t exist.
+                </p>
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-amber-400 font-bold">$6T/yr needed</span>
+                  <span className="text-amber-400 font-bold">Debt spiral</span>
+                </div>
+              </div>
+            </Link>
+
+            {/* Star Trek Card */}
+            <Link href="/scenarios" className="group">
+              <div className="bg-gradient-to-br from-blue-900/80 to-blue-950/90 rounded-2xl p-6 border border-blue-500/30 hover:border-blue-500/60 transition-all duration-300 hover:-translate-y-1 h-full">
+                <div className="text-4xl mb-4">🚀</div>
+                <div className="text-blue-400 text-xs font-bold uppercase tracking-wider mb-2">
+                  Shared Ownership
+                </div>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  Star Trek
+                </h3>
+                <p className="text-gray-300 text-sm mb-4">
+                  Public ownership of AI and key industries. Productivity gains 
+                  benefit everyone. 25-hour work weeks. Stable prosperity.
+                </p>
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-blue-400 font-bold">4% unemployment</span>
+                  <span className="text-blue-400 font-bold">+40% GDP/capita</span>
+                </div>
+              </div>
+            </Link>
+          </div>
+
+          {/* Sub-CTA */}
+          <div className="text-center mt-10">
+            <Link 
+              href="/scenarios" 
+              className="btn btn-primary text-lg inline-flex items-center gap-2"
+            >
+              Explore the Three Futures
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <p className="text-gray-500 text-sm mt-4">
+              Or <Link href="/simulate" className="text-[var(--nc-yellow)] hover:underline">jump straight to the simulator</Link>
+            </p>
           </div>
         </div>
       </section>
@@ -70,14 +129,14 @@ export default function LandingPage() {
           <div className="max-w-3xl mx-auto text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ backgroundColor: 'rgba(238, 57, 46, 0.1)', color: '#ee392e' }}>
               <TrendingDown className="w-4 h-4" />
-              The Problem
+              Why This Matters
             </div>
             <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
-              The demand spiral
+              The demand death spiral
             </h2>
             <p className="text-xl text-[var(--nc-dark-70)]">
               Our economy depends on workers earning wages and spending them. 
-              AI threatens to break this fundamental cycle.
+              AI threatens to break this fundamental cycle. How we respond to this spiral determines which future we get.
             </p>
           </div>
 
@@ -119,60 +178,21 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Solution Section */}
-      <section className="py-24 bg-[var(--nc-dark)] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center mb-16">
-            <div className="inline-flex items-center gap-2 bg-[var(--nc-yellow)] text-[var(--nc-dark)] px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6">
-              <FlaskConical className="w-4 h-4" />
-              The Solution
-            </div>
-            <h2 className="text-3xl md:text-5xl font-bold mb-6 text-white">
-              Simulation before reality
-            </h2>
-            <p className="text-xl text-gray-300">
-              CrashLab lets you test economic scenarios and policy interventions 
-              in a safe environment, before trying them in the real world.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            <FeatureCard
-              icon={<Beaker className="w-8 h-8" />}
-              title="Test Policies"
-              description="What happens with UBI? Job guarantees? Different tax structures? Find out in simulation."
-              color="yellow"
-            />
-            <FeatureCard
-              icon={<Sparkles className="w-8 h-8" />}
-              title="Understand Dynamics"
-              description="Watch how feedback loops amplify small changes into economic crises or stability."
-              color="blue"
-            />
-            <FeatureCard
-              icon={<Github className="w-8 h-8" />}
-              title="Open Science"
-              description="All assumptions visible. All code open source. Challenge our model, improve it."
-              color="green"
-            />
-          </div>
-        </div>
-      </section>
-
       {/* How It Works Preview */}
       <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ backgroundColor: 'rgba(124, 58, 237, 0.1)', color: '#7c3aed' }}>
               <Lightbulb className="w-4 h-4" />
-              The Model
+              Backed by a Serious Model
             </div>
             <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
               Agent-based economics
             </h2>
             <p className="text-xl text-[var(--nc-dark-70)] mb-4">
-              Unlike traditional models, CrashLab simulates individual households and firms 
-              making decisions, then watches macroeconomic patterns emerge.
+              This isn&apos;t speculation. CrashLab simulates 1 million households making individual 
+              decisions, and watches what emerges. Unlike traditional models, we simulate individual 
+              households and firms, then watch macroeconomic patterns emerge.
             </p>
             <p className="text-lg text-[var(--nc-dark-50)]">
               <strong>Full simulation:</strong> 1 million households • 50,000 firms • 3 banks • 1 government
@@ -212,63 +232,22 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Partner Section */}
-      <section className="py-16 bg-[var(--nc-smoke)] border-y border-[var(--color-border)]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-            <div>
-              <p className="text-[var(--nc-dark-50)] uppercase tracking-wider text-sm font-medium mb-2">Part of</p>
-              <h3 className="text-2xl font-bold">The New Consensus Family</h3>
-            </div>
-            <div className="flex flex-wrap items-center gap-6">
-              <a 
-                href="https://newconsensus.com" 
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-[var(--nc-dark-70)] hover:text-[var(--nc-blue)] transition"
-              >
-                <span className="font-semibold">New Consensus</span>
-                <ExternalLink className="w-4 h-4" />
-              </a>
-              <a 
-                href="https://newconsensus.com/mfa" 
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-[var(--nc-dark-70)] hover:text-[var(--nc-blue)] transition"
-              >
-                <Rocket className="w-4 h-4" />
-                <span className="font-semibold">Mission for America</span>
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* CTA Section */}
-      <section className="py-24 bg-gradient-to-br from-[var(--nc-blue)] to-[var(--nc-violet)] text-white relative overflow-hidden">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
+      <section className="py-24 bg-gradient-to-br from-[var(--nc-dark)] to-[var(--nc-dark-80)] text-white">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="heading-display text-3xl md:text-5xl mb-6 text-white">
-            Ready to explore?
+            The future isn&apos;t written yet.
           </h2>
-          <p className="text-xl text-white/90 mb-10 max-w-2xl mx-auto">
-            Whether you're a policymaker, researcher, or curious citizen, CrashLab 
-            gives you the tools to understand our economic future.
+          <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
+            Which future we get depends on the policy choices we make in the next 5 years. 
+            CrashLab shows you what&apos;s at stake — and what works.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link 
-              href="/simulate" 
-              className="btn bg-white text-[var(--nc-violet)] hover:bg-[var(--nc-cream)] text-lg flex items-center gap-2"
-            >
-              <Beaker className="w-5 h-5" />
-              Launch Simulator
+            <Link href="/scenarios" className="btn btn-primary text-lg">
+              See the Three Futures
             </Link>
-            <Link 
-              href="/methodology" 
-              className="btn btn-outline-light text-lg flex items-center gap-2"
-            >
-              <BookOpen className="w-5 h-5" />
-              Read the Docs
+            <Link href="/simulate" className="btn btn-outline-light text-lg">
+              Run the Simulator
             </Link>
           </div>
         </div>
@@ -347,29 +326,6 @@ function CircularFlowDiagram() {
       <p className="text-sm text-[var(--nc-dark-50)] mt-4">
         The circular flow: workers earn wages and spend them. AI threatens to break this cycle.
       </p>
-    </div>
-  );
-}
-
-function FeatureCard({ icon, title, description, color }: { icon: React.ReactNode; title: string; description: string; color: string }) {
-  const bgColorMap: Record<string, string> = {
-    yellow: 'bg-[var(--nc-yellow)]',
-    blue: 'bg-[var(--nc-blue)]',
-    green: 'bg-[var(--nc-green)]',
-  };
-  const textColorMap: Record<string, string> = {
-    yellow: 'text-[var(--nc-dark)]',
-    blue: 'text-white',
-    green: 'text-white',
-  };
-
-  return (
-    <div className="bg-[var(--nc-dark-80)] rounded-2xl p-8 hover:transform hover:-translate-y-1 transition group border border-[var(--nc-dark-70)]">
-      <div className={`${bgColorMap[color]} ${textColorMap[color]} w-16 h-16 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition`}>
-        {icon}
-      </div>
-      <h3 className="text-xl font-bold mb-3">{title}</h3>
-      <p className="text-gray-400">{description}</p>
     </div>
   );
 }
