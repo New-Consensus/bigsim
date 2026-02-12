@@ -1,5 +1,5 @@
 # Simulation step orchestration for economic simulation
-# Implements the 14-phase step sequence from IMPLEMENTATION_PLAN_V2.md
+# Implements the 27-phase step sequence (see docstring below for full list)
 
 using Random
 
@@ -9,7 +9,7 @@ using Random
 
 """
     step!(
-        economy::Economy, 
+        economy::Economy,
         params::EconomyParams;
         wage_params::WageParams = WageParams(),
         inventory_params::InventoryParams = InventoryParams(),
@@ -17,28 +17,43 @@ using Random
         credit_params::CreditParams = CreditParams(),
         investment_params::InvestmentParams = InvestmentParams(),
         firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+        productivity_params::ProductivityParams = ProductivityParams(),
+        pricing_params::PricingParams = PricingParams(),
+        job_search_params::JobSearchParams = JobSearchParams(),
         rng::AbstractRNG = Random.default_rng(),
         last_metrics::Union{StepMetrics, Nothing} = nothing
     ) -> StepMetrics
 
-Execute one simulation step (1 month) with expanded phase sequence.
+Execute one simulation step (1 month) with 27-phase sequence.
 
-# Phase Sequence
-1. **OBSERVATION** — collect metrics from last period
-2. **BANKING** — deposit interest, transfer household savings to bank
-3. **CREDIT** — process loan requests and payments (working capital)
-4. **INVESTMENT** — firm investment decisions and financing
-5. **PRODUCTION** — calculate output, add to inventory
-6. **WAGE DYNAMICS** — update wages based on labor market
-7. **LABOR MARKET** — hiring and firing
-8. **WAGE PAYMENT** — pay wages, update household income
-9. **CONSUMPTION** — calculate desired consumption
-10. **MARKET CLEARING** — clear goods market + government contractor spending
-11. **INVENTORY MANAGEMENT** — update production targets, apply depreciation
-12. **PROFIT CALCULATION** — calculate firm profits, update retained earnings
-13. **FIRM DYNAMICS** — handle bankruptcies, process new firm entry
-14. **STABILIZER** — unemployment fund contributions and payments
-15. **DATA COLLECTION** — collect and return metrics
+# Phase Sequence (27 phases including sub-phases from bug fixes)
+1.  **OBSERVATION** — collect metrics from last period (implicit via last_metrics)
+1b. **RESET HOUSEHOLD INCOME** — zero out all household income to prevent accumulation (BUG 18)
+2.  **BANKING** — reset bank accounting, sync deposits to wealth, pay deposit interest
+3.  **CREDIT** — process loan payments, then new loan requests via CommercialBank
+4.  **INVESTMENT** — profitable firms invest to expand capacity (bank-financed)
+5.  **PRODUCTION** — productivity growth (5a), dynamic markup (5b), inventory-aware output (5c), sticky price update (5d)
+5e. **JOB SEARCH** — employed workers search for better offers, quit if significantly better
+5f. **WAGE POSTING** — firms adjust posted wages based on turnover, applicants, and labor tightness
+6.  **WAGE DYNAMICS** — firms adjust wage_offer by tightness, workers adjust reservation_wage
+6b. **COLA** — cost-of-living adjustment scaled by labor market conditions (BUG 21)
+7.  **LABOR MARKET** — update expected demand (EMA), calculate targets, layoffs, hiring
+8.  **WAGE PAYMENT** — firms pay employees, deduct wage bill from firm cash
+8b. **GOVERNMENT WORKER WAGES** — pay existing govt workers before consumption (BUG 33)
+9.  **GOVERNMENT FISCAL** — income + corporate taxes, counter-cyclical spending, debt ceiling enforcement
+9b. **HOUSING** — collect rent, distribute landlord profits, housing construction
+10. **CONSUMPTION** — calculate desired consumption (computed inside market clearing)
+11. **MARKET CLEARING** — household demand + investment spending + govt procurement + housing maintenance
+12. **INVENTORY MANAGEMENT** — update production targets, apply depreciation (2% spoilage)
+13. **PROFIT CALCULATION** — revenue minus costs (incl. depreciation), update retained earnings and insolvency
+13b.**DIVIDEND DISTRIBUTION** — dynamic dividends to households proportional to wealth
+14. **FIRM DYNAMICS** — bankruptcies and new firm entry
+15. **STABILIZER** — UI fund contributions (payroll tax) and benefit payments
+15b.**GOVERNMENT EMPLOYMENT** — direct hiring when unemployment >10%, downsizing when <7%
+16. **BANK ACCOUNTING** — calculate commercial bank period profit
+16b.**BANK HEALTH** — emergency recapitalization, proactive capital maintenance, reserve injections
+16c.**DEBT CEILING CHECK** — hard cap at 300% debt/GDP, debt restructuring if exceeded
+17. **DATA COLLECTION** — collect all metrics, return StepMetrics
 
 # Arguments
 - `economy`: The economy to step forward
@@ -49,6 +64,9 @@ Execute one simulation step (1 month) with expanded phase sequence.
 - `credit_params`: Credit system parameters
 - `investment_params`: Investment dynamics parameters
 - `firm_dynamics_params`: Firm entry/exit parameters
+- `productivity_params`: TFP growth and investment-linked productivity parameters
+- `pricing_params`: Dynamic markup and price adjustment parameters
+- `job_search_params`: On-the-job search and wage posting parameters
 - `rng`: Random number generator
 - `last_metrics`: Metrics from previous step (for inflation calculation)
 
@@ -59,7 +77,7 @@ Execute one simulation step (1 month) with expanded phase sequence.
 All mutable fields in economy entities.
 """
 function step!(
-    economy::Economy, 
+    economy::Economy,
     params::EconomyParams;
     wage_params::WageParams = WageParams(),
     inventory_params::InventoryParams = InventoryParams(),
@@ -70,6 +88,9 @@ function step!(
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
+    fiscal_params::FiscalPolicyParams = FiscalPolicyParams(),
+    production_params::ProductionParams = ProductionParams(),
+    labor_market_params::LaborMarketParams = LaborMarketParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -264,17 +285,17 @@ function step!(
         target_inventory = firm.expected_demand * inventory_params.target_months
         inventory_gap = target_inventory - firm.inventory
         
-        # Replenishment: rebuild inventory toward target (30% of gap per period)
+        # Replenishment: rebuild inventory toward target (fraction of gap per period)
         # Positive gap = need more inventory → produce extra
-        # Negative gap = too much inventory → produce less  
-        replenishment = inventory_gap * 0.30
-        
+        # Negative gap = too much inventory → produce less
+        replenishment = inventory_gap * production_params.inventory_replenishment_speed
+
         # Production target = expected demand + inventory replenishment + small buffer
         # Note: total expected_demand used for production (serves all demand types)
-        production_target = firm.expected_demand + replenishment + firm.expected_demand * 0.05
-        
-        # Don't produce below 50% of expected demand (keep factory running)
-        production_target = max(production_target, firm.expected_demand * 0.50)
+        production_target = firm.expected_demand + replenishment + firm.expected_demand * production_params.production_buffer
+
+        # Don't produce below minimum fraction of expected demand (keep factory running)
+        production_target = max(production_target, firm.expected_demand * production_params.min_production_rate)
         
         # Can't exceed capacity
         output = min(potential_output, production_target)
@@ -306,13 +327,11 @@ function step!(
             marginal_cost = firm.wage_offer / firm.productivity
             cost_based_price = marginal_cost * (1 + firm.markup)
             
-            price_adjustment_speed = 0.10  # 10% per period (was 3% — way too sticky)
-            
             if firm.price <= 0
                 firm.price = cost_based_price  # Initialize if needed
             else
-                firm.price = firm.price * (1 - price_adjustment_speed) + 
-                             cost_based_price * price_adjustment_speed
+                firm.price = firm.price * (1 - production_params.price_adjustment_speed) +
+                             cost_based_price * production_params.price_adjustment_speed
             end
         end
         
@@ -386,21 +405,22 @@ function step!(
     # instead of being eroded. The higher markup pass-through means
     # COLA of 2% pushed inflation to 3.3% (above target). 1.75% COLA
     # brings inflation to ~2.5-3.0%, within target range.
-    target_cola_monthly = 0.00145  # 1.75%/year inflation target
-    
+    target_cola_monthly = fiscal_params.cola_target_annual
+
     # Scale COLA by labor market conditions
     cola_rate = target_cola_monthly
-    if current_unemp > 0.10
-        # Severe slack: employers largely eliminate COLA (30% retained —
+    if current_unemp > fiscal_params.cola_severe_slack_threshold
+        # Severe slack: employers largely eliminate COLA (retained fraction —
         # reflects union contracts, minimum wage adjustments, and some
         # firms still competing for scarce skilled workers)
-        cola_rate *= 0.30
-    elseif current_unemp > 0.07
-        # Moderate slack: linear reduction from 100% to 30%
-        cola_rate *= 1.0 - 0.70 * (current_unemp - 0.07) / 0.03
-    elseif current_unemp < 0.04
-        # Very tight labor: COLA + catch-up (1.5× target)
-        cola_rate *= 1.5
+        cola_rate *= fiscal_params.cola_severe_slack_multiplier
+    elseif current_unemp > fiscal_params.cola_moderate_slack_threshold
+        # Moderate slack: linear reduction from 100% to severe multiplier
+        slack_range = fiscal_params.cola_severe_slack_threshold - fiscal_params.cola_moderate_slack_threshold
+        cola_rate *= 1.0 - (1.0 - fiscal_params.cola_severe_slack_multiplier) * (current_unemp - fiscal_params.cola_moderate_slack_threshold) / slack_range
+    elseif current_unemp < fiscal_params.cola_tight_labor_threshold
+        # Very tight labor: COLA + catch-up
+        cola_rate *= fiscal_params.cola_tight_labor_multiplier
     end
     
     # Apply COLA to all firm wages
@@ -417,7 +437,7 @@ function step!(
     # - Process hiring (match unemployed to vacancies)
     ==========================================================================#
     
-    run_labor_market!(active_firms, households, params; rng=rng)
+    run_labor_market!(active_firms, households, params; rng=rng, labor_market_params=labor_market_params)
     
     #==========================================================================
     # Phase 8: WAGE PAYMENT PHASE
@@ -476,7 +496,7 @@ function step!(
     employed_private_wages = [h.wage for h in households if h.employed && h.employer_id != -1]
     avg_wage_for_govt = isempty(employed_private_wages) ? wage_params.base_wage :
                         sum(employed_private_wages) / length(employed_private_wages)
-    govt_wage_rate_early = avg_wage_for_govt * 0.80
+    govt_wage_rate_early = avg_wage_for_govt * fiscal_params.govt_wage_multiplier
     
     # Pay existing government workers (hired in previous periods)
     govt_wage_bill_early = 0.0
@@ -545,79 +565,57 @@ function step!(
     if last_metrics !== nothing
         actual_gdp = last_metrics.gdp
         if actual_gdp > govt.potential_gdp
-            # Economy growing beyond potential: adjust up quickly (10%/period)
-            govt.potential_gdp = govt.potential_gdp * 0.9 + actual_gdp * 0.1
+            # Economy growing beyond potential: adjust up quickly
+            govt.potential_gdp = govt.potential_gdp * (1.0 - fiscal_params.potential_gdp_up_speed) + actual_gdp * fiscal_params.potential_gdp_up_speed
         else
-            # Economy below potential (recession): adjust down VERY slowly (1%/period)
+            # Economy below potential (recession): adjust down VERY slowly
             # Potential GDP represents structural capacity, not current output
-            govt.potential_gdp = govt.potential_gdp * 0.99 + actual_gdp * 0.01
+            govt.potential_gdp = govt.potential_gdp * (1.0 - fiscal_params.potential_gdp_down_speed) + actual_gdp * fiscal_params.potential_gdp_down_speed
         end
     end
-    
+
     # Calculate counter-cyclical government spending
     base_spending = govt.potential_gdp * govt.base_spending
-    
+
     # Counter-cyclical adjustment
     unemployment_gap = current_unemployment - govt.target_unemployment
-    
+
     if unemployment_gap > 0
         # High unemployment: increase spending counter-cyclically
-        # With spending_response=10, gap as decimal:
-        #   5% unemp (target 5%): gap=0.0, no change
-        #   8% unemp: gap=0.03, mult=1.30 (+30%)
-        #   10% unemp: gap=0.05, mult=1.50 (+50%)
-        #   15% unemp: gap=0.10, mult=2.00 (doubled)
         spending_multiplier = 1.0 + govt.spending_response * unemployment_gap
-        spending_multiplier = min(spending_multiplier, 2.5)  # Cap at 2.5× (was 3×)
+        spending_multiplier = min(spending_multiplier, fiscal_params.spending_multiplier_cap)
     else
         # Low unemployment: reduce spending to build fiscal surplus
-        # This is crucial for debt sustainability — the government must save
-        # during booms to fund spending during recessions.
-        # BUG 18 FIX required stronger surplus: fixing income accumulation removed
-        # artificial demand, making recessions deeper and debt higher. Stronger
-        # boom surplus compensates by building larger fiscal buffers during expansions.
-        # At 3% unemployment (2% below target): mult = 1.0 + (-0.02) × 5 = 0.90
-        # At 0% unemployment (5% below target): mult = 1.0 + (-0.05) × 5 = 0.75
-        spending_multiplier = 1.0 + unemployment_gap * 5.0
-        spending_multiplier = max(0.70, spending_multiplier)  # Floor at 70% of base (was 75%)
+        spending_multiplier = 1.0 + unemployment_gap * fiscal_params.boom_surplus_multiplier
+        spending_multiplier = max(fiscal_params.spending_multiplier_floor, spending_multiplier)
     end
-    
+
     # Max spending cap scales with MONTHLY potential GDP
-    # Allow up to 50% of monthly GDP during crisis
-    max_spending = govt.potential_gdp * 0.50
+    max_spending = govt.potential_gdp * fiscal_params.max_spending_gdp_fraction
     govt.spending = min(base_spending * spending_multiplier, max_spending)
-    
+
     # ========== DEBT CEILING ENFORCEMENT (CRITICAL) ==========
-    # This is a HARD constraint - governments cannot borrow infinitely
-    # Real-world examples: Greece 2015, Argentina, Zimbabwe
     # NOTE: potential_gdp is MONTHLY. Debt ratios are conventionally measured
     # against ANNUAL GDP, so we multiply by 12.
-    
+
     annual_potential_gdp = govt.potential_gdp * 12
     debt_ratio = govt.debt / max(annual_potential_gdp, 1.0)
-    
-    # Mild fiscal consolidation when debt is elevated.
-    # This is NOT a hard brake (which would be pro-cyclical and destabilizing).
-    # Instead, it's a gentle bias toward smaller deficits when debt is high.
-    # In reality, governments face political pressure to consolidate when debt 
-    # is elevated — not a hard constraint, but a tendency.
-    # This prevents debt from ratcheting up across business cycles.
-    if debt_ratio > 1.0  # Above 100% of GDP
-        # Moderate fiscal consolidation: reduce spending by up to 10%
-        # Scales linearly: 100% → 0%, 200% → 10% reduction
-        consolidation = min(0.10, (debt_ratio - 1.0) * 0.10)
+
+    # Fiscal consolidation when debt is elevated.
+    if debt_ratio > fiscal_params.moderate_consolidation_threshold
+        # Moderate fiscal consolidation
+        consolidation = min(fiscal_params.moderate_consolidation_cap, (debt_ratio - fiscal_params.moderate_consolidation_threshold) * fiscal_params.moderate_consolidation_rate)
         govt.spending *= (1.0 - consolidation)
-    elseif debt_ratio > 0.60  # Above 60% of GDP
-        # Mild consolidation: reduce spending by up to 5%
-        # Scales linearly: 60% → 0%, 100% → 5% reduction
-        consolidation = min(0.05, (debt_ratio - 0.60) * 0.125)
+    elseif debt_ratio > fiscal_params.mild_consolidation_threshold
+        # Mild consolidation
+        consolidation = min(fiscal_params.mild_consolidation_cap, (debt_ratio - fiscal_params.mild_consolidation_threshold) * fiscal_params.mild_consolidation_rate)
         govt.spending *= (1.0 - consolidation)
     end
     
     # Hard brake only at extreme levels (sovereign debt crisis):
-    if debt_ratio > 3.0  # Above 300% - approaching crisis territory
+    if debt_ratio > fiscal_params.crisis_debt_threshold
         govt.spending = min(govt.spending, govt.tax_revenue * 1.10)
-    elseif debt_ratio > 2.5  # Above 250% - severe fiscal stress
+    elseif debt_ratio > fiscal_params.severe_debt_threshold
         govt.spending *= 0.90
     end
     
@@ -808,7 +806,7 @@ function step!(
         # This is "replacement cost depreciation" — appropriate for ABM where
         # we don't track historical cost per unit of capital.
         depreciation_units = firm.capital_stock * investment_params.depreciation_rate
-        capital_cost_per_unit = max(firm.wage_offer * 10, 10.0)
+        capital_cost_per_unit = max(firm.wage_offer * production_params.depreciation_cost_wage_multiplier, production_params.depreciation_cost_floor)
         depreciation_charge = depreciation_units * capital_cost_per_unit
         
         firm.costs = wage_bill + wc_interest + inv_interest + depreciation_charge
@@ -1021,13 +1019,13 @@ function step!(
     # Cap is higher (30%) to provide genuine safety net, but still limits crowding out
     
     current_govt_employees = count(h -> h.employer_id == -1 && h.employed, households)
-    max_govt_employees = round(Int, n_total * 0.15)  # Max 15% of workforce (was 30% — too much crowding)
-    
-    if current_unemp_rate > 0.10 && current_govt_employees < max_govt_employees
+    max_govt_employees = round(Int, n_total * fiscal_params.max_govt_employment_fraction)
+
+    if current_unemp_rate > fiscal_params.govt_hiring_threshold && current_govt_employees < max_govt_employees
         # Intervention based on unemployment severity
-        excess_unemp = current_unemp_rate - 0.05  # Target 5% unemployment
-        n_to_hire = round(Int, n_total * excess_unemp * 0.15)  # 15% of excess per period
-        n_to_hire = min(n_to_hire, length(unemployed_households), 30)  # Cap at 30 per period
+        excess_unemp = current_unemp_rate - fiscal_params.govt_hiring_target_unemp
+        n_to_hire = round(Int, n_total * excess_unemp * fiscal_params.govt_hiring_rate)
+        n_to_hire = min(n_to_hire, length(unemployed_households), fiscal_params.govt_max_hires_per_period)
         n_to_hire = min(n_to_hire, max_govt_employees - current_govt_employees)
         
         for i in 1:n_to_hire
@@ -1051,14 +1049,13 @@ function step!(
     # stay forever, costing ~11% of GDP in perpetual wages.
     # In reality, government programs are temporary (WPA ended, CARES expired).
     # Release workers gradually when unemployment is below 7%.
-    if current_unemp_rate < 0.07 && current_govt_employees > 0
-        # How many to release: 5% of government workers per month
-        # Gentle enough to not cause a shock, but ensures drawdown
-        n_to_release = max(1, round(Int, current_govt_employees * 0.05))
-        
+    if current_unemp_rate < fiscal_params.govt_release_threshold && current_govt_employees > 0
+        # Gradual release of government workers back to private sector
+        n_to_release = max(1, round(Int, current_govt_employees * fiscal_params.govt_release_rate))
+
         # More aggressive release when unemployment is very low
-        if current_unemp_rate < 0.05
-            n_to_release = max(2, round(Int, current_govt_employees * 0.10))
+        if current_unemp_rate < fiscal_params.govt_aggressive_release_threshold
+            n_to_release = max(2, round(Int, current_govt_employees * fiscal_params.govt_aggressive_release_rate))
         end
         
         released = 0
@@ -1106,7 +1103,7 @@ function step!(
     if cbank.capital < 0
         # Emergency recapitalization - this is like a central bank backstop
         # It's "printed money" in the sense that it creates reserves
-        emergency_injection = -cbank.capital + 2000.0  # Bring to +2000 minimum
+        emergency_injection = -cbank.capital + fiscal_params.bank_emergency_min_capital
         cbank.capital += emergency_injection
         cbank.reserves += emergency_injection * 0.5
         
@@ -1123,24 +1120,22 @@ function step!(
     # Previously, `max(capital_gap, capacity_gap, 1000.0)` meant at least 1000/month
     # was injected even when the bank was fine — 12,000/year = ~6% of GDP going
     # straight to government debt every month!
-    min_capital_ratio = 0.10  # Target 10% capital ratio
-    target_capital = max(cbank.loans_outstanding * min_capital_ratio, 3000.0)
-    min_lending_capacity = 2000.0  # Minimum to allow firm entry
-    
+    target_capital = max(cbank.loans_outstanding * fiscal_params.bank_min_capital_ratio, fiscal_params.bank_min_target_capital)
+
     current_lending_capacity = lending_capacity(cbank)
-    
-    if cbank.capital < target_capital || current_lending_capacity < min_lending_capacity
+
+    if cbank.capital < target_capital || current_lending_capacity < fiscal_params.bank_min_lending_capacity
         # Only inject the actual gap — no arbitrary minimum
         capital_gap = max(0.0, target_capital - cbank.capital)
-        capacity_gap = current_lending_capacity < min_lending_capacity ? 
-                       (min_lending_capacity - current_lending_capacity) : 0.0
-        
+        capacity_gap = current_lending_capacity < fiscal_params.bank_min_lending_capacity ?
+                       (fiscal_params.bank_min_lending_capacity - current_lending_capacity) : 0.0
+
         proactive_injection = max(capital_gap, capacity_gap)
-        proactive_injection = min(proactive_injection, 5000.0)  # Cap per period
-        
+        proactive_injection = min(proactive_injection, fiscal_params.bank_max_injection_per_period)
+
         if proactive_injection > 0
             cbank.capital += proactive_injection
-            cbank.reserves += proactive_injection * 0.3
+            cbank.reserves += proactive_injection * fiscal_params.bank_reserve_injection_ratio
             
             # Central bank money creation — does NOT add to government debt.
             # This is monetary policy (like QE), not fiscal policy.
@@ -1150,13 +1145,13 @@ function step!(
     
     # Bad debt forgiveness: slowly clear loan loss provisions
     if cbank.loan_loss_provision > 0
-        writeoff = cbank.loan_loss_provision * 0.05  # 5% per month
+        writeoff = cbank.loan_loss_provision * fiscal_params.bank_bad_debt_writeoff_rate
         cbank.loan_loss_provision -= writeoff
     end
-    
+
     # Also inject reserves directly if needed for lending
-    if cbank.reserves < cbank.deposits * 0.15  # Below 15% reserve ratio
-        reserve_injection = cbank.deposits * 0.15 - cbank.reserves
+    if cbank.reserves < cbank.deposits * fiscal_params.bank_reserve_floor_ratio
+        reserve_injection = cbank.deposits * fiscal_params.bank_reserve_floor_ratio - cbank.reserves
         cbank.reserves += reserve_injection
         # This is central bank money creation - not government debt
     end
@@ -1174,11 +1169,10 @@ function step!(
     current_annual_gdp = current_monthly_gdp * 12
     actual_debt_ratio = govt.debt / max(current_annual_gdp, 100.0)
     
-    # Hard cap at 300% of annual GDP
-    if actual_debt_ratio > 3.0
-        # Debt restructuring: write down debt to 250% of annual GDP
-        # This is like what happened in Greece 2012 or Argentina 2020
-        target_debt = current_annual_gdp * 2.5
+    # Hard cap at debt/GDP ratio
+    if actual_debt_ratio > fiscal_params.debt_hard_cap
+        # Debt restructuring: write down debt to target ratio
+        target_debt = current_annual_gdp * fiscal_params.debt_restructuring_target
         debt_writedown = govt.debt - target_debt
         govt.debt = target_debt
         
@@ -1245,7 +1239,7 @@ println("Average unemployment: \$(summary.avg_unemployment)")
 ```
 """
 function run_simulation(
-    params::EconomyParams, 
+    params::EconomyParams,
     n_steps::Int;
     wage_params::WageParams = WageParams(),
     inventory_params::InventoryParams = InventoryParams(),
@@ -1256,24 +1250,27 @@ function run_simulation(
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
+    fiscal_params::FiscalPolicyParams = FiscalPolicyParams(),
+    production_params::ProductionParams = ProductionParams(),
+    labor_market_params::LaborMarketParams = LaborMarketParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
     # Initialize RNG
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
-    
+
     # Initialize economy
     economy = initialize_economy(params, rng)
-    
+
     # Pre-allocate history
     history = Vector{StepMetrics}(undef, n_steps)
-    
+
     # Run simulation
     last_metrics = nothing
-    
+
     for step in 1:n_steps
         metrics = step!(
-            economy, 
+            economy,
             params;
             wage_params = wage_params,
             inventory_params = inventory_params,
@@ -1284,6 +1281,9 @@ function run_simulation(
             productivity_params = productivity_params,
             pricing_params = pricing_params,
             job_search_params = job_search_params,
+            fiscal_params = fiscal_params,
+            production_params = production_params,
+            labor_market_params = labor_market_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -1314,7 +1314,7 @@ Like `run_simulation`, but also returns the final economy state.
 Useful for inspection or continuing simulation.
 """
 function run_simulation_with_economy(
-    params::EconomyParams, 
+    params::EconomyParams,
     n_steps::Int;
     wage_params::WageParams = WageParams(),
     inventory_params::InventoryParams = InventoryParams(),
@@ -1325,18 +1325,21 @@ function run_simulation_with_economy(
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
+    fiscal_params::FiscalPolicyParams = FiscalPolicyParams(),
+    production_params::ProductionParams = ProductionParams(),
+    labor_market_params::LaborMarketParams = LaborMarketParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
     economy = initialize_economy(params, rng)
-    
+
     history = Vector{StepMetrics}(undef, n_steps)
     last_metrics = nothing
-    
+
     for step in 1:n_steps
         metrics = step!(
-            economy, 
+            economy,
             params;
             wage_params = wage_params,
             inventory_params = inventory_params,
@@ -1347,6 +1350,9 @@ function run_simulation_with_economy(
             productivity_params = productivity_params,
             pricing_params = pricing_params,
             job_search_params = job_search_params,
+            fiscal_params = fiscal_params,
+            production_params = production_params,
+            labor_market_params = labor_market_params,
             rng = rng,
             last_metrics = last_metrics
         )

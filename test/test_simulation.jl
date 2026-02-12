@@ -81,9 +81,9 @@ end
     @testset "run_simulation - 600 steps (50 years) completes without crash" begin
         # This is THE BIG TEST - 50 years of simulation
         params = EconomyParams(
-            n_households = 1000, 
-            n_firms = 100,
-            initial_firm_cash = 2000.0  # Give firms more starting cash
+            n_households = 1000,
+            n_firms = 100
+            # initial_firm_cash defaults to 500.0 (sweep-optimized to force banking system usage)
         )
         
         # Run 600 steps (50 years at 12 months/year)
@@ -117,13 +117,14 @@ end
     
     @testset "run_simulation_with_economy returns economy" begin
         params = EconomyParams(n_households = 100, n_firms = 10)
-        
+
         history, economy = run_simulation_with_economy(params, 10; seed=42)
-        
+
         @test length(history) == 10
         @test economy.step == 10
         @test length(economy.households) == 100
-        @test length(economy.firms) == 10
+        # Firm count may increase due to firm entry dynamics (FirmDynamicsParams)
+        @test length(economy.firms) >= 10
     end
     
     @testset "metrics stability over time" begin
@@ -298,14 +299,15 @@ end
     
     @testset "GDP and consumption relationship" begin
         params = EconomyParams(n_households = 500, n_firms = 50)
-        
+
         history = run_simulation(params, 100; seed=42)
-        
-        # In Phase 1, GDP = total consumption (simplified)
+
+        # GDP = total firm revenue, which includes consumption, investment,
+        # government procurement, and housing maintenance. GDP >= consumption.
         for m in history
-            @test m.gdp ≈ m.total_consumption atol=0.01
+            @test m.gdp >= m.total_consumption - 0.01  # GDP includes all demand sources
         end
-        
+
         # Consumption should be positive (people are buying things)
         for m in history
             @test m.total_consumption > 0

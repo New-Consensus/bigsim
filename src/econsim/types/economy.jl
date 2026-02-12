@@ -291,6 +291,151 @@ Parameters for housing sector dynamics.
 end
 
 #==============================================================================#
+# Fiscal Policy Parameters (extracted from step.jl magic numbers)
+#==============================================================================#
+
+"""
+    FiscalPolicyParams
+
+Parameters for COLA adjustments, government spending rules, debt management,
+and government employment. Extracted from hardcoded values in step.jl.
+
+# COLA (Cost-of-Living Adjustment)
+Inflation expectations anchored at target rate. Scales with labor market conditions.
+
+# Spending Rules
+Counter-cyclical spending with caps, floors, and debt consolidation triggers.
+
+# Government Employment
+Employer of last resort with hiring/release thresholds.
+"""
+@kwdef struct FiscalPolicyParams
+    # COLA parameters
+    cola_target_annual::Float64 = 0.00145       # 1.75%/year monthly rate (step.jl:389)
+    cola_severe_slack_threshold::Float64 = 0.10  # Unemployment above this = severe (step.jl:393)
+    cola_severe_slack_multiplier::Float64 = 0.30 # COLA retained in severe slack (step.jl:397)
+    cola_moderate_slack_threshold::Float64 = 0.07 # Upper threshold for moderate slack (step.jl:398)
+    cola_tight_labor_threshold::Float64 = 0.04   # Below this = tight labor (step.jl:401)
+    cola_tight_labor_multiplier::Float64 = 1.5   # COLA multiplier in tight labor (step.jl:403)
+
+    # Government wage
+    govt_wage_multiplier::Float64 = 0.80         # Govt wage as fraction of private avg (step.jl:479)
+
+    # Spending multiplier
+    spending_multiplier_cap::Float64 = 2.5       # Max counter-cyclical multiplier (step.jl:571)
+    boom_surplus_multiplier::Float64 = 5.0       # Spending reduction speed in booms (step.jl:581)
+    spending_multiplier_floor::Float64 = 0.70    # Min spending as fraction of base (step.jl:582)
+    max_spending_gdp_fraction::Float64 = 0.50    # Max spending as fraction of monthly GDP (step.jl:587)
+
+    # Potential GDP tracking
+    potential_gdp_up_speed::Float64 = 0.10       # Adjustment speed when GDP > potential (step.jl:549)
+    potential_gdp_down_speed::Float64 = 0.01     # Adjustment speed when GDP < potential (step.jl:553)
+
+    # Debt consolidation
+    mild_consolidation_threshold::Float64 = 0.60  # Debt/GDP ratio for mild consolidation (step.jl:610)
+    mild_consolidation_rate::Float64 = 0.125      # Rate factor for mild consolidation (step.jl:613)
+    mild_consolidation_cap::Float64 = 0.05        # Max spending reduction for mild (step.jl:613)
+    moderate_consolidation_threshold::Float64 = 1.0 # Debt/GDP ratio for moderate consolidation (step.jl:605)
+    moderate_consolidation_rate::Float64 = 0.10   # Rate factor for moderate consolidation (step.jl:608)
+    moderate_consolidation_cap::Float64 = 0.10    # Max spending reduction for moderate (step.jl:608)
+    severe_debt_threshold::Float64 = 2.5          # Debt/GDP ratio for severe brake (step.jl:620)
+    crisis_debt_threshold::Float64 = 3.0          # Debt/GDP ratio for hard brake (step.jl:618)
+    debt_hard_cap::Float64 = 3.0                  # Debt/GDP ratio for debt restructuring (step.jl:1178)
+    debt_restructuring_target::Float64 = 2.5      # Target after restructuring (step.jl:1181)
+
+    # Government employment
+    max_govt_employment_fraction::Float64 = 0.15  # Max govt employees as % of workforce (step.jl:1024)
+    govt_hiring_threshold::Float64 = 0.10         # Unemployment to trigger hiring (step.jl:1026)
+    govt_hiring_target_unemp::Float64 = 0.05      # Target unemployment for hiring calc (step.jl:1028)
+    govt_hiring_rate::Float64 = 0.15              # Fraction of excess unemployed hired per period (step.jl:1029)
+    govt_max_hires_per_period::Int = 30           # Cap on new govt hires per period (step.jl:1030)
+    govt_release_threshold::Float64 = 0.07        # Start releasing govt workers below this (step.jl:1054)
+    govt_release_rate::Float64 = 0.05             # Monthly release rate (step.jl:1057)
+    govt_aggressive_release_threshold::Float64 = 0.05 # More aggressive release below this (step.jl:1060)
+    govt_aggressive_release_rate::Float64 = 0.10  # Aggressive monthly release rate (step.jl:1061)
+
+    # Bank health management (monetary policy backstop)
+    bank_emergency_min_capital::Float64 = 2000.0  # Min capital after emergency injection (step.jl:1109)
+    bank_min_capital_ratio::Float64 = 0.10        # Target capital ratio (step.jl:1126)
+    bank_min_target_capital::Float64 = 3000.0     # Absolute minimum target capital (step.jl:1127)
+    bank_min_lending_capacity::Float64 = 2000.0   # Minimum lending capacity (step.jl:1128)
+    bank_max_injection_per_period::Float64 = 5000.0 # Cap on proactive injection (step.jl:1139)
+    bank_reserve_injection_ratio::Float64 = 0.3   # Reserve fraction of injection (step.jl:1143)
+    bank_bad_debt_writeoff_rate::Float64 = 0.05   # Monthly writeoff of provisions (step.jl:1153)
+    bank_reserve_floor_ratio::Float64 = 0.15      # Min reserve/deposit ratio (step.jl:1158)
+end
+
+#==============================================================================#
+# Production Parameters (extracted from step.jl magic numbers)
+#==============================================================================#
+
+"""
+    ProductionParams
+
+Parameters for production targeting, inventory replenishment, and price adjustment.
+Extracted from hardcoded values in step.jl Phase 5.
+"""
+@kwdef struct ProductionParams
+    inventory_replenishment_speed::Float64 = 0.30 # Fraction of inventory gap to fill per period (step.jl:270)
+    production_buffer::Float64 = 0.05             # Extra production beyond expected demand (step.jl:274)
+    min_production_rate::Float64 = 0.50           # Min production as fraction of expected demand (step.jl:277)
+    price_adjustment_speed::Float64 = 0.10        # Monthly price adjustment toward cost-based (step.jl:309)
+    depreciation_cost_wage_multiplier::Float64 = 10.0 # Capital cost per unit = wage * this (step.jl:811)
+    depreciation_cost_floor::Float64 = 10.0       # Min capital cost per unit (step.jl:811)
+end
+
+#==============================================================================#
+# Labor Market Parameters (consolidated from labor_market.jl constants)
+#==============================================================================#
+
+"""
+    LaborMarketParams
+
+Parameters for labor market dynamics: demand forecasting, workforce adjustment,
+hiring friction, and separation rates. Consolidates module-level constants from
+labor_market.jl and hiring cap logic.
+"""
+@kwdef struct LaborMarketParams
+    # Demand forecasting
+    sales_history_length::Int = 6                 # Periods of sales history to maintain
+    ema_alpha::Float64 = 0.3                      # EMA smoothing factor (labor_market.jl:17)
+    ema_alpha_rising::Float64 = 0.40              # Faster EMA alpha for rising sales (labor_market.jl:80)
+
+    # Workforce adjustment rates
+    max_workforce_change_rate::Float64 = 0.10     # Max workforce change per period (labor_market.jl:23)
+    max_layoff_rate::Float64 = 0.05               # Max layoff fraction per period (labor_market.jl:29)
+
+    # Natural separations
+    natural_separation_rate::Float64 = 0.016      # Monthly separation rate (labor_market.jl:558)
+
+    # Hiring friction
+    match_probability::Float64 = 0.50             # Fraction of eligible matches that hire (labor_market.jl:483)
+    min_months_to_hire::Int = 3                   # Months unemployed before hireable (labor_market.jl:478)
+    max_vacancy_fill_rate::Float64 = 0.30         # Max fraction of vacancies filled per period (labor_market.jl:457)
+    min_hires_per_firm::Int = 2                   # Min positions a firm can fill per period (labor_market.jl:457)
+    min_hires_economy::Int = 10                   # Economy-wide minimum hires per period (labor_market.jl:448)
+
+    # Counter-cyclical hiring caps (unemployment-dependent)
+    cap_rate_high_unemp::Float64 = 0.020          # Hiring cap rate when unemp > 9% (labor_market.jl:429)
+    cap_rate_moderate_unemp::Float64 = 0.015      # Base hiring cap for moderate slack (labor_market.jl:432)
+    cap_rate_normal::Float64 = 0.015              # Normal labor market cap (labor_market.jl:446)
+    cap_rate_tight::Float64 = 0.010               # Very tight labor cap (labor_market.jl:444)
+    cap_rate_very_tight::Float64 = 0.008          # Extremely tight labor cap (labor_market.jl:443)
+    cap_rate_frictional::Float64 = 0.005          # Near frictional floor cap (labor_market.jl:437)
+
+    # Hiring cap unemployment thresholds
+    high_unemp_threshold::Float64 = 0.09          # Above this = high unemployment (labor_market.jl:427)
+    moderate_unemp_threshold::Float64 = 0.07      # Above this = moderate slack (labor_market.jl:430)
+    tight_threshold::Float64 = 0.045              # Below this = very tight (labor_market.jl:441)
+    very_tight_threshold::Float64 = 0.04          # Below this = extremely tight (labor_market.jl:438)
+    frictional_threshold::Float64 = 0.032         # Below this = frictional floor (labor_market.jl:433)
+
+    # Supply-constrained demand adjustment
+    capacity_util_threshold::Float64 = 0.90       # Capacity util to trigger demand boost (labor_market.jl:106)
+    supply_constrained_demand_boost::Float64 = 1.20 # Demand multiplier when supply-constrained (labor_market.jl:111)
+end
+
+#==============================================================================#
 # Economy Container
 #==============================================================================#
 

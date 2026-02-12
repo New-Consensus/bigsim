@@ -59,7 +59,7 @@ export format_result, format_report, check_constraint, get_metric_value
 include("scenarios.jl")
 using .ScenarioRunner
 export create_runner, apply_scenario_step!, reset_runner!
-export apply_shock!, apply_policy!
+export apply_shock!, apply_policy!, parse_param
 export ScenarioState, ShockState, PolicyState, calculate_intensity
 
 # Experiment runner (Phase 5)

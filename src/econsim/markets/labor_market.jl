@@ -52,20 +52,20 @@ Weights are normalized to sum to 1.
 - `f.sales_history`: Appends current sales, trims if needed
 - `f.expected_demand`: Updated to EMA of sales history
 """
-function update_expected_demand!(f::Firm)
+function update_expected_demand!(f::Firm; lm_params::LaborMarketParams = LaborMarketParams())
     # Add current sales to history
     push!(f.sales_history, f.sales)
-    
+
     # Trim to max length
-    while length(f.sales_history) > SALES_HISTORY_LENGTH
+    while length(f.sales_history) > lm_params.sales_history_length
         popfirst!(f.sales_history)
     end
-    
+
     # Calculate EMA with asymmetric responsiveness
     # Faster adjustment to rising sales (catch recovery signals early)
     # Slower adjustment to falling sales (don't panic from one bad month)
     n = length(f.sales_history)
-    
+
     if n == 0
         f.expected_demand = 0.0
         return
@@ -73,42 +73,30 @@ function update_expected_demand!(f::Firm)
         f.expected_demand = f.sales_history[1]
         return
     end
-    
+
     # Determine if trend is rising or falling
     recent = n >= 2 ? f.sales_history[end] : f.sales_history[1]
     older = n >= 2 ? f.sales_history[end-1] : f.sales_history[1]
-    α = recent >= older ? 0.40 : EMA_ALPHA  # Faster response to rising sales
-    
+    α = recent >= older ? lm_params.ema_alpha_rising : lm_params.ema_alpha
+
     weights = Vector{Float64}(undef, n)
-    
+
     for i in 1:n
         weights[i] = α * (1 - α)^(n - i)
     end
-    
+
     # Normalize weights to sum to 1
     total_weight = sum(weights)
     weights ./= total_weight
-    
+
     # Calculate weighted average
     base_demand = sum(f.sales_history .* weights)
-    
+
     # === UNMET DEMAND ADJUSTMENT (CRITICAL FOR RECOVERY) ===
-    # When at full capacity with no inventory, sales don't reflect true demand.
-    # The firm is SUPPLY-CONSTRAINED: it sells everything it produces but can't
-    # see how much MORE it could sell. Using past sales as demand forecast
-    # creates a trap: low production → low sales → low expected demand → 
-    # low hiring → low production → ...
-    #
-    # Fix: When supply-constrained, set expected demand to AT LEAST current
-    # production capacity. The firm knows demand >= what it sold (which = what
-    # it could produce). True demand is likely even higher.
-    
-    if f.capacity_utilization > 0.90 && f.inventory < 1.0
+    if f.capacity_utilization > lm_params.capacity_util_threshold && f.inventory < 1.0
         # Supply-constrained: expected demand is at least production capacity
         production_capacity = length(f.employees) * f.productivity
-        # Assume true demand is 20% above what we could produce
-        # (we know demand > supply, just not by how much)
-        capacity_demand = production_capacity * 1.20
+        capacity_demand = production_capacity * lm_params.supply_constrained_demand_boost
         f.expected_demand = max(base_demand, capacity_demand)
     else
         f.expected_demand = base_demand
@@ -301,27 +289,27 @@ For each firm:
 - `households[j].employed`: Set to false for laid off workers
 - `households[j].employer_id`: Set to nothing
 """
-function process_layoffs!(firms::Vector{Firm}, households::Vector{Household})
+function process_layoffs!(firms::Vector{Firm}, households::Vector{Household}; lm_params::LaborMarketParams = LaborMarketParams())
     # Build household lookup for O(1) access
     household_by_id = Dict{Int, Household}()
     for h in households
         household_by_id[h.id] = h
     end
-    
+
     for f in firms
         n_current = length(f.employees)
         target = f.target_employees
-        
+
         if n_current <= target
             # No layoffs needed
             continue
         end
-        
+
         # Calculate how many to lay off
         excess = n_current - target
-        
-        # Limit to max 10% of workforce per period
-        max_layoffs = max(1, ceil(Int, n_current * MAX_LAYOFF_RATE))
+
+        # Limit layoffs per period
+        max_layoffs = max(1, ceil(Int, n_current * lm_params.max_layoff_rate))
         n_to_layoff = min(excess, max_layoffs)
         
         # Select workers to lay off (last hired first - LIFO)
@@ -383,122 +371,105 @@ Match unemployed workers to firms with vacancies.
 - `households[j].months_unemployed`: Reset to 0
 """
 function process_hiring!(
-    firms::Vector{Firm}, 
+    firms::Vector{Firm},
     households::Vector{Household},
     params::EconomyParams;
-    rng::AbstractRNG = Random.default_rng()
+    rng::AbstractRNG = Random.default_rng(),
+    lm_params::LaborMarketParams = LaborMarketParams()
 )
-    # Get list of firms with vacancies, sorted by wage offer (higher pays first)
+    # Get list of firms with vacancies
     hiring_firms = filter(f -> length(f.employees) < f.target_employees, firms)
-    
+
     if isempty(hiring_firms)
         return
     end
-    
-    # Shuffle for fairness (within wage bands, random order)
+
+    # Shuffle for fairness
     shuffle!(rng, hiring_firms)
-    
+
     # Get unemployed workers
     unemployed = filter(h -> !h.employed, households)
-    
+
     if isempty(unemployed)
         return
     end
-    
+
     # Shuffle unemployed for fair matching
     shuffle!(rng, unemployed)
-    
+
     # Track which workers have been hired this round
     hired_set = Set{Int}()
-    
-    # ECONOMY-WIDE HIRING CAP: Limit total hires per month
-    # In reality, matching takes time — HR processes, interviews, onboarding.
-    # BUG 23 FIX: The cap must be counter-cyclical. In a slack labor market
-    # (high unemployment), there are many applicants per vacancy — matching is
-    # FASTER, not the same speed. Firms receive more applications, can be
-    # pickier, and fill positions more quickly. In a tight labor market,
-    # candidates are scarce and hiring takes longer.
-    # Without counter-cyclical cap, recovery from recession is artificially slow:
-    # 15 hires/month - 13 separations/month = only 2 net hires/month,
-    # meaning recovery from 10% to 5% unemployment takes 2+ years.
+
+    # ECONOMY-WIDE HIRING CAP: counter-cyclical matching speed
     n_unemployed_now = count(h -> !h.employed, households)
     unemp_rate_now = n_unemployed_now / max(length(households), 1)
-    
-    if unemp_rate_now > 0.09
+
+    if unemp_rate_now > lm_params.high_unemp_threshold
         # High unemployment: many candidates, faster matching
-        cap_rate = 0.020  # 2.0% of workforce
-    elseif unemp_rate_now > 0.07
-        # Moderate slack: linear interpolation 1.5% → 2.0%
-        cap_rate = 0.015 + (unemp_rate_now - 0.07) / 0.02 * 0.005
-    elseif unemp_rate_now < 0.032
-        # BUG 24 FIX: Near frictional floor — almost no hiring allowed
-        # At 3%, the economy has essentially zero slack. Any hiring creates
-        # labor hoarding and eventually inflationary wage spirals.
-        cap_rate = 0.005  # 0.5% — almost frozen
-    elseif unemp_rate_now < 0.04
+        cap_rate = lm_params.cap_rate_high_unemp
+    elseif unemp_rate_now > lm_params.moderate_unemp_threshold
+        # Moderate slack: linear interpolation
+        cap_rate = lm_params.cap_rate_moderate_unemp + (unemp_rate_now - lm_params.moderate_unemp_threshold) / (lm_params.high_unemp_threshold - lm_params.moderate_unemp_threshold) * (lm_params.cap_rate_high_unemp - lm_params.cap_rate_moderate_unemp)
+    elseif unemp_rate_now < lm_params.frictional_threshold
+        # Near frictional floor — almost no hiring allowed
+        cap_rate = lm_params.cap_rate_frictional
+    elseif unemp_rate_now < lm_params.very_tight_threshold
         # Extremely tight: severe matching friction
-        cap_rate = 0.008  # 0.8% — very few candidates available
-    elseif unemp_rate_now < 0.045
-        # Very tight labor: harder to find candidates  
-        cap_rate = 0.010  # 1.0% — reduced matching speed
+        cap_rate = lm_params.cap_rate_very_tight
+    elseif unemp_rate_now < lm_params.tight_threshold
+        # Very tight labor: harder to find candidates
+        cap_rate = lm_params.cap_rate_tight
     else
         # Normal labor market
-        cap_rate = 0.015  # 1.5% of workforce
+        cap_rate = lm_params.cap_rate_normal
     end
-    max_hires_economy = max(10, round(Int, length(households) * cap_rate))
+    max_hires_economy = max(lm_params.min_hires_economy, round(Int, length(households) * cap_rate))
     total_hired = 0
-    
+
     # Match workers to firms
     for f in hiring_firms
-        total_vacancies = f.target_employees - length(f.employees)
-        
-        # Hiring friction: firms can fill at most 2 positions per month or 30% of vacancies
-        # Job search, interviews, onboarding take time — you can't hire instantly
-        max_hires_this_period = max(2, ceil(Int, total_vacancies * 0.30))
-        vacancies = min(total_vacancies, max_hires_this_period)
-        
+        total_vacancies_count = f.target_employees - length(f.employees)
+
+        # Hiring friction: firms can fill limited positions per period
+        max_hires_this_period = max(lm_params.min_hires_per_firm, ceil(Int, total_vacancies_count * lm_params.max_vacancy_fill_rate))
+        vacancies = min(total_vacancies_count, max_hires_this_period)
+
         for h in unemployed
             if vacancies <= 0
                 break
             end
-            
+
             # Skip if already hired this round
             if h.id in hired_set
                 continue
             end
-            
+
             # Worker accepts if wage >= reservation wage
             if f.wage_offer >= h.reservation_wage
                 # FRICTIONAL UNEMPLOYMENT: Workers need time between jobs
-                # Newly unemployed (< 3 months) are still searching, interviewing,
-                # or relocating. In reality, average job search takes 3-6 months.
-                # This creates a natural ~4-5% frictional unemployment floor,
-                # preventing the economy from overheating with zero unemployment
-                # (which causes unsustainable wage growth).
-                if h.months_unemployed < 3
-                    continue  # Still in job transition — not available yet
+                if h.months_unemployed < lm_params.min_months_to_hire
+                    continue  # Still in job transition
                 end
-                
-                # HIRING FRICTION: Not every match succeeds (interviews, skill mismatches)
-                match_prob = 0.50  # 50% of eligible matches hire
-                if rand(rng) > match_prob
-                    continue  # Match failed — try next worker
+
+                # HIRING FRICTION: Not every match succeeds
+                if rand(rng) > lm_params.match_probability
+                    continue  # Match failed
                 end
-                
+
                 # Hire the worker
                 push!(f.employees, h.id)
                 h.employed = true
                 h.employer_id = f.id
                 h.wage = f.wage_offer
                 h.months_unemployed = 0
-                
+
                 push!(hired_set, h.id)
                 vacancies -= 1
                 total_hired += 1
-                
+
                 # Economy-wide hiring cap reached
                 if total_hired >= max_hires_economy
-                    return  # Stop all hiring this period
+                    return
                 end
             end
         end
@@ -542,20 +513,16 @@ function run_labor_market!(
     firms::Vector{Firm},
     households::Vector{Household},
     params::EconomyParams;
-    rng::AbstractRNG = Random.default_rng()
+    rng::AbstractRNG = Random.default_rng(),
+    labor_market_params::LaborMarketParams = LaborMarketParams()
 )
     # Phase 0: NATURAL SEPARATIONS (frictional unemployment source)
-    # Even in a booming economy, ~1% of workers are separated each month:
-    # firm restructuring, geographic moves, contract endings, personal reasons.
-    # Without this, unemployment hits 0% during booms, causing unsustainable
-    # wage growth. This creates a constant inflow into unemployment,
-    # maintaining the ~4-5% frictional floor.
     household_by_id = Dict(h.id => h for h in households)
     firm_by_id = Dict(f.id => f for f in firms)
-    
+
     for h in households
         if h.employed && h.employer_id !== nothing && h.employer_id > 0  # Not govt
-            if rand(rng) < 0.016  # 1.6% monthly separation rate ≈ 17.6% annual
+            if rand(rng) < labor_market_params.natural_separation_rate
                 # BUG 17 FIX: Originally 1.0%, then 1.3%, 1.4%.
                 # BUG 24 FIX: Increased to 1.6%. With inventory-aware production,
                 # the economy runs more efficiently (lower unemployment avg).
@@ -580,19 +547,19 @@ function run_labor_market!(
     
     # Phase 1: Update expected demand for all firms
     for f in firms
-        update_expected_demand!(f)
+        update_expected_demand!(f; lm_params=labor_market_params)
     end
-    
+
     # Phase 2: Calculate target employees for all firms
     for f in firms
         f.target_employees = calculate_target_employees(f, params)
     end
-    
+
     # Phase 3: Process layoffs (before hiring, so laid-off can be rehired)
-    process_layoffs!(firms, households)
-    
+    process_layoffs!(firms, households; lm_params=labor_market_params)
+
     # Phase 4: Process hiring
-    process_hiring!(firms, households, params; rng=rng)
+    process_hiring!(firms, households, params; rng=rng, lm_params=labor_market_params)
 end
 
 #==============================================================================#

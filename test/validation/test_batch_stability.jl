@@ -1,12 +1,12 @@
-# Batch Stability Tests for Phase 1 Validation
-# 
+# Batch Stability Tests
+#
 # Purpose: Prove that the economic simulation is robust across many runs.
 # Success Criteria: 95%+ of 100 simulations complete 600 steps without crash.
 #
-# Expected Behavior:
-# - Economy reaches ~56% unemployment equilibrium (expected without govt spending)
-# - GDP declines but doesn't collapse to zero
-# - Most firms survive (some may fail)
+# Expected Behavior (post-calibration):
+# - Economy maintains 2-6% unemployment equilibrium (with govt spending, housing, banking)
+# - GDP grows over time driven by productivity growth
+# - Most firms survive (some may fail, new ones enter)
 
 using Test
 using Random
@@ -47,8 +47,8 @@ Run a single simulation and return results summary
 function run_single_test(seed::Int, n_steps::Int = 600)
     params = EconomyParams(
         n_households = 1000,
-        n_firms = 100,
-        initial_firm_cash = 2000.0
+        n_firms = 100
+        # initial_firm_cash defaults to 500.0 (sweep-optimized)
     )
     
     try
@@ -228,7 +228,7 @@ end
         println("  Range:    $(round(minimum(final_unemployments) * 100, digits=1))% - $(round(maximum(final_unemployments) * 100, digits=1))%")
         
         # Standard deviation should be relatively low (consistent equilibrium)
-        # ~56% unemployment is expected; std should be <10%
+        # Post-calibration: ~2-6% unemployment is expected; std should be <10%
         @test std_eq < 0.10
         println("\n✓ PASS: Equilibrium is consistent (std < 10%)")
     end

@@ -76,6 +76,9 @@ export ProductivityParams
 export PricingParams
 export JobSearchParams
 export HousingParams
+export FiscalPolicyParams
+export ProductionParams
+export LaborMarketParams
 
 # Export housing functions
 export initialize_housing!

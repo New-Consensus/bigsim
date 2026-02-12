@@ -19,7 +19,12 @@ println("=" ^ 60)
 # Mock Data
 #==============================================================================#
 
-# Mock StepMetrics for testing
+# Mock StepMetrics for testing.
+# This struct intentionally contains only the fields accessed by aggregate_metrics()
+# and check_constraint() via duck typing. The real StepMetrics has 30+ fields
+# (see src/econsim/metrics.jl), but the success evaluation module only reads
+# these 6 fields from the history vector. If aggregate_metrics gains new field
+# accesses, add the corresponding field here.
 struct MockStepMetrics
     step::Int
     gdp::Float64

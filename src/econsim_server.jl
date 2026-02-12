@@ -89,6 +89,37 @@ function economy_summary(economy::Economy)
 end
 
 #==============================================================================#
+# Parameter Parsing
+#==============================================================================#
+
+"""
+    parse_param_struct(T::Type, json_dict) -> T
+
+Convert a JSON dict (from API request) into a Julia @kwdef struct.
+Only sets fields that are present in the dict; others use defaults.
+Handles type conversion (JSON numbers → Float64/Int).
+"""
+function parse_param_struct(::Type{T}, json_dict) where T
+    kwargs = Dict{Symbol, Any}()
+    for field in fieldnames(T)
+        val = get(json_dict, field, nothing)
+        if !isnothing(val)
+            ft = fieldtype(T, field)
+            if ft == Int
+                kwargs[field] = Int(val)
+            elseif ft == Float64
+                kwargs[field] = Float64(val)
+            elseif ft == Bool
+                kwargs[field] = Bool(val)
+            else
+                kwargs[field] = val
+            end
+        end
+    end
+    return T(; kwargs...)
+end
+
+#==============================================================================#
 # Simulation Runner
 #==============================================================================#
 
@@ -97,62 +128,70 @@ function run_simulation_api(;
     n_firms::Int = 80,
     periods::Int = 120,
     seed::Union{Int, Nothing} = nothing,
-    # Tunable init params (all optional, defaults in EconomyParams)
-    initial_wealth::Union{Float64, Nothing} = nothing,
-    initial_firm_cash::Union{Float64, Nothing} = nothing,
-    base_markup::Union{Float64, Nothing} = nothing,
-    wealth_inequality::Union{Float64, Nothing} = nothing,
-    output_buffer::Union{Float64, Nothing} = nothing,
-    init_employment_rate::Union{Float64, Nothing} = nothing,
-    init_inventory_months::Union{Float64, Nothing} = nothing,
-    init_debt_multiplier::Union{Float64, Nothing} = nothing,
-    init_loan_fraction::Union{Float64, Nothing} = nothing,
-    init_loan_months::Union{Float64, Nothing} = nothing,
-    init_retained_earnings::Union{Float64, Nothing} = nothing,
-    init_borrower_cash::Union{Float64, Nothing} = nothing,
+    # EconomyParams overrides (init params)
+    economy_overrides::Dict{Symbol, Any} = Dict{Symbol, Any}(),
+    # Simulation parameter structs (all optional, defaults used if not provided)
+    wage_params::WageParams = WageParams(),
+    inventory_params::InventoryParams = InventoryParams(),
+    market_params::MarketParams = MarketParams(),
+    credit_params::CreditParams = CreditParams(),
+    investment_params::InvestmentParams = InvestmentParams(),
+    firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
+    productivity_params::ProductivityParams = ProductivityParams(),
+    pricing_params::PricingParams = PricingParams(),
+    job_search_params::JobSearchParams = JobSearchParams(),
+    fiscal_params::FiscalPolicyParams = FiscalPolicyParams(),
+    production_params::ProductionParams = ProductionParams(),
+    labor_market_params::LaborMarketParams = LaborMarketParams(),
+    housing_params::HousingParams = HousingParams(),
 )
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
-    
-    # Create parameters with optional overrides
-    kwargs = Dict{Symbol, Any}(:n_households => n_households, :n_firms => n_firms)
-    !isnothing(initial_wealth) && (kwargs[:initial_wealth] = initial_wealth)
-    !isnothing(initial_firm_cash) && (kwargs[:initial_firm_cash] = initial_firm_cash)
-    !isnothing(base_markup) && (kwargs[:base_markup] = base_markup)
-    !isnothing(wealth_inequality) && (kwargs[:wealth_inequality] = wealth_inequality)
-    !isnothing(output_buffer) && (kwargs[:output_buffer] = output_buffer)
-    !isnothing(init_employment_rate) && (kwargs[:init_employment_rate] = init_employment_rate)
-    !isnothing(init_inventory_months) && (kwargs[:init_inventory_months] = init_inventory_months)
-    !isnothing(init_debt_multiplier) && (kwargs[:init_debt_multiplier] = init_debt_multiplier)
-    !isnothing(init_loan_fraction) && (kwargs[:init_loan_fraction] = init_loan_fraction)
-    !isnothing(init_loan_months) && (kwargs[:init_loan_months] = init_loan_months)
-    !isnothing(init_retained_earnings) && (kwargs[:init_retained_earnings] = init_retained_earnings)
-    !isnothing(init_borrower_cash) && (kwargs[:init_borrower_cash] = init_borrower_cash)
-    params = EconomyParams(; kwargs...)
-    
+
+    # Build EconomyParams with overrides
+    economy_kwargs = Dict{Symbol, Any}(:n_households => n_households, :n_firms => n_firms)
+    merge!(economy_kwargs, economy_overrides)
+    params = EconomyParams(; economy_kwargs...)
+
     # Initialize economy
     economy = initialize_economy(params, rng)
-    
+
     # Verify starting state
     is_valid = verify_initial_equilibrium(economy)
-    
+
     # Run simulation and collect history
     history = StepMetrics[]
     last_metrics = nothing
-    
+
     for t in 1:periods
-        metrics = step!(economy, params; rng=rng, last_metrics=last_metrics)
+        metrics = step!(
+            economy, params;
+            wage_params = wage_params,
+            inventory_params = inventory_params,
+            market_params = market_params,
+            credit_params = credit_params,
+            investment_params = investment_params,
+            firm_dynamics_params = firm_dynamics_params,
+            productivity_params = productivity_params,
+            pricing_params = pricing_params,
+            job_search_params = job_search_params,
+            fiscal_params = fiscal_params,
+            production_params = production_params,
+            labor_market_params = labor_market_params,
+            rng = rng,
+            last_metrics = last_metrics
+        )
         push!(history, metrics)
         last_metrics = metrics
-        
+
         # Log instability but don't stop - show full trajectory
         if !is_economy_stable(metrics) && t % 12 == 0
             @warn "Economy unstable at step $t (unemployment=$(metrics.unemployment_rate), gdp=$(metrics.gdp))"
         end
     end
-    
+
     # Get summary
     summary = summarize_history(history)
-    
+
     return Dict(
         :config => Dict(
             :n_households => n_households,
@@ -205,56 +244,105 @@ function handle_simulate(req::HTTP.Request)
     try
         # Parse request body
         body = JSON3.read(String(req.body))
-        
-        # Extract parameters with defaults
+
+        # Extract core parameters with defaults
         # Support both 'periods' and 'steps' for backward compatibility
         n_households = get(body, :n_households, 1000)
         n_firms = get(body, :n_firms, 80)
         periods = get(body, :periods, get(body, :steps, get(body, :months, 120)))
         seed = get(body, :seed, nothing)
-        
+
         # Validate core params
         n_households = clamp(n_households, 100, 100000)
         n_firms = clamp(n_firms, 10, 10000)
         periods = clamp(periods, 12, 1200)  # 1-100 years
-        
-        # Extract optional init tuning params
-        init_kwargs = Dict{Symbol, Any}()
-        for (key, jkey) in [
-            (:initial_wealth, :initial_wealth),
-            (:initial_firm_cash, :initial_firm_cash),
-            (:base_markup, :base_markup),
-            (:wealth_inequality, :wealth_inequality),
-            (:output_buffer, :output_buffer),
-            (:init_employment_rate, :init_employment_rate),
-            (:init_inventory_months, :init_inventory_months),
-            (:init_debt_multiplier, :init_debt_multiplier),
-            (:init_loan_fraction, :init_loan_fraction),
-            (:init_loan_months, :init_loan_months),
-            (:init_retained_earnings, :init_retained_earnings),
-            (:init_borrower_cash, :init_borrower_cash),
-        ]
-            val = get(body, jkey, nothing)
+
+        # Extract EconomyParams overrides (flat init params at top level for backward compat)
+        economy_overrides = Dict{Symbol, Any}()
+        for field in fieldnames(EconomyParams)
+            field in (:n_households, :n_firms) && continue  # handled above
+            val = get(body, field, nothing)
             if !isnothing(val)
-                init_kwargs[key] = Float64(val)
+                ft = fieldtype(EconomyParams, field)
+                economy_overrides[field] = ft == Int ? Int(val) : Float64(val)
             end
         end
-        
+
+        # Parse optional parameter structs from nested JSON objects
+        # Each is keyed by its snake_case name (e.g., "wage_params": {...})
+        param_structs = Dict{Symbol, Any}()
+        for (key, T) in [
+            (:wage_params, WageParams),
+            (:inventory_params, InventoryParams),
+            (:market_params, MarketParams),
+            (:credit_params, CreditParams),
+            (:investment_params, InvestmentParams),
+            (:firm_dynamics_params, FirmDynamicsParams),
+            (:productivity_params, ProductivityParams),
+            (:pricing_params, PricingParams),
+            (:job_search_params, JobSearchParams),
+            (:fiscal_params, FiscalPolicyParams),
+            (:production_params, ProductionParams),
+            (:labor_market_params, LaborMarketParams),
+            (:housing_params, HousingParams),
+        ]
+            val = get(body, key, nothing)
+            if !isnothing(val)
+                param_structs[key] = parse_param_struct(T, val)
+            end
+        end
+
         # Run simulation
         result = run_simulation_api(;
             n_households = n_households,
             n_firms = n_firms,
             periods = periods,
             seed = seed,
-            init_kwargs...,
+            economy_overrides = economy_overrides,
+            param_structs...,
         )
-        
+
         return HTTP.Response(200, cors_headers(), JSON3.write(result))
     catch e
         @error "Simulation error" exception=(e, catch_backtrace())
         error_response = Dict(:error => string(e))
         return HTTP.Response(500, cors_headers(), JSON3.write(error_response))
     end
+end
+
+function handle_params(req::HTTP.Request)
+    # Return all parameter structs with their field names, types, and default values
+    function struct_info(::Type{T}) where T
+        fields = []
+        defaults = T()  # Create with all defaults
+        for field in fieldnames(T)
+            ft = fieldtype(T, field)
+            push!(fields, Dict(
+                :name => string(field),
+                :type => string(ft),
+                :default => getfield(defaults, field),
+            ))
+        end
+        return fields
+    end
+
+    response = Dict(
+        :economy_params => struct_info(EconomyParams),
+        :wage_params => struct_info(WageParams),
+        :inventory_params => struct_info(InventoryParams),
+        :market_params => struct_info(MarketParams),
+        :credit_params => struct_info(CreditParams),
+        :investment_params => struct_info(InvestmentParams),
+        :firm_dynamics_params => struct_info(FirmDynamicsParams),
+        :productivity_params => struct_info(ProductivityParams),
+        :pricing_params => struct_info(PricingParams),
+        :job_search_params => struct_info(JobSearchParams),
+        :fiscal_params => struct_info(FiscalPolicyParams),
+        :production_params => struct_info(ProductionParams),
+        :labor_market_params => struct_info(LaborMarketParams),
+        :housing_params => struct_info(HousingParams),
+    )
+    return HTTP.Response(200, cors_headers(), JSON3.write(response))
 end
 
 #==============================================================================#
@@ -278,6 +366,8 @@ function router(req::HTTP.Request)
     # Route requests
     if path == "/api/health" && method == "GET"
         return handle_health(req)
+    elseif path == "/api/params" && method == "GET"
+        return handle_params(req)
     elseif path == "/api/simulate" && method == "POST"
         return handle_simulate(req)
     else
@@ -293,6 +383,7 @@ function main()
     @info "Starting EconSim API server on $(HOST):$(PORT)"
     @info "Endpoints:"
     @info "  GET  /api/health    - Health check"
+    @info "  GET  /api/params    - List all parameter structs with defaults"
     @info "  POST /api/simulate  - Run simulation"
     
     # Start server
