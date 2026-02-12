@@ -116,6 +116,13 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     ubi_funding_gap::Float64 = 0.0          # UBI cost - available tax revenue
     required_corp_tax_rate::Float64 = 0.0   # Corp tax rate needed to fund UBI from profits alone
     debt_to_gdp::Float64 = 0.0             # Government debt / annual GDP
+
+    # Wage distribution metrics (Phase B5)
+    gini_coefficient::Float64 = 0.0         # Income Gini (0 = perfect equality, 1 = perfect inequality)
+    wage_p90_p10::Float64 = 1.0             # 90th/10th percentile wage ratio
+    median_income::Float64 = 0.0            # Median household income
+    bottom_quintile_income::Float64 = 0.0   # Average income of bottom 20%
+    top_quintile_income::Float64 = 0.0      # Average income of top 20%
 end
 
 #==============================================================================#
@@ -436,6 +443,37 @@ function collect_metrics(
     annual_gdp = gdp * 12
     b4_debt_to_gdp = annual_gdp > 0 ? govt.debt / annual_gdp : 0.0
 
+    # --- Wage distribution (Phase B5) ---
+    all_incomes = sort([h.income for h in households])
+    n_hh = length(all_incomes)
+    b5_gini = 0.0
+    b5_median = 0.0
+    b5_bottom_q = 0.0
+    b5_top_q = 0.0
+
+    if n_hh > 0 && sum(all_incomes) > 0
+        cumulative_income = cumsum(all_incomes)
+        total_income_sum = cumulative_income[end]
+        lorenz_sum = sum(cumulative_income) / total_income_sum
+        b5_gini = 1.0 - 2.0 * lorenz_sum / n_hh + 1.0 / n_hh
+    end
+
+    if n_hh > 0
+        b5_median = all_incomes[max(1, n_hh ÷ 2)]
+        q_size = max(1, n_hh ÷ 5)
+        b5_bottom_q = sum(all_incomes[1:q_size]) / q_size
+        b5_top_q = sum(all_incomes[end-q_size+1:end]) / q_size
+    end
+
+    # Percentile wages (among employed only)
+    employed_wages = sort([h.wage for h in households if h.employed && h.wage > 0])
+    b5_p90_p10 = 1.0
+    if length(employed_wages) >= 10
+        p10_idx = max(1, round(Int, 0.10 * length(employed_wages)))
+        p90_idx = min(length(employed_wages), round(Int, 0.90 * length(employed_wages)))
+        b5_p90_p10 = employed_wages[p90_idx] / max(employed_wages[p10_idx], 0.01)
+    end
+
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -487,7 +525,12 @@ function collect_metrics(
         ubi_monthly_cost = b4_ubi_cost,
         ubi_funding_gap = b4_ubi_gap,
         required_corp_tax_rate = b4_req_corp_rate,
-        debt_to_gdp = b4_debt_to_gdp
+        debt_to_gdp = b4_debt_to_gdp,
+        gini_coefficient = b5_gini,
+        wage_p90_p10 = b5_p90_p10,
+        median_income = b5_median,
+        bottom_quintile_income = b5_bottom_q,
+        top_quintile_income = b5_top_q
     )
 end
 

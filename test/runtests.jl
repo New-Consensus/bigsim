@@ -103,6 +103,11 @@ const TEST_DIR = @__DIR__
         include(joinpath(TEST_DIR, "test_ubi_failure.jl"))
     end
 
+    # Wage Polarization (Phase B5)
+    @testset "Wage Polarization" begin
+        include(joinpath(TEST_DIR, "test_wage_polarization.jl"))
+    end
+
     # Validation (heavier tests)
     @testset "Validation" begin
         @testset "Batch Stability" begin

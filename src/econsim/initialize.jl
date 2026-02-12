@@ -476,10 +476,12 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG; sector_para
             end
         end
         # Update household wages to match their employer's adjusted wage
+        # and assign skill levels (log-normal within sector, creates within-sector inequality)
         firm_by_id = Dict(f.id => f for f in firms if f.is_active)
         for h in households
+            h.skill_level = clamp(exp(randn(rng) * 0.3), 0.5, 2.0)
             if h.employed && h.employer_id !== nothing && haskey(firm_by_id, h.employer_id)
-                h.wage = firm_by_id[h.employer_id].wage_offer
+                h.wage = firm_by_id[h.employer_id].wage_offer * h.skill_level
             end
         end
     end

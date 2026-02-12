@@ -69,4 +69,7 @@ and quit to switch jobs, creating wage competition between firms.
 
     # Sector retraining (Phase B)
     retraining_months_completed::Int = 0    # Months of cross-sector job search (retraining counter)
+
+    # Wage polarization (Phase B5)
+    skill_level::Float64 = 1.0              # Worker quality within sector (0.5 - 2.0)
 end
