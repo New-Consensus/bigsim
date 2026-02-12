@@ -88,6 +88,9 @@ export default_ai_sectors
 # Export AI adoption types (Phase B2)
 export AIAdoptionParams
 
+# Export public ownership types (Phase B3)
+export PublicOwnershipParams
+
 # Export housing functions
 export initialize_housing!
 export collect_rent!
@@ -215,6 +218,15 @@ export investment_statistics
 include("dynamics/ai_adoption.jl")
 
 export run_ai_adoption_phase!
+
+#==============================================================================#
+# Public Ownership Dynamics (Phase B3)
+#==============================================================================#
+
+include("dynamics/public_ownership.jl")
+
+export run_nationalization_phase!
+export update_public_firm_hours!
 
 #==============================================================================#
 # Firm Dynamics (Entry/Exit)

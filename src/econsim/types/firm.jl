@@ -127,6 +127,11 @@ They can borrow for working capital (short-term) or investment (long-term).
     ai_adoption_level::Float64 = 0.0        # 0.0 = none, 1.0 = fully adopted
     ai_adoption_start::Int = 0              # Step when adoption began (0 = not started)
     ai_capital::Float64 = 0.0               # AI-specific capital (servers, licenses, etc.)
+
+    # Ownership (Phase B3)
+    owner::Symbol = :private                # :private or :public
+    hours_per_worker::Float64 = 1.0         # Fraction of full-time hours (0.5 = half time)
+    target_hours::Float64 = 1.0             # Target hours (adjusted by AI productivity gains)
 end
 
 #==============================================================================#

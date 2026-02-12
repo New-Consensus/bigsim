@@ -89,6 +89,27 @@ Scenarios activate this by setting enabled=true.
 end
 
 #==============================================================================#
+# Public Ownership Types (Phase B3)
+#==============================================================================#
+
+"""
+    PublicOwnershipParams
+
+Parameters for public ownership scenario. When enabled=false (default),
+all firms are private and behavior is identical to the pre-public-ownership model.
+"""
+@kwdef struct PublicOwnershipParams
+    enabled::Bool = false
+    nationalization_adoption_threshold::Float64 = 0.5   # AI adoption level to trigger nationalization
+    nationalization_profit_threshold::Float64 = 0.20    # Profit margin to trigger nationalization
+    public_markup::Float64 = 0.02                       # Public firms' markup (near cost)
+    public_wage_floor::Float64 = 1.0                    # Public firm wage as multiple of sector avg (>= 1.0)
+    min_hours::Float64 = 0.50                           # Minimum hours per worker (half time)
+    hours_reduction_speed::Float64 = 0.05               # Monthly fraction of hours gap closed
+    nationalization_rate::Int = 2                        # Max firms nationalized per period
+end
+
+#==============================================================================#
 # Parameter Structs
 #==============================================================================#
 

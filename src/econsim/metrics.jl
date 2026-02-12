@@ -99,6 +99,13 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     sector_ai_adoption::Vector{Float64} = Float64[]      # Per-sector average adoption
     total_ai_capital::Float64 = 0.0                      # Total AI-specific capital stock
     ai_displaced_workers::Int = 0                        # Workers displaced by AI this period (approx)
+
+    # Public ownership metrics (Phase B3 — populated when any public firms exist)
+    public_firm_count::Int = 0                           # Number of publicly owned firms
+    public_firm_employment::Int = 0                      # Workers at public firms
+    avg_hours_per_worker::Float64 = 1.0                  # Economy-wide average hours
+    public_firm_hours::Float64 = 1.0                     # Average hours at public firms
+    leisure_index::Float64 = 0.0                         # (1 - avg_hours) for employed workers
 end
 
 #==============================================================================#
@@ -259,7 +266,7 @@ function collect_metrics(
     # Note: actual dividend rate is 0.20 with dynamic reductions in step.jl.
     # This metric uses the base rate as an approximation.
     # BUG 35 FIX: Was using 0.5 (50%), but actual dividend_rate is 0.20 (20%).
-    total_dividends = sum(max(0.0, f.profit) * 0.20 for f in active_firms; init=0.0)
+    total_dividends = sum(max(0.0, f.profit) * 0.20 for f in active_firms if f.owner != :public; init=0.0)
     
     # Average markup
     avg_markup = if isempty(active_firms)
@@ -368,6 +375,38 @@ function collect_metrics(
         end
     end
 
+    #==========================================================================
+    # Public Ownership Metrics (Phase B3)
+    ==========================================================================#
+
+    po_firm_count = count(f -> f.owner == :public, active_firms)
+    po_employment = 0
+    po_hours_sum = 0.0
+    po_hours_count = 0
+    all_hours_sum = 0.0
+    all_hours_count = 0
+
+    if po_firm_count > 0
+        for f in active_firms
+            if f.owner == :public
+                n_emp = length(f.employees)
+                po_employment += n_emp
+                po_hours_sum += f.hours_per_worker * n_emp
+                po_hours_count += n_emp
+            end
+        end
+    end
+
+    # Economy-wide average hours (all employed workers)
+    for f in active_firms
+        n_emp = length(f.employees)
+        all_hours_sum += f.hours_per_worker * n_emp
+        all_hours_count += n_emp
+    end
+    avg_hours = all_hours_count > 0 ? all_hours_sum / all_hours_count : 1.0
+    po_avg_hours = po_hours_count > 0 ? po_hours_sum / po_hours_count : 1.0
+    leisure = max(0.0, 1.0 - avg_hours)
+
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -406,7 +445,12 @@ function collect_metrics(
         avg_ai_adoption = ai_avg_adoption,
         sector_ai_adoption = ai_sector_adoption,
         total_ai_capital = ai_total_capital,
-        ai_displaced_workers = ai_displaced
+        ai_displaced_workers = ai_displaced,
+        public_firm_count = po_firm_count,
+        public_firm_employment = po_employment,
+        avg_hours_per_worker = avg_hours,
+        public_firm_hours = po_avg_hours,
+        leisure_index = leisure
     )
 end
 

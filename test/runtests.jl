@@ -93,6 +93,11 @@ const TEST_DIR = @__DIR__
         include(joinpath(TEST_DIR, "test_ai_adoption.jl"))
     end
 
+    # Public Ownership (Phase B3)
+    @testset "Public Ownership" begin
+        include(joinpath(TEST_DIR, "test_public_ownership.jl"))
+    end
+
     # Validation (heavier tests)
     @testset "Validation" begin
         @testset "Batch Stability" begin

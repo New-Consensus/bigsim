@@ -95,6 +95,7 @@ function step!(
     labor_market_params::LaborMarketParams = LaborMarketParams(),
     sector_params::SectorParams = SectorParams(),
     ai_params::AIAdoptionParams = AIAdoptionParams(),
+    po_params::PublicOwnershipParams = PublicOwnershipParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -247,30 +248,35 @@ function step!(
         firm.productivity = min(firm.productivity, productivity_params.max_productivity)
         
         # --- 5b: DYNAMIC MARKUP (inventory-responsive + mean-reverting) ---
-        # Key fix: markup must mean-revert to prevent the "markup ratchet"
-        # where chronically low inventory pushes markup to max and kills real wages
-        avg_sales = !isempty(firm.sales_history) ? 
-            sum(firm.sales_history; init=0.0) / length(firm.sales_history) : 
-            max(firm.expected_demand, 1.0)
-        
-        inventory_coverage = firm.inventory / max(avg_sales, 0.01)
-        
-        # Inventory-based adjustment (only at extremes)
-        if inventory_coverage > pricing_params.high_inventory_threshold
-            # Too much inventory → cut prices (reduce markup)
-            firm.markup -= pricing_params.markup_adjustment_speed
-        elseif inventory_coverage < pricing_params.low_inventory_threshold
-            # Very low inventory → raise prices (increase markup)
-            firm.markup += pricing_params.markup_adjustment_speed
+        # Public firms: fixed near-cost markup (skip normal dynamics)
+        if firm.owner == :public && po_params.enabled
+            firm.markup = po_params.public_markup
+        else
+            # Key fix: markup must mean-revert to prevent the "markup ratchet"
+            # where chronically low inventory pushes markup to max and kills real wages
+            avg_sales = !isempty(firm.sales_history) ?
+                sum(firm.sales_history; init=0.0) / length(firm.sales_history) :
+                max(firm.expected_demand, 1.0)
+
+            inventory_coverage = firm.inventory / max(avg_sales, 0.01)
+
+            # Inventory-based adjustment (only at extremes)
+            if inventory_coverage > pricing_params.high_inventory_threshold
+                # Too much inventory → cut prices (reduce markup)
+                firm.markup -= pricing_params.markup_adjustment_speed
+            elseif inventory_coverage < pricing_params.low_inventory_threshold
+                # Very low inventory → raise prices (increase markup)
+                firm.markup += pricing_params.markup_adjustment_speed
+            end
+
+            # Mean-reversion: always pull markup toward the natural/target level
+            # This prevents the ratchet effect where markup drifts to max and stays
+            markup_gap = pricing_params.target_markup - firm.markup
+            firm.markup += markup_gap * pricing_params.markup_reversion_speed
+
+            # Clamp markup to valid range
+            firm.markup = clamp(firm.markup, pricing_params.min_markup, pricing_params.max_markup)
         end
-        
-        # Mean-reversion: always pull markup toward the natural/target level
-        # This prevents the ratchet effect where markup drifts to max and stays
-        markup_gap = pricing_params.target_markup - firm.markup
-        firm.markup += markup_gap * pricing_params.markup_reversion_speed
-        
-        # Clamp markup to valid range
-        firm.markup = clamp(firm.markup, pricing_params.min_markup, pricing_params.max_markup)
         
         # --- 5c: PRODUCTION (inventory-aware, demand-responsive) ---
         # BUG 24 FIX: Production must account for current inventory level.
@@ -292,6 +298,10 @@ function step!(
         
         # Calculate production capacity (limited by labor OR capital)
         labor_output = length(firm.employees) * firm.productivity
+        # Public firms with reduced hours produce proportionally less
+        if firm.owner == :public && firm.hours_per_worker < 1.0
+            labor_output *= firm.hours_per_worker
+        end
         capital_output = firm.capital_stock * investment_params.capital_productivity
         
         # Leontief production: output limited by scarcest factor
@@ -479,6 +489,18 @@ function step!(
     # - Process hiring (match unemployed to vacancies)
     ==========================================================================#
     
+    # Public firms: update hours instead of reducing headcount
+    update_public_firm_hours!(active_firms, po_params)
+
+    # Public firms maintain their current headcount (no layoffs)
+    if po_params.enabled
+        for f in active_firms
+            if f.owner == :public
+                f.target_employees = max(f.target_employees, length(f.employees))
+            end
+        end
+    end
+
     run_labor_market!(active_firms, households, params; rng=rng, labor_market_params=labor_market_params, sector_params=sector_params)
     
     #==========================================================================
@@ -497,16 +519,23 @@ function step!(
         for emp_id in firm.employees
             if haskey(household_by_id, emp_id)
                 h = household_by_id[emp_id]
-                
+
+                # Public firms: prorate wages by hours_per_worker
+                # Workers still get at least min_hours fraction of full wage
+                effective_wage = firm.wage_offer
+                if firm.owner == :public && po_params.enabled && firm.hours_per_worker < 1.0
+                    effective_wage = firm.wage_offer * max(firm.hours_per_worker, po_params.min_hours)
+                end
+
                 # Pay wage (income already reset to 0 at step start — BUG 18 FIX)
-                h.income += firm.wage_offer
-                h.wealth += firm.wage_offer
-                h.wage = firm.wage_offer
-                
+                h.income += effective_wage
+                h.wealth += effective_wage
+                h.wage = effective_wage
+
                 # Increment job tenure
                 h.months_at_job += 1
-                
-                wage_bill += firm.wage_offer
+
+                wage_bill += effective_wage
             end
         end
         
@@ -897,9 +926,27 @@ function step!(
         end
     end
     
+    # Public firm profit/loss → government (Phase B3)
+    if po_params.enabled
+        for firm in active_firms
+            firm.owner != :public && continue
+            if firm.profit > 0
+                # Surplus goes to government revenue
+                govt.tax_revenue += firm.profit
+                firm.cash -= firm.profit
+            elseif firm.profit < 0
+                # Government covers losses
+                govt.spending += abs(firm.profit)
+                firm.cash += abs(firm.profit)
+            end
+            # Public firms never go insolvent (government backstop)
+            firm.months_insolvent = 0
+        end
+    end
+
     # Note: deficit/debt calculated at end after all spending is tallied
     # (including government wages from Phase 15b)
-    
+
     #==========================================================================
     # Phase 13b: DIVIDEND DISTRIBUTION (DYNAMIC)
     # Distribute firm profits to households (closes profit leak)
@@ -910,8 +957,8 @@ function step!(
     total_dividends = 0.0
     
     for f in active_firms
-        if f.profit <= 0
-            continue  # No dividends if not profitable
+        if f.profit <= 0 || (f.owner == :public && po_params.enabled)
+            continue  # No dividends if not profitable or if public firm
         end
         
         # Calculate effective dividend rate based on firm health
@@ -975,7 +1022,21 @@ function step!(
     
     # Refresh active_firms after dynamics (some may have exited)
     active_firms = filter(f -> f.is_active, firms)
-    
+
+    #==========================================================================
+    # Phase 14b: NATIONALIZATION (when public ownership enabled)
+    # - Check private firms for nationalization criteria
+    # - Convert qualifying firms to public ownership
+    # - Transfer bank loans to government debt
+    ==========================================================================#
+    if po_params.enabled
+        nationalized = run_nationalization_phase!(
+            firms, govt, cbank, po_params, sector_params, economy.step
+        )
+        # Refresh active_firms after nationalization
+        active_firms = filter(f -> f.is_active, firms)
+    end
+
     #==========================================================================
     # Phase 15: STABILIZER PHASE
     # - Collect contributions from employed workers (payroll tax)
@@ -1298,6 +1359,7 @@ function run_simulation(
     labor_market_params::LaborMarketParams = LaborMarketParams(),
     sector_params::SectorParams = SectorParams(),
     ai_params::AIAdoptionParams = AIAdoptionParams(),
+    po_params::PublicOwnershipParams = PublicOwnershipParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1331,6 +1393,7 @@ function run_simulation(
             labor_market_params = labor_market_params,
             sector_params = sector_params,
             ai_params = ai_params,
+            po_params = po_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -1377,6 +1440,7 @@ function run_simulation_with_economy(
     labor_market_params::LaborMarketParams = LaborMarketParams(),
     sector_params::SectorParams = SectorParams(),
     ai_params::AIAdoptionParams = AIAdoptionParams(),
+    po_params::PublicOwnershipParams = PublicOwnershipParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1404,6 +1468,7 @@ function run_simulation_with_economy(
             labor_market_params = labor_market_params,
             sector_params = sector_params,
             ai_params = ai_params,
+            po_params = po_params,
             rng = rng,
             last_metrics = last_metrics
         )
