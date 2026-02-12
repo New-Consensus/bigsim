@@ -9,6 +9,62 @@ include("government.jl")
 include("housing.jl")
 
 #==============================================================================#
+# Sector Types (Phase B — must precede parameter structs that reference them)
+#==============================================================================#
+
+"""
+    SectorConfig
+
+Defines properties of an economic sector.
+"""
+@kwdef struct SectorConfig
+    name::Symbol = :general                 # :knowledge, :physical, :hybrid, :ai_native
+    ai_susceptibility::Float64 = 0.0        # 0.0-1.0, fraction of jobs automatable by AI
+    base_productivity_mult::Float64 = 1.0   # Productivity relative to base_productivity
+    wage_premium::Float64 = 1.0             # Wage relative to base_wage (knowledge = 1.5, physical = 0.85)
+    initial_firm_fraction::Float64 = 1.0    # What fraction of firms start in this sector
+    initial_worker_fraction::Float64 = 1.0  # What fraction of workers have skills here
+end
+
+"""
+    SectorParams
+
+Parameters for sectoral heterogeneity. When enabled=false (default), all firms
+are in sector :general and behavior is identical to the pre-sector model.
+"""
+@kwdef struct SectorParams
+    enabled::Bool = false
+
+    sectors::Vector{SectorConfig} = [SectorConfig()]  # Default: single :general sector
+
+    # Cross-sector labor mobility
+    cross_sector_search_prob::Float64 = 0.03   # Monthly prob unemployed worker searches outside own sector
+    retraining_months::Int = 6                  # Months of unemployment before eligible for cross-sector hiring
+    retraining_success_prob::Float64 = 0.10     # Monthly prob of successful cross-sector match
+
+    # New firm entry by sector
+    entry_sector_profit_weight::Float64 = 0.7   # How much sector profitability affects entry sector choice
+end
+
+"""
+    default_ai_sectors() -> Vector{SectorConfig}
+
+Default sector configurations for AI displacement scenarios.
+"""
+function default_ai_sectors()
+    return [
+        SectorConfig(name=:knowledge,  ai_susceptibility=0.95, base_productivity_mult=1.3,
+                     wage_premium=1.5,  initial_firm_fraction=0.30, initial_worker_fraction=0.30),
+        SectorConfig(name=:physical,   ai_susceptibility=0.10, base_productivity_mult=0.85,
+                     wage_premium=0.85, initial_firm_fraction=0.35, initial_worker_fraction=0.40),
+        SectorConfig(name=:hybrid,     ai_susceptibility=0.50, base_productivity_mult=1.0,
+                     wage_premium=1.0,  initial_firm_fraction=0.25, initial_worker_fraction=0.25),
+        SectorConfig(name=:ai_native,  ai_susceptibility=0.0,  base_productivity_mult=2.0,
+                     wage_premium=1.8,  initial_firm_fraction=0.10, initial_worker_fraction=0.05),
+    ]
+end
+
+#==============================================================================#
 # Parameter Structs
 #==============================================================================#
 

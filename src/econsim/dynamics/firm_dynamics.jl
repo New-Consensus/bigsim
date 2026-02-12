@@ -309,7 +309,9 @@ function create_new_firm(
     cbank::CommercialBank,
     params::FirmDynamicsParams,
     econ_params::EconomyParams;
-    financing_type::Symbol = :bank
+    financing_type::Symbol = :bank,
+    sector_params::SectorParams = SectorParams(),
+    rng::AbstractRNG = Random.default_rng()
 )
     active = filter(f -> f.is_active, firms)
     
@@ -346,6 +348,50 @@ function create_new_firm(
         actual_loan = 0.0  # No debt burden
     end
     
+    # Choose sector for new firm (Phase B)
+    chosen_sector = :general
+    if sector_params.enabled
+        # Weighted random selection: more profitable sectors attract more entry
+        sector_scores = Float64[]
+        sector_names = Symbol[]
+        for sc in sector_params.sectors
+            sector_firms = filter(f -> f.is_active && f.sector == sc.name, active)
+            avg_p = isempty(sector_firms) ? 0.0 :
+                sum(avg_profit(f) for f in sector_firms) / length(sector_firms)
+            # Blend profitability signal with uniform (so dead sectors still get some entry)
+            score = max(0.01, avg_p) * sector_params.entry_sector_profit_weight +
+                    sc.initial_firm_fraction * (1.0 - sector_params.entry_sector_profit_weight)
+            push!(sector_scores, score)
+            push!(sector_names, sc.name)
+        end
+        # Normalize and sample
+        total_score = sum(sector_scores)
+        if total_score > 0
+            cumulative = cumsum(sector_scores ./ total_score)
+            r = rand(rng)
+            idx = findfirst(c -> r <= c, cumulative)
+            chosen_sector = sector_names[idx !== nothing ? idx : 1]
+        else
+            chosen_sector = sector_params.sectors[1].name
+        end
+    end
+
+    # Look up sector config for productivity/wage adjustments
+    sc_config = nothing
+    if sector_params.enabled
+        sc_match = filter(s -> s.name == chosen_sector, sector_params.sectors)
+        if !isempty(sc_match)
+            sc_config = sc_match[1]
+        end
+    end
+
+    new_productivity = avg_productivity * (0.9 + 0.2 * rand(rng))
+    new_wage = avg_wage * 0.95
+    if sc_config !== nothing
+        new_productivity *= sc_config.base_productivity_mult
+        new_wage *= sc_config.wage_premium
+    end
+
     # Create new firm
     new_firm = Firm(
         id = new_id,
@@ -353,9 +399,9 @@ function create_new_firm(
         age = 0,
         employees = Int[],
         target_employees = params.min_firm_employees,
-        wage_offer = avg_wage * 0.95,  # Slightly below market to start
+        wage_offer = new_wage,
         price = avg_price,
-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
+        productivity = new_productivity,
         markup = avg_markup,
         capital_stock = params.startup_capital,
         capital_utilization = 0.0,
@@ -369,8 +415,8 @@ function create_new_firm(
         consumer_sales = 0.0,
         sales_history = Float64[],
         consumer_sales_history = Float64[],
-        expected_demand = avg_productivity * params.min_firm_employees,  # Initial estimate
-        expected_consumer_demand = avg_productivity * params.min_firm_employees * 0.5,  # ~50% is consumer
+        expected_demand = new_productivity * params.min_firm_employees,  # Initial estimate
+        expected_consumer_demand = new_productivity * params.min_firm_employees * 0.5,  # ~50% is consumer
         revenue = 0.0,
         costs = 0.0,
         profit = 0.0,
@@ -379,9 +425,10 @@ function create_new_firm(
         interest_due = 0.0,
         months_insolvent = 0,
         is_contractor = false,
-        is_active = true
+        is_active = true,
+        sector = chosen_sector
     )
-    
+
     return new_firm
 end
 
@@ -407,7 +454,8 @@ function process_firm_entry!(
     params::FirmDynamicsParams,
     econ_params::EconomyParams;
     rng::AbstractRNG = Random.default_rng(),
-    govt_debt_ratio::Float64 = 0.0
+    govt_debt_ratio::Float64 = 0.0,
+    sector_params::SectorParams = SectorParams()
 )
     active_count = count(f -> f.is_active, firms)
     
@@ -462,7 +510,9 @@ function process_firm_entry!(
             if rand(rng) < entry_prob
                 new_firm = create_new_firm(
                     firms, cbank, params, econ_params;
-                    financing_type = financing_type
+                    financing_type = financing_type,
+                    sector_params = sector_params,
+                    rng = rng
                 )
                 push!(firms, new_firm)
                 new_firms_created += 1
@@ -504,7 +554,8 @@ function run_firm_dynamics!(
     economy,  # Can't type this as Economy due to circular dependency
     params::FirmDynamicsParams,
     econ_params::EconomyParams;
-    rng::AbstractRNG = Random.default_rng()
+    rng::AbstractRNG = Random.default_rng(),
+    sector_params::SectorParams = SectorParams()
 )
     firms = economy.firms
     households = economy.households
@@ -529,7 +580,8 @@ function run_firm_dynamics!(
         entry_result = process_firm_entry!(
             firms, households, cbank, params, econ_params;
             rng = rng,
-            govt_debt_ratio = govt_debt_ratio
+            govt_debt_ratio = govt_debt_ratio,
+            sector_params = sector_params
         )
     end
     

@@ -80,6 +80,11 @@ export FiscalPolicyParams
 export ProductionParams
 export LaborMarketParams
 
+# Export sector types (Phase B)
+export SectorConfig
+export SectorParams
+export default_ai_sectors
+
 # Export housing functions
 export initialize_housing!
 export collect_rent!

@@ -44,13 +44,14 @@ function run_scenario_simulation(
     firm_dynamics_params::FirmDynamicsParams = FirmDynamicsParams(),
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
-    job_search_params::JobSearchParams = JobSearchParams()
+    job_search_params::JobSearchParams = JobSearchParams(),
+    sector_params::SectorParams = SectorParams()
 )
     # Initialize RNG
     rng = Random.MersenneTwister(seed)
 
     # Initialize economy
-    economy = initialize_economy(params, rng)
+    economy = initialize_economy(params, rng; sector_params=sector_params)
 
     # Create scenario runner (delegates to ScenarioRunner module)
     scenario_state = create_runner(scenario; seed=seed)
@@ -86,6 +87,7 @@ function run_scenario_simulation(
             productivity_params = productivity_params,
             pricing_params = pricing_params,
             job_search_params = job_search_params,
+            sector_params = sector_params,
             rng = rng,
             last_metrics = last_metrics
         )

@@ -66,4 +66,7 @@ and quit to switch jobs, creating wage competition between firms.
     # Characteristics
     mpc::Float64 = 0.75
     sector_skills::Vector{Symbol} = [:general]
+
+    # Sector retraining (Phase B)
+    retraining_months_completed::Int = 0    # Months of cross-sector job search (retraining counter)
 end

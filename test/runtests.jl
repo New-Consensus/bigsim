@@ -73,6 +73,21 @@ const TEST_DIR = @__DIR__
         include(joinpath(TEST_DIR, "test_runner.jl"))
     end
 
+    # Regression tests for recent bug fixes
+    @testset "Recent Fixes" begin
+        include(joinpath(TEST_DIR, "test_recent_fixes.jl"))
+    end
+
+    # Accounting identity invariants
+    @testset "Accounting" begin
+        include(joinpath(TEST_DIR, "test_accounting.jl"))
+    end
+
+    # Sector infrastructure (Phase B1)
+    @testset "Sectors" begin
+        include(joinpath(TEST_DIR, "test_sectors.jl"))
+    end
+
     # Validation (heavier tests)
     @testset "Validation" begin
         @testset "Batch Stability" begin

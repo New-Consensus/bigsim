@@ -40,7 +40,8 @@ function run_job_search!(
     households::Vector{Household},
     firms::Vector{Firm},
     params::JobSearchParams;
-    rng::AbstractRNG = Random.default_rng()
+    rng::AbstractRNG = Random.default_rng(),
+    sector_params::SectorParams = SectorParams()
 )
     # Filter to active firms with employees
     active_firms = filter(f -> f.is_active, firms)
@@ -97,9 +98,15 @@ function run_job_search!(
             continue
         end
         
-        # Sample K random firms
-        n_sample = min(params.search_sample_size, length(active_firms))
-        sampled_firms = sample(rng, active_firms, n_sample; replace=false)
+        # Sample K random firms (sector-filtered when enabled)
+        if sector_params.enabled
+            eligible_firms = filter(f -> f.sector in h.sector_skills || :general in h.sector_skills, active_firms)
+        else
+            eligible_firms = active_firms
+        end
+        isempty(eligible_firms) && continue
+        n_sample = min(params.search_sample_size, length(eligible_firms))
+        sampled_firms = sample(rng, eligible_firms, n_sample; replace=false)
         
         # Find the best offer
         best_offer = 0.0

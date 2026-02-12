@@ -85,6 +85,14 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     housing_vacancy::Float64 = 0.05       # Vacancy rate
     housing_rent_growth::Float64 = 0.0    # Rent inflation rate
     landlord_profit::Float64 = 0.0        # Total landlord profit
+
+    # Per-sector metrics (Phase B — populated when sectors enabled)
+    sector_names::Vector{Symbol} = Symbol[]              # Sector names in order
+    sector_unemployment::Vector{Float64} = Float64[]     # Unemployment rate per sector
+    sector_avg_wage::Vector{Float64} = Float64[]         # Average wage per sector
+    sector_avg_productivity::Vector{Float64} = Float64[] # Avg productivity per sector
+    sector_firm_count::Vector{Int} = Int[]               # Active firms per sector
+    sector_employment::Vector{Int} = Int[]               # Total employed per sector
 end
 
 #==============================================================================#
@@ -279,6 +287,43 @@ function collect_metrics(
     housing_rent_growth = housing.rent_growth_rate
     landlord_profit = housing.landlord_profit
     
+    #==========================================================================
+    # Per-Sector Metrics (Phase B)
+    ==========================================================================#
+
+    s_names = Symbol[]
+    s_unemployment = Float64[]
+    s_avg_wage = Float64[]
+    s_avg_productivity = Float64[]
+    s_firm_count = Int[]
+    s_employment = Int[]
+
+    # Detect if sectors are active (any firm has sector != :general)
+    unique_sectors = unique(f.sector for f in active_firms)
+    if length(unique_sectors) > 1 || (length(unique_sectors) == 1 && first(unique_sectors) != :general)
+        for sname in unique_sectors
+            push!(s_names, sname)
+            sector_firms_s = filter(f -> f.sector == sname, active_firms)
+            push!(s_firm_count, length(sector_firms_s))
+
+            # Workers with skills in this sector
+            sector_workers = filter(h -> sname in h.sector_skills, households)
+            n_sector_workers = length(sector_workers)
+            n_sector_employed = count(h -> h.employed, sector_workers)
+            push!(s_employment, n_sector_employed)
+            push!(s_unemployment, n_sector_workers > 0 ? 1.0 - n_sector_employed / n_sector_workers : 0.0)
+
+            # Average wage in sector (from employed workers)
+            employed_in_sector = filter(h -> h.employed && h.wage > 0, sector_workers)
+            push!(s_avg_wage, isempty(employed_in_sector) ? 0.0 :
+                sum(h.wage for h in employed_in_sector) / length(employed_in_sector))
+
+            # Average productivity of sector firms
+            push!(s_avg_productivity, isempty(sector_firms_s) ? 1.0 :
+                sum(f.productivity for f in sector_firms_s) / length(sector_firms_s))
+        end
+    end
+
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -307,7 +352,13 @@ function collect_metrics(
         housing_rent = housing_rent,
         housing_vacancy = housing_vacancy,
         housing_rent_growth = housing_rent_growth,
-        landlord_profit = landlord_profit
+        landlord_profit = landlord_profit,
+        sector_names = s_names,
+        sector_unemployment = s_unemployment,
+        sector_avg_wage = s_avg_wage,
+        sector_avg_productivity = s_avg_productivity,
+        sector_firm_count = s_firm_count,
+        sector_employment = s_employment
     )
 end
 

@@ -119,6 +119,9 @@ They can borrow for working capital (short-term) or investment (long-term).
     # Flags
     is_contractor::Bool = false
     is_active::Bool = true
+
+    # Sector (Phase B)
+    sector::Symbol = :general               # Which economic sector this firm operates in
 end
 
 #==============================================================================#

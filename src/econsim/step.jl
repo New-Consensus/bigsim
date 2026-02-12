@@ -67,6 +67,7 @@ Execute one simulation step (1 month) with 27-phase sequence.
 - `productivity_params`: TFP growth and investment-linked productivity parameters
 - `pricing_params`: Dynamic markup and price adjustment parameters
 - `job_search_params`: On-the-job search and wage posting parameters
+- `sector_params`: Sectoral heterogeneity parameters (Phase B)
 - `rng`: Random number generator
 - `last_metrics`: Metrics from previous step (for inflation calculation)
 
@@ -91,6 +92,7 @@ function step!(
     fiscal_params::FiscalPolicyParams = FiscalPolicyParams(),
     production_params::ProductionParams = ProductionParams(),
     labor_market_params::LaborMarketParams = LaborMarketParams(),
+    sector_params::SectorParams = SectorParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -346,7 +348,7 @@ function step!(
     # - Creates turnover and vacancies that drive wage competition
     ==========================================================================#
     
-    run_job_search!(households, active_firms, job_search_params; rng=rng)
+    run_job_search!(households, active_firms, job_search_params; rng=rng, sector_params=sector_params)
     
     #==========================================================================
     # Phase 5f: WAGE POSTING UPDATE
@@ -362,7 +364,33 @@ function step!(
     current_unemp = n_total > 0 ? 1.0 - (n_employed / n_total) : 0.0
     
     update_posted_wages!(active_firms, job_search_params; unemployment_rate=current_unemp)
-    
+
+    #==========================================================================
+    # Phase 5g: CROSS-SECTOR RETRAINING (Phase B — when sectors enabled)
+    # Unemployed workers in high-unemployment sectors can slowly gain
+    # skills in lower-unemployment sectors. This is the "structural
+    # unemployment" mechanism — displaced knowledge workers can't instantly
+    # become physical service workers.
+    ==========================================================================#
+    if sector_params.enabled
+        for h in households
+            if !h.employed && h.months_unemployed >= sector_params.retraining_months
+                if rand(rng) < sector_params.cross_sector_search_prob
+                    # Pick a random sector the worker doesn't have skills in
+                    all_sector_names = [sc.name for sc in sector_params.sectors]
+                    new_sectors = filter(s -> !(s in h.sector_skills), all_sector_names)
+                    if !isempty(new_sectors)
+                        new_sector = new_sectors[rand(rng, 1:length(new_sectors))]
+                        if rand(rng) < sector_params.retraining_success_prob
+                            push!(h.sector_skills, new_sector)
+                            h.retraining_months_completed = 0
+                        end
+                    end
+                end
+            end
+        end
+    end
+
     #==========================================================================
     # Phase 6: WAGE DYNAMICS PHASE
     # - Calculate labor market tightness
@@ -437,7 +465,7 @@ function step!(
     # - Process hiring (match unemployed to vacancies)
     ==========================================================================#
     
-    run_labor_market!(active_firms, households, params; rng=rng, labor_market_params=labor_market_params)
+    run_labor_market!(active_firms, households, params; rng=rng, labor_market_params=labor_market_params, sector_params=sector_params)
     
     #==========================================================================
     # Phase 8: WAGE PAYMENT PHASE
@@ -927,7 +955,8 @@ function step!(
         economy,
         firm_dynamics_params,
         params;
-        rng = rng
+        rng = rng,
+        sector_params = sector_params
     )
     
     # Refresh active_firms after dynamics (some may have exited)
@@ -1253,6 +1282,7 @@ function run_simulation(
     fiscal_params::FiscalPolicyParams = FiscalPolicyParams(),
     production_params::ProductionParams = ProductionParams(),
     labor_market_params::LaborMarketParams = LaborMarketParams(),
+    sector_params::SectorParams = SectorParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1260,7 +1290,7 @@ function run_simulation(
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
 
     # Initialize economy
-    economy = initialize_economy(params, rng)
+    economy = initialize_economy(params, rng; sector_params=sector_params)
 
     # Pre-allocate history
     history = Vector{StepMetrics}(undef, n_steps)
@@ -1284,6 +1314,7 @@ function run_simulation(
             fiscal_params = fiscal_params,
             production_params = production_params,
             labor_market_params = labor_market_params,
+            sector_params = sector_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -1328,11 +1359,12 @@ function run_simulation_with_economy(
     fiscal_params::FiscalPolicyParams = FiscalPolicyParams(),
     production_params::ProductionParams = ProductionParams(),
     labor_market_params::LaborMarketParams = LaborMarketParams(),
+    sector_params::SectorParams = SectorParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
-    economy = initialize_economy(params, rng)
+    economy = initialize_economy(params, rng; sector_params=sector_params)
 
     history = Vector{StepMetrics}(undef, n_steps)
     last_metrics = nothing
@@ -1353,6 +1385,7 @@ function run_simulation_with_economy(
             fiscal_params = fiscal_params,
             production_params = production_params,
             labor_market_params = labor_market_params,
+            sector_params = sector_params,
             rng = rng,
             last_metrics = last_metrics
         )

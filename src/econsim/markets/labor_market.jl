@@ -375,7 +375,8 @@ function process_hiring!(
     households::Vector{Household},
     params::EconomyParams;
     rng::AbstractRNG = Random.default_rng(),
-    lm_params::LaborMarketParams = LaborMarketParams()
+    lm_params::LaborMarketParams = LaborMarketParams(),
+    sector_params::SectorParams = SectorParams()
 )
     # Get list of firms with vacancies
     hiring_firms = filter(f -> length(f.employees) < f.target_employees, firms)
@@ -442,6 +443,14 @@ function process_hiring!(
             # Skip if already hired this round
             if h.id in hired_set
                 continue
+            end
+
+            # Sector compatibility check (Phase B)
+            if sector_params.enabled
+                worker_sectors = h.sector_skills
+                if !(:general in worker_sectors) && !(f.sector in worker_sectors)
+                    continue  # Worker doesn't have skills for this sector
+                end
             end
 
             # Worker accepts if wage >= reservation wage
@@ -514,7 +523,8 @@ function run_labor_market!(
     households::Vector{Household},
     params::EconomyParams;
     rng::AbstractRNG = Random.default_rng(),
-    labor_market_params::LaborMarketParams = LaborMarketParams()
+    labor_market_params::LaborMarketParams = LaborMarketParams(),
+    sector_params::SectorParams = SectorParams()
 )
     # Phase 0: NATURAL SEPARATIONS (frictional unemployment source)
     household_by_id = Dict(h.id => h for h in households)
@@ -559,7 +569,7 @@ function run_labor_market!(
     process_layoffs!(firms, households; lm_params=labor_market_params)
 
     # Phase 4: Process hiring
-    process_hiring!(firms, households, params; rng=rng, lm_params=labor_market_params)
+    process_hiring!(firms, households, params; rng=rng, lm_params=labor_market_params, sector_params=sector_params)
 end
 
 #==============================================================================#

@@ -31,7 +31,7 @@ rng = Random.MersenneTwister(42)
 economy = initialize_economy(params, rng)
 ```
 """
-function initialize_economy(params::EconomyParams, rng::AbstractRNG)
+function initialize_economy(params::EconomyParams, rng::AbstractRNG; sector_params::SectorParams = SectorParams())
     #==========================================================================
     STEP 1: Create households with heterogeneous characteristics
     ==========================================================================#
@@ -141,47 +141,136 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     end
     
     #==========================================================================
+    STEP 2b: Assign firms to sectors (Phase B — when enabled)
+    ==========================================================================#
+    if sector_params.enabled
+        firm_idx = 1
+        for sc in sector_params.sectors
+            n_sector_firms = round(Int, params.n_firms * sc.initial_firm_fraction)
+            for _ in 1:n_sector_firms
+                if firm_idx <= params.n_firms
+                    firms[firm_idx].sector = sc.name
+                    firms[firm_idx].productivity *= sc.base_productivity_mult
+                    # Wage premiums applied after initialize_job_search_state! to avoid being overwritten
+                    firm_idx += 1
+                end
+            end
+        end
+        # Assign remaining firms to the largest sector
+        while firm_idx <= params.n_firms
+            firms[firm_idx].sector = sector_params.sectors[1].name
+            firm_idx += 1
+        end
+    end
+
+    #==========================================================================
     STEP 3: Assign workers to firms (near-full employment, even distribution)
     ==========================================================================#
     # Warm-start: employment rate tunable via params.init_employment_rate
     n_to_employ = min(params.n_households, round(Int, params.n_households * params.init_employment_rate))
-    
+
     # Shuffle households for random assignment
     shuffled_indices = shuffle(rng, 1:params.n_households)
-    
-    # Calculate even distribution: workers_per_firm ±1
-    workers_per_firm = n_to_employ ÷ params.n_firms
-    remainder = n_to_employ % params.n_firms
-    
-    worker_idx = 1
-    for (i, f) in enumerate(firms)
-        # First 'remainder' firms get one extra worker
-        n_workers = workers_per_firm + (i <= remainder ? 1 : 0)
-        
-        for _ in 1:n_workers
-            h_idx = shuffled_indices[worker_idx]
-            h = households[h_idx]
-            
-            h.employed = true
-            h.employer_id = f.id
-            h.wage = f.wage_offer
-            h.months_unemployed = 0
-            push!(f.employees, h.id)
-            
-            worker_idx += 1
+
+    # Assign sector skills to workers (Phase B — when enabled)
+    if sector_params.enabled
+        w_idx = 1
+        for sc in sector_params.sectors
+            n_sector_workers = round(Int, params.n_households * sc.initial_worker_fraction)
+            for _ in 1:n_sector_workers
+                if w_idx <= params.n_households
+                    households[shuffled_indices[w_idx]].sector_skills = [sc.name]
+                    w_idx += 1
+                end
+            end
         end
-        
-        f.target_employees = length(f.employees)
+        # Remaining workers get skills matching the largest sector
+        while w_idx <= params.n_households
+            households[shuffled_indices[w_idx]].sector_skills = [sector_params.sectors[1].name]
+            w_idx += 1
+        end
     end
     
-    # Remaining households are unemployed
-    for idx in worker_idx:params.n_households
-        h_idx = shuffled_indices[idx]
-        h = households[h_idx]
-        h.employed = false
-        h.employer_id = nothing
-        h.wage = 0.0
-        h.months_unemployed = 1  # Start with some unemployment history
+    if sector_params.enabled
+        # Sector-aware assignment: match workers to firms in compatible sectors
+        employed_set = Set{Int}()
+        for sc in sector_params.sectors
+            sector_firms = filter(f -> f.sector == sc.name, firms)
+            sector_workers = filter(i -> begin
+                h = households[shuffled_indices[i]]
+                sc.name in h.sector_skills && !(shuffled_indices[i] in employed_set)
+            end, 1:params.n_households)
+
+            isempty(sector_firms) && continue
+            isempty(sector_workers) && continue
+
+            # Distribute sector workers across sector firms evenly
+            n_sector_employ = min(length(sector_workers), round(Int, length(sector_workers) * params.init_employment_rate))
+            ww_per_firm = n_sector_employ ÷ length(sector_firms)
+            ww_remainder = n_sector_employ % length(sector_firms)
+            sw_idx = 1
+            for (fi, f) in enumerate(sector_firms)
+                n_w = ww_per_firm + (fi <= ww_remainder ? 1 : 0)
+                for _ in 1:n_w
+                    sw_idx > length(sector_workers) && break
+                    h_idx = shuffled_indices[sector_workers[sw_idx]]
+                    h = households[h_idx]
+                    h.employed = true
+                    h.employer_id = f.id
+                    h.wage = f.wage_offer
+                    h.months_unemployed = 0
+                    push!(f.employees, h.id)
+                    push!(employed_set, h_idx)
+                    sw_idx += 1
+                end
+                f.target_employees = length(f.employees)
+            end
+        end
+        # Mark remaining as unemployed
+        for i in 1:params.n_households
+            h = households[i]
+            if !(i in employed_set)
+                h.employed = false
+                h.employer_id = nothing
+                h.wage = 0.0
+                h.months_unemployed = 1
+            end
+        end
+    else
+        # Original non-sector assignment: round-robin
+        workers_per_firm = n_to_employ ÷ params.n_firms
+        remainder = n_to_employ % params.n_firms
+
+        worker_idx = 1
+        for (i, f) in enumerate(firms)
+            # First 'remainder' firms get one extra worker
+            n_workers = workers_per_firm + (i <= remainder ? 1 : 0)
+
+            for _ in 1:n_workers
+                h_idx = shuffled_indices[worker_idx]
+                h = households[h_idx]
+
+                h.employed = true
+                h.employer_id = f.id
+                h.wage = f.wage_offer
+                h.months_unemployed = 0
+                push!(f.employees, h.id)
+
+                worker_idx += 1
+            end
+
+            f.target_employees = length(f.employees)
+        end
+
+        # Remaining households are unemployed
+        for idx in worker_idx:params.n_households
+            h_idx = shuffled_indices[idx]
+            h = households[h_idx]
+            h.employed = false
+            h.employer_id = nothing
+            h.wage = 0.0
+            h.months_unemployed = 1  # Start with some unemployment history
+        end
     end
     
     #==========================================================================
@@ -375,7 +464,26 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG)
     Initialize job search state (Agent-Based Labor Market)
     ==========================================================================#
     initialize_job_search_state!(households, firms)
-    
+
+    # Re-apply sector wage premiums after job search state initialization
+    # (initialize_job_search_state! resets wage_offer/posted_wage with its own dispersion)
+    if sector_params.enabled
+        for f in firms
+            sc_match = filter(s -> s.name == f.sector, sector_params.sectors)
+            if !isempty(sc_match)
+                f.wage_offer *= sc_match[1].wage_premium
+                f.posted_wage *= sc_match[1].wage_premium
+            end
+        end
+        # Update household wages to match their employer's adjusted wage
+        firm_by_id = Dict(f.id => f for f in firms if f.is_active)
+        for h in households
+            if h.employed && h.employer_id !== nothing && haskey(firm_by_id, h.employer_id)
+                h.wage = firm_by_id[h.employer_id].wage_offer
+            end
+        end
+    end
+
     return economy
 end
 
