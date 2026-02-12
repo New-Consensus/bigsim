@@ -297,6 +297,8 @@ function step!(
     labor_force_params::LaborForceParams = LaborForceParams(),
     # Government Transfer Programs (EITC, SNAP, Medicaid)
     transfer_params::TransferParams = TransferParams(),
+    # Nonprofit & Religious Organization Funding
+    nonprofit_params::NonprofitParams = NonprofitParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -345,12 +347,12 @@ function step!(
         wage_params, labor_force_params, params, rng)
     
     # Phase 8-9a3: Fiscal (wage payment, taxes, government spending, donations)
-    fiscal_phase!(economy, ctx, params, transfer_params, last_metrics)
+    fiscal_phase!(economy, ctx, params, transfer_params, nonprofit_params, last_metrics)
     
     # Phase 9b-12: Housing and Goods (housing, market clearing, inventory)
     housing_and_goods_phase!(economy, ctx,
         housing_market_params, foreclosure_params,
-        market_params, inventory_params, rng)
+        market_params, inventory_params, params.sector_params, rng)
     
     # Phase 13-14: Profit and Investment (profits, dividends, stock market, firm dynamics)
     profit_and_investment_phase!(economy, ctx,
@@ -437,6 +439,8 @@ function run_simulation(
     labor_force_params::LaborForceParams = LaborForceParams(),
     # Government Transfer Programs
     transfer_params::TransferParams = TransferParams(),
+    # Nonprofit & Religious Organization Funding
+    nonprofit_params::NonprofitParams = NonprofitParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -485,6 +489,8 @@ function run_simulation(
             labor_force_params = labor_force_params,
             # Transfer Programs
             transfer_params = transfer_params,
+            # Nonprofit & Religious Organization Funding
+            nonprofit_params = nonprofit_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -558,6 +564,8 @@ function run_simulation_with_economy(
     labor_force_params::LaborForceParams = LaborForceParams(),
     # Government Transfer Programs
     transfer_params::TransferParams = TransferParams(),
+    # Nonprofit & Religious Organization Funding
+    nonprofit_params::NonprofitParams = NonprofitParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -590,6 +598,7 @@ function run_simulation_with_economy(
         stimulus_params = stimulus_params,
         labor_force_params = labor_force_params,
         transfer_params = transfer_params,
+        nonprofit_params = nonprofit_params,
         rng = rng,
     )
     

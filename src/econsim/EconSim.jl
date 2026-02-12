@@ -92,6 +92,7 @@ export LaborForceParams
 
 # Government Transfer Programs
 export TransferParams
+export NonprofitParams
 
 # Phase 11: Fed & Crisis Mechanics parameter types
 export FedParams

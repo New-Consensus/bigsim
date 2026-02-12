@@ -383,17 +383,17 @@ for firm in active_firms
     target_inventory = firm.expected_demand * inventory_params.target_months
     inventory_gap = target_inventory - firm.inventory
     
-    # Replenishment: rebuild inventory toward target (30% of gap per period)
+    # Replenishment: rebuild inventory toward target
     # Positive gap = need more inventory → produce extra
-    # Negative gap = too much inventory → produce less  
-    replenishment = inventory_gap * 0.30
-    
+    # Negative gap = too much inventory → produce less
+    replenishment = inventory_gap * inventory_params.replenishment_speed
+
     # Production target = expected demand + inventory replenishment + small buffer
     # Note: total expected_demand used for production (serves all demand types)
-    production_target = firm.expected_demand + replenishment + firm.expected_demand * 0.05
-    
-    # Don't produce below 50% of expected demand (keep factory running)
-    production_target = max(production_target, firm.expected_demand * 0.50)
+    production_target = firm.expected_demand + replenishment + firm.expected_demand * inventory_params.production_buffer
+
+    # Don't produce below min fraction of expected demand (keep factory running)
+    production_target = max(production_target, firm.expected_demand * inventory_params.min_demand_fraction)
     
     # Can't exceed capacity
     output = min(potential_output, production_target)
@@ -430,9 +430,9 @@ for firm in active_firms
         # (menu costs, money illusion, loss aversion). This is well-documented in
         # empirical price-setting literature and creates mild baseline inflation.
         if cost_based_price >= firm.price
-            price_adjustment_speed = 0.50  # 50% per period — fast repricing upward
+            price_adjustment_speed = pricing_params.price_adjustment_speed_up
         else
-            price_adjustment_speed = 0.25  # 25% per period — sticky downward (menu costs, loss aversion)
+            price_adjustment_speed = pricing_params.price_adjustment_speed_down
         end
         
         if firm.price <= 0
@@ -672,6 +672,7 @@ Sets `ctx.n_employed`, `ctx.total_wages_paid`, `ctx.current_unemployment` for la
 function fiscal_phase!(
     economy::Economy, ctx::StepContext,
     params::EconomyParams, transfer_params::TransferParams,
+    nonprofit_params::NonprofitParams,
     last_metrics::Union{StepMetrics, Nothing}
 )
     households = economy.households
@@ -967,8 +968,8 @@ for f in govt_firms_cached
     
     # BUG-13 FIX: Cap government firm cash to prevent unbounded accumulation.
     # When firms lose workers, budget injection > wage bill, and slow hiring
-    # means excess cash piles up for months. Cap at 3 months of full-staff wages.
-    max_govt_cash = f.wage_offer * max(f.initial_employees, 1) * 3.0
+    # means excess cash piles up for months. Cap at N months of full-staff wages.
+    max_govt_cash = f.wage_offer * max(f.initial_employees, 1) * params.sector_params.govt_cash_cap_months
     if f.cash > max_govt_cash
         excess = f.cash - max_govt_cash
         f.cash = max_govt_cash
@@ -986,15 +987,15 @@ nonprofit_firms_9a = nonprofit_firms_cached
 total_np_initial = sum(max(f.initial_employees, 1) for f in nonprofit_firms_9a; init=1)
 
 # Calculate actual costs for proper grant sizing
-total_np_costs = sum(max(f.initial_employees, length(f.employees)) * f.wage_offer * 1.3 for f in nonprofit_firms_9a; init=0.0)
-target_grants = total_np_costs * 0.60  # Grants should cover 60% of costs
+total_np_costs = sum(max(f.initial_employees, length(f.employees)) * f.wage_offer * nonprofit_params.overhead_multiplier for f in nonprofit_firms_9a; init=0.0)
+target_grants = total_np_costs * nonprofit_params.grant_coverage_rate
 grant_budget_avail = gf.grants
 grant_scale = min(1.0, grant_budget_avail / max(target_grants, 1.0))
 
 for f in nonprofit_firms_9a
-    # Grant sized to cover 60% of this firm's actual costs
-    f_costs = max(f.initial_employees, length(f.employees)) * f.wage_offer * 1.3
-    grant_amount = f_costs * 0.60 * grant_scale
+    # Grant sized to cover target fraction of this firm's actual costs
+    f_costs = max(f.initial_employees, length(f.employees)) * f.wage_offer * nonprofit_params.overhead_multiplier
+    grant_amount = f_costs * nonprofit_params.grant_coverage_rate * grant_scale
     f.grant_budget = grant_amount  # Track for reference
     f.cash += grant_amount  # Budget allocation
     f.revenue += grant_amount  # Counts as revenue for metrics
@@ -1010,7 +1011,7 @@ end
 # Must copy NOW (after wealth has been modified by tax/transfers above)
 copyto!(_hh_sort_buf, households)
 sort!(_hh_sort_buf, by=h->h.wealth)
-n_recipients = max(1, round(Int, length(households) * 0.50))  # bottom 50%
+n_recipients = max(1, round(Int, length(households) * nonprofit_params.transfer_bottom_pct))
 # Also include all unemployed
 recipient_set = Set{Int}()
 sizehint!(recipient_set, n_recipients + count(h -> !h.employed, households))
@@ -1045,12 +1046,12 @@ end
 _any_employed = n_employed > 0
 
 if _any_employed && !isempty(nonprofit_firms_9a)
-    # --- Nonprofit donations: 1.5% of employed household disposable income ---
+    # --- Nonprofit donations: fraction of employed household disposable income ---
     total_np_donations = 0.0
     for h in households
         if !h.employed; continue; end
-        donation = h.income * 0.015  # 1.5% of income
-        donation = min(donation, h.wealth * 0.05)  # Safety: max 5% of wealth
+        donation = h.income * nonprofit_params.donation_rate
+        donation = min(donation, h.wealth * nonprofit_params.donation_safety_cap)
         actual_donation = debit_wealth!(h, donation)
         h.income -= actual_donation
         total_np_donations += actual_donation
@@ -1077,8 +1078,8 @@ if _any_employed && !isempty(religious_firms_9a)
     for h in households
         if !h.employed; continue; end
         if h.id % 5 <= 1  # ~40% of households (0 and 1 out of 0-4)
-            donation = h.income * 0.035  # 3.5% of income (tithing)
-            donation = min(donation, h.wealth * 0.05)  # Safety cap
+            donation = h.income * nonprofit_params.tithe_rate
+            donation = min(donation, h.wealth * nonprofit_params.donation_safety_cap)
             actual_donation = debit_wealth!(h, donation)
             h.income -= actual_donation
             total_rel_donations += actual_donation
@@ -1107,8 +1108,8 @@ end
 if !isempty(nonprofit_firms_9a) && _any_employed
     total_np_fees = 0.0
     for f in nonprofit_firms_9a
-        f_costs = length(f.employees) * f.wage_offer * 1.3  # Operating costs with overhead
-        fee_income = f_costs * 0.25  # Fees cover ~25% of costs
+        f_costs = length(f.employees) * f.wage_offer * nonprofit_params.overhead_multiplier
+        fee_income = f_costs * nonprofit_params.fee_coverage_rate
         f.cash += fee_income
         f.revenue += fee_income
         total_np_fees += fee_income
@@ -1160,7 +1161,7 @@ function housing_and_goods_phase!(
     economy::Economy, ctx::StepContext,
     housing_market_params::HousingMarketParams, foreclosure_params::ForeclosureParams,
     market_params::MarketParams, inventory_params::InventoryParams,
-    rng::AbstractRNG
+    sector_params::SectorParams, rng::AbstractRNG
 )
     households = economy.households
     active_firms = ctx.active_firms
@@ -1418,7 +1419,7 @@ if gf.contracts > 0 && !isempty(contractor_firms)
     contract_multiplier = 1.0
     if unemp_rate_for_contracts > 0.06
         contract_multiplier = 1.0 + (unemp_rate_for_contracts - 0.06) * 2.0
-        contract_multiplier = min(contract_multiplier, 1.3)  # Cap at 30% boost
+        contract_multiplier = min(contract_multiplier, sector_params.contract_stimulus_cap)
     end
     adjusted_contracts = gf.contracts * contract_multiplier
     
@@ -1452,9 +1453,9 @@ if gf.contracts > 0 && !isempty(contractor_firms)
         initial_share = max(f.initial_employees, 1) / total_contractor_initial
         target_contract_revenue = adjusted_contracts * initial_share
         
-        # Smooth adjustment: 85% previous + 15% new target
+        # Smooth adjustment: weighted blend of previous and new target
         if f.prev_contract_revenue > 0
-            actual_contract_revenue = f.prev_contract_revenue * 0.85 + target_contract_revenue * 0.15
+            actual_contract_revenue = f.prev_contract_revenue * sector_params.contract_smoothing_weight + target_contract_revenue * (1.0 - sector_params.contract_smoothing_weight)
         else
             actual_contract_revenue = target_contract_revenue  # First period: no smoothing
         end
@@ -1463,13 +1464,13 @@ if gf.contracts > 0 && !isempty(contractor_firms)
         f.prev_contract_revenue = actual_contract_revenue
         
         # === Phase 5: Contract revenue cap ===
-        # Cap contract revenue per firm at 1.5× average private firm revenue.
+        # Cap contract revenue per firm at N× average private firm revenue.
         # Prevents contracts from making contractor firms unrealistically large
         # relative to comparable private firms.
         # PERFORMANCE: Use pre-computed avg private firm revenue (hoisted outside loop)
         avg_priv_rev = _avg_priv_rev_cached
         if avg_priv_rev > 0
-            max_contract_rev = avg_priv_rev * 1.5
+            max_contract_rev = avg_priv_rev * sector_params.contract_revenue_cap
             if actual_contract_revenue > max_contract_rev
                 excess = actual_contract_revenue - max_contract_rev
                 actual_contract_revenue = max_contract_rev
@@ -1691,8 +1692,8 @@ for firm in active_firms
     else
         # Fully solvent: positive cash and positive net worth
         # Reset counter (but gradually if it was high)
-        if firm.months_insolvent > 6
-            firm.months_insolvent = max(0, firm.months_insolvent - 2)
+        if firm.months_insolvent > firm_dynamics_params.insolvency_recovery_threshold
+            firm.months_insolvent = max(0, firm.months_insolvent - firm_dynamics_params.insolvency_recovery_rate)
         else
             firm.months_insolvent = 0
         end
@@ -1769,8 +1770,8 @@ for firm in active_firms
         # Firm cannot fully service debt — enter/continue distress
         firms_in_distress += 1
         
-        # Pay what we can (partial payment)
-        partial_payment = max(0.0, firm.cash * 0.8)  # Keep 20% for minimal operations
+        # Pay what we can (partial payment, keep some for minimal operations)
+        partial_payment = max(0.0, firm.cash * firm_debt_params.distress_cash_retention)
         firm.cash -= partial_payment
         total_debt_service_paid += partial_payment
         

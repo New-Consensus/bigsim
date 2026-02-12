@@ -97,6 +97,14 @@ Parameters for multi-sector economy (private, contractor, nonprofit, government,
 
     # Enable/disable multi-sector (backward compat)
     enable_sectors::Bool = true
+
+    # Government firm cash management
+    govt_cash_cap_months::Float64 = 3.0     # Max cash = wage_offer × employees × this (prevents cash piling)
+
+    # Government contract params
+    contract_smoothing_weight::Float64 = 0.85  # Weight on previous revenue in smoothing (1-this for new target)
+    contract_revenue_cap::Float64 = 1.5        # Max contract rev as multiple of avg private firm revenue
+    contract_stimulus_cap::Float64 = 1.3       # Max contract multiplier during high unemployment
 end
 
 """
@@ -111,6 +119,24 @@ Tracks how government spending flows through channels each step.
     contracts::Float64 = 0.0         # → contractor firms (revenue)
     transfers::Float64 = 0.0         # → households directly
 end
+
+"""
+    NonprofitParams
+
+Parameters for nonprofit and religious organization funding mechanics.
+US charitable giving is ~2% of GDP. Religious orgs receive ~31% of that.
+Church-attending households (~40%) give 2-5% of income.
+"""
+@kwdef struct NonprofitParams
+    overhead_multiplier::Float64 = 1.3   # Operating costs = wage_bill × this (overhead factor)
+    grant_coverage_rate::Float64 = 0.60  # Grants target this fraction of nonprofit operating costs
+    donation_rate::Float64 = 0.015       # Employed HH donate this fraction of income to nonprofits
+    donation_safety_cap::Float64 = 0.05  # Max donation as fraction of wealth (safety cap)
+    tithe_rate::Float64 = 0.035          # Religious tithing rate (3.5% of income)
+    fee_coverage_rate::Float64 = 0.25    # Nonprofit fees cover this fraction of operating costs
+    transfer_bottom_pct::Float64 = 0.50  # Government transfers target bottom X% of households
+end
+
 """
     TransferParams
 
@@ -234,6 +260,9 @@ Parameters for inventory management and production adjustment.
     max_months::Float64 = 4.0
     depreciation_rate::Float64 = 0.02
     production_adjustment_speed::Float64 = 0.2
+    replenishment_speed::Float64 = 0.30    # Rebuild inventory at 30% of gap per period
+    production_buffer::Float64 = 0.05      # 5% buffer above expected demand
+    min_demand_fraction::Float64 = 0.50    # Don't produce below 50% of expected demand (keep factory running)
 end
 
 """
@@ -351,6 +380,9 @@ Parameters for dynamic markup/pricing behavior.
     # BUG 25 adjustment: target reduced from 2.0 to 1.5 months due to lower
     # goods demand after fixing the consumption budget bug. Neutral zone 0.5-3.0.
     low_inventory_threshold::Float64 = 0.5  # Raise prices below 0.5 months inventory
+    # Asymmetric price adjustment speeds (prices are "sticky downward" in real economies)
+    price_adjustment_speed_up::Float64 = 0.50   # 50% per period — fast repricing upward
+    price_adjustment_speed_down::Float64 = 0.25 # 25% per period — sticky downward (menu costs, loss aversion)
 end
 
 """
@@ -378,6 +410,9 @@ Parameters for firm entry and exit dynamics.
     max_firms::Int = 0                      # Population cap (0 = auto: 1.5× n_firms parameter)
     entry_rate::Float64 = 0.015              # Max 1.5% of firms can enter per period (slower to prevent overshoot)
     min_firm_employees::Int = 5             # Minimum employees for viability
+    # Insolvency recovery (gradual reset when firm becomes solvent again)
+    insolvency_recovery_threshold::Int = 6  # Above this many months insolvent, recovery is gradual
+    insolvency_recovery_rate::Int = 2       # Months to reduce per period during gradual recovery
 end
 
 """
@@ -414,11 +449,12 @@ This creates financial fragility: leveraged firms are first to fail in downturns
 @kwdef struct FirmDebtParams
     # Leverage limits
     max_debt_to_revenue::Float64 = 3.0        # Max debt = 3x annual revenue
-    
+
     # Debt service
     principal_repayment_rate::Float64 = 0.01  # 1%/month principal paydown (~12%/year)
     base_interest_rate::Float64 = 0.05        # 5% annual base rate
-    
+    distress_cash_retention::Float64 = 0.80   # Keep this fraction of cash during partial debt payment
+
     # Insolvency triggers
     insolvency_months::Int = 6                # Months of distress before failure (longer to survive cyclical downturns)
     distress_cash_threshold::Float64 = 0.5    # Distressed if cash < 0.5x monthly debt service (more forgiving)

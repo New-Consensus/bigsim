@@ -46,11 +46,11 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | labor.reservation_decay | Reservation Decay | 0.02 | ✅ | WageParams | Monthly reservation wage decay |
 | **labor.max_layoff_rate** | **Max Layoff Rate** | **0.02** | **📌** | **labor_market.jl:29** | **Max fraction of workforce laid off per month** |
 | **labor.layoff_dampening** | **Layoff Dampening (new firm)** | **0.70** | **⚠️** | **labor_market.jl:370** | **New firms fire at 70% of max rate** |
-| **labor.cola_rate** | **COLA Rate** | **0.00083/mo (1%/yr)** | **⚠️** | **step.jl:500** | **Institutional cost-of-living adjustment** |
-| **labor.cola_high_unemp_threshold** | **COLA High Unemp Cutoff** | **0.10** | **⚠️** | **step.jl:505** | **Above this unemployment, COLA drops to 30%** |
-| **labor.cola_slack_multiplier** | **COLA Slack Multiplier** | **0.30** | **⚠️** | **step.jl:506** | **COLA multiplier in severe slack** |
-| **labor.cola_mid_unemp_threshold** | **COLA Mid Unemp Cutoff** | **0.06** | **⚠️** | **step.jl:507** | **COLA starts reducing above this** |
-| **labor.cola_margin_gate** | **COLA Margin Gate** | **0.10** | **⚠️** | **step.jl:525** | **Full COLA at 10%+ margin, partial below** |
+| labor.cola_rate | COLA Rate | 0.003/mo (3.6%/yr) | ✅ | WageParams | Institutional cost-of-living adjustment |
+| labor.cola_high_unemp_threshold | COLA High Unemp Cutoff | 0.10 | ✅ | WageParams | Above this unemployment, COLA drops to 30% |
+| labor.cola_slack_multiplier | COLA Slack Multiplier | 0.30 | ✅ | WageParams | COLA multiplier in severe slack |
+| labor.cola_mid_unemp_threshold | COLA Mid Unemp Cutoff | 0.06 | ✅ | WageParams | COLA starts reducing above this |
+| labor.cola_margin_gate | COLA Margin Gate | 0.10 | ✅ | WageParams | Full COLA at 10%+ margin, partial below |
 
 ## Firms / Pricing
 
@@ -64,8 +64,12 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | firm.markup_reversion_speed | Markup Reversion | 0.10 | ✅ | PricingParams | Speed of reversion to target |
 | firm.high_inventory_threshold | High Inventory | 3.0 mo | ✅ | PricingParams | Cut prices above this |
 | firm.low_inventory_threshold | Low Inventory | 0.5 mo | ✅ | PricingParams | Raise prices below this |
-| **firm.price_adjustment_speed** | **Price Adjustment Speed** | **0.50** | **⚠️** | **step.jl:418** | **How fast price tracks cost-based price** |
+| firm.price_adjustment_speed_up | Price Adj Speed (up) | 0.50 | ✅ | PricingParams | Fast repricing upward (50% per period) |
+| firm.price_adjustment_speed_down | Price Adj Speed (down) | 0.25 | ✅ | PricingParams | Sticky downward (25% per period, menu costs) |
 | **firm.depreciation_cost_rate** | **Depreciation Cost Rate** | **0.12** | **⚠️** | **step.jl:1356** | **Capital cost as fraction of wage (depreciation charge)** |
+| firm.replenishment_speed | Inventory Replenishment | 0.30 | ✅ | InventoryParams | Rebuild inventory at 30% of gap per period |
+| firm.production_buffer | Production Buffer | 0.05 | ✅ | InventoryParams | 5% buffer above expected demand |
+| firm.min_demand_fraction | Min Demand Production | 0.50 | ✅ | InventoryParams | Don't produce below 50% of expected demand |
 
 ## Firm Dynamics (Entry/Exit)
 
@@ -80,6 +84,8 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | dynamics.max_firms | Max Firms | 200 | ✅ | FirmDynamicsParams | Cap on number of firms |
 | dynamics.entry_rate | Entry Rate | 0.02 | ✅ | FirmDynamicsParams | Max new firms per period |
 | dynamics.min_firm_employees | Min Employees | 12 | ✅ | FirmDynamicsParams | Minimum firm size |
+| dynamics.insolvency_recovery_threshold | Insolvency Recovery Thresh | 6 | ✅ | FirmDynamicsParams | Above this, recovery is gradual |
+| dynamics.insolvency_recovery_rate | Insolvency Recovery Rate | 2 | ✅ | FirmDynamicsParams | Months reduced per period during recovery |
 
 ## Investment / Dividends
 
@@ -205,6 +211,22 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | fiscal.sovereign_crisis_threshold | Sovereign Crisis | 1.80 | ✅ | Government | Debt/GDP for near-balanced budget |
 | fiscal.post_warmup_debt_ratio | Post-Warmup Debt | 0.20 | ✅ | Government | Reset debt to 20% of annual GDP after warmup |
 | **fiscal.contract_stimulus_threshold** | **Contract Stimulus** | **0.06** | **⚠️** | **step_phases.jl** | **Unemployment above this → more contracting** |
+| fiscal.govt_cash_cap_months | Govt Cash Cap | 3.0 | ✅ | SectorParams | Max govt firm cash in months of wages |
+| fiscal.contract_smoothing_weight | Contract Smoothing | 0.85 | ✅ | SectorParams | Weight on previous revenue (15% new) |
+| fiscal.contract_revenue_cap | Contract Revenue Cap | 1.5 | ✅ | SectorParams | Max contract rev as multiple of avg private |
+| fiscal.contract_stimulus_cap | Contract Stimulus Cap | 1.3 | ✅ | SectorParams | Max contract multiplier during high unemp |
+
+## Nonprofit / Religious
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| nonprofit.overhead_multiplier | Overhead Multiplier | 1.3 | ✅ | NonprofitParams | Operating costs = wage_bill × this |
+| nonprofit.grant_coverage_rate | Grant Coverage Rate | 0.60 | ✅ | NonprofitParams | Grants cover 60% of nonprofit costs |
+| nonprofit.donation_rate | Donation Rate | 0.015 | ✅ | NonprofitParams | Employed HH donate 1.5% of income |
+| nonprofit.donation_safety_cap | Donation Safety Cap | 0.05 | ✅ | NonprofitParams | Max donation as fraction of wealth |
+| nonprofit.tithe_rate | Tithe Rate | 0.035 | ✅ | NonprofitParams | Religious tithing (3.5% of income) |
+| nonprofit.fee_coverage_rate | Fee Coverage Rate | 0.25 | ✅ | NonprofitParams | Fees cover 25% of operating costs |
+| nonprofit.transfer_bottom_pct | Transfer Bottom % | 0.50 | ✅ | NonprofitParams | Govt transfers target bottom 50% |
 
 ## Stimulus
 
@@ -223,6 +245,7 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | debt.max_debt_to_revenue | Max Debt/Revenue | 4.0 | ✅ (preset) | FirmDebtParams | Maximum leverage |
 | debt.principal_repayment_rate | Repayment Rate | 0.008 | ✅ (preset) | FirmDebtParams | Monthly paydown |
 | debt.insolvency_months | Insolvency Months | 4 | ✅ (preset) | FirmDebtParams | Distress tolerance |
+| debt.distress_cash_retention | Distress Cash Retention | 0.80 | ✅ | FirmDebtParams | Keep 80% of cash during partial debt payment |
 
 ## Bailouts
 
@@ -249,9 +272,9 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 |--------|-------|-------------|-------------|---------|
 | Macro | 7 | 7 | 0 | 0 |
 | Init | 8 | 8 | 0 | 0 |
-| Labor/Wages | 13 | 6 | 6 | 1 |
-| Firms/Pricing | 10 | 8 | 2 | 0 |
-| Firm Dynamics | 9 | 9 | 0 | 0 |
+| Labor/Wages | 13 | 11 | 1 | 1 |
+| Firms/Pricing | 14 | 13 | 1 | 0 |
+| Firm Dynamics | 11 | 11 | 0 | 0 |
 | Investment | 8 | 8 | 0 | 0 |
 | Consumption | 5 | 2 | 3 | 0 |
 | Housing | 10 | 10 | 0 | 0 |
@@ -259,28 +282,36 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | Banking | 6 | 5 | 1 | 0 |
 | Fed | 15 | 13 | 1 | 0 |
 | QE | 4 | 4 | 0 | 0 |
-| Gov/Fiscal | 8 | 2 | 6 | 0 |
+| Gov/Fiscal | 13 | 6 | 2 | 0 |
+| Nonprofit | 7 | 7 | 0 | 0 |
 | Stimulus | 5 | 5 | 0 | 0 |
-| Firm Debt | 3 | 3 | 0 | 0 |
+| Firm Debt | 4 | 4 | 0 | 0 |
 | Bailouts | 4 | 4 | 0 | 0 |
 | Productivity | 3 | 3 | 0 | 0 |
-| **TOTAL** | **128** | **107** | **20** | **1** |
+| **TOTAL** | **147** | **131** | **9** | **1** |
 
-**84% of parameters are properly in structs.** 20 remain hardcoded in behavioral code (mostly in step.jl, goods_market.jl, and labor_market.jl). These are the extraction targets.
+**89% of parameters are properly in structs** (was 84%). Task #7 extracted 24 magic numbers into param structs. 9 remain hardcoded (goods_market.jl consumption params, labor_market.jl layoff dampening, banking bailout ratio, Fed crisis hike start, depreciation cost rate, contract stimulus threshold, EITC phase-in rate).
 
 ---
 
 ## Extraction Priority
 
-High priority (most-tuned, most impact):
-1. `labor.cola_*` (5 params) — COLA dynamics, heavily tuned overnight
-2. `firm.price_adjustment_speed` — key pricing parameter
-3. `firm.depreciation_cost_rate` — major margin impact
-4. `consumption.floor_pct` — demand collapse prevention
-5. `consumption.wealth_draw_rate` — wealth → consumption channel
-6. `fiscal.consolidation_*` (5 params) — debt dynamics
+**Extracted in Task #7 (24 params):**
+- ✅ `labor.cola_*` (5 params) → WageParams (extracted in prior task)
+- ✅ `firm.price_adjustment_speed_up/down` (2 params) → PricingParams
+- ✅ `firm.replenishment_speed/production_buffer/min_demand_fraction` (3 params) → InventoryParams
+- ✅ `nonprofit.*` (7 params) → NonprofitParams (new struct)
+- ✅ `fiscal.govt_cash_cap_months/contract_*` (4 params) → SectorParams
+- ✅ `dynamics.insolvency_recovery_*` (2 params) → FirmDynamicsParams
+- ✅ `debt.distress_cash_retention` (1 param) → FirmDebtParams
 
-Lower priority (less frequently tuned):
-7. `labor.max_layoff_rate` — already a const, just move to struct
-8. `banking.min_capital_ratio_step` — should use BankingParams
-9. `consumption.mpc_investment` — function, not simple param
+**Remaining (9 params — Task #8 and LOW priority):**
+1. `consumption.floor_pct` (goods_market.jl) — demand collapse prevention
+2. `consumption.wealth_draw_rate` (goods_market.jl) — wealth → consumption channel
+3. `consumption.mpc_investment` (goods_market.jl) — function, not simple param
+4. `labor.layoff_dampening` (labor_market.jl) — already a const, move to struct
+5. `labor.max_layoff_rate` (labor_market.jl) — module constant
+6. `banking.min_capital_ratio_step` (step.jl) — should use BankingParams
+7. `firm.depreciation_cost_rate` (step.jl) — major margin impact
+8. `fiscal.contract_stimulus_threshold` (step_phases.jl) — unemployment threshold
+9. `fed.crisis_hike_start_months` (federal_reserve.jl) — already noted
