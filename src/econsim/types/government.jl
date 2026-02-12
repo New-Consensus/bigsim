@@ -58,10 +58,16 @@ The government acts as an automatic stabilizer:
     fiscal_mild_rate::Float64 = 0.125             # Rate per unit above threshold
     fiscal_mild_cap::Float64 = 0.05               # Max spending cut from mild consolidation
 
+    # Fiscal space dampening: high-debt countries can't afford full counter-cyclical spending
+    # Real-world: Greece/Italy have less fiscal space than US/Japan during recessions
+    fiscal_space_threshold::Float64 = 0.80        # Start dampening counter-cyclical bonus above 80% debt/GDP
+    fiscal_space_rate::Float64 = 0.50             # Rate of dampening per unit above threshold
+    fiscal_space_floor::Float64 = 0.40            # Minimum fiscal space (40% of counter-cyclical bonus preserved)
+
     # Sovereign debt crisis hard brakes
-    sovereign_crisis_threshold::Float64 = 2.0     # At 200% debt/GDP: near-balanced budget
+    sovereign_crisis_threshold::Float64 = 1.80    # At 180% debt/GDP: near-balanced budget (was 200%)
     sovereign_crisis_spending_cap::Float64 = 1.02 # Cap spending at 102% of revenue
-    severe_stress_threshold::Float64 = 1.75       # At 175% debt/GDP: spending reduction
+    severe_stress_threshold::Float64 = 1.50       # At 150% debt/GDP: spending reduction (was 175%)
     severe_stress_multiplier::Float64 = 0.90      # Cut spending by 10%
 
     # Debt hard cap and restructuring

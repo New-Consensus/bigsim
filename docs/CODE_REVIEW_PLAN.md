@@ -155,23 +155,27 @@ Location: `src/econsim/types/housing_market.jl` and `src/econsim/step_phases.jl`
 
 ---
 
-#### Task #6: Fix BUG-003 — Government debt/GDP structural deficit
+#### Task #6: Fix BUG-003 — Government debt/GDP structural deficit ✅ DONE
 
-Government debt/GDP reaches 251% (target <150%). The structural deficit is spending 36% of GDP vs revenue 22% — a 14pp gap that compounds.
+~~Government debt/GDP reaches 251% (target <150%).~~ Fixed: debt/GDP now ~120%.
 
-This should be addressed AFTER BUG-001 (banking fix creates new taxable income) and price elasticity (affects GDP trajectory).
+After BUG-001/002 fixes, the structural deficit shrank to just 0.5pp (spending 19.9% vs revenue 19.4%).
+The remaining overshoot (201% vs 190% crash-adjusted limit) was from crisis-period counter-cyclical
+spending compounding over 40 years — 56% of months were in crisis mode.
 
-Fix options (evaluate after Tasks #3 and #4):
-1. Measure the remaining deficit gap after BUG-001 fix (bank dividends → taxable income → more revenue)
-2. If still too high, adjust:
-   - Increase effective income tax rate slightly (from 14% → 16-17% to match US federal revenue/GDP)
-   - Lower fiscal consolidation thresholds (currently kick in too late at 200%+)
-   - Add corporate tax on firm profits (currently only income tax exists)
-   - Reduce base government spending rate if it's unrealistically high
-3. The goal is debt/GDP that ratchets from ~40% to ~120% over 40 years (matching real US trajectory), not a runaway spiral
-4. Validate against success criteria: deficit should be 2-4% of GDP normally, 10-15% during crises
+**Fix:** Two-part mechanism in `fiscal_phase!`:
+1. **Fiscal space dampening** — counter-cyclical spending bonus dampened when debt/GDP > 80%.
+   At 180% debt/GDP, only 40% of the bonus is preserved (floor). Real-world: high-debt countries
+   have less fiscal space for stimulus.
+2. **Tighter consolidation thresholds** — sovereign crisis at 180% (was 200%), severe stress at 150% (was 175%).
 
-Important: Don't over-correct. Some deficit spending is intentional (the model needs government as demand source).
+**Parameters added to Government:** `fiscal_space_threshold=0.80`, `fiscal_space_rate=0.50`, `fiscal_space_floor=0.40`
+
+**Validation:** 40-year run: debt/GDP=120.5%, spending/GDP=19.2%, revenue/GDP=19.5%.
+Scorecard: 21/22 (up from 19/22). Also improved avg unemployment (8.1%→7.9%) and peak unemployment (15.0%→11.2%).
+Test baseline unchanged: 896/46, 103/20.
+
+**Location:** `src/econsim/types/government.jl` and `src/econsim/step_phases.jl` fiscal_phase!
 
 ---
 

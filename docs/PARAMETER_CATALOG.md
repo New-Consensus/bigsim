@@ -186,14 +186,25 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 
 | ID | Name | Value | Status | Location | Description |
 |----|------|-------|--------|----------|-------------|
-| fiscal.income_tax_rate | Income Tax Rate | 0.14 | ✅ | GovernmentParams | Effective flat rate (14%) |
-| fiscal.spending_response | Spending Response | 10.0 | ✅ | GovernmentParams | Countercyclical multiplier |
-| **fiscal.consolidation_mild_threshold** | **Mild Consolidation** | **2.0** | **⚠️** | **step.jl:744** | **Debt/GDP ratio for mild spending cuts** |
-| **fiscal.consolidation_moderate_threshold** | **Moderate Consolidation** | **2.5** | **⚠️** | **step.jl:740** | **Debt/GDP for moderate cuts** |
-| **fiscal.consolidation_strong_threshold** | **Strong Consolidation** | **3.0** | **⚠️** | **step.jl:736** | **Debt/GDP for strong cuts** |
-| **fiscal.consolidation_crisis_threshold** | **Sovereign Crisis** | **4.0** | **⚠️** | **step.jl:752** | **Debt/GDP for emergency cuts** |
-| **fiscal.consolidation_severe_threshold** | **Severe Stress** | **3.5** | **⚠️** | **step.jl:754** | **Debt/GDP for severe stress** |
-| **fiscal.contract_stimulus_threshold** | **Contract Stimulus** | **0.06** | **⚠️** | **step.jl:1157** | **Unemployment above this → more contracting** |
+| fiscal.income_tax_rate | Income Tax Rate | 0.22 | ✅ | Government | Effective flat rate (federal 12% + FICA 7.65% + state ~3%) |
+| fiscal.corporate_tax_rate | Corporate Tax Rate | 0.12 | ✅ | Government | Effective corporate rate after deductions |
+| fiscal.investment_tax_rate | Investment Tax Rate | 0.10 | ✅ | Government | Tax on dividends/capital gains |
+| fiscal.base_spending | Base Spending | 0.17 | ✅ | Government | Baseline govt purchases as fraction of potential GDP |
+| fiscal.target_unemployment | Target Unemployment | 0.05 | ✅ | Government | Natural rate target |
+| fiscal.spending_response | Spending Response | 8.0 | ✅ | Government | Countercyclical multiplier per pp above target |
+| fiscal.spending_multiplier_cap | Spending Multiplier Cap | 2.0 | ✅ | Government | Max spending multiplier during recession |
+| fiscal.surplus_spending_response | Surplus Response | 5.0 | ✅ | Government | Spending reduction per pp below target unemployment |
+| fiscal.surplus_spending_floor | Surplus Floor | 0.70 | ✅ | Government | Min spending as fraction of base during booms |
+| fiscal.fiscal_space_threshold | Fiscal Space Threshold | 0.80 | ✅ | Government | Dampen counter-cyclical bonus above this debt/GDP |
+| fiscal.fiscal_space_rate | Fiscal Space Rate | 0.50 | ✅ | Government | Rate of dampening per unit above threshold |
+| fiscal.fiscal_space_floor | Fiscal Space Floor | 0.40 | ✅ | Government | Min fiscal space (40% of bonus preserved) |
+| fiscal.fiscal_mild_threshold | Mild Consolidation | 0.60 | ✅ | Government | Debt/GDP ratio for mild spending cuts |
+| fiscal.fiscal_moderate_threshold | Moderate Consolidation | 1.00 | ✅ | Government | Debt/GDP for moderate cuts |
+| fiscal.fiscal_strong_threshold | Strong Consolidation | 1.50 | ✅ | Government | Debt/GDP for strong cuts |
+| fiscal.severe_stress_threshold | Severe Stress | 1.50 | ✅ | Government | Debt/GDP for 10% spending reduction |
+| fiscal.sovereign_crisis_threshold | Sovereign Crisis | 1.80 | ✅ | Government | Debt/GDP for near-balanced budget |
+| fiscal.post_warmup_debt_ratio | Post-Warmup Debt | 0.20 | ✅ | Government | Reset debt to 20% of annual GDP after warmup |
+| **fiscal.contract_stimulus_threshold** | **Contract Stimulus** | **0.06** | **⚠️** | **step_phases.jl** | **Unemployment above this → more contracting** |
 
 ## Stimulus
 

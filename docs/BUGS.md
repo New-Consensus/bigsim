@@ -53,21 +53,29 @@ Ownership oscillates procyclically and recovers after crisis-driven foreclosures
 
 ---
 
-## 🟡 BUG-003: Debt/GDP 251% (target <150%)
+## ✅ BUG-003: Debt/GDP 251% → FIXED (now ~120%)
 
-**Symptom:** Government debt-to-GDP ratio reaches 251% even with warmup.
+**Symptom:** Government debt-to-GDP ratio reached 251% (later 201% after BUG-001/002 fixes).
 
-**Root cause:** Government spending consistently exceeds revenue. The deficit (~14% of GDP average) compounds over 40 years. Fiscal consolidation thresholds exist but kick in too late (at 200%+).
+**Root cause:** Counter-cyclical spending was equally aggressive regardless of debt level. With 56% of months in crisis mode, the government ran large deficits during crises but couldn't build enough surplus during booms to offset. Fiscal consolidation thresholds were too generous (sovereign crisis at 200%).
 
-**Likely connected to:** The init transient creates a large initial debt that never gets paid down, plus ongoing structural deficit from spending > revenue.
+**Fix (Task #6):** Two-part mechanism:
+1. **Fiscal space dampening** — when debt/GDP exceeds 80%, the counter-cyclical spending *bonus* (amount above base spending) is progressively dampened. At 180% debt/GDP, only 40% of the bonus is preserved. This captures the real-world constraint that high-debt countries (Greece, Italy) have less room for stimulus than low-debt countries.
+2. **Tighter consolidation thresholds** — sovereign crisis threshold lowered from 200% → 180%, severe stress from 175% → 150%.
 
-**Fix options:**
-1. Reduce base government spending rate
-2. Increase income tax rate slightly
-3. Lower fiscal consolidation thresholds so spending cuts happen earlier
-4. Better: fix the structural deficit (spending/GDP 35.9% vs revenue/GDP 21.8% — 14pp gap)
+**Parameters added to Government:**
+- `fiscal_space_threshold = 0.80` (start dampening above 80% debt/GDP)
+- `fiscal_space_rate = 0.50` (rate of dampening per unit above threshold)
+- `fiscal_space_floor = 0.40` (minimum 40% of counter-cyclical bonus preserved)
+- `sovereign_crisis_threshold` lowered from 2.0 → 1.80
+- `severe_stress_threshold` lowered from 1.75 → 1.50
 
-**Note:** BUG-001 is now fixed — bank dividends and operating costs create taxable household income, boosting government revenue. Re-evaluate deficit gap after measuring impact.
+**Validation:** 40-year run (seed=42, 20K/920 scale): debt/GDP = 120.5% (crash-adjusted limit 215%).
+Spending/GDP = 19.2% (still in range 18-30%), Revenue/GDP = 19.5% (in range 15-22%).
+Scorecard improved from 19/22 → 21/22 (also fixed avg unemployment from 8.1% → 7.9%).
+Test baseline unchanged: 896/46 in test_step.jl, 103/20 in test_goods_market.jl.
+
+**Location:** `src/econsim/types/government.jl` and `src/econsim/step_phases.jl` fiscal_phase!
 
 ---
 
@@ -91,8 +99,8 @@ Ownership oscillates procyclically and recovers after crisis-driven foreclosures
 
 ## Priority Order
 
-1. ~~**BUG-001** (Banking)~~ ✅ FIXED — capital ratio now averages 9.2%
+1. ~~**BUG-001** (Banking)~~ ✅ FIXED — capital ratio now averages 9.8%
 2. ~~**BUG-002** (Homeownership)~~ ✅ FIXED — homeownership now averages 65.1%
-3. **BUG-003** (Debt/GDP) — re-evaluate now that BUG-001 + BUG-002 are fixed
+3. ~~**BUG-003** (Debt/GDP)~~ ✅ FIXED — debt/GDP now ~120% (was 201%)
 4. ~~**BUG-004** (Capacity)~~ ✅ RESOLVED — now averages 80.5% (side effect of other fixes)
-5. **BUG-005** (Peak unemployment) — tuning, not a structural bug
+5. **BUG-005** (Peak unemployment) — tuning, not a structural bug (improved from 17.9% to 11.2%)

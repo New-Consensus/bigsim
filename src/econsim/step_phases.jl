@@ -889,19 +889,24 @@ else
     spending_multiplier = max(govt.surplus_spending_floor, spending_multiplier)
 end
 
+# ========== FISCAL SPACE DAMPENING ==========
+# High-debt countries can't afford full counter-cyclical stimulus.
+# Greece, Italy, etc. have less "fiscal space" than low-debt countries.
+# Dampen only the counter-cyclical BONUS (amount above 1.0), not base spending.
+annual_potential_gdp = govt.potential_gdp * 12
+debt_ratio = govt.debt / max(annual_potential_gdp, 1.0)
+
+if debt_ratio > govt.fiscal_space_threshold && spending_multiplier > 1.0
+    fiscal_space = max(govt.fiscal_space_floor,
+        1.0 - (debt_ratio - govt.fiscal_space_threshold) * govt.fiscal_space_rate)
+    bonus = spending_multiplier - 1.0
+    spending_multiplier = 1.0 + bonus * fiscal_space
+end
+
 # Max spending cap scales with MONTHLY potential GDP
 # Allow up to 50% of monthly GDP during crisis
 max_spending = govt.potential_gdp * govt.max_spending_gdp_share
 govt.spending = min(base_spending * spending_multiplier, max_spending)
-
-# ========== DEBT CEILING ENFORCEMENT (CRITICAL) ==========
-# This is a HARD constraint - governments cannot borrow infinitely
-# Real-world examples: Greece 2015, Argentina, Zimbabwe
-# NOTE: potential_gdp is MONTHLY. Debt ratios are conventionally measured
-# against ANNUAL GDP, so we multiply by 12.
-
-annual_potential_gdp = govt.potential_gdp * 12
-debt_ratio = govt.debt / max(annual_potential_gdp, 1.0)
 
 # Fiscal consolidation: prevent debt from ratcheting up across business cycles.
 # Graduated approach: mild pressure at moderate debt, stronger at high debt.
