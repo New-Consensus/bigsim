@@ -106,6 +106,16 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     avg_hours_per_worker::Float64 = 1.0                  # Economy-wide average hours
     public_firm_hours::Float64 = 1.0                     # Average hours at public firms
     leisure_index::Float64 = 0.0                         # (1 - avg_hours) for employed workers
+
+    # Tax decomposition metrics (Phase B4)
+    income_tax_revenue::Float64 = 0.0       # Income/payroll tax on wages
+    corporate_tax_revenue::Float64 = 0.0    # Corporate tax on profits
+    total_tax_base::Float64 = 0.0           # Total taxable income + profits
+    labor_share_of_gdp::Float64 = 0.0       # Total wages / GDP
+    ubi_monthly_cost::Float64 = 0.0         # What UBI would cost (if active)
+    ubi_funding_gap::Float64 = 0.0          # UBI cost - available tax revenue
+    required_corp_tax_rate::Float64 = 0.0   # Corp tax rate needed to fund UBI from profits alone
+    debt_to_gdp::Float64 = 0.0             # Government debt / annual GDP
 end
 
 #==============================================================================#
@@ -407,6 +417,25 @@ function collect_metrics(
     po_avg_hours = po_hours_count > 0 ? po_hours_sum / po_hours_count : 1.0
     leisure = max(0.0, 1.0 - avg_hours)
 
+    # --- Tax decomposition (Phase B4) ---
+    b4_income_tax = govt.last_income_tax
+    b4_corporate_tax = govt.last_corporate_tax
+    total_wages = sum(h.wage for h in households if h.employed; init=0.0)
+    total_profits_economy = sum(max(0.0, f.profit) for f in active_firms; init=0.0)
+    b4_tax_base = total_wages + total_profits_economy
+    b4_labor_share = gdp > 0 ? total_wages / gdp : 0.0
+
+    # UBI indicators (compute what UBI *would* cost even if not active)
+    # Assume UBI = 50% of base_wage per person (base_wage = params.initial_wage = 10.0)
+    b4_ubi_cost = length(households) * 5.0
+    b4_ubi_gap = b4_ubi_cost - (b4_income_tax + b4_corporate_tax)
+    b4_req_corp_rate = total_profits_economy > 0.001 ?
+        b4_ubi_cost / total_profits_economy : 0.0
+
+    # Debt/GDP
+    annual_gdp = gdp * 12
+    b4_debt_to_gdp = annual_gdp > 0 ? govt.debt / annual_gdp : 0.0
+
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -450,7 +479,15 @@ function collect_metrics(
         public_firm_employment = po_employment,
         avg_hours_per_worker = avg_hours,
         public_firm_hours = po_avg_hours,
-        leisure_index = leisure
+        leisure_index = leisure,
+        income_tax_revenue = b4_income_tax,
+        corporate_tax_revenue = b4_corporate_tax,
+        total_tax_base = b4_tax_base,
+        labor_share_of_gdp = b4_labor_share,
+        ubi_monthly_cost = b4_ubi_cost,
+        ubi_funding_gap = b4_ubi_gap,
+        required_corp_tax_rate = b4_req_corp_rate,
+        debt_to_gdp = b4_debt_to_gdp
     )
 end
 

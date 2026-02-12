@@ -98,6 +98,11 @@ const TEST_DIR = @__DIR__
         include(joinpath(TEST_DIR, "test_public_ownership.jl"))
     end
 
+    # UBI Failure + Tax Decomposition (Phase B4)
+    @testset "UBI Failure" begin
+        include(joinpath(TEST_DIR, "test_ubi_failure.jl"))
+    end
+
     # Validation (heavier tests)
     @testset "Validation" begin
         @testset "Batch Stability" begin

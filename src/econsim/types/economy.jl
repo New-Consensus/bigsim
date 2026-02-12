@@ -305,6 +305,11 @@ Parameters for dynamic markup/pricing behavior.
     # BUG 25 adjustment: target reduced from 2.0 to 1.5 months due to lower
     # goods demand after fixing the consumption budget bug. Neutral zone 0.5-3.0.
     low_inventory_threshold::Float64 = 0.5  # Raise prices below 0.5 months inventory
+
+    # Competition-driven markup erosion (D5 resolution, Phase B4)
+    # When sectors+AI enabled, sector-wide AI adoption lowers effective target markup
+    competition_markup_floor::Float64 = 0.02           # Absolute minimum markup
+    markup_target_competition_sensitivity::Float64 = 0.5  # How much sector AI adoption lowers target
 end
 
 """

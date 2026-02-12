@@ -39,4 +39,9 @@ The government acts as an automatic stabilizer:
     target_unemployment::Float64 = 0.05    # 5% natural unemployment rate
     spending_response::Float64 = 10.0      # +10% spending per 1pp above target (gap in decimal: 10*0.01=10%)
     potential_gdp::Float64 = 0.0           # Estimated potential GDP at full employment (set at init)
+
+    # Tax tracking for metrics (Phase B4)
+    last_income_tax::Float64 = 0.0
+    last_corporate_tax::Float64 = 0.0
+    ubi_cost_this_period::Float64 = 0.0    # Tracked by apply_ubi!() (Phase B4.4)
 end

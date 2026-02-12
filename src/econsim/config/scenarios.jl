@@ -448,6 +448,8 @@ function apply_ubi!(ps::PolicyState, economy)
             # Default: deficit funding
             economy.government.debt += total_paid
         end
+        # Track UBI cost for metrics (Phase B4)
+        economy.government.ubi_cost_this_period = total_paid
     end
 end
 

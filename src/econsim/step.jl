@@ -271,7 +271,17 @@ function step!(
 
             # Mean-reversion: always pull markup toward the natural/target level
             # This prevents the ratchet effect where markup drifts to max and stays
-            markup_gap = pricing_params.target_markup - firm.markup
+            # D5: When sectors+AI enabled, competition from AI-adopting firms lowers
+            # the effective target markup for the sector
+            effective_target = pricing_params.target_markup
+            if sector_params.enabled && firm.ai_adoption_level > 0
+                sector_firms = filter(f -> f.is_active && f.sector == firm.sector, active_firms)
+                sector_avg_adoption = isempty(sector_firms) ? 0.0 :
+                    sum(f.ai_adoption_level for f in sector_firms) / length(sector_firms)
+                effective_target *= (1.0 - sector_avg_adoption * pricing_params.markup_target_competition_sensitivity)
+                effective_target = max(effective_target, pricing_params.competition_markup_floor)
+            end
+            markup_gap = effective_target - firm.markup
             firm.markup += markup_gap * pricing_params.markup_reversion_speed
 
             # Clamp markup to valid range
@@ -626,6 +636,9 @@ function step!(
     end
     
     govt.tax_revenue = income_tax + corporate_tax
+    govt.last_income_tax = income_tax
+    govt.last_corporate_tax = corporate_tax
+    govt.ubi_cost_this_period = 0.0  # Reset each period (apply_ubi! may set later)
     
     # Update potential GDP estimate (structural capacity of the economy)
     # CRITICAL: Potential GDP must be ASYMMETRIC — fast up, very slow down.
