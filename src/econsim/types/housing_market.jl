@@ -88,8 +88,8 @@ Based on Case-Shiller housing data and research from housing-bubble-history.md:
     
     # Home-buying mechanism (BUG-002 fix: renters → homeowners)
     # Without this, homeownership can only decrease (foreclosures remove owners, nothing adds them)
-    home_purchase_rate::Float64 = 0.06      # 6% of eligible renters buy per month (maintain ~63% ownership rate)
-    min_employment_months_to_buy::Int = 4   # Job stability requirement (months at current job)
+    home_purchase_rate::Float64 = 0.008     # 0.8% of eligible renters buy per month (with ownership feedback)
+    min_employment_months_to_buy::Int = 6   # Job stability requirement (months at current job)
     housing_turnover_rate::Float64 = 0.004  # 0.4%/month of homeowners sell & rebuy (~5%/yr, matches US)
     base_price_to_income::Float64 = 3.0      # Home price as multiple of annual income (US median ~3.2)
     min_down_payment_pct::Float64 = 0.20     # Minimum down payment (overridden by credit cycle LTV)
@@ -578,22 +578,31 @@ function process_home_purchases!(
     rng::AbstractRNG
 )
     n_purchases = 0
-    
+
+    # --- Homeownership feedback: auto-adjust purchase rate toward target ---
+    # This is the key mechanism that stabilizes homeownership at the target rate.
+    # Without feedback, purchases either outpace or undershoot foreclosures.
+    current_ownership = count(h -> h.home_value > 0, households) / max(length(households), 1)
+    target_ownership = housing_params.homeownership_rate  # default 0.65
+    ownership_gap = target_ownership - current_ownership  # positive = buy more, negative = buy less
+
+    # Strong exponential feedback: each 5pp above target halves rate, each 5pp below doubles
+    ownership_factor = clamp(exp(ownership_gap * 14.0), 0.05, 4.0)
+
     # --- Determine effective purchase rate (procyclical) ---
     base_rate = housing_params.home_purchase_rate
-    
+
     # Procyclical adjustment: more buying when unemployment is low, credit is easy
-    # Unemployment effect: rate * (1 + adjustment) where adjustment ∈ [-0.3, 0.3]
     # At 5% unemployment (healthy): no adjustment
     # At 3% unemployment (boom): +0.3 boost
     # At 10% unemployment (recession): -0.3 penalty
     unemp_adjustment = clamp((0.05 - unemployment_rate) * 6.0, -0.3, 0.3)
-    
+
     # Credit cycle effect: easier credit = more buying
     credit_adjustment = banking_sector.credit_cycle_state * 0.3  # ±0.15 from credit cycle
-    
-    effective_rate = base_rate * (1.0 + unemp_adjustment + credit_adjustment)
-    effective_rate = clamp(effective_rate, 0.003, 0.025)  # Floor/ceiling for stability
+
+    effective_rate = base_rate * (1.0 + unemp_adjustment + credit_adjustment) * ownership_factor
+    effective_rate = clamp(effective_rate, 0.001, 0.015)  # Floor/ceiling for stability
     
     # --- Determine effective max LTV from banking sector ---
     effective_max_ltv = banking_sector.current_max_ltv
@@ -603,18 +612,12 @@ function process_home_purchases!(
     # --- Collect eligible renters ---
     eligible = Int[]
     for (i, h) in enumerate(households)
-        # Caregivers can buy homes: they represent households where one partner works.
-        # Employed workers need job stability; caregivers need sufficient wealth.
-        is_eligible_worker = h.employed && h.months_at_job >= housing_params.min_employment_months_to_buy
-        is_caregiver_buyer = h.labor_status == :caregiver  # Caregiver = partner works
-        if h.home_value == 0.0 && (is_eligible_worker || is_caregiver_buyer)
-            # Calculate required down payment based on their income
-            # Caregivers use prior_wage (partner's income in their household)
-            effective_wage = h.wage > 0 ? h.wage : h.prior_wage
-            annual_income = effective_wage * 12
+        # Only employed workers with sufficient job stability can buy
+        if h.home_value == 0.0 && h.employed && h.months_at_job >= housing_params.min_employment_months_to_buy
+            annual_income = h.wage * 12
             home_price = annual_income * housing_params.base_price_to_income
             down_payment = home_price * effective_down_pct
-            
+
             if h.wealth >= down_payment && home_price > 0
                 push!(eligible, i)
             end

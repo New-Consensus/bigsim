@@ -152,16 +152,30 @@ cbank.deposits += total_deposit_interest
 
 # Phase 10: Process banking sector interest income, costs, and dividends
 # Banks earn net interest margin on their loan portfolios
-# BUG-001 FIX: Now includes operating costs (~60% of income) and dividend payouts
-# to prevent equity from compounding indefinitely
-bank_dividends = process_interest_income!(economy.banking_sector)
+# BUG-001 FIX: Operating costs (55% of NIM) recirculate as bank-employee wages;
+# capital-ratio-targeting distributes excess equity as dividends to wealthy HH.
+bank_profit = process_interest_income!(economy.banking_sector)
+bank_dividends = bank_profit.dividends
+bank_operating_costs = bank_profit.operating_costs
 
-# BUG-001: Distribute bank dividends to households (bank shareholders)
+# BUG-001: Distribute bank operating costs to ALL households as bank-employee income.
+# In reality, ~55% of bank revenue goes to compensation & overhead. This money
+# must recirculate to maintain aggregate demand. Distributed per-capita (bank
+# employees span all income levels — tellers to executives).
+if bank_operating_costs > 0 && !isempty(households)
+    wage_per_hh = bank_operating_costs / length(households)
+    for h in households
+        h.income += wage_per_hh
+        h.wealth += wage_per_hh
+    end
+end
+
+# BUG-001: Distribute bank dividends to wealthy households (bank shareholders).
 # Bank stock ownership is concentrated among wealthy households,
-# so distribute proportionally to investment wealth (like firm dividends)
+# so distribute proportionally to investment wealth (like firm dividends).
 if bank_dividends > 0 && !isempty(households)
     total_inv_wealth = sum((h.investment_wealth for h in households); init=0.0)
-    
+
     if total_inv_wealth > 0
         for h in households
             if h.investment_wealth > 0
@@ -1344,10 +1358,11 @@ end
 
 # Clear the goods market (household demand)
 clear_goods_market!(
-    private_firms, 
-    households, 
+    private_firms,
+    households,
     market_params;
-    unemployment_benefit_rate = fund.benefit_rate
+    unemployment_benefit_rate = fund.benefit_rate,
+    baseline_avg_price = economy.baseline_avg_price
 )
 
 # ========== INVESTMENT SPENDING (Inter-firm demand) ==========

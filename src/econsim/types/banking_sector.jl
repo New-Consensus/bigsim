@@ -39,7 +39,9 @@ Parameters for banking sector dynamics.
     net_interest_margin::Float64 = 0.025     # 2.5% annual NIM
     
     # Bank operating costs & profit distribution (BUG-001 fix)
-    bank_operating_cost_rate::Float64 = 0.0      # operating expenses (disabled for now, capital targeting handles P&L)
+    # Operating costs represent salaries, infrastructure, compliance — recirculated
+    # to households as bank-employee income. 55% matches US bank efficiency ratio.
+    bank_operating_cost_rate::Float64 = 0.55     # 55% of gross interest income → operating expenses
     bank_dividend_payout_rate::Float64 = 0.40    # 40% of net income → dividends (after costs & provisions)
     
     # Phase 14: Credit procyclicality (Real US Economy preset)
@@ -172,7 +174,8 @@ affecting firm borrowing capacity (credit crunch feedback loop).
     stressed_bank_count::Int = 0
     
     # BUG-001: Bank profit distribution tracking
-    total_bank_dividends::Float64 = 0.0   # Total dividends paid to shareholders this period
+    total_bank_dividends::Float64 = 0.0        # Total dividends paid to shareholders this period
+    total_operating_costs::Float64 = 0.0       # Total operating costs this period (recirculated as HH income)
     
     # Phase 14: Credit cycle tracking
     # Tracks the boom/bust state for procyclical lending adjustments
@@ -669,12 +672,15 @@ Now implements:
 
 After fix: capital ratio stays near target (10%), range 8-14%.
 
-Returns total dividends paid (for distribution to households).
+Returns a NamedTuple (dividends, operating_costs) for distribution to households.
+- Dividends → wealthy households (proportional to investment wealth)
+- Operating costs → all households (bank employee wages recirculated to economy)
 """
 function process_interest_income!(banking::BankingSector)
     params = banking.params
     monthly_nim = params.net_interest_margin / 12
     total_dividends = 0.0
+    total_ops_costs = 0.0
     
     for bank in banking.banks
         if !bank.is_insolvent && bank.assets > 0
@@ -683,9 +689,11 @@ function process_interest_income!(banking::BankingSector)
             bank.interest_income = gross_income
             
             # === 2. Operating costs (salaries, infrastructure, compliance) ===
-            # Scaled as fraction of gross interest income.
+            # Scaled as fraction of gross interest income. These costs are
+            # recirculated to households as bank-employee wages/income.
             operating_costs = gross_income * params.bank_operating_cost_rate
             bank.operating_costs = operating_costs
+            total_ops_costs += operating_costs
             
             # === 3. Loan loss provisions ===
             reserve_target = bank.assets * 0.01
@@ -744,11 +752,12 @@ function process_interest_income!(banking::BankingSector)
     # whether to bail out failing banks — it's not automatic.
     
     banking.total_bank_dividends = total_dividends
-    
+    banking.total_operating_costs = total_ops_costs
+
     # Update aggregates
     update_banking_aggregates!(banking)
-    
-    return total_dividends
+
+    return (dividends=total_dividends, operating_costs=total_ops_costs)
 end
 
 """
@@ -766,6 +775,7 @@ function reset_period_accounting!(banking::BankingSector)
     end
     banking.total_bad_debt_this_period = 0.0
     banking.total_bank_dividends = 0.0
+    banking.total_operating_costs = 0.0
 end
 
 #==============================================================================#

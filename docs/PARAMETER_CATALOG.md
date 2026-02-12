@@ -100,6 +100,7 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 |----|------|-------|--------|----------|-------------|
 | consumption.price_sensitivity | Price Sensitivity | 2.0 | ✅ | MarketParams | β in logit demand |
 | consumption.rationing_threshold | Rationing Threshold | 1.01 | ✅ | MarketParams | Demand/supply for rationing |
+| consumption.demand_price_elasticity | Demand Price Elasticity | -0.5 | ✅ | MarketParams | Price elasticity of demand; 10% price rise → ~5% demand drop |
 | **consumption.floor_pct** | **Consumption Floor** | **0.30** | **⚠️** | **goods_market.jl:32** | **Min consumption = 30% of avg wage** |
 | **consumption.wealth_draw_rate** | **Wealth Draw Rate** | **0.08** | **⚠️** | **goods_market.jl:54,80** | **Monthly wealth drawdown for consumption** |
 | **consumption.mpc_investment** | **MPC on Investment Income** | **max(0.30, mpc-0.25)** | **⚠️** | **goods_market.jl:37** | **Marginal propensity on dividends/investment** |
@@ -113,6 +114,11 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | housing.bubble_growth_threshold | Bubble Growth Threshold | 0.08/yr | ✅ (preset) | HousingMarketParams | Growth rate = bubble |
 | housing.crash_prob_base | Housing Crash Prob | 0.004/mo | ✅ (preset) | HousingMarketParams | Monthly crash probability |
 | housing.speculation_momentum | Housing Momentum | 0.05 | ✅ (preset) | HousingMarketParams | FOMO coefficient |
+| housing.home_purchase_rate | Home Purchase Rate | 0.008 | ✅ | HousingMarketParams | Base fraction of eligible renters buying per month (BUG-002 fix) |
+| housing.min_employment_months_to_buy | Min Employment Months | 6 | ✅ | HousingMarketParams | Job stability requirement for home buying |
+| housing.housing_turnover_rate | Housing Turnover Rate | 0.004/mo | ✅ | HousingMarketParams | Monthly sell-and-rebuy rate (~5%/yr) |
+| housing.base_price_to_income | Price-to-Income | 3.0 | ✅ | HousingMarketParams | Home price as multiple of annual income |
+| housing.min_down_payment_pct | Min Down Payment | 0.20 | ✅ | HousingMarketParams | Minimum 20% down payment |
 
 ## Financial / Stock Market
 
@@ -138,6 +144,13 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | banking.credit_procyclicality | Credit Procyclicality | 0.30 | ✅ (preset) | BankingParams | How much banks loosen in booms |
 | banking.max_ltv_base | Max LTV (base) | 0.80 | ✅ (preset) | BankingParams | Normal max loan-to-value |
 | banking.max_ltv_boom_adjustment | LTV Boom Adjustment | 0.15 | ✅ (preset) | BankingParams | LTV can rise to 95% in booms |
+| banking.net_interest_margin | Net Interest Margin | 0.025 | ✅ | BankingParams | Annual NIM on loan portfolio (2.5%) |
+| banking.bank_operating_cost_rate | Operating Cost Rate | 0.55 | ✅ | BankingParams | Fraction of gross NIM as operating expenses (recirculated as HH income) |
+| banking.bank_dividend_payout_rate | Dividend Payout Rate | 0.40 | ✅ | BankingParams | Fraction of net income as dividends (unused — capital-ratio-targeting used instead) |
+| banking.stress_capital_ratio | Stress Capital Ratio | 0.06 | ✅ | BankingParams | Below this, bank reduces lending |
+| banking.credit_reduction_rate | Credit Reduction Rate | 0.20 | ✅ | BankingParams | Lending reduction per 1% below target |
+| banking.foreclosure_recovery_rate | Foreclosure Recovery | 0.60 | ✅ | BankingParams | Recovery on foreclosed mortgages |
+| banking.firm_default_recovery_rate | Firm Default Recovery | 0.30 | ✅ | BankingParams | Recovery on firm defaults |
 | **banking.min_capital_ratio_step** | **Min Capital Ratio (step)** | **0.10** | **⚠️** | **step.jl:2212** | **Target capital ratio used in bailout logic** |
 
 ## Federal Reserve / Monetary Policy
@@ -230,7 +243,7 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | Firm Dynamics | 9 | 9 | 0 | 0 |
 | Investment | 8 | 8 | 0 | 0 |
 | Consumption | 5 | 2 | 3 | 0 |
-| Housing | 5 | 5 | 0 | 0 |
+| Housing | 10 | 10 | 0 | 0 |
 | Financial | 10 | 10 | 0 | 0 |
 | Banking | 6 | 5 | 1 | 0 |
 | Fed | 15 | 13 | 1 | 0 |
@@ -240,9 +253,9 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | Firm Debt | 3 | 3 | 0 | 0 |
 | Bailouts | 4 | 4 | 0 | 0 |
 | Productivity | 3 | 3 | 0 | 0 |
-| **TOTAL** | **123** | **102** | **20** | **1** |
+| **TOTAL** | **128** | **107** | **20** | **1** |
 
-**83% of parameters are properly in structs.** 20 remain hardcoded in behavioral code (mostly in step.jl, goods_market.jl, and labor_market.jl). These are the extraction targets.
+**84% of parameters are properly in structs.** 20 remain hardcoded in behavioral code (mostly in step.jl, goods_market.jl, and labor_market.jl). These are the extraction targets.
 
 ---
 

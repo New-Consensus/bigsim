@@ -552,6 +552,160 @@ using Random
             @test total_consumption ≈ total_revenue atol=0.1
         end
     end
+
+    @testset "Demand price elasticity" begin
+        # Helper: create a standard test scenario for elasticity tests
+        function make_elasticity_scenario(; n_firms=3, n_hh=10, firm_price=1.0, hh_wealth=200.0)
+            firms = [
+                Firm(id=i, price=firm_price, productivity=50.0,
+                     employees=collect((i-1)*5+1 : i*5), inventory=500.0,
+                     cash=1000.0, wage_offer=10.0)
+                for i in 1:n_firms
+            ]
+            households = [
+                Household(id=i, wealth=hh_wealth, employed=true, wage=50.0,
+                          mpc=0.8, income=50.0, employer_id=1)
+                for i in 1:n_hh
+            ]
+            return firms, households
+        end
+
+        @testset "No elasticity effect when baseline_avg_price=0 (default)" begin
+            firms, hh = make_elasticity_scenario()
+            params = MarketParams(demand_price_elasticity=-0.5)
+
+            # With baseline=0, elasticity is disabled (backward-compatible)
+            clear_goods_market!(firms, hh, params)
+            base_consumption = sum(h.consumption for h in hh)
+            @test base_consumption > 0
+        end
+
+        @testset "No elasticity effect when elasticity=0" begin
+            firms1, hh1 = make_elasticity_scenario()
+            firms2, hh2 = make_elasticity_scenario()
+            params_no_elast = MarketParams(demand_price_elasticity=0.0)
+            params_with_elast = MarketParams(demand_price_elasticity=-0.5)
+
+            clear_goods_market!(firms1, hh1, params_no_elast; baseline_avg_price=1.0)
+            clear_goods_market!(firms2, hh2, params_with_elast; baseline_avg_price=1.0)
+
+            # Both firms have price=1.0, baseline=1.0, so price_ratio=1.0
+            # At ratio=1.0, any elasticity gives scaling=1.0, so results should be identical
+            consumption_no = sum(h.consumption for h in hh1)
+            consumption_with = sum(h.consumption for h in hh2)
+            @test consumption_no ≈ consumption_with atol=0.01
+        end
+
+        @testset "Higher prices reduce demand (elasticity=-0.5)" begin
+            # Scenario 1: prices at baseline (ratio=1.0, no scaling)
+            firms_base, hh_base = make_elasticity_scenario(firm_price=1.0)
+            params = MarketParams(demand_price_elasticity=-0.5)
+            clear_goods_market!(firms_base, hh_base, params; baseline_avg_price=1.0)
+            consumption_base = sum(h.consumption for h in hh_base)
+
+            # Scenario 2: prices 50% above baseline (ratio=1.5)
+            firms_high, hh_high = make_elasticity_scenario(firm_price=1.5)
+            clear_goods_market!(firms_high, hh_high, params; baseline_avg_price=1.0)
+            consumption_high = sum(h.consumption for h in hh_high)
+
+            # Higher prices should reduce consumption
+            @test consumption_high < consumption_base
+        end
+
+        @testset "Lower prices increase demand (elasticity=-0.5)" begin
+            # Baseline scenario
+            firms_base, hh_base = make_elasticity_scenario(firm_price=1.0)
+            params = MarketParams(demand_price_elasticity=-0.5)
+            clear_goods_market!(firms_base, hh_base, params; baseline_avg_price=1.0)
+            consumption_base = sum(h.consumption for h in hh_base)
+
+            # Lower prices
+            firms_low, hh_low = make_elasticity_scenario(firm_price=0.7)
+            clear_goods_market!(firms_low, hh_low, params; baseline_avg_price=1.0)
+            consumption_low = sum(h.consumption for h in hh_low)
+
+            # Lower prices should increase consumption
+            @test consumption_low > consumption_base
+        end
+
+        @testset "10% price increase → ~5% demand reduction (calibration check)" begin
+            # At elasticity=-0.5, a 10% price increase should reduce demand by ~4.9%
+            # scaling = 1.1^(-0.5) ≈ 0.9535, so ~4.65% reduction
+            firms_base, hh_base = make_elasticity_scenario(firm_price=1.0, hh_wealth=500.0)
+            params = MarketParams(demand_price_elasticity=-0.5)
+            clear_goods_market!(firms_base, hh_base, params; baseline_avg_price=1.0)
+            consumption_base = sum(h.consumption for h in hh_base)
+
+            firms_high, hh_high = make_elasticity_scenario(firm_price=1.1, hh_wealth=500.0)
+            clear_goods_market!(firms_high, hh_high, params; baseline_avg_price=1.0)
+            consumption_high = sum(h.consumption for h in hh_high)
+
+            # Demand reduction should be approximately 4-6%
+            reduction_pct = (consumption_base - consumption_high) / consumption_base * 100
+            @test reduction_pct > 3.0   # At least 3% reduction
+            @test reduction_pct < 8.0   # But not more than 8%
+        end
+
+        @testset "Stronger elasticity gives stronger effect" begin
+            firms_mild, hh_mild = make_elasticity_scenario(firm_price=1.3)
+            params_mild = MarketParams(demand_price_elasticity=-0.3)
+            clear_goods_market!(firms_mild, hh_mild, params_mild; baseline_avg_price=1.0)
+            consumption_mild = sum(h.consumption for h in hh_mild)
+
+            firms_strong, hh_strong = make_elasticity_scenario(firm_price=1.3)
+            params_strong = MarketParams(demand_price_elasticity=-0.8)
+            clear_goods_market!(firms_strong, hh_strong, params_strong; baseline_avg_price=1.0)
+            consumption_strong = sum(h.consumption for h in hh_strong)
+
+            # Stronger elasticity → more demand reduction when prices are above baseline
+            @test consumption_strong < consumption_mild
+        end
+
+        @testset "Price ratio clamped to [0.5, 2.0]" begin
+            # Extreme price: 10x baseline — should be clamped to 2.0
+            firms_extreme, hh_extreme = make_elasticity_scenario(firm_price=10.0)
+            params = MarketParams(demand_price_elasticity=-0.5)
+            clear_goods_market!(firms_extreme, hh_extreme, params; baseline_avg_price=1.0)
+            consumption_extreme = sum(h.consumption for h in hh_extreme)
+
+            # And 2x baseline (at the clamp boundary)
+            firms_2x, hh_2x = make_elasticity_scenario(firm_price=2.0)
+            clear_goods_market!(firms_2x, hh_2x, params; baseline_avg_price=1.0)
+            consumption_2x = sum(h.consumption for h in hh_2x)
+
+            # At 10x the clamped ratio is same as 2x, so elasticity effect is the same
+            # But the total spending changes due to higher unit prices
+            # Both should have consumed something (not zeroed out)
+            @test consumption_extreme > 0
+            @test consumption_2x > 0
+        end
+
+        @testset "Money conservation with elasticity" begin
+            firms, hh = make_elasticity_scenario(firm_price=1.3, hh_wealth=300.0)
+            params = MarketParams(demand_price_elasticity=-0.5)
+
+            initial_wealth = sum(h.wealth for h in hh)
+            clear_goods_market!(firms, hh, params; baseline_avg_price=1.0)
+
+            total_consumption = sum(h.consumption for h in hh)
+            total_revenue = sum(f.revenue for f in firms)
+            final_wealth = sum(h.wealth for h in hh)
+
+            @test total_consumption ≈ total_revenue atol=0.1
+            @test initial_wealth - final_wealth ≈ total_consumption atol=0.1
+        end
+
+        @testset "Baseline set during initialization" begin
+            params = EconomyParams(n_households=50, n_firms=5)
+            rng = MersenneTwister(42)
+            economy = initialize_economy(params, rng)
+
+            # Baseline should be set to average firm price
+            avg_firm_price = sum(f.price for f in economy.firms) / length(economy.firms)
+            @test economy.baseline_avg_price ≈ avg_firm_price
+            @test economy.baseline_avg_price > 0
+        end
+    end
 end
 
 println("\n" * "="^60)

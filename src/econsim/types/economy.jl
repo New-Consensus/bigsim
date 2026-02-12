@@ -244,10 +244,14 @@ Parameters for goods market clearing mechanism.
 # Fields
 - `price_sensitivity::Float64`: β in logit demand model (default: 2.0)
 - `rationing_threshold::Float64`: Demand/supply ratio to trigger rationing (default: 1.01)
+- `demand_price_elasticity::Float64`: Price elasticity of demand (default: -0.5).
+  Scales desired consumption by (avg_price / baseline_price)^elasticity.
+  At -0.5, a 10% price increase reduces demand by ~5% (standard macro estimate).
 """
 @kwdef struct MarketParams
     price_sensitivity::Float64 = 2.0
     rationing_threshold::Float64 = 1.01
+    demand_price_elasticity::Float64 = -0.5
 end
 
 """
@@ -526,5 +530,6 @@ the deflation death spiral that would otherwise occur.
     federal_reserve::FederalReserve = FederalReserve()  # Phase 11: Fed & Crisis Mechanics
     stimulus_state::StimulusState = StimulusState()     # Phase 12: Fiscal Stimulus
     govt_spending_flow::GovtSpendingFlow = GovtSpendingFlow()
+    baseline_avg_price::Float64 = 1.0   # Set during initialization; reference for demand price elasticity
     step::Int = 0
 end

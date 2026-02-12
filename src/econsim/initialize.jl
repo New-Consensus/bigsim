@@ -922,6 +922,10 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     #==========================================================================
     Create and return Economy
     ==========================================================================#
+    # Compute baseline average price for demand price elasticity
+    _sum_prices_init = sum(f.price for f in firms)
+    _baseline_avg_price = length(firms) > 0 ? _sum_prices_init / length(firms) : 1.0
+
     economy = Economy(
         households = households,
         firms = firms,
@@ -934,6 +938,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         housing_market = housing_market,
         stock_market = stock_market,
         govt_spending_flow = GovtSpendingFlow(),
+        baseline_avg_price = _baseline_avg_price,
         step = 0
     )
     

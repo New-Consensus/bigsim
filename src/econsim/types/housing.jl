@@ -177,12 +177,15 @@ function collect_rent!(
     # Prevents vacancy blowup when homeownership changes the renter/owner split.
     # Rental market adjusts: excess units are "converted" (demolished/repurposed).
     target_units = round(Int, n_renters * 1.07)  # 7% natural vacancy buffer
-    if housing.total_units > target_units * 1.5
+    if housing.total_units > target_units * 2
+        # Extreme surplus: snap to target (market correction)
+        housing.total_units = round(Int, housing.total_units * 0.85 + target_units * 0.15)
+    elseif housing.total_units > target_units * 1.3
         # Large surplus: shrink faster (market adjustment)
-        housing.total_units = round(Int, housing.total_units * 0.95 + target_units * 0.05)
+        housing.total_units = round(Int, housing.total_units * 0.92 + target_units * 0.08)
     elseif housing.total_units > target_units
-        # Mild surplus: slow adjustment
-        housing.total_units = round(Int, housing.total_units * 0.99 + target_units * 0.01)
+        # Mild surplus: moderate adjustment
+        housing.total_units = round(Int, housing.total_units * 0.97 + target_units * 0.03)
     end
     housing.vacancy_rate = 1.0 - (n_renters / max(housing.total_units, 1))
     

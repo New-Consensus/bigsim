@@ -225,16 +225,19 @@ Execute market clearing with explicit rationing when supply ≠ demand.
 - `households`: Vector of all households
 - `params`: MarketParams with price_sensitivity
 - `unemployment_benefit_rate`: Fraction of avg wage paid to unemployed (default 0.4)
+- `baseline_avg_price`: Reference price level for demand elasticity (default 0.0 = disabled).
+  When > 0, desired consumption is scaled by (avg_price / baseline)^elasticity.
 
 # Notes
 This is the core market clearing mechanism that handles both excess demand
 (rationing) and excess supply (price competition) scenarios.
 """
 function clear_goods_market!(
-    firms::Vector{Firm}, 
+    firms::Vector{Firm},
     households::Vector{Household},
     params::MarketParams;
-    unemployment_benefit_rate::Float64 = 0.4
+    unemployment_benefit_rate::Float64 = 0.4,
+    baseline_avg_price::Float64 = 0.0
 )
     # Handle edge cases
     if isempty(firms) || isempty(households)
@@ -295,10 +298,30 @@ function clear_goods_market!(
         weighted_price_sum += f.price * available
     end
     avg_price = weighted_price_sum / total_supply
-    
+
+    #==========================================================================
+    STEP 3b: Apply demand price elasticity
+    # When prices rise above baseline, households reduce desired consumption.
+    # scaling = (avg_price / baseline)^elasticity  (elasticity < 0 → higher price → lower demand)
+    # At elasticity=-0.5: 10% price increase → ~5% demand reduction (standard macro estimate)
+    ==========================================================================#
+    elasticity = params.demand_price_elasticity
+    if elasticity != 0.0 && baseline_avg_price > 0.0
+        price_ratio = avg_price / baseline_avg_price
+        # Clamp ratio to avoid extreme scaling from initialization transients
+        price_ratio = clamp(price_ratio, 0.5, 2.0)
+        demand_scaling = price_ratio ^ elasticity
+
+        total_demand_money = 0.0
+        for i in eachindex(desired_consumption)
+            desired_consumption[i] *= demand_scaling
+            total_demand_money += desired_consumption[i]
+        end
+    end
+
     # Convert demand to units
     total_demand_units = total_demand_money / avg_price
-    
+
     #==========================================================================
     STEP 4: Determine market clearing regime
     ==========================================================================#
