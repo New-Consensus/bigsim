@@ -211,46 +211,46 @@ For each extraction:
 
 ---
 
-#### Task #8: Extract magic numbers from dynamics/markets files
+#### Task #8: Extract magic numbers from dynamics/markets files ✅ DONE
 
-Additional ~15 hardcoded values found outside step.jl:
+Extracted 9 remaining hardcoded values into param structs:
 
-From goods_market.jl:
-- `consumption.floor_pct = 0.30` (line 32)
-- `consumption.wealth_draw_rate = 0.08` (lines 54, 80)
-- `consumption.mpc_investment = max(0.30, mpc-0.25)` (line 37)
+**goods_market.jl (3 → MarketParams):**
+- `consumption_floor_pct = 0.30` — subsistence consumption floor
+- `wealth_draw_rate = 0.08` — monthly wealth drawdown for consumption
+- `mpc_investment_floor = 0.30` + `mpc_investment_offset = 0.25` — investment income MPC formula
 
-From labor_market.jl:
-- `labor.layoff_dampening = 0.70` for new firms (line 370)
-- `MAX_LAYOFF_RATE = 0.02` (module constant, line 29) — move to WageParams or LaborParams
+**labor_market.jl (2 → LaborForceParams):**
+- `max_layoff_rate = 0.02` — was module constant `MAX_LAYOFF_RATE`
+- `contractor_layoff_dampening = 0.70` — govt contractors fire slower
 
-From metrics.jl:
-- `mortgage_rate` spread = 0.015 (line 652)
-- `corporate_rate` spread = 0.02 (line 633)
-  (These should use `FedParams.mortgage_spread` and `FedParams.corporate_spread_base`)
+**step.jl (1 → TransferParams):**
+- `eitc_phase_in_rate = 0.30` — EITC phase-in rate
 
-For each:
-- Add field to the appropriate param struct
-- Update source file to read from params
-- Verify tests pass
+**step_phases.jl (2 → SectorParams + BankingParams):**
+- `contract_stimulus_threshold = 0.06` → SectorParams
+- `min_capital_ratio = 0.10` → uses existing `BankingParams.target_capital_ratio`
+
+**Already parameterized (1):**
+- `depreciation_cost_fraction = 0.12` was already in InvestmentParams (catalog was stale)
+
+Test baseline unchanged: 896/46, 103/20.
+PARAMETER_CATALOG: 152/153 params in structs (99%). 1 remaining: `fed.crisis_hike_start_months`.
 
 ---
 
-#### Task #9: Refactor calculate_target_employees() into smaller functions
+#### Task #9: Refactor calculate_target_employees() into smaller functions ✅ DONE
 
-`calculate_target_employees()` in labor_market.jl is 124 lines mixing 5 distinct concerns. Most complex function outside step.jl.
+Refactored 124-line `calculate_target_employees()` into 4 focused sub-functions + thin orchestrator:
 
-Refactor into:
-1. `calculate_raw_demand_target(firm, params)` — Base target from expected demand and productivity
-2. `apply_distress_adjustment(raw_target, firm, params)` — Financial distress reduces target
-3. `apply_recovery_factor(target, firm, economy, params)` — Recovery mechanism for distressed firms
-4. `smooth_target_blend(target, firm, params)` — Gradual adjustment (can't jump from 10 to 50 employees)
-5. `apply_sector_minimum(target, firm, params)` — Sector-specific minimums
+1. `_raw_demand_target(f, params)` — Base target from expected demand / productivity
+2. `_apply_distress_adjustment(raw_target, f)` → (adjusted_target, min_employees)
+3. `_apply_recovery_floor(target, f, min_employees)` — Profitable firms maintain/grow workforce
+4. `_smooth_target_transition(raw_target, f, min_employees)` — Asymmetric blending
 
-Also extract repeated patterns across the codebase:
-- Unemployment counting: ensure `count_unemployed()` is used everywhere (reimplemented 6+ times)
-- Average price calculation: single helper used consistently
-- Active firm filtering: utility function
+`calculate_target_employees` now orchestrates these 4 functions in 4 lines.
+Each sub-function is ~15-25 lines with clear responsibility and docstring.
+All 11 `calculate_target_employees` tests pass. Test baseline unchanged: 896/46, 68/9.
 
 ---
 

@@ -44,8 +44,8 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | labor.downward_stickiness | Downward Stickiness | 0.5 | ✅ | WageParams | Wages fall this fraction slower |
 | labor.reservation_premium | Reservation Premium | 1.05 | ✅ | WageParams | Workers want this premium |
 | labor.reservation_decay | Reservation Decay | 0.02 | ✅ | WageParams | Monthly reservation wage decay |
-| **labor.max_layoff_rate** | **Max Layoff Rate** | **0.02** | **📌** | **labor_market.jl:29** | **Max fraction of workforce laid off per month** |
-| **labor.layoff_dampening** | **Layoff Dampening (new firm)** | **0.70** | **⚠️** | **labor_market.jl:370** | **New firms fire at 70% of max rate** |
+| labor.max_layoff_rate | Max Layoff Rate | 0.02 | ✅ | LaborForceParams | Max fraction of workforce laid off per month |
+| labor.contractor_layoff_dampening | Layoff Dampening (contractor) | 0.70 | ✅ | LaborForceParams | Govt contractors fire at 70% of max rate |
 | labor.cola_rate | COLA Rate | 0.003/mo (3.6%/yr) | ✅ | WageParams | Institutional cost-of-living adjustment |
 | labor.cola_high_unemp_threshold | COLA High Unemp Cutoff | 0.10 | ✅ | WageParams | Above this unemployment, COLA drops to 30% |
 | labor.cola_slack_multiplier | COLA Slack Multiplier | 0.30 | ✅ | WageParams | COLA multiplier in severe slack |
@@ -66,7 +66,7 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | firm.low_inventory_threshold | Low Inventory | 0.5 mo | ✅ | PricingParams | Raise prices below this |
 | firm.price_adjustment_speed_up | Price Adj Speed (up) | 0.50 | ✅ | PricingParams | Fast repricing upward (50% per period) |
 | firm.price_adjustment_speed_down | Price Adj Speed (down) | 0.25 | ✅ | PricingParams | Sticky downward (25% per period, menu costs) |
-| **firm.depreciation_cost_rate** | **Depreciation Cost Rate** | **0.12** | **⚠️** | **step.jl:1356** | **Capital cost as fraction of wage (depreciation charge)** |
+| firm.depreciation_cost_fraction | Depreciation Cost Fraction | 0.12 | ✅ | InvestmentParams | Capital cost as fraction of wage (depreciation charge) |
 | firm.replenishment_speed | Inventory Replenishment | 0.30 | ✅ | InventoryParams | Rebuild inventory at 30% of gap per period |
 | firm.production_buffer | Production Buffer | 0.05 | ✅ | InventoryParams | 5% buffer above expected demand |
 | firm.min_demand_fraction | Min Demand Production | 0.50 | ✅ | InventoryParams | Don't produce below 50% of expected demand |
@@ -107,9 +107,10 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | consumption.price_sensitivity | Price Sensitivity | 2.0 | ✅ | MarketParams | β in logit demand |
 | consumption.rationing_threshold | Rationing Threshold | 1.01 | ✅ | MarketParams | Demand/supply for rationing |
 | consumption.demand_price_elasticity | Demand Price Elasticity | -0.5 | ✅ | MarketParams | Price elasticity of demand; 10% price rise → ~5% demand drop |
-| **consumption.floor_pct** | **Consumption Floor** | **0.30** | **⚠️** | **goods_market.jl:32** | **Min consumption = 30% of avg wage** |
-| **consumption.wealth_draw_rate** | **Wealth Draw Rate** | **0.08** | **⚠️** | **goods_market.jl:54,80** | **Monthly wealth drawdown for consumption** |
-| **consumption.mpc_investment** | **MPC on Investment Income** | **max(0.30, mpc-0.25)** | **⚠️** | **goods_market.jl:37** | **Marginal propensity on dividends/investment** |
+| consumption.floor_pct | Consumption Floor | 0.30 | ✅ | MarketParams | Min consumption = 30% of avg wage |
+| consumption.wealth_draw_rate | Wealth Draw Rate | 0.08 | ✅ | MarketParams | Monthly wealth drawdown for consumption |
+| consumption.mpc_investment_floor | MPC Investment Floor | 0.30 | ✅ | MarketParams | Floor for MPC on investment income |
+| consumption.mpc_investment_offset | MPC Investment Offset | 0.25 | ✅ | MarketParams | MPC on investment = max(floor, h.mpc - this) |
 
 ## Housing
 
@@ -157,7 +158,7 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | banking.credit_reduction_rate | Credit Reduction Rate | 0.20 | ✅ | BankingParams | Lending reduction per 1% below target |
 | banking.foreclosure_recovery_rate | Foreclosure Recovery | 0.60 | ✅ | BankingParams | Recovery on foreclosed mortgages |
 | banking.firm_default_recovery_rate | Firm Default Recovery | 0.30 | ✅ | BankingParams | Recovery on firm defaults |
-| **banking.min_capital_ratio_step** | **Min Capital Ratio (step)** | **0.10** | **⚠️** | **step.jl:2212** | **Target capital ratio used in bailout logic** |
+| banking.min_capital_ratio_step | Min Capital Ratio (step) | 0.10 | ✅ | BankingParams.target_capital_ratio | Target capital ratio used in bailout logic |
 
 ## Federal Reserve / Monetary Policy
 
@@ -210,7 +211,7 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | fiscal.severe_stress_threshold | Severe Stress | 1.50 | ✅ | Government | Debt/GDP for 10% spending reduction |
 | fiscal.sovereign_crisis_threshold | Sovereign Crisis | 1.80 | ✅ | Government | Debt/GDP for near-balanced budget |
 | fiscal.post_warmup_debt_ratio | Post-Warmup Debt | 0.20 | ✅ | Government | Reset debt to 20% of annual GDP after warmup |
-| **fiscal.contract_stimulus_threshold** | **Contract Stimulus** | **0.06** | **⚠️** | **step_phases.jl** | **Unemployment above this → more contracting** |
+| fiscal.contract_stimulus_threshold | Contract Stimulus Threshold | 0.06 | ✅ | SectorParams | Unemployment above this → more contracting |
 | fiscal.govt_cash_cap_months | Govt Cash Cap | 3.0 | ✅ | SectorParams | Max govt firm cash in months of wages |
 | fiscal.contract_smoothing_weight | Contract Smoothing | 0.85 | ✅ | SectorParams | Weight on previous revenue (15% new) |
 | fiscal.contract_revenue_cap | Contract Revenue Cap | 1.5 | ✅ | SectorParams | Max contract rev as multiple of avg private |
@@ -227,6 +228,12 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 | nonprofit.tithe_rate | Tithe Rate | 0.035 | ✅ | NonprofitParams | Religious tithing (3.5% of income) |
 | nonprofit.fee_coverage_rate | Fee Coverage Rate | 0.25 | ✅ | NonprofitParams | Fees cover 25% of operating costs |
 | nonprofit.transfer_bottom_pct | Transfer Bottom % | 0.50 | ✅ | NonprofitParams | Govt transfers target bottom 50% |
+
+## Transfer Programs (EITC, SNAP, Medicaid)
+
+| ID | Name | Value | Status | Location | Description |
+|----|------|-------|--------|----------|-------------|
+| transfer.eitc_phase_in_rate | EITC Phase-In Rate | 0.30 | ✅ | TransferParams | 30 cents per dollar earned in phase-in range |
 
 ## Stimulus
 
@@ -272,25 +279,26 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 |--------|-------|-------------|-------------|---------|
 | Macro | 7 | 7 | 0 | 0 |
 | Init | 8 | 8 | 0 | 0 |
-| Labor/Wages | 13 | 11 | 1 | 1 |
-| Firms/Pricing | 14 | 13 | 1 | 0 |
+| Labor/Wages | 15 | 15 | 0 | 0 |
+| Firms/Pricing | 14 | 14 | 0 | 0 |
 | Firm Dynamics | 11 | 11 | 0 | 0 |
 | Investment | 8 | 8 | 0 | 0 |
-| Consumption | 5 | 2 | 3 | 0 |
+| Consumption | 7 | 7 | 0 | 0 |
 | Housing | 10 | 10 | 0 | 0 |
 | Financial | 10 | 10 | 0 | 0 |
-| Banking | 6 | 5 | 1 | 0 |
-| Fed | 15 | 13 | 1 | 0 |
+| Banking | 6 | 6 | 0 | 0 |
+| Fed | 15 | 14 | 1 | 0 |
 | QE | 4 | 4 | 0 | 0 |
-| Gov/Fiscal | 13 | 6 | 2 | 0 |
+| Gov/Fiscal | 14 | 14 | 0 | 0 |
 | Nonprofit | 7 | 7 | 0 | 0 |
+| Transfer | 1 | 1 | 0 | 0 |
 | Stimulus | 5 | 5 | 0 | 0 |
 | Firm Debt | 4 | 4 | 0 | 0 |
 | Bailouts | 4 | 4 | 0 | 0 |
 | Productivity | 3 | 3 | 0 | 0 |
-| **TOTAL** | **147** | **131** | **9** | **1** |
+| **TOTAL** | **153** | **152** | **1** | **0** |
 
-**89% of parameters are properly in structs** (was 84%). Task #7 extracted 24 magic numbers into param structs. 9 remain hardcoded (goods_market.jl consumption params, labor_market.jl layoff dampening, banking bailout ratio, Fed crisis hike start, depreciation cost rate, contract stimulus threshold, EITC phase-in rate).
+**99% of parameters are properly in structs** (was 89%). Task #7 extracted 24 magic numbers from step_phases.jl. Task #8 extracted the remaining 9 from goods_market.jl (consumption floor, wealth draw, MPC investment), labor_market.jl (layoff rate, contractor dampening), step.jl (EITC phase-in), step_phases.jl (banking capital ratio, contract stimulus threshold). 1 remains hardcoded: `fed.crisis_hike_start_months` in federal_reserve.jl.
 
 ---
 
@@ -305,13 +313,16 @@ Every tunable control in the model, organized by domain. Parameters in **bold** 
 - ✅ `dynamics.insolvency_recovery_*` (2 params) → FirmDynamicsParams
 - ✅ `debt.distress_cash_retention` (1 param) → FirmDebtParams
 
-**Remaining (9 params — Task #8 and LOW priority):**
-1. `consumption.floor_pct` (goods_market.jl) — demand collapse prevention
-2. `consumption.wealth_draw_rate` (goods_market.jl) — wealth → consumption channel
-3. `consumption.mpc_investment` (goods_market.jl) — function, not simple param
-4. `labor.layoff_dampening` (labor_market.jl) — already a const, move to struct
-5. `labor.max_layoff_rate` (labor_market.jl) — module constant
-6. `banking.min_capital_ratio_step` (step.jl) — should use BankingParams
-7. `firm.depreciation_cost_rate` (step.jl) — major margin impact
-8. `fiscal.contract_stimulus_threshold` (step_phases.jl) — unemployment threshold
-9. `fed.crisis_hike_start_months` (federal_reserve.jl) — already noted
+**Extracted in Task #8 (9 params):**
+- ✅ `consumption.floor_pct` → MarketParams.consumption_floor_pct
+- ✅ `consumption.wealth_draw_rate` → MarketParams.wealth_draw_rate
+- ✅ `consumption.mpc_investment` → MarketParams.mpc_investment_floor + mpc_investment_offset
+- ✅ `labor.layoff_dampening` → LaborForceParams.contractor_layoff_dampening
+- ✅ `labor.max_layoff_rate` → LaborForceParams.max_layoff_rate (was module const)
+- ✅ `banking.min_capital_ratio_step` → uses BankingParams.target_capital_ratio
+- ✅ `firm.depreciation_cost_rate` → was already InvestmentParams.depreciation_cost_fraction
+- ✅ `fiscal.contract_stimulus_threshold` → SectorParams.contract_stimulus_threshold
+- ✅ `transfer.eitc_phase_in_rate` → TransferParams.eitc_phase_in_rate
+
+**Remaining (1 param — LOW priority):**
+1. `fed.crisis_hike_start_months` (federal_reserve.jl:361) — hardcoded `6` for normal months before hiking during crisis

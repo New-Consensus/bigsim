@@ -40,6 +40,10 @@ and labor force participation rate (LFPR).
     discouraged_to_unemployed_base::Float64 = 0.01   # 1% monthly in normal times (slow re-entry)
     discouraged_to_unemployed_boom::Float64 = 0.03   # 3% monthly when unemp < 4% (jobs plentiful)
     discouraged_to_unemployed_random::Float64 = 0.005 # 0.5% monthly (rare spontaneous re-entry)
+
+    # Layoff mechanics (extracted from labor_market.jl)
+    max_layoff_rate::Float64 = 0.02            # Max fraction of workforce laid off per period
+    contractor_layoff_dampening::Float64 = 0.70 # Govt contractors fire at this fraction of max rate
 end
 
 
@@ -105,6 +109,7 @@ Parameters for multi-sector economy (private, contractor, nonprofit, government,
     contract_smoothing_weight::Float64 = 0.85  # Weight on previous revenue in smoothing (1-this for new target)
     contract_revenue_cap::Float64 = 1.5        # Max contract rev as multiple of avg private firm revenue
     contract_stimulus_cap::Float64 = 1.3       # Max contract multiplier during high unemployment
+    contract_stimulus_threshold::Float64 = 0.06 # Unemployment above this triggers stimulus contracting
 end
 
 """
@@ -155,6 +160,7 @@ These represent ~\$870B/year in real-world transfers that act as automatic stabi
     eitc_max_benefit_rate::Float64 = 0.15    # Max benefit = 15% of median wage per month
     eitc_phase_out_start::Float64 = 0.40     # Phase out starts at 40% of median
     eitc_phase_out_rate::Float64 = 0.20      # Reduces by 20 cents per dollar above phase_out_start
+    eitc_phase_in_rate::Float64 = 0.30       # 30 cents per dollar earned in phase-in range
 
     # SNAP (food assistance) — STRONG automatic stabilizer
     snap_enabled::Bool = true
@@ -281,6 +287,12 @@ Parameters for goods market clearing mechanism.
     price_sensitivity::Float64 = 2.0
     rationing_threshold::Float64 = 1.01
     demand_price_elasticity::Float64 = -0.5
+
+    # Consumption behavior (extracted from goods_market.jl)
+    consumption_floor_pct::Float64 = 0.30      # Min consumption = this × avg wage (subsistence floor)
+    wealth_draw_rate::Float64 = 0.08           # Monthly fraction of wealth drawn for consumption
+    mpc_investment_floor::Float64 = 0.30       # Floor for MPC on investment income (dividends)
+    mpc_investment_offset::Float64 = 0.25      # MPC on investment = max(floor, h.mpc - this)
 end
 
 """

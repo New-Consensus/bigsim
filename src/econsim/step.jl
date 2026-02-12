@@ -150,7 +150,7 @@ function process_government_transfers!(
             if h.wage < threshold
                 if h.wage <= phase_out_start
                     # Phase-in: benefit increases with income (incentivizes work)
-                    benefit = min(h.wage * 0.30, max_benefit)  # 30% phase-in rate
+                    benefit = min(h.wage * transfer_params.eitc_phase_in_rate, max_benefit)
                 else
                     # Phase-out: benefit decreases above phase_out_start
                     reduction = (h.wage - phase_out_start) * transfer_params.eitc_phase_out_rate

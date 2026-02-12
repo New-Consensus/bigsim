@@ -171,153 +171,137 @@ end
 #==============================================================================#
 
 """
-    calculate_target_employees(f::Firm, params::EconomyParams) -> Int
+    _raw_demand_target(f::Firm, params::EconomyParams) -> Int
 
-Calculate the target number of employees based on expected demand AND financial health.
-
-# Algorithm
-1. Desired output = expected_demand * (1 + output_buffer)
-2. Raw target = desired_output / productivity
-3. **NEW: Apply financial distress factor** - firms bleeding cash cut more aggressively
-4. Smooth adjustment: max 10% change from current target
-5. Minimum: 3 employees (but lower for severely distressed firms)
-
-# Financial Distress Response
-- Firms with negative cash: reduce target by 10-30% based on severity
-- Firms with months_insolvent > 6: aggressive cost cutting mode
-- This prevents firms from slowly bleeding to death without responding
-
-# Arguments
-- `f::Firm`: The firm to calculate target for
-- `params::EconomyParams`: Parameters including output_buffer
-
-# Returns
-The smoothed target number of employees (Int, minimum 1-3 based on distress).
+Calculate base target from expected demand and productivity.
+Self-employed firms have a minimum of 1; other firms minimum 5.
 """
-function calculate_target_employees(f::Firm, params::EconomyParams)
-    # Calculate desired output based on expected demand with buffer
+function _raw_demand_target(f::Firm, params::EconomyParams)
     desired_output = f.expected_demand * (1.0 + params.output_buffer)
-    
-    # Raw target: how many workers needed to produce desired output
-    raw_target_float = desired_output / max(f.productivity, 0.01)  # Avoid division by zero
-    
-    # Cap to reasonable bounds to prevent overflow (max 500 employees per firm)
-    raw_target_float = min(raw_target_float, 500.0)
-    
-    # BUG FIX: Self-employed firms are 1-person operations. The minimum of 5
-    # was forcing them to grow from 1 to 3+ employees, absorbing 28+ workers
-    # from the hiring pool and competing with firms that actually need workers.
+    raw_target_float = desired_output / max(f.productivity, 0.01)
+    raw_target_float = min(raw_target_float, 500.0)  # Cap to prevent overflow
+
     if f.sector == :self_employed
-        raw_target = max(1, ceil(Int, raw_target_float))  # Self-employed: min 1
+        return max(1, ceil(Int, raw_target_float))
     else
-        raw_target = max(5, ceil(Int, raw_target_float))  # Other firms: min 5
+        return max(5, ceil(Int, raw_target_float))
     end
-    
-    # === FINANCIAL DISTRESS ADJUSTMENT (BUG FIX) ===
-    # Firms in financial trouble should cut workers to survive, not maintain
-    # workforce while bleeding to death.
-    
+end
+
+"""
+    _apply_distress_adjustment(raw_target::Int, f::Firm) -> (target::Int, min_employees::Int)
+
+Reduce target for firms in financial distress.
+- Negative cash: 10-30% reduction based on severity
+- Long-term insolvency (>6 months): up to 40% additional cuts
+Also adjusts min_employees downward for severely distressed firms.
+"""
+function _apply_distress_adjustment(raw_target::Int, f::Firm)
     distress_factor = 1.0
-    min_employees = f.sector == :self_employed ? 1 : 3  # Self-employed: 1, others: 3
-    
+    min_employees = f.sector == :self_employed ? 1 : 3
+
     if f.cash < 0
-        # Negative cash: reduce target based on severity
-        # Mild distress (cash > -500): reduce by 10%
-        # Severe distress (cash < -500): reduce by 30%
-        cash_severity = min(1.0, abs(f.cash) / 1000.0)  # 0 to 1 scale
-        distress_factor *= (1.0 - 0.30 * cash_severity)  # 10-30% reduction
+        cash_severity = min(1.0, abs(f.cash) / 1000.0)
+        distress_factor *= (1.0 - 0.30 * cash_severity)
     end
-    
+
     if f.months_insolvent > 6
-        # Long-term insolvency: emergency cost cutting mode
-        # More months insolvent = more aggressive cuts
         insolvency_severity = min(1.0, (f.months_insolvent - 6) / 12.0)
-        distress_factor *= (1.0 - 0.40 * insolvency_severity)  # Up to 40% more cuts
-        
-        # Allow lower minimum for severely distressed firms
+        distress_factor *= (1.0 - 0.40 * insolvency_severity)
+
         if f.months_insolvent > 12 || f.sector == :self_employed
-            min_employees = 1  # Skeleton crew / self-employed
+            min_employees = 1
         else
             min_employees = 2
         end
     end
-    
-    # Apply distress factor to raw target
-    raw_target = max(min_employees, round(Int, raw_target * distress_factor))
-    
-    # === PROFITABILITY-BASED HIRING FLOOR (RECOVERY MECHANISM) ===
-    # Profitable firms with cash should maintain or grow their workforce,
-    # even if expected_demand hasn't caught up yet (EMA lags reality).
-    # This creates the virtuous cycle: more hiring → more wages → more demand.
-    # Without this, recessions become permanent because demand-driven targets
-    # ratchet down and never recover.
+
+    adjusted = max(min_employees, round(Int, raw_target * distress_factor))
+    return (adjusted, min_employees)
+end
+
+"""
+    _apply_recovery_floor(target::Int, f::Firm, min_employees::Int) -> Int
+
+Profitable firms with healthy cash maintain or grow their workforce,
+even when EMA-based demand hasn't caught up yet. This prevents
+recessions from becoming permanent (demand targets ratchet down and never recover).
+"""
+function _apply_recovery_floor(target::Int, f::Firm, min_employees::Int)
     if f.profit > 0 && f.cash > 0
         wage_bill = length(f.employees) * f.wage_offer
         months_of_cash = wage_bill > 0 ? f.cash / wage_bill : 10.0
-        
-        if months_of_cash > 3.0  # Healthy cash position
-            # Maintain at least 90% of current workforce.
-            # Balance: 95% was too sticky (low utilization, low margins),
-            # 85% was too aggressive (high unemployment). 90% is the sweet spot.
+
+        if months_of_cash > 3.0
             cash_floor = max(min_employees, round(Int, length(f.employees) * 0.90))
-            raw_target = max(raw_target, cash_floor)
+            target = max(target, cash_floor)
         end
-        
-        if months_of_cash > 6.0 && avg_profit(f) > 0  # Very healthy
-            # Expand: target 1% above current (invest in growth)
+
+        if months_of_cash > 6.0 && avg_profit(f) > 0
             growth_target = round(Int, length(f.employees) * 1.01)
-            raw_target = max(raw_target, growth_target)
+            target = max(target, growth_target)
         end
     end
-    
-    # Current target (or current employees if no target set)
+    return target
+end
+
+"""
+    _smooth_target_transition(raw_target::Int, f::Firm, min_employees::Int) -> Int
+
+Blend old and new targets with asymmetric speed:
+- Shrinking: margin-responsive speed (distressed firms cut faster)
+- Growing: gradual (hiring takes time for recruitment/training/onboarding)
+Enforces max change rate per period to prevent cascading layoff spirals.
+"""
+function _smooth_target_transition(raw_target::Int, f::Firm, min_employees::Int)
     current_target = f.target_employees > 0 ? f.target_employees : max(min_employees, length(f.employees))
-    
-    # Smooth adjustment: blend old and new target
-    # Asymmetric: moderately faster adjustment DOWN (firms must cut costs to survive)
-    # Slower adjustment UP (hiring takes time)
-    # CALIBRATION: Slower downward adjustment prevents cascading layoff spirals.
-    # When all firms fire simultaneously, lost wages → lost demand → more firing.
-    # Slower firing gives the economy time to find equilibrium without overreacting.
+
     if raw_target < current_target
-        # MARGIN-RESPONSIVE ADJUSTMENT SPEED: Firms with deeply negative margins
-        # cut faster to stop the bleeding. This prevents the 10K init transient
-        # where firms slowly bleed for 100+ months, accumulating government debt
-        # and dragging unemployment upward. Key insight: it's better to do a
-        # faster, shallower correction than a slow, deep recession.
         revenue_check = max(f.revenue, 1.0)
         current_margin = f.profit / revenue_check
-        
+
         if f.months_insolvent > 6
-            blended = 0.80 * current_target + 0.20 * raw_target  # Distressed but slow
-            max_change_rate = 0.08  # 8% max cut per period for distressed firms
+            blended = 0.80 * current_target + 0.20 * raw_target
+            max_change_rate = 0.08
         elseif current_margin < -0.05
-            # Deeply unprofitable (margin < -5%): cut faster to survive
             blended = 0.85 * current_target + 0.15 * raw_target
-            max_change_rate = 0.07  # 7% max cut — urgency without panic
+            max_change_rate = 0.07
         else
-            blended = 0.90 * current_target + 0.10 * raw_target  # Gradual adjustment
-            max_change_rate = 0.05  # 5% max cut per period — prevents cascading layoffs
+            blended = 0.90 * current_target + 0.10 * raw_target
+            max_change_rate = 0.05
         end
     else
-        # Growing: gradual (85%/15%) - hiring takes time (recruitment, training, onboarding)
-        # Slower hiring prevents the economy from overshooting below natural unemployment,
-        # which triggers wage-price spirals that inevitably end in recession.
         blended = 0.85 * current_target + 0.15 * raw_target
-        max_change_rate = 0.10  # 10% max growth per period (measured expansion)
+        max_change_rate = 0.10
     end
-    
-    # Enforce max change per period
+
     max_change = max(1, round(Int, current_target * max_change_rate))
-    
+
     if blended > current_target
         smoothed = min(blended, current_target + max_change)
     else
         smoothed = max(blended, current_target - max_change)
     end
-    
-    # Apply minimum (which may be lower for distressed firms)
+
     return max(min_employees, round(Int, smoothed))
+end
+
+"""
+    calculate_target_employees(f::Firm, params::EconomyParams) -> Int
+
+Calculate the target number of employees based on expected demand AND financial health.
+
+Orchestrates four sub-functions:
+1. `_raw_demand_target` — base target from expected demand / productivity
+2. `_apply_distress_adjustment` — reduce target for financially distressed firms
+3. `_apply_recovery_floor` — profitable firms maintain/grow workforce
+4. `_smooth_target_transition` — asymmetric blending to prevent cascading layoffs
+"""
+function calculate_target_employees(f::Firm, params::EconomyParams)
+    raw_target = _raw_demand_target(f, params)
+    adjusted_target, min_employees = _apply_distress_adjustment(raw_target, f)
+    floored_target = _apply_recovery_floor(adjusted_target, f, min_employees)
+    return _smooth_target_transition(floored_target, f, min_employees)
 end
 
 #==============================================================================#
@@ -343,29 +327,30 @@ For each firm:
 - `households[j].employed`: Set to false for laid off workers
 - `households[j].employer_id`: Set to nothing
 """
-function process_layoffs!(firms::Vector{Firm}, households::Vector{Household})
+function process_layoffs!(firms::Vector{Firm}, households::Vector{Household};
+                          labor_params::LaborForceParams = LaborForceParams())
     # PERFORMANCE: Use direct vector indexing instead of Dict.
     # Household IDs match vector indices (set in initialize_economy).
     n_hh = length(households)
-    
+
     for f in firms
         n_current = length(f.employees)
         target = f.target_employees
-        
+
         if n_current <= target
             # No layoffs needed
             continue
         end
-        
+
         # Calculate how many to lay off
         excess = n_current - target
-        
+
         # Phase 5: Sector-aware layoff speed
-        # Contractors with government contracts fire at 70% of normal speed
+        # Contractors with government contracts fire at a dampened rate
         # (government contracts come with obligations — can't just dump workers)
-        effective_layoff_rate = MAX_LAYOFF_RATE
+        effective_layoff_rate = labor_params.max_layoff_rate
         if f.sector == :contractor && f.govt_contract_share > 0.4
-            effective_layoff_rate = MAX_LAYOFF_RATE * 0.70  # 70% of normal speed
+            effective_layoff_rate = labor_params.max_layoff_rate * labor_params.contractor_layoff_dampening
         end
         
         # Limit to max layoff rate of workforce per period
@@ -604,6 +589,7 @@ function run_labor_market!(
     firms::Vector{Firm},
     households::Vector{Household},
     params::EconomyParams;
+    labor_force_params::LaborForceParams = LaborForceParams(),
     rng::AbstractRNG = Random.default_rng()
 )
     # Phase 0: NATURAL SEPARATIONS (frictional unemployment source)
@@ -688,7 +674,7 @@ function run_labor_market!(
     end
     
     # Phase 3: Process layoffs (private sector only)
-    process_layoffs!(private_sector_firms, households)
+    process_layoffs!(private_sector_firms, households; labor_params=labor_force_params)
     
     # Phase 4: Process hiring (PRIVATE sector firms only — non-private hire in Phases 15b/c/d)
     process_hiring!(private_sector_firms, households, params; rng=rng)

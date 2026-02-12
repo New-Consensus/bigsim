@@ -615,7 +615,7 @@ end
 # - Process hiring (match unemployed to vacancies)
 ==========================================================================#
 
-run_labor_market!(active_firms, households, params; rng=rng)
+run_labor_market!(active_firms, households, params; labor_force_params=labor_force_params, rng=rng)
 
 #==========================================================================
 # Phase 7b: LABOR FORCE TRANSITIONS (Phase 13: Labor Force Participation)
@@ -1417,8 +1417,8 @@ if gf.contracts > 0 && !isempty(contractor_firms)
     # PERFORMANCE: Reuse unemployment rate computed earlier  
     unemp_rate_for_contracts = current_unemployment
     contract_multiplier = 1.0
-    if unemp_rate_for_contracts > 0.06
-        contract_multiplier = 1.0 + (unemp_rate_for_contracts - 0.06) * 2.0
+    if unemp_rate_for_contracts > sector_params.contract_stimulus_threshold
+        contract_multiplier = 1.0 + (unemp_rate_for_contracts - sector_params.contract_stimulus_threshold) * 2.0
         contract_multiplier = min(contract_multiplier, sector_params.contract_stimulus_cap)
     end
     adjusted_contracts = gf.contracts * contract_multiplier
@@ -2615,8 +2615,8 @@ end
 # Previously, `max(capital_gap, capacity_gap, 1000.0)` meant at least 1000/month
 # was injected even when the bank was fine — 12,000/year = ~6% of GDP going
 # straight to government debt every month!
-min_capital_ratio = 0.10  # Target 10% capital ratio
-target_capital = max(cbank.loans_outstanding * min_capital_ratio, 3000.0)
+banking_target_ratio = economy.banking_sector.params.target_capital_ratio
+target_capital = max(cbank.loans_outstanding * banking_target_ratio, 3000.0)
 min_lending_capacity = 2000.0  # Minimum to allow firm entry
 
 current_lending_capacity = lending_capacity(cbank)
