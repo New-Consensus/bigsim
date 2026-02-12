@@ -67,6 +67,8 @@ export interface PricingParamsConfig {
   markup_reversion_speed?: number;
   high_inventory_threshold?: number;
   low_inventory_threshold?: number;
+  competition_markup_floor?: number;
+  markup_target_competition_sensitivity?: number;
 }
 
 export interface FirmDynamicsParamsConfig {
@@ -183,6 +185,38 @@ export interface HousingParamsConfig {
   max_rent_decrease?: number;
 }
 
+export interface SectorParamsConfig {
+  enabled?: boolean;
+  cross_sector_search_prob?: number;
+  retraining_months?: number;
+  retraining_success_prob?: number;
+  entry_sector_profit_weight?: number;
+}
+
+export interface AIAdoptionParamsConfig {
+  enabled?: boolean;
+  start_period?: number;
+  base_cost_per_worker?: number;
+  profitability_threshold?: number;
+  competitor_pressure_weight?: number;
+  adoption_decision_prob?: number;
+  learning_curve_months?: number;
+  ai_productivity_multiplier?: number;
+  displacement_speed?: number;
+  ai_maintenance_cost_rate?: number;
+}
+
+export interface PublicOwnershipParamsConfig {
+  enabled?: boolean;
+  nationalization_adoption_threshold?: number;
+  nationalization_profit_threshold?: number;
+  public_markup?: number;
+  public_wage_floor?: number;
+  min_hours?: number;
+  hours_reduction_speed?: number;
+  nationalization_rate?: number;
+}
+
 export interface EconSimConfig {
   n_households: number;
   n_firms: number;
@@ -215,6 +249,9 @@ export interface EconSimConfig {
   production_params?: ProductionParamsConfig;
   labor_market_params?: LaborMarketParamsConfig;
   housing_params?: HousingParamsConfig;
+  sector_params?: SectorParamsConfig;
+  ai_params?: AIAdoptionParamsConfig;
+  po_params?: PublicOwnershipParamsConfig;
 }
 
 export interface StepMetrics {
@@ -248,6 +285,39 @@ export interface StepMetrics {
   housing_vacancy?: number;
   housing_rent_growth?: number;
   landlord_profit?: number;
+  // Sector metrics (Phase B1)
+  sector_names?: string[];
+  sector_unemployment?: number[];
+  sector_avg_wage?: number[];
+  sector_avg_productivity?: number[];
+  sector_firm_count?: number[];
+  sector_employment?: number[];
+  // AI adoption (Phase B2)
+  avg_ai_adoption?: number;
+  sector_ai_adoption?: number[];
+  total_ai_capital?: number;
+  ai_displaced_workers?: number;
+  // Public ownership (Phase B3)
+  public_firm_count?: number;
+  public_firm_employment?: number;
+  avg_hours_per_worker?: number;
+  public_firm_hours?: number;
+  leisure_index?: number;
+  // Tax decomposition (Phase B4)
+  income_tax_revenue?: number;
+  corporate_tax_revenue?: number;
+  total_tax_base?: number;
+  labor_share_of_gdp?: number;
+  ubi_monthly_cost?: number;
+  ubi_funding_gap?: number;
+  required_corp_tax_rate?: number;
+  debt_to_gdp?: number;
+  // Wage distribution (Phase B5)
+  gini_coefficient?: number;
+  wage_p90_p10?: number;
+  median_income?: number;
+  bottom_quintile_income?: number;
+  top_quintile_income?: number;
 }
 
 export interface SimulationSummary {
@@ -310,6 +380,7 @@ export async function runEconSimulation(config: Partial<EconSimConfig> = {}): Pr
     'investment_params', 'firm_dynamics_params', 'productivity_params',
     'pricing_params', 'job_search_params', 'fiscal_params',
     'production_params', 'labor_market_params', 'housing_params',
+    'sector_params', 'ai_params', 'po_params',
   ] as const;
   for (const key of structKeys) {
     if (config[key] !== undefined) body[key] = config[key];

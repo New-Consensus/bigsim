@@ -36,6 +36,15 @@ import {
 } from '@/components/ExpandedCharts';
 
 import {
+  AIAdoptionChart,
+  PublicOwnershipChart,
+  TaxDecompositionChart,
+  UBIFundingGapChart,
+  LaborShareChart,
+  WageDistributionChart,
+} from '@/components/PhaseB_Charts';
+
+import {
   GDPGrowthRateChart,
   RealGDPChart,
   AnnualInflationChart,
@@ -97,6 +106,50 @@ export default function SimulatorPage() {
   const [outputBuffer, setOutputBuffer] = useState<string>('');
   const [wealthInequality, setWealthInequality] = useState<string>('');
 
+  // Scenario preset
+  const [scenarioPreset, setScenarioPreset] = useState<string>('baseline');
+
+  const SCENARIO_PRESETS: Record<string, { label: string; desc: string; config: Partial<EconSimConfig> }> = {
+    baseline: {
+      label: 'Baseline',
+      desc: 'No AI, no policy — stable economy',
+      config: {},
+    },
+    ai_displacement: {
+      label: 'AI Displacement',
+      desc: 'Sectors + AI adoption, no intervention',
+      config: {
+        sector_params: { enabled: true },
+        ai_params: { enabled: true, start_period: 60 },
+      },
+    },
+    ai_ubi: {
+      label: 'AI + UBI',
+      desc: 'AI displacement with universal basic income',
+      config: {
+        sector_params: { enabled: true },
+        ai_params: { enabled: true, start_period: 60 },
+      },
+    },
+    ai_public: {
+      label: 'AI + Public Ownership',
+      desc: 'AI displacement with nationalization policy',
+      config: {
+        sector_params: { enabled: true },
+        ai_params: { enabled: true, start_period: 60 },
+        po_params: { enabled: true },
+      },
+    },
+    ai_no_intervention: {
+      label: 'AI + No Intervention',
+      desc: 'Full AI displacement, watch the crash',
+      config: {
+        sector_params: { enabled: true },
+        ai_params: { enabled: true, start_period: 24, adoption_decision_prob: 0.3 },
+      },
+    },
+  };
+
   // Load cached simulation result on mount (so visitors see charts immediately)
   useEffect(() => {
     fetch('/cached-simulation.json')
@@ -127,6 +180,7 @@ export default function SimulatorPage() {
     setError(null);
     setIsUsingCachedResult(false);
     try {
+      const presetConfig = SCENARIO_PRESETS[scenarioPreset]?.config ?? {};
       const config: Partial<EconSimConfig> = {
         n_households: households,
         n_firms: firms,
@@ -144,6 +198,7 @@ export default function SimulatorPage() {
         ...(initLoanMonths ? { init_loan_months: parseFloat(initLoanMonths) } : {}),
         ...(initRetainedEarnings ? { init_retained_earnings: parseFloat(initRetainedEarnings) } : {}),
         ...(initBorrowerCash ? { init_borrower_cash: parseFloat(initBorrowerCash) } : {}),
+        ...presetConfig,
       };
       const res = await runEconSimulation(config);
       setResult(res);
@@ -152,7 +207,7 @@ export default function SimulatorPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [households, firms, years, seed]);
+  }, [households, firms, years, seed, scenarioPreset]);
 
   return (
     <div className="min-h-screen bg-[var(--nc-cream)]">
@@ -407,38 +462,34 @@ export default function SimulatorPage() {
                       Scenario
                     </label>
                     <div className="space-y-2">
-                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer bg-green-50 border-green-300">
-                        <input type="radio" name="scenario" value="baseline" defaultChecked className="text-green-600" />
-                        <div className="flex-1">
-                          <p className="font-medium text-sm text-green-800">Stable Baseline</p>
-                          <p className="text-xs text-green-600">No disruption</p>
-                        </div>
-                        <CheckCircle className="w-4 h-4 text-green-600" />
-                      </label>
-                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-not-allowed bg-slate-50 border-slate-200 opacity-50">
-                        <input type="radio" name="scenario" value="bau" disabled className="text-slate-400" />
-                        <div className="flex-1">
-                          <p className="font-medium text-sm text-slate-500">Business As Usual</p>
-                          <p className="text-xs text-slate-400">AI + No policy change</p>
-                        </div>
-                        <span className="text-[10px] bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Coming Soon</span>
-                      </label>
-                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-not-allowed bg-slate-50 border-slate-200 opacity-50">
-                        <input type="radio" name="scenario" value="ubi" disabled className="text-slate-400" />
-                        <div className="flex-1">
-                          <p className="font-medium text-sm text-slate-500">Tax & UBI</p>
-                          <p className="text-xs text-slate-400">Redistribute profits</p>
-                        </div>
-                        <span className="text-[10px] bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Coming Soon</span>
-                      </label>
-                      <label className="flex items-center gap-3 p-3 border rounded-lg cursor-not-allowed bg-slate-50 border-slate-200 opacity-50">
-                        <input type="radio" name="scenario" value="public" disabled className="text-slate-400" />
-                        <div className="flex-1">
-                          <p className="font-medium text-sm text-slate-500">Public Ownership</p>
-                          <p className="text-xs text-slate-400">Shared prosperity</p>
-                        </div>
-                        <span className="text-[10px] bg-slate-200 text-slate-500 px-2 py-0.5 rounded">Coming Soon</span>
-                      </label>
+                      {Object.entries(SCENARIO_PRESETS).map(([key, preset]) => (
+                        <label
+                          key={key}
+                          className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${
+                            scenarioPreset === key
+                              ? 'bg-blue-50 border-blue-300'
+                              : 'bg-white border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="scenario"
+                            value={key}
+                            checked={scenarioPreset === key}
+                            onChange={() => setScenarioPreset(key)}
+                            className="text-blue-600"
+                          />
+                          <div className="flex-1">
+                            <p className={`font-medium text-sm ${scenarioPreset === key ? 'text-blue-800' : 'text-slate-700'}`}>
+                              {preset.label}
+                            </p>
+                            <p className={`text-xs ${scenarioPreset === key ? 'text-blue-600' : 'text-slate-500'}`}>
+                              {preset.desc}
+                            </p>
+                          </div>
+                          {scenarioPreset === key && <CheckCircle className="w-4 h-4 text-blue-600" />}
+                        </label>
+                      ))}
                     </div>
                   </div>
 
@@ -758,6 +809,33 @@ export default function SimulatorPage() {
                       <HousingChart data={result.history} />
                       <RentGrowthChart data={result.history} />
                       <LaborTightnessChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 8: AI & Structural Change ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">AI & Structural Change</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <AIAdoptionChart data={result.history} />
+                      <PublicOwnershipChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 9: Fiscal & UBI Analysis ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">Fiscal & UBI Analysis</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <TaxDecompositionChart data={result.history} />
+                      <UBIFundingGapChart data={result.history} />
+                      <LaborShareChart data={result.history} />
+                    </div>
+                  </div>
+
+                  {/* ===== SECTION 10: Inequality ===== */}
+                  <div className="bg-white rounded-2xl shadow-lg border border-[var(--color-border)] p-5">
+                    <h3 className="text-lg font-semibold mb-4">Inequality</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <WageDistributionChart data={result.history} />
                     </div>
                   </div>
                 </div>

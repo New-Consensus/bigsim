@@ -54,6 +54,39 @@ function metrics_to_dict(m::StepMetrics)
         :housing_vacancy => m.housing_vacancy,
         :housing_rent_growth => m.housing_rent_growth,
         :landlord_profit => m.landlord_profit,
+        # Sector metrics (Phase B1)
+        :sector_names => m.sector_names,
+        :sector_unemployment => m.sector_unemployment,
+        :sector_avg_wage => m.sector_avg_wage,
+        :sector_avg_productivity => m.sector_avg_productivity,
+        :sector_firm_count => m.sector_firm_count,
+        :sector_employment => m.sector_employment,
+        # AI adoption (Phase B2)
+        :avg_ai_adoption => m.avg_ai_adoption,
+        :sector_ai_adoption => m.sector_ai_adoption,
+        :total_ai_capital => m.total_ai_capital,
+        :ai_displaced_workers => m.ai_displaced_workers,
+        # Public ownership (Phase B3)
+        :public_firm_count => m.public_firm_count,
+        :public_firm_employment => m.public_firm_employment,
+        :avg_hours_per_worker => m.avg_hours_per_worker,
+        :public_firm_hours => m.public_firm_hours,
+        :leisure_index => m.leisure_index,
+        # Tax decomposition (Phase B4)
+        :income_tax_revenue => m.income_tax_revenue,
+        :corporate_tax_revenue => m.corporate_tax_revenue,
+        :total_tax_base => m.total_tax_base,
+        :labor_share_of_gdp => m.labor_share_of_gdp,
+        :ubi_monthly_cost => m.ubi_monthly_cost,
+        :ubi_funding_gap => m.ubi_funding_gap,
+        :required_corp_tax_rate => m.required_corp_tax_rate,
+        :debt_to_gdp => m.debt_to_gdp,
+        # Wage distribution (Phase B5)
+        :gini_coefficient => m.gini_coefficient,
+        :wage_p90_p10 => m.wage_p90_p10,
+        :median_income => m.median_income,
+        :bottom_quintile_income => m.bottom_quintile_income,
+        :top_quintile_income => m.top_quintile_income,
     )
 end
 
@@ -119,6 +152,28 @@ function parse_param_struct(::Type{T}, json_dict) where T
     return T(; kwargs...)
 end
 
+"""
+    parse_sector_params(json_dict) -> SectorParams
+
+Special parsing for SectorParams — when enabled=true, uses default_ai_sectors()
+for the sectors field (since SectorConfig is complex to serialize from JSON).
+Scalar params (cross_sector_search_prob, etc.) are parsed normally.
+"""
+function parse_sector_params(json_dict)
+    enabled = Bool(get(json_dict, :enabled, false))
+    sectors = enabled ? default_ai_sectors() : [SectorConfig()]
+    kwargs = Dict{Symbol, Any}(:enabled => enabled, :sectors => sectors)
+    for field in (:cross_sector_search_prob, :retraining_months,
+                   :retraining_success_prob, :entry_sector_profit_weight)
+        val = get(json_dict, field, nothing)
+        if !isnothing(val)
+            ft = fieldtype(SectorParams, field)
+            kwargs[field] = ft == Int ? Int(val) : Float64(val)
+        end
+    end
+    return SectorParams(; kwargs...)
+end
+
 #==============================================================================#
 # Simulation Runner
 #==============================================================================#
@@ -144,6 +199,9 @@ function run_simulation_api(;
     production_params::ProductionParams = ProductionParams(),
     labor_market_params::LaborMarketParams = LaborMarketParams(),
     housing_params::HousingParams = HousingParams(),
+    sector_params::SectorParams = SectorParams(),
+    ai_params::AIAdoptionParams = AIAdoptionParams(),
+    po_params::PublicOwnershipParams = PublicOwnershipParams(),
 )
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
 
@@ -152,8 +210,8 @@ function run_simulation_api(;
     merge!(economy_kwargs, economy_overrides)
     params = EconomyParams(; economy_kwargs...)
 
-    # Initialize economy
-    economy = initialize_economy(params, rng)
+    # Initialize economy (sector-aware)
+    economy = initialize_economy(params, rng; sector_params=sector_params)
 
     # Verify starting state
     is_valid = verify_initial_equilibrium(economy)
@@ -177,6 +235,9 @@ function run_simulation_api(;
             fiscal_params = fiscal_params,
             production_params = production_params,
             labor_market_params = labor_market_params,
+            sector_params = sector_params,
+            ai_params = ai_params,
+            po_params = po_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -285,11 +346,18 @@ function handle_simulate(req::HTTP.Request)
             (:production_params, ProductionParams),
             (:labor_market_params, LaborMarketParams),
             (:housing_params, HousingParams),
+            (:ai_params, AIAdoptionParams),
+            (:po_params, PublicOwnershipParams),
         ]
             val = get(body, key, nothing)
             if !isnothing(val)
                 param_structs[key] = parse_param_struct(T, val)
             end
+        end
+        # SectorParams needs special parsing (sectors field is Vector{SectorConfig})
+        sector_val = get(body, :sector_params, nothing)
+        if !isnothing(sector_val)
+            param_structs[:sector_params] = parse_sector_params(sector_val)
         end
 
         # Run simulation
@@ -341,6 +409,9 @@ function handle_params(req::HTTP.Request)
         :production_params => struct_info(ProductionParams),
         :labor_market_params => struct_info(LaborMarketParams),
         :housing_params => struct_info(HousingParams),
+        :sector_params => struct_info(SectorParams),
+        :ai_params => struct_info(AIAdoptionParams),
+        :po_params => struct_info(PublicOwnershipParams),
     )
     return HTTP.Response(200, cors_headers(), JSON3.write(response))
 end
