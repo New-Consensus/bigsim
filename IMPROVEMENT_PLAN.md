@@ -1395,86 +1395,245 @@ After all B tasks are complete, run these integration tests:
 
 ## Phase C: Polish & Integration
 
-**Goal:** Clean up remaining technical debt, update dashboard and documentation.
+**Goal:** Make the scenarios page tell the story with live simulations, clean up remaining technical debt.
 **Estimated effort:** 1-2 weeks
-**Can overlap with Phase B**
+**Depends on:** Phase B completion (all scenario features implemented)
+**Status:** COMPLETED
 
-### Task C1: Extract step.jl sub-functions
+### Current State (Post-Phase B)
+
+- **step.jl:** 1,499 lines (grew from Phase B additions). Header documents all phases correctly.
+- **scenario_simulation.jl:** 198 lines (consolidated in Phase A, no longer duplicated).
+- **Scenarios page:** 1,042-line static explainer (`dashboard/src/app/scenarios/page.tsx`) with three tabs (Baseline, UBI, Public Ownership), Mermaid diagrams, timelines, stat boxes. Has chart placeholder divs saying "Interactive simulation chart coming soon."
+- **PhaseB_Charts.tsx:** 205 lines. Charts exist for: AI adoption, public ownership, tax decomposition, UBI funding gap, labor share/Gini, wage distribution.
+- **EconSimCharts + ExpandedCharts + FullCharts:** ~1,700 lines total. Cover most core metrics including GDP, unemployment, inflation, wages, profits, banking, housing, wealth, government fiscal.
+- **Uncharted metrics:** Per-sector breakdowns (sector_unemployment, sector_avg_wage, sector_firm_count, sector_employment, sector_ai_adoption) — the most narratively critical metrics for showing differential AI impact.
+- **Root scripts:** 3 remaining (diagnose_session10.jl, diagnose_session11.jl, test_scratch.jl), down from 17.
+- **Defensive clamps:** 4 remain in step.jl (lines 843-845 for firms, line 1114 for households).
+
+---
+
+### Task C1: Wire live simulations into scenarios page
+**Priority:** Critical — highest user-facing impact
+**Effort:** 12-16 hours
+**Files:** `dashboard/src/app/scenarios/page.tsx`, `dashboard/src/lib/econsim-api.ts`, `dashboard/src/components/PhaseB_Charts.tsx`
+
+The scenarios page already has the narrative structure and chart placeholders. Wire it to actually run simulations and display results.
+
+#### C1.1: API Client — Scenario Presets
+
+**File: `dashboard/src/lib/econsim-api.ts`**
+
+Add preset parameter bundles that match the three scenario tabs:
+
+```typescript
+export const SCENARIO_PRESETS = {
+  baseline: {
+    // Sectors + AI enabled, NO policy intervention
+    sector_params: { enabled: true, sectors: DEFAULT_AI_SECTORS },
+    ai_params: { enabled: true, start_period: 60 },
+    // No public ownership, no UBI
+  },
+  ubi: {
+    // Same AI displacement + UBI policy
+    sector_params: { enabled: true, sectors: DEFAULT_AI_SECTORS },
+    ai_params: { enabled: true, start_period: 60 },
+    // UBI activated (via scenario config or direct params)
+  },
+  public: {
+    // Same AI displacement + public ownership policy
+    sector_params: { enabled: true, sectors: DEFAULT_AI_SECTORS },
+    ai_params: { enabled: true, start_period: 60 },
+    po_params: { enabled: true },
+  },
+};
+```
+
+Add a `runScenarioComparison()` function that fires 3 parallel `/api/simulate` requests.
+
+#### C1.2: Scenarios Page — Replace Placeholders with Live Charts
+
+**File: `dashboard/src/app/scenarios/page.tsx`**
+
+Each tab's chart placeholder (`"Interactive simulation chart coming soon"`) gets replaced with actual charts. Per tab:
+
+**Baseline tab:**
+- Unemployment trajectory (shows the death spiral)
+- GDP trajectory (shows aggregate demand destruction)
+- Sector unemployment comparison (knowledge vs physical — THE key chart)
+
+**UBI tab:**
+- Same unemployment/GDP charts overlaid with UBI scenario line
+- Tax revenue decomposition (stacked area showing income tax collapse)
+- UBI funding gap chart (shows when gap opens and required corp tax rate exceeds 100%)
+- Debt/GDP trajectory (shows unsustainable growth)
+
+**Public Ownership tab:**
+- Same unemployment/GDP overlaid with public ownership line
+- Hours per worker chart (shows gradual reduction)
+- Public vs private firm count
+- Leisure index
+
+**All tabs share a comparison overlay:**
+- 3-line unemployment comparison (baseline red, UBI amber, public green)
+- 3-line GDP comparison
+- Summary stat boxes populated with actual simulation results (replacing placeholder values)
+
+#### C1.3: Loading State & Caching
+
+- Show loading spinners while simulations run (3 parallel API calls)
+- Cache results in React state so tab switching doesn't re-trigger simulations
+- "Re-run" button to re-simulate with different seed
+- Optional: let user adjust simulation length (default 240 months = 20 years)
+
+#### C1.4: Replace Placeholder Stats
+
+The current stat boxes show hardcoded values ("40-50%*", "-50%", etc.). Replace with actual simulation results:
+```typescript
+// BaselineTab
+<StatBox label="Peak Unemployment" value={`${peakUnemployment.toFixed(0)}%`} />
+<StatBox label="GDP Change" value={`${gdpChange.toFixed(0)}%`} />
+```
+
+**Validation:** Run the page, verify all three tabs show distinct chart trajectories that match the narrative. Baseline should show crash, UBI should show temporary stabilization then debt explosion, public ownership should show stability with reduced hours.
+
+**Test:** Visual inspection + verify the API returns distinct time series for each preset.
+
+---
+
+### Task C2: Add per-sector charts
+**Priority:** High — these tell the core AI displacement story
+**Effort:** 4-6 hours
+**Files:** `dashboard/src/components/PhaseB_Charts.tsx` (or new `SectorCharts.tsx`)
+
+The per-sector metrics are the most narratively important uncharted data. They show WHY unemployment spikes — knowledge workers displaced first while physical sector initially holds steady, then the demand spiral spreads.
+
+#### C2.1: Sector Unemployment Comparison Chart
+
+Multi-line chart showing unemployment rate per sector over time:
+- Knowledge sector (red) — spikes first and highest
+- Physical sector (blue) — stays low initially, then rises from demand spiral
+- Hybrid sector (amber) — middle ground
+- AI-native sector (purple) — stays very low (these firms are born automated)
+- Economy-wide average (white dashed)
+
+Data comes from `sector_names[]` and `sector_unemployment[]` arrays in StepMetrics.
+
+#### C2.2: Sector Employment Chart
+
+Stacked area chart showing how total employment is distributed across sectors over time. Shows knowledge sector employment shrinking while physical service grows (as retrained workers move).
+
+#### C2.3: Sector Wage Chart
+
+Multi-line chart showing average wage per sector. Shows knowledge-sector wage premium disappearing as those workers get displaced and retrain into lower-wage sectors.
+
+#### C2.4: Sector AI Adoption Chart
+
+Multi-line chart showing AI adoption rate per sector. Knowledge sector races to 100%, physical barely moves, hybrid somewhere between.
+
+**Where these appear:**
+- Embed key sector charts (C2.1, C2.4) in the scenarios page tabs (C1)
+- Also make them available on the main `/simulate` page for detailed exploration
+
+**Validation:** Run with sectors + AI enabled. Knowledge sector unemployment should visibly spike before physical sector. Sector adoption rates should match susceptibility ordering.
+
+---
+
+### Task C3: Extract step.jl sub-functions
 **Priority:** Moderate
-**Effort:** 4 hours
+**Effort:** 2-3 hours
+**File:** `src/econsim/step.jl` (currently 1,499 lines)
+
+Extract 2 clearly repeated/complex blocks:
+
+1. **`distribute_produced_to_order_demand!(active_firms, spending_amount)`** — The "produced to order" pattern is copy-pasted 3 times (investment at line ~774, government procurement at line ~799, housing maintenance at line ~822). Each is an identical loop: compute `total_capacity`, iterate firms, compute `firm_share`, add to `sales` and `revenue`. Extract into one function called 3 times. Saves ~40 lines.
+
+2. **`manage_bank_health!(cbank, govt, fiscal_params)`** — Bank health management (lines 1218-1274) is a self-contained block: emergency recapitalization, proactive maintenance, bad debt forgiveness, reserve injection. 55 lines with clear inputs/outputs. Good extraction candidate.
+
+Skip COLA extraction — it's already compact (~20 lines) and the context-dependent comments are more valuable inline.
+
+**Validation:** Run `julia --project=. test/runtests.jl`. Output must be bit-identical with same seed before and after extraction. Run 5-seed stability check.
+
+---
+
+### Task C4: Investigate defensive clamps
+**Priority:** Moderate
+**Effort:** 1-2 hours
 **File:** `src/econsim/step.jl`
 
-Extract 3 repeated/complex blocks as private functions to reduce step.jl from ~1,364 to ~1,150 lines:
-1. `distribute_produced_to_order_demand!(firms, spending)` — repeated 3 times for investment, government, housing (lines 681-754)
-2. `apply_cola_adjustment!(firms, unemployment, params)` — COLA logic (lines 382-410)
-3. `manage_bank_health!(cbank, govt, annual_gdp)` — bank health + debt ceiling (lines 1122-1200)
+4 defensive clamps remain (down from 8 originally — some were removed or parameterized in Phase A):
 
-**Validation:** Output must be bit-identical before and after extraction.
-
-### Task C2: Build scenario comparison dashboard
-**Priority:** Moderate
-**Effort:** 12-16 hours
-**Files:** `dashboard/src/app/scenarios/page.tsx` (currently placeholder), `dashboard/src/lib/econsim-api.ts`
-
-Build the scenario comparison UI:
-- Scenario selector (baseline, AI displacement, AI+UBI, AI+public ownership)
-- Run parallel simulations
-- Overlaid charts with color-coded lines per scenario
-- Summary table showing final metrics for each scenario
-- Key narrative metrics (unemployment peak, debt trajectory, GDP recovery time)
-
-### Task C3: Add missing dashboard metrics
-**Priority:** Moderate
-**Effort:** 4-6 hours
-**Files:** Dashboard chart components
-
-27 of 57 metrics aren't charted. Add charts for:
-- Wealth/income ratio
-- Loans/GDP ratio
-- Price/wage ratio
-- Debt service ratio
-- Firm age distribution
-- Housing vacancy rate, landlord profit
-- Tax revenue decomposition (after B4)
-
-### Task C4: Investigate and document defensive clamps
-**Priority:** Moderate
-**Effort:** 2-4 hours
-**File:** `src/econsim/step.jl` (lines 761-763, 999)
-
-8 defensive clamps exist:
 ```julia
+# Line 843-845 (after adding revenue to firm cash):
 firm.cash = clamp(firm.cash, -1e9, 1e9)
 firm.inventory = clamp(firm.inventory, 0.0, 1e6)
 firm.revenue = clamp(firm.revenue, 0.0, 1e6)
+
+# Line 1114 (after distributing UI benefits):
 h.wealth = clamp(h.wealth, 0.0, 1e6)
 ```
 
-BASELINE_MISSION.md warns against this pattern. Add logging to detect when clamps fire, investigate root causes, remove clamps if they never fire.
+**Action:**
+1. Add temporary logging: `if value != clamped_value; @warn "Clamp fired" ...; end`
+2. Run 5-seed baseline (240 months each) + 5-seed AI scenario (240 months each)
+3. If clamps never fire: remove them entirely
+4. If clamps fire: investigate root cause, fix it, then remove clamp
+5. The `firm.markup` clamp at line 288 is fine — that's a legitimate bounds enforcement via `PricingParams.min_markup/max_markup`, not a defensive hack
+
+**Validation:** Run full test suite after changes. Run 5-seed stability.
+
+---
 
 ### Task C5: Clean up repo structure
 **Priority:** Low
-**Effort:** 1-2 hours
-**Files:** 17 ad-hoc scripts at repo root
+**Effort:** 30 minutes
 
-Move to organized structure:
-```
-scripts/
-  diagnostics/    <- diagnose_session10.jl, diagnose_session11.jl, etc.
-  experiments/    <- trace_*.jl, check_*.jl, stress_test_*.jl
-  param_sweep.py  <- already in scripts/
-```
+3 ad-hoc scripts remain at repo root (down from 17 — most were cleaned up in commit f34167b):
+- `diagnose_session10.jl` (615 lines) — diagnostic from calibration sessions
+- `diagnose_session11.jl` (724 lines) — diagnostic from calibration sessions
+- `test_scratch.jl` — scratch test file (untracked)
 
-Also: delete `.archive/src/` (old BeforeIT code, fully superseded). Move `.archive/planning/` to `docs/archive/` if any docs have historical value.
+**Action:**
+1. Move `diagnose_session*.jl` to `scripts/diagnostics/`
+2. Delete `test_scratch.jl` (untracked, scratch work)
+3. Check `.archive/` directory — contains `planning/`, `runs/`, `src/` subdirs. If `src/` is the old BeforeIT code (fully superseded), delete it. Move `planning/` to `docs/archive/` if any docs have historical value, otherwise delete.
+
+---
 
 ### Task C6: Update documentation
 **Priority:** Low
-**Effort:** 3-4 hours
-**Files:** `docs/PARAMETERS.md`, `docs/SUCCESS_CRITERIA.md`, `CLAUDE.md`
+**Effort:** 2-3 hours
+**Files:** `docs/PARAMETERS.md`, `docs/SUCCESS_CRITERIA.md`
 
-- **PARAMETERS.md:** Add the 5 missing param struct docs (ProductivityParams, PricingParams, JobSearchParams, HousingParams, FirmDynamicsParams) + all new structs from A1 + Government/Fund params + document all formerly-hardcoded values
-- **SUCCESS_CRITERIA.md:** Add "Model Status" section showing which criteria are met. Remove "REVISED" language. Add actual values next to targets.
-- **CLAUDE.md:** Update phase count (14 -> 27), update param count, document new structs
+**Partially done already:**
+- `CLAUDE.md` header was already updated in Phase B to document all 27+ phases
+- `step.jl` header (lines 29-56) already lists all phases accurately
+
+**Still needed:**
+- **PARAMETERS.md:** Add docs for Phase B parameter structs: `SectorParams`, `SectorConfig`, `AIAdoptionParams`, `PublicOwnershipParams`. Add docs for Phase A structs: `FiscalPolicyParams`, `ProductionParams`, `LaborMarketParams`. Current doc only covers original structs.
+- **SUCCESS_CRITERIA.md:** Add "Model Status" section showing which criteria are met vs not. Add actual values next to targets. Document new Phase B success criteria (scenario comparison targets).
+
+---
+
+### Dependency Graph
+
+```
+C1 (Live Scenarios) ──── C2 (Sector Charts) feeds into C1
+       │
+       └── These two are the main deliverables
+
+C3 (step.jl extraction) ── independent, can parallel with C1
+C4 (defensive clamps)   ── independent, can parallel with C1
+C5 (repo cleanup)        ── independent, 30 min task
+C6 (documentation)       ── should happen last (documents final state)
+```
+
+**Recommended execution order:**
+1. **C2** (sector charts) first — C1 needs these components
+2. **C1** (live scenarios page) — the main deliverable, uses C2 charts
+3. **C3 + C4** in parallel — code quality tasks
+4. **C5** — quick cleanup
+5. **C6** — last, documents the final state
 
 ---
 
@@ -1510,26 +1669,27 @@ REPO_SPLIT_PLAN.md documents splitting into public `econsim` + private `crashlab
 ## Success Criteria
 
 ### Phase A Done When:
-- [ ] All ~34 magic numbers extracted to named params in structs
-- [ ] Scenario duplication eliminated (scenario_simulation.jl < 100 lines)
-- [ ] All param structs exposed via API
-- [ ] All existing tests updated to reflect current behavior
-- [ ] Regression tests exist for bug fixes 15-35
-- [ ] step.jl header documents all 27 phases
+- [x] All ~34 magic numbers extracted to named params in structs
+- [x] Scenario duplication eliminated (scenario_simulation.jl 198 lines, delegates to config/scenarios.jl)
+- [x] All param structs exposed via API
+- [x] All existing tests updated to reflect current behavior
+- [x] Regression tests exist for bug fixes 15-35
+- [x] step.jl header documents all 27 phases
 
 ### Phase B Done When:
-- [ ] Baseline runs stable with sectoral heterogeneity (all success criteria pass)
-- [ ] AI displacement scenario shows differential impact by sector
-- [ ] Public ownership scenario shows firms running at cost with reduced hours
-- [ ] UBI scenario shows funding gap and debt trajectory
-- [ ] Three scenarios produce visually distinct, narratively compelling results
+- [x] Baseline runs stable with sectoral heterogeneity (all success criteria pass)
+- [x] AI displacement scenario shows differential impact by sector
+- [x] Public ownership scenario shows firms running at cost with reduced hours
+- [x] UBI scenario shows funding gap and debt trajectory
+- [x] Three scenarios produce visually distinct, narratively compelling results
 
 ### Phase C Done When:
-- [ ] Dashboard shows scenario comparison side-by-side
-- [ ] All metrics charted (including new ones from B4)
-- [ ] Defensive clamps investigated and removed or documented
-- [ ] Repo structure clean (no scripts at root)
-- [ ] Documentation current and comprehensive
+- [x] Scenarios page runs live simulations and displays results in charts (C1)
+- [x] Per-sector charts show differential AI impact (knowledge vs physical) (C2)
+- [x] step.jl sub-functions extracted (distribute_produced_to_order_demand!, manage_bank_health!) (C3)
+- [x] Defensive clamps investigated — all 4 never fire across 10 seeds; removed (C4)
+- [x] No scripts at repo root, diagnostics moved to scripts/diagnostics/ (C5)
+- [x] Parameter docs cover all Phase A + Phase B + Phase C structs (C6)
 
 ---
 

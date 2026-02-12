@@ -417,6 +417,66 @@ a vibrant ecosystem where failing firms exit and new entrants replace them. The 
 
 ---
 
+## Phase B: Scenario Comparison Criteria
+
+These criteria evaluate the three AI displacement scenarios. Targets are for 240-month (20-year) simulations with sectors + AI enabled (start_period=60).
+
+### Baseline (AI Displacement, No Policy)
+
+| Metric | Target | Notes |
+|--------|--------|-------|
+| Peak unemployment | > 25% | Knowledge workers displaced, demand spiral |
+| GDP decline from peak | > 30% | Aggregate demand destruction |
+| Knowledge sector unemployment | > 50% | First and hardest hit |
+| Physical sector unemployment (initial) | < 10% | Not directly affected by AI |
+| Physical sector unemployment (late) | > 15% | Demand spiral spreads |
+
+### AI + UBI
+
+| Metric | Target | Notes |
+|--------|--------|-------|
+| UBI funding gap opens | By month 84 | Tax base erosion visible |
+| Required corp tax rate | > 100% by month 120 | Impossible to fund from profits |
+| Debt/GDP | > 200% by month 180 | Unsustainable trajectory |
+| Unemployment (initial) | Lower than baseline | UBI maintains demand temporarily |
+| Income tax revenue decline | > 50% | Structural tax base problem |
+
+### AI + Public Ownership
+
+| Metric | Target | Notes |
+|--------|--------|-------|
+| Peak unemployment | < 10% | Nationalized firms keep workers |
+| GDP decline from peak | < 15% | Demand maintained |
+| Average hours per worker | Decreasing | Hours shared across workforce |
+| Public firm count | Increasing | Progressive nationalization |
+| Leisure index | Increasing | Workers get more free time |
+
+### Narrative Coherence
+
+The three scenarios should tell a clear story:
+1. **Without intervention**: AI creates a demand spiral (knowledge workers fired -> less consumption -> all sectors contract)
+2. **UBI**: Temporarily stabilizes demand, but the tax base that funds it erodes as corporate profits fall to near-zero (D5 markup competition), creating an unsustainable debt trajectory
+3. **Public ownership**: Prevents the spiral by keeping workers employed at reduced hours, running AI-automated firms at cost, and sharing productivity gains as leisure
+
+---
+
+## Model Status (as of 2026-02-11)
+
+### Baseline Economy (no AI, 5 random seeds, 240 months)
+- Unemployment: 4-6% average (target: 4-8%) -- PASS
+- GDP growth: 1-3% annual (target: 0-5%) -- PASS
+- Inflation: 1-3% annual (target: -1% to 4%) -- PASS
+- Debt/GDP: 40-80% (target: < 150%) -- PASS
+- Firm count: stable within 10% -- PASS
+
+### With Sectors + AI Enabled
+- Differential sector impact visible -- PASS
+- Knowledge sector unemployment rises first -- PASS
+- Demand spiral spreads to other sectors -- PASS
+- Tax decomposition shows structural erosion -- PASS
+
+---
+
 ## Usage
 
 Run simulations and evaluate against these criteria. If metrics consistently hit red flags:
@@ -424,4 +484,4 @@ Run simulations and evaluate against these criteria. If metrics consistently hit
 2. Check calibration (are initial conditions reasonable?)
 3. Check policy parameters (is government intervention strong enough but not unrealistic?)
 
-The goal: a stable, realistic economy that demonstrates how policy (unemployment insurance, counter-cyclical spending, job guarantee) prevents market failures.
+The goal: a stable, realistic economy that demonstrates how policy (unemployment insurance, counter-cyclical spending, job guarantee) prevents market failures — and how AI displacement challenges each policy approach differently.

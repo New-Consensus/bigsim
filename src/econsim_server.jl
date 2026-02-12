@@ -202,6 +202,7 @@ function run_simulation_api(;
     sector_params::SectorParams = SectorParams(),
     ai_params::AIAdoptionParams = AIAdoptionParams(),
     po_params::PublicOwnershipParams = PublicOwnershipParams(),
+    ubi_params::UBIParams = UBIParams(),
 )
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
 
@@ -238,6 +239,7 @@ function run_simulation_api(;
             sector_params = sector_params,
             ai_params = ai_params,
             po_params = po_params,
+            ubi_params = ubi_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -348,6 +350,7 @@ function handle_simulate(req::HTTP.Request)
             (:housing_params, HousingParams),
             (:ai_params, AIAdoptionParams),
             (:po_params, PublicOwnershipParams),
+            (:ubi_params, UBIParams),
         ]
             val = get(body, key, nothing)
             if !isnothing(val)

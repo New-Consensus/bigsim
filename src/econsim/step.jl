@@ -4,6 +4,113 @@
 using Random
 
 #==============================================================================#
+# Sub-functions extracted from step!()
+#==============================================================================#
+
+"""
+    distribute_produced_to_order_demand!(active_firms, spending_amount)
+
+Distribute spending across firms proportional to their production capacity.
+Used for investment spending, government procurement, and housing maintenance —
+all of which are "produced to order" (revenue flows but inventory is NOT depleted).
+
+BUG 24 FIX: These demand channels represent orders for custom goods/services
+(capital equipment, government contracts, maintenance work), not retail purchases.
+Revenue and sales are tracked for demand signals and money flow, but physical
+inventory is not consumed.
+"""
+function distribute_produced_to_order_demand!(active_firms::Vector{Firm}, spending_amount::Float64)
+    spending_amount <= 0 && return
+    isempty(active_firms) && return
+
+    total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
+
+    for f in active_firms
+        firm_capacity = length(f.employees) * f.productivity
+        firm_share = firm_capacity / total_capacity
+        spending_on_firm = spending_amount * firm_share
+
+        units_demanded = spending_on_firm / max(f.price, 0.01)
+        f.sales += units_demanded
+        f.revenue += spending_on_firm
+        # NOTE: inventory NOT depleted (produced to order)
+    end
+end
+
+"""
+    manage_bank_health!(cbank, govt, fiscal_params)
+
+Phase 16b: Ensure commercial bank solvency and adequate lending capacity.
+
+Three-tier intervention:
+1. Emergency recapitalization if capital goes negative (insolvent bank)
+2. Proactive capital injection if below target or lending capacity insufficient
+3. Bad debt writeoff and reserve floor maintenance
+
+This is equivalent to FDIC backstop + central bank lender of last resort.
+Most injections are central bank money creation (not government debt).
+"""
+function manage_bank_health!(cbank, govt, fiscal_params::FiscalPolicyParams)
+    # HARD FLOOR: Bank capital can NEVER be allowed to go negative
+    # A negative capital bank cannot function - it's insolvent
+    if cbank.capital < 0
+        # Emergency recapitalization - this is like a central bank backstop
+        # It's "printed money" in the sense that it creates reserves
+        emergency_injection = -cbank.capital + fiscal_params.bank_emergency_min_capital
+        cbank.capital += emergency_injection
+        cbank.reserves += emergency_injection * 0.5
+
+        # BUG 16 FIX: Emergency bank recapitalization is CENTRAL BANK money creation,
+        # not government fiscal spending. When the Fed bailed out banks in 2008-2009,
+        # it created reserves on its own balance sheet — this did NOT add to the
+        # national debt. The Treasury's TARP was separate and much smaller.
+        # Only count half as government debt (the fiscal backstop portion).
+        govt.debt += emergency_injection * 0.5
+    end
+
+    # PROACTIVE maintenance: ensure adequate lending capacity
+    # BUG 16 FIX: Only inject what's ACTUALLY needed (removed 1000 minimum floor).
+    # Previously, `max(capital_gap, capacity_gap, 1000.0)` meant at least 1000/month
+    # was injected even when the bank was fine — 12,000/year = ~6% of GDP going
+    # straight to government debt every month!
+    target_capital = max(cbank.loans_outstanding * fiscal_params.bank_min_capital_ratio, fiscal_params.bank_min_target_capital)
+
+    current_lending_capacity = lending_capacity(cbank)
+
+    if cbank.capital < target_capital || current_lending_capacity < fiscal_params.bank_min_lending_capacity
+        # Only inject the actual gap — no arbitrary minimum
+        capital_gap = max(0.0, target_capital - cbank.capital)
+        capacity_gap = current_lending_capacity < fiscal_params.bank_min_lending_capacity ?
+                       (fiscal_params.bank_min_lending_capacity - current_lending_capacity) : 0.0
+
+        proactive_injection = max(capital_gap, capacity_gap)
+        proactive_injection = min(proactive_injection, fiscal_params.bank_max_injection_per_period)
+
+        if proactive_injection > 0
+            cbank.capital += proactive_injection
+            cbank.reserves += proactive_injection * fiscal_params.bank_reserve_injection_ratio
+
+            # Central bank money creation — does NOT add to government debt.
+            # This is monetary policy (like QE), not fiscal policy.
+            # The central bank's balance sheet expands, but government debt doesn't.
+        end
+    end
+
+    # Bad debt forgiveness: slowly clear loan loss provisions
+    if cbank.loan_loss_provision > 0
+        writeoff = cbank.loan_loss_provision * fiscal_params.bank_bad_debt_writeoff_rate
+        cbank.loan_loss_provision -= writeoff
+    end
+
+    # Also inject reserves directly if needed for lending
+    if cbank.reserves < cbank.deposits * fiscal_params.bank_reserve_floor_ratio
+        reserve_injection = cbank.deposits * fiscal_params.bank_reserve_floor_ratio - cbank.reserves
+        cbank.reserves += reserve_injection
+        # This is central bank money creation - not government debt
+    end
+end
+
+#==============================================================================#
 # Step Function
 #==============================================================================#
 
@@ -96,6 +203,7 @@ function step!(
     sector_params::SectorParams = SectorParams(),
     ai_params::AIAdoptionParams = AIAdoptionParams(),
     po_params::PublicOwnershipParams = PublicOwnershipParams(),
+    ubi_params::UBIParams = UBIParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -732,6 +840,29 @@ function step!(
     housing_construction = run_housing_construction!(housing, available_credit)
     
     #==========================================================================
+    # Phase 9c: UBI DISTRIBUTION (when enabled via UBIParams)
+    # - Monthly UBI payment to every household
+    # - Funded via deficit (govt debt) or corporate tax increase
+    # - Must happen BEFORE consumption so households can spend UBI income
+    ==========================================================================#
+    if ubi_params.enabled && economy.step >= ubi_params.start_period
+        ubi_total = 0.0
+        for h in households
+            h.income += ubi_params.amount_per_household
+            h.wealth += ubi_params.amount_per_household
+            ubi_total += ubi_params.amount_per_household
+        end
+        if ubi_params.funding_source == :corporate_tax
+            # Gradually increase corporate tax rate
+            target_rate = govt.corporate_tax_rate + ubi_params.corporate_tax_increase
+            govt.corporate_tax_rate += (target_rate - govt.corporate_tax_rate) * 0.02
+        end
+        govt.spending += ubi_total
+        govt.debt += ubi_total  # Always debt-fund initially; tax revenue offsets next period
+        govt.ubi_cost_this_period = ubi_total
+    end
+
+    #==========================================================================
     # Phase 10: CONSUMPTION PHASE
     # - Calculate desired consumption for each household
     ==========================================================================#
@@ -760,89 +891,24 @@ function step!(
         unemployment_benefit_rate = fund.benefit_rate
     )
     
-    # ========== INVESTMENT SPENDING (Inter-firm demand) ==========
-    # Investment creates demand for capital goods from other firms
-    # This is the KEY mechanism that closes the savings→investment leak
-    #
-    # BUG 24 FIX: Investment spending represents ORDERS for capital goods,
-    # which are produced to order, not drawn from retail inventory.
-    # Revenue and sales are tracked (for demand signals and money flow),
-    # but physical inventory is NOT depleted. This is consistent with how
-    # capital goods work in reality: a factory orders a new machine, the
-    # machine manufacturer builds it to spec, it doesn't sit on a shelf.
-    
-    if total_investment > 0 && !isempty(active_firms)
-        total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
-        
-        for f in active_firms
-            firm_capacity = length(f.employees) * f.productivity
-            firm_share = firm_capacity / total_capacity
-            inv_spending_on_firm = total_investment * firm_share
-            
-            units_demanded = inv_spending_on_firm / max(f.price, 0.01)
-            # Capital goods are produced to order, not from retail inventory
-            f.sales += units_demanded
-            f.revenue += inv_spending_on_firm
-            # NOTE: inventory NOT depleted (produced to order)
-        end
-    end
-    
-    # ========== GOVERNMENT SPENDING (Simple Distribution) ==========
-    # Government buys from all firms proportionally (simplified)
-    #
-    # BUG 24 FIX: Government procurement is produced to order (defense
-    # contracts, infrastructure, services). It generates revenue and
-    # demand signals but doesn't deplete consumer goods inventory.
-    # In reality, government spending goes through procurement contracts
-    # with months/years of lead time — it's not buying off the shelf.
-    
-    if govt.spending > 0 && !isempty(active_firms)
-        total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
-        
-        for f in active_firms
-            firm_capacity = length(f.employees) * f.productivity
-            firm_share = firm_capacity / total_capacity
-            govt_spending_on_firm = govt.spending * firm_share
-            
-            units_demanded = govt_spending_on_firm / max(f.price, 0.01)
-            # Government contracts: produced to order
-            f.sales += units_demanded
-            f.revenue += govt_spending_on_firm
-            # NOTE: inventory NOT depleted (produced to order)
-        end
-    end
-    
-    # ========== HOUSING MAINTENANCE SPENDING (Demand Recirculation) ==========
-    # Housing operating costs (maintenance, repairs, property services) flow to firms.
-    # Without this, 30% of all rent is DESTROYED — a massive demand leak.
-    #
-    # BUG 24 FIX: Maintenance services are performed on-site, not drawn
-    # from retail inventory. Revenue flows but no inventory depletion.
+    # ========== PRODUCED-TO-ORDER DEMAND CHANNELS ==========
+    # Investment, government, and housing maintenance spending all follow the same
+    # pattern: spending is distributed across firms proportional to capacity,
+    # generating revenue/sales but NOT depleting retail inventory (BUG 24 FIX).
+
+    # Investment spending — capital goods produced to order
+    distribute_produced_to_order_demand!(active_firms, total_investment)
+
+    # Government procurement — contracts, infrastructure, services
+    distribute_produced_to_order_demand!(active_firms, govt.spending)
+
+    # Housing maintenance — repairs, property services
     housing_maintenance = housing.operating_costs_this_period
-    if housing_maintenance > 0 && !isempty(active_firms)
-        total_capacity = sum(length(f.employees) * f.productivity for f in active_firms; init=1.0)
-        
-        for f in active_firms
-            firm_capacity = length(f.employees) * f.productivity
-            firm_share = firm_capacity / total_capacity
-            maint_on_firm = housing_maintenance * firm_share
-            
-            units_demanded = maint_on_firm / max(f.price, 0.01)
-            # Services: no physical inventory consumed
-            f.sales += units_demanded
-            f.revenue += maint_on_firm
-            # NOTE: inventory NOT depleted (services, not physical goods)
-        end
-    end
+    distribute_produced_to_order_demand!(active_firms, housing_maintenance)
     
     # Add revenue to firm cash (money flows from households, government, inter-firm, and housing)
     for firm in active_firms
         firm.cash += firm.revenue
-        
-        # Safety bounds to prevent numerical explosion
-        firm.cash = clamp(firm.cash, -1e9, 1e9)
-        firm.inventory = clamp(firm.inventory, 0.0, 1e6)
-        firm.revenue = clamp(firm.revenue, 0.0, 1e6)
     end
     
     #==========================================================================
@@ -1110,8 +1176,6 @@ function step!(
         for h in unemployed_households
             h.income += benefit_per_person_actual
             h.wealth += benefit_per_person_actual
-            # Safety bound
-            h.wealth = clamp(h.wealth, 0.0, 1e6)
         end
     end
     
@@ -1207,71 +1271,15 @@ function step!(
     
     #==========================================================================
     # Phase 16b: BANK HEALTH MANAGEMENT (CRITICAL)
-    # 
+    #
     # Key insight: A functioning banking system is essential for the economy.
     # Bank failures cause cascading firm failures (credit crunch).
     # Government MUST maintain bank solvency - this is non-negotiable.
-    # 
+    #
     # This is equivalent to: FDIC, TARP, ECB bank backstop, etc.
     ==========================================================================#
-    
-    # HARD FLOOR: Bank capital can NEVER be allowed to go negative
-    # A negative capital bank cannot function - it's insolvent
-    if cbank.capital < 0
-        # Emergency recapitalization - this is like a central bank backstop
-        # It's "printed money" in the sense that it creates reserves
-        emergency_injection = -cbank.capital + fiscal_params.bank_emergency_min_capital
-        cbank.capital += emergency_injection
-        cbank.reserves += emergency_injection * 0.5
-        
-        # BUG 16 FIX: Emergency bank recapitalization is CENTRAL BANK money creation,
-        # not government fiscal spending. When the Fed bailed out banks in 2008-2009,
-        # it created reserves on its own balance sheet — this did NOT add to the
-        # national debt. The Treasury's TARP was separate and much smaller.
-        # Only count half as government debt (the fiscal backstop portion).
-        govt.debt += emergency_injection * 0.5
-    end
-    
-    # PROACTIVE maintenance: ensure adequate lending capacity
-    # BUG 16 FIX: Only inject what's ACTUALLY needed (removed 1000 minimum floor).
-    # Previously, `max(capital_gap, capacity_gap, 1000.0)` meant at least 1000/month
-    # was injected even when the bank was fine — 12,000/year = ~6% of GDP going
-    # straight to government debt every month!
-    target_capital = max(cbank.loans_outstanding * fiscal_params.bank_min_capital_ratio, fiscal_params.bank_min_target_capital)
 
-    current_lending_capacity = lending_capacity(cbank)
-
-    if cbank.capital < target_capital || current_lending_capacity < fiscal_params.bank_min_lending_capacity
-        # Only inject the actual gap — no arbitrary minimum
-        capital_gap = max(0.0, target_capital - cbank.capital)
-        capacity_gap = current_lending_capacity < fiscal_params.bank_min_lending_capacity ?
-                       (fiscal_params.bank_min_lending_capacity - current_lending_capacity) : 0.0
-
-        proactive_injection = max(capital_gap, capacity_gap)
-        proactive_injection = min(proactive_injection, fiscal_params.bank_max_injection_per_period)
-
-        if proactive_injection > 0
-            cbank.capital += proactive_injection
-            cbank.reserves += proactive_injection * fiscal_params.bank_reserve_injection_ratio
-            
-            # Central bank money creation — does NOT add to government debt.
-            # This is monetary policy (like QE), not fiscal policy.
-            # The central bank's balance sheet expands, but government debt doesn't.
-        end
-    end
-    
-    # Bad debt forgiveness: slowly clear loan loss provisions
-    if cbank.loan_loss_provision > 0
-        writeoff = cbank.loan_loss_provision * fiscal_params.bank_bad_debt_writeoff_rate
-        cbank.loan_loss_provision -= writeoff
-    end
-
-    # Also inject reserves directly if needed for lending
-    if cbank.reserves < cbank.deposits * fiscal_params.bank_reserve_floor_ratio
-        reserve_injection = cbank.deposits * fiscal_params.bank_reserve_floor_ratio - cbank.reserves
-        cbank.reserves += reserve_injection
-        # This is central bank money creation - not government debt
-    end
+    manage_bank_health!(cbank, govt, fiscal_params)
     
     #==========================================================================
     # Phase 16c: FINAL DEBT CEILING CHECK (HARD CAP)
@@ -1373,6 +1381,7 @@ function run_simulation(
     sector_params::SectorParams = SectorParams(),
     ai_params::AIAdoptionParams = AIAdoptionParams(),
     po_params::PublicOwnershipParams = PublicOwnershipParams(),
+    ubi_params::UBIParams = UBIParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1407,6 +1416,7 @@ function run_simulation(
             sector_params = sector_params,
             ai_params = ai_params,
             po_params = po_params,
+            ubi_params = ubi_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -1454,6 +1464,7 @@ function run_simulation_with_economy(
     sector_params::SectorParams = SectorParams(),
     ai_params::AIAdoptionParams = AIAdoptionParams(),
     po_params::PublicOwnershipParams = PublicOwnershipParams(),
+    ubi_params::UBIParams = UBIParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1482,6 +1493,7 @@ function run_simulation_with_economy(
             sector_params = sector_params,
             ai_params = ai_params,
             po_params = po_params,
+            ubi_params = ubi_params,
             rng = rng,
             last_metrics = last_metrics
         )

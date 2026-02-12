@@ -217,6 +217,14 @@ export interface PublicOwnershipParamsConfig {
   nationalization_rate?: number;
 }
 
+export interface UBIParamsConfig {
+  enabled?: boolean;
+  start_period?: number;
+  amount_per_household?: number;
+  funding_source?: 'deficit' | 'corporate_tax';
+  corporate_tax_increase?: number;
+}
+
 export interface EconSimConfig {
   n_households: number;
   n_firms: number;
@@ -252,6 +260,7 @@ export interface EconSimConfig {
   sector_params?: SectorParamsConfig;
   ai_params?: AIAdoptionParamsConfig;
   po_params?: PublicOwnershipParamsConfig;
+  ubi_params?: UBIParamsConfig;
 }
 
 export interface StepMetrics {
@@ -380,7 +389,7 @@ export async function runEconSimulation(config: Partial<EconSimConfig> = {}): Pr
     'investment_params', 'firm_dynamics_params', 'productivity_params',
     'pricing_params', 'job_search_params', 'fiscal_params',
     'production_params', 'labor_market_params', 'housing_params',
-    'sector_params', 'ai_params', 'po_params',
+    'sector_params', 'ai_params', 'po_params', 'ubi_params',
   ] as const;
   for (const key of structKeys) {
     if (config[key] !== undefined) body[key] = config[key];

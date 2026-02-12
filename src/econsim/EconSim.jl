@@ -91,6 +91,9 @@ export AIAdoptionParams
 # Export public ownership types (Phase B3)
 export PublicOwnershipParams
 
+# Export UBI params (Phase C)
+export UBIParams
+
 # Export housing functions
 export initialize_housing!
 export collect_rent!
@@ -282,6 +285,8 @@ include("step.jl")
 export step!
 export run_simulation
 export run_simulation_with_economy
+export distribute_produced_to_order_demand!
+export manage_bank_health!
 
 #==============================================================================#
 # Scenario Integration (Phase 5)

@@ -109,6 +109,21 @@ all firms are private and behavior is identical to the pre-public-ownership mode
     nationalization_rate::Int = 2                        # Max firms nationalized per period
 end
 
+"""
+    UBIParams
+
+Parameters for Universal Basic Income. When enabled=false (default),
+no UBI payments occur. This struct allows UBI to be activated directly
+via API params (complementing the scenario-system UBI).
+"""
+@kwdef struct UBIParams
+    enabled::Bool = false
+    start_period::Int = 72                     # Month when UBI begins (default: year 6)
+    amount_per_household::Float64 = 5.0        # Monthly UBI payment per household
+    funding_source::Symbol = :deficit          # :deficit or :corporate_tax
+    corporate_tax_increase::Float64 = 0.10     # If funding_source == :corporate_tax
+end
+
 #==============================================================================#
 # Parameter Structs
 #==============================================================================#

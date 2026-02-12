@@ -171,6 +171,179 @@ export function LaborShareChart({ data, title = 'Labor Share & Inequality' }: Ch
 }
 
 // ============================================================
+// Per-Sector Charts (Phase C2)
+// ============================================================
+
+const SECTOR_COLORS: Record<string, string> = {
+  knowledge: '#ef4444',  // red
+  physical: '#3b82f6',   // blue
+  hybrid: '#f59e0b',     // amber
+  ai_native: '#a855f7',  // purple
+  general: '#6b7280',    // gray
+};
+
+const SECTOR_LABELS: Record<string, string> = {
+  knowledge: 'Knowledge',
+  physical: 'Physical',
+  hybrid: 'Hybrid',
+  ai_native: 'AI-Native',
+  general: 'General',
+};
+
+function getSectorNames(data: StepMetrics[]): string[] {
+  for (const d of data) {
+    if (d.sector_names && d.sector_names.length > 0) {
+      return d.sector_names;
+    }
+  }
+  return [];
+}
+
+function sectorColor(name: string): string {
+  return SECTOR_COLORS[name] ?? '#6b7280';
+}
+
+function sectorLabel(name: string): string {
+  return SECTOR_LABELS[name] ?? name;
+}
+
+export function SectorUnemploymentChart({ data, title = 'Unemployment by Sector' }: ChartProps) {
+  const sectors = getSectorNames(data);
+  if (sectors.length === 0) return null;
+
+  const chartData = data.map((d) => {
+    const row: Record<string, number> = { year: d.step / 12 };
+    row['economy'] = (d.unemployment_rate ?? 0) * 100;
+    sectors.forEach((s, i) => {
+      row[s] = ((d.sector_unemployment?.[i] ?? 0) * 100);
+    });
+    return row;
+  });
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis tickFormatter={(v) => `${v.toFixed(0)}%`} />
+          <Tooltip
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+            formatter={(value) => [`${Number(value ?? 0).toFixed(1)}%`]}
+          />
+          <Legend />
+          {sectors.map((s) => (
+            <Line key={s} type="monotone" dataKey={s} stroke={sectorColor(s)} name={sectorLabel(s)} strokeWidth={2} dot={false} />
+          ))}
+          <Line type="monotone" dataKey="economy" stroke="#ffffff" name="Economy-wide" strokeWidth={2} strokeDasharray="6 3" dot={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function SectorEmploymentChart({ data, title = 'Employment by Sector' }: ChartProps) {
+  const sectors = getSectorNames(data);
+  if (sectors.length === 0) return null;
+
+  const chartData = data.map((d) => {
+    const row: Record<string, number> = { year: d.step / 12 };
+    sectors.forEach((s, i) => {
+      row[s] = d.sector_employment?.[i] ?? 0;
+    });
+    return row;
+  });
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <AreaChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis />
+          <Tooltip labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`} />
+          <Legend />
+          {sectors.map((s) => (
+            <Area key={s} type="monotone" dataKey={s} stackId="1" stroke={sectorColor(s)} fill={sectorColor(s)} fillOpacity={0.4} name={sectorLabel(s)} />
+          ))}
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function SectorWageChart({ data, title = 'Average Wage by Sector' }: ChartProps) {
+  const sectors = getSectorNames(data);
+  if (sectors.length === 0) return null;
+
+  const chartData = data.map((d) => {
+    const row: Record<string, number> = { year: d.step / 12 };
+    row['economy'] = d.avg_wage ?? 0;
+    sectors.forEach((s, i) => {
+      row[s] = d.sector_avg_wage?.[i] ?? 0;
+    });
+    return row;
+  });
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis />
+          <Tooltip labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`} />
+          <Legend />
+          {sectors.map((s) => (
+            <Line key={s} type="monotone" dataKey={s} stroke={sectorColor(s)} name={sectorLabel(s)} strokeWidth={2} dot={false} />
+          ))}
+          <Line type="monotone" dataKey="economy" stroke="#ffffff" name="Economy-wide" strokeWidth={1} strokeDasharray="6 3" dot={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function SectorAIAdoptionChart({ data, title = 'AI Adoption by Sector' }: ChartProps) {
+  const sectors = getSectorNames(data);
+  if (sectors.length === 0) return null;
+
+  const chartData = data.map((d) => {
+    const row: Record<string, number> = { year: d.step / 12 };
+    row['economy'] = (d.avg_ai_adoption ?? 0) * 100;
+    sectors.forEach((s, i) => {
+      row[s] = ((d.sector_ai_adoption?.[i] ?? 0) * 100);
+    });
+    return row;
+  });
+
+  return (
+    <div className="bg-white rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" tickFormatter={(v) => `${v.toFixed(0)}y`} />
+          <YAxis tickFormatter={(v) => `${v.toFixed(0)}%`} />
+          <Tooltip
+            labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`}
+            formatter={(value) => [`${Number(value ?? 0).toFixed(1)}%`]}
+          />
+          <Legend />
+          {sectors.map((s) => (
+            <Line key={s} type="monotone" dataKey={s} stroke={sectorColor(s)} name={sectorLabel(s)} strokeWidth={2} dot={false} />
+          ))}
+          <Line type="monotone" dataKey="economy" stroke="#ffffff" name="Economy-wide" strokeWidth={1} strokeDasharray="6 3" dot={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+// ============================================================
 // Wage Distribution Charts
 // ============================================================
 

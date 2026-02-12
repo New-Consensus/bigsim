@@ -181,16 +181,166 @@ Complete inventory of all tunable parameters with current values, realistic rang
 
 ---
 
-## 12. Labor Market Constants (Hardcoded)
+## 12. FiscalPolicyParams (Phase A — extracted from step.jl)
 
-| Constant | Value | Location | Notes |
-|----------|-------|----------|-------|
-| `SALES_HISTORY_LENGTH` | 6 | labor_market.jl | EMA window |
-| `EMA_ALPHA` | 0.3 | labor_market.jl | Smoothing factor |
-| `MAX_WORKFORCE_CHANGE_RATE` | 0.10 | labor_market.jl | 10% hiring cap |
-| `MAX_LAYOFF_RATE` | 0.05 | labor_market.jl | 5% layoff cap |
-| Blending: old/new | 0.92/0.08 | labor_market.jl | Employment inertia |
-| Max change cap | 8% | labor_market.jl | Additional smoothing |
+40 fields covering COLA adjustments, government spending rules, debt management, government employment, and bank health backstop. Key fields:
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `cola_target_annual` | 0.00145 | Monthly COLA target (1.75% annual) |
+| `cola_severe_slack_threshold` | 0.10 | Unemployment above which COLA is suppressed |
+| `cola_tight_labor_threshold` | 0.04 | Unemployment below which COLA is boosted |
+| `govt_wage_multiplier` | 0.80 | Government wage as fraction of market average |
+| `spending_multiplier_cap` | 2.5 | Max counter-cyclical spending multiplier |
+| `spending_multiplier_floor` | 0.70 | Min spending multiplier (even in booms) |
+| `max_spending_gdp_fraction` | 0.50 | Hard cap on government spending as fraction of monthly GDP |
+| `mild_consolidation_threshold` | 0.60 | Debt/GDP ratio triggering mild consolidation |
+| `severe_debt_threshold` | 2.5 | Debt/GDP ratio triggering severe cuts |
+| `debt_hard_cap` | 3.0 | Maximum allowed debt/GDP before restructuring |
+| `bank_emergency_min_capital` | 100.0 | Floor capital after emergency recapitalization |
+| `bank_min_capital_ratio` | 0.08 | Target capital as fraction of loans outstanding |
+| `bank_max_injection_per_period` | 500.0 | Max proactive bank injection per period |
+
+---
+
+## 13. ProductionParams (Phase A — extracted from step.jl)
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `inventory_replenishment_speed` | 0.30 | Fraction of inventory gap replenished per period |
+| `production_buffer` | 0.05 | Extra production over demand forecast |
+| `min_production_rate` | 0.50 | Minimum output as fraction of capacity |
+| `price_adjustment_speed` | 0.10 | Monthly price adjustment toward target |
+| `depreciation_cost_wage_multiplier` | 0.15 | Depreciation cost as fraction of average wage |
+| `depreciation_cost_floor` | 0.5 | Minimum depreciation cost per unit |
+
+---
+
+## 14. LaborMarketParams (Phase A — extracted from labor_market.jl constants)
+
+24 fields covering demand forecasting, hiring friction, separation rates, and counter-cyclical hiring caps. Key fields:
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `sales_history_length` | 6 | EMA window length |
+| `ema_alpha` | 0.3 | Smoothing factor for demand forecasting |
+| `max_workforce_change_rate` | 0.10 | Max hiring/period as fraction of current workforce |
+| `max_layoff_rate` | 0.05 | Max layoffs/period |
+| `natural_separation_rate` | 0.005 | Monthly voluntary quit rate |
+| `cap_rate_high_unemp` | 0.020 | Hiring cap when unemployment > 15% |
+| `cap_rate_normal` | 0.015 | Hiring cap under normal conditions |
+| `high_unemp_threshold` | 0.15 | Threshold for counter-cyclical hiring boost |
+
+---
+
+## 15. SectorParams (Phase B1 — Sectoral Heterogeneity)
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enabled` | false | Toggle sectors on/off. False = single-sector baseline. |
+| `cross_sector_search_prob` | 0.03 | Monthly prob unemployed worker searches outside sector |
+| `retraining_months` | 6 | Months unemployed before eligible for cross-sector match |
+| `retraining_success_prob` | 0.10 | Monthly prob of successful cross-sector job match |
+| `entry_sector_profit_weight` | 0.7 | How much sector profitability drives new firm sector choice |
+
+**SectorConfig** (per-sector properties, held in `sectors::Vector{SectorConfig}`):
+
+| Field | Description |
+|-------|-------------|
+| `name` | Sector identifier (:knowledge, :physical, :hybrid, :ai_native) |
+| `ai_susceptibility` | 0.0-1.0, fraction of jobs automatable by AI |
+| `base_productivity_mult` | Productivity relative to economy average |
+| `wage_premium` | Wage relative to base_wage (knowledge=1.5, physical=0.85) |
+| `initial_firm_fraction` | What fraction of firms start in this sector |
+| `initial_worker_fraction` | What fraction of workers start with sector skills |
+
+Default AI sectors: `default_ai_sectors()` returns knowledge (30%, susceptibility 0.95), physical (35%, susceptibility 0.10), hybrid (25%, susceptibility 0.50), ai_native (10%, susceptibility 0.0).
+
+---
+
+## 16. AIAdoptionParams (Phase B2 — Endogenous AI Adoption)
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enabled` | false | Toggle AI adoption on/off |
+| `start_period` | 60 | Month when AI becomes available (year 5) |
+| `base_cost_per_worker` | 50.0 | Capital cost to automate one worker-equivalent |
+| `profitability_threshold` | 0.05 | Min profit rate to consider adoption |
+| `competitor_pressure_weight` | 0.3 | How much sector adoption pushes non-adopters |
+| `adoption_decision_prob` | 0.10 | Monthly prob of non-adopting firm considering it |
+| `learning_curve_months` | 12 | Months to reach full AI productivity |
+| `ai_productivity_multiplier` | 4.0 | Max productivity multiplier at full adoption |
+| `displacement_speed` | 0.05 | Max fraction of workforce displaced per month |
+| `ai_maintenance_cost_rate` | 0.02 | Monthly maintenance cost as fraction of AI capital |
+
+---
+
+## 17. PublicOwnershipParams (Phase B3 — Nationalization)
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enabled` | false | Toggle public ownership on/off |
+| `nationalization_adoption_threshold` | 0.5 | AI adoption level to trigger nationalization |
+| `nationalization_profit_threshold` | 0.20 | Profit margin to trigger nationalization |
+| `public_markup` | 0.02 | Public firms' markup (near cost) |
+| `public_wage_floor` | 1.0 | Public firm wage as multiple of sector average |
+| `min_hours` | 0.50 | Minimum hours per worker (half time) |
+| `hours_reduction_speed` | 0.05 | Monthly fraction of hours gap closed |
+| `nationalization_rate` | 2 | Max firms nationalized per period |
+
+---
+
+## 18. UBIParams (Phase C — Universal Basic Income)
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enabled` | false | Toggle UBI on/off |
+| `start_period` | 72 | Month when UBI begins (year 6) |
+| `amount_per_household` | 5.0 | Monthly UBI payment per household |
+| `funding_source` | :deficit | :deficit or :corporate_tax |
+| `corporate_tax_increase` | 0.10 | Additional corporate tax if funding_source is :corporate_tax |
+
+---
+
+## 19. PricingParams (Extended in Phase B4 — D5 Resolution)
+
+In addition to base pricing fields (min/max/target markup, adjustment speeds):
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `competition_markup_floor` | 0.02 | Absolute minimum markup even in perfect competition |
+| `markup_target_competition_sensitivity` | 0.5 | How much sector AI adoption lowers markup target |
+
+When AI adoption is high in a sector, the markup reversion target drops toward the floor, allowing profit erosion without breaking baseline stability.
+
+---
+
+## 20. JobSearchParams
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `employed_search_prob` | 0.05 | Monthly prob employed worker searches |
+| `unemployed_search_prob` | 0.80 | Monthly prob unemployed worker searches |
+| `search_sample_size` | 5 | Number of firms sampled per search |
+| `quit_threshold` | 0.10 | Min wage improvement to quit current job |
+| `min_tenure_to_quit` | 3 | Months before eligible to quit |
+| `wage_posting_adjustment` | 0.05 | Speed of posted wage adjustment |
+| `target_turnover` | 0.02 | Target monthly turnover rate |
+| `raise_existing_wages` | true | Whether firms raise existing employee wages |
+
+---
+
+## 21. HousingParams
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `rent_to_income_target` | 0.30 | Target rent as fraction of average income |
+| `vacancy_target` | 0.05 | Target vacancy rate |
+| `construction_rate` | 0.002 | Monthly new housing as fraction of stock |
+| `operating_cost_rate` | 0.30 | Operating costs as fraction of rental income |
+| `landlord_share` | 0.50 | Profits distributed to top-wealth households |
+| `max_rent_increase` | 0.02 | Max monthly rent increase |
+| `max_rent_decrease` | 0.01 | Max monthly rent decrease |
 
 ---
 
@@ -228,13 +378,33 @@ investment_params.dividend_rate = 0.50  # from 0.70
 
 ### Experiment 3: Labor Flexibility
 ```julia
-# In labor_market.jl constants:
-MAX_LAYOFF_RATE = 0.08  # from 0.05
-# In calculate_target_employees:
-blending = 0.85 old + 0.15 new  # from 0.92/0.08
+labor_market_params = LaborMarketParams(max_layoff_rate=0.08, max_workforce_change_rate=0.15)
 ```
 **Hypothesis**: More labor flexibility = faster adjustment to shocks
 
+### Experiment 4: AI Displacement (Phase B)
+```julia
+sector_params = SectorParams(enabled=true, sectors=default_ai_sectors())
+ai_params = AIAdoptionParams(enabled=true, start_period=60)
+```
+**Expected**: Knowledge-sector unemployment spikes, demand spiral spreads to other sectors
+
+### Experiment 5: AI + Public Ownership (Phase B)
+```julia
+sector_params = SectorParams(enabled=true, sectors=default_ai_sectors())
+ai_params = AIAdoptionParams(enabled=true, start_period=60)
+po_params = PublicOwnershipParams(enabled=true)
+```
+**Expected**: Firms nationalized at cost, hours reduced, unemployment stays low
+
+### Experiment 6: AI + UBI (Phase B/C)
+```julia
+sector_params = SectorParams(enabled=true, sectors=default_ai_sectors())
+ai_params = AIAdoptionParams(enabled=true, start_period=60)
+ubi_params = UBIParams(enabled=true, start_period=72, amount_per_household=5.0)
+```
+**Expected**: UBI temporarily stabilizes demand, but tax base erodes, debt explodes
+
 ---
 
-*Last updated: 2026-02-01*
+*Last updated: 2026-02-11*

@@ -1,8 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { runEconSimulation, StepMetrics, EconSimResult } from '@/lib/econsim-api';
+import {
+  SectorUnemploymentChart,
+  SectorAIAdoptionChart,
+  SectorEmploymentChart,
+  AIAdoptionChart,
+  TaxDecompositionChart,
+  UBIFundingGapChart,
+  PublicOwnershipChart,
+  LaborShareChart,
+} from '@/components/PhaseB_Charts';
+import { UnemploymentChart, GDPChart } from '@/components/EconSimCharts';
+import { DebtGDPChart } from '@/components/ExpandedCharts';
 import { 
   FlaskConical,
   AlertTriangle,
@@ -205,8 +218,94 @@ function Timeline({
   );
 }
 
+// Scenario preset configurations for the API
+const SCENARIO_CONFIGS = {
+  baseline: {
+    sector_params: { enabled: true },
+    ai_params: { enabled: true, start_period: 60 },
+  },
+  ubi: {
+    sector_params: { enabled: true },
+    ai_params: { enabled: true, start_period: 60 },
+    ubi_params: { enabled: true, start_period: 72, amount_per_household: 5.0, funding_source: 'deficit' as const },
+  },
+  public: {
+    sector_params: { enabled: true },
+    ai_params: { enabled: true, start_period: 60 },
+    po_params: { enabled: true },
+  },
+};
+
+interface ScenarioResults {
+  baseline: EconSimResult | null;
+  ubi: EconSimResult | null;
+  public: EconSimResult | null;
+}
+
+interface TabDataProps {
+  data: StepMetrics[] | null;
+  allResults: ScenarioResults;
+}
+
+// Lazy-load recharts for comparison chart (same as PhaseB_Charts pattern)
+const ComparisonChartInner = dynamic(
+  () => import('recharts').then((mod) => {
+    const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = mod;
+
+    function CompChart({ chartData, title, yFmt }: { chartData: Record<string, number>[]; title: string; yFmt?: (v: number) => string }) {
+      return (
+        <div className="bg-[var(--nc-dark-90)] rounded-lg p-4">
+          <h4 className="text-sm font-semibold text-gray-300 mb-3">{title}</h4>
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+              <XAxis dataKey="year" tickFormatter={(v: number) => `${v.toFixed(0)}y`} stroke="#6b7280" />
+              <YAxis tickFormatter={yFmt} stroke="#6b7280" />
+              <Tooltip labelFormatter={(v) => `Year ${Number(v).toFixed(1)}`} contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
+              <Legend />
+              <Line type="monotone" dataKey="No Policy" stroke="#ef4444" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="UBI" stroke="#f59e0b" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="Public Ownership" stroke="#10b981" strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      );
+    }
+    return { default: CompChart };
+  }),
+  { ssr: false }
+);
+
+// Comparison chart: overlay unemployment from all 3 scenarios
+function ScenarioComparisonChart({ allResults, metric }: { allResults: ScenarioResults; metric: 'unemployment' | 'gdp' }) {
+  const baseline = allResults.baseline?.history;
+  const ubi = allResults.ubi?.history;
+  const pub = allResults.public?.history;
+  if (!baseline) return null;
+
+  const maxLen = Math.max(baseline?.length ?? 0, ubi?.length ?? 0, pub?.length ?? 0);
+  const chartData = Array.from({ length: maxLen }, (_, i) => {
+    const row: Record<string, number> = { year: (i + 1) / 12 };
+    if (metric === 'unemployment') {
+      if (baseline?.[i]) row['No Policy'] = (baseline[i].unemployment_rate ?? 0) * 100;
+      if (ubi?.[i]) row['UBI'] = (ubi[i].unemployment_rate ?? 0) * 100;
+      if (pub?.[i]) row['Public Ownership'] = (pub[i].unemployment_rate ?? 0) * 100;
+    } else {
+      if (baseline?.[i]) row['No Policy'] = baseline[i].gdp ?? 0;
+      if (ubi?.[i]) row['UBI'] = ubi[i].gdp ?? 0;
+      if (pub?.[i]) row['Public Ownership'] = pub[i].gdp ?? 0;
+    }
+    return row;
+  });
+
+  const title = metric === 'unemployment' ? 'Unemployment: Three Scenarios' : 'GDP: Three Scenarios';
+  const yFmt = metric === 'unemployment' ? (v: number) => `${v.toFixed(0)}%` : undefined;
+
+  return <ComparisonChartInner chartData={chartData} title={title} yFmt={yFmt} />;
+}
+
 // Tab content components
-function BaselineTab() {
+function BaselineTab({ data, allResults }: TabDataProps) {
   const causalChainDiagram = `flowchart LR
     A[🤖 AI Permanently<br/>Replaces 25%<br/>of Workers] --> B[📉 Mass<br/>Layoffs]
     B --> C[💸 Less Consumer<br/>Spending]
@@ -294,30 +393,59 @@ function BaselineTab() {
       <div>
         <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
           <TrendingDown className="w-7 h-7 text-red-400" />
-          Outcome by Year 10
+          Outcome by Year 20
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatBox label="Unemployment" value="40-50%*" trend="up" color="red" />
-          <StatBox label="GDP Change" value="-50%" trend="down" color="red" />
-          <StatBox label="Government Debt" value="Unserviceable" color="red" />
-          <StatBox label="Social Stability" value="Collapse" color="red" />
-        </div>
-        <p className="text-gray-500 text-xs mt-3 italic">*Placeholder: exact figures will come from 1M household simulation</p>
+        {data ? (() => {
+          const finalStep = data[data.length - 1];
+          const peakUnemp = Math.max(...data.map(d => d.unemployment_rate ?? 0)) * 100;
+          const initialGdp = data[0]?.gdp ?? 1;
+          const minGdp = Math.min(...data.map(d => d.gdp ?? Infinity));
+          const gdpChange = ((minGdp - initialGdp) / initialGdp * 100);
+          const debtGdp = (finalStep?.debt_to_gdp ?? 0) * 100;
+          return (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <StatBox label="Peak Unemployment" value={`${peakUnemp.toFixed(0)}%`} trend="up" color="red" />
+              <StatBox label="GDP Change" value={`${gdpChange.toFixed(0)}%`} trend="down" color="red" />
+              <StatBox label="Debt/GDP" value={`${debtGdp.toFixed(0)}%`} color="red" />
+              <StatBox label="Social Stability" value="Collapse" color="red" />
+            </div>
+          );
+        })() : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <StatBox label="Peak Unemployment" value="--" color="default" />
+            <StatBox label="GDP Change" value="--" color="default" />
+            <StatBox label="Debt/GDP" value="--" color="default" />
+            <StatBox label="Social Stability" value="--" color="default" />
+          </div>
+        )}
       </div>
 
-      {/* Chart Placeholder */}
-      <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border-2 border-dashed border-red-500/30">
-        <div className="text-center py-12">
-          <TrendingDown className="w-12 h-12 text-red-400/50 mx-auto mb-4" />
-          <p className="text-gray-500 text-sm">Interactive simulation chart coming soon</p>
-          <p className="text-gray-600 text-xs mt-1">Run your own simulation to see these dynamics in action</p>
+      {/* Live Charts */}
+      {data ? (
+        <div className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <SectorUnemploymentChart data={data} title="Unemployment by Sector" />
+            <SectorAIAdoptionChart data={data} title="AI Adoption by Sector" />
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <UnemploymentChart data={data} />
+            <GDPChart data={data} />
+          </div>
+          <ScenarioComparisonChart allResults={allResults} metric="unemployment" />
         </div>
-      </div>
+      ) : (
+        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border-2 border-dashed border-red-500/30">
+          <div className="text-center py-12">
+            <TrendingDown className="w-12 h-12 text-red-400/50 mx-auto mb-4" />
+            <p className="text-gray-500 text-sm">Click &quot;Run Simulations&quot; above to see live charts</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function UBITab() {
+function UBITab({ data, allResults }: TabDataProps) {
   const failureFlowDiagram = `flowchart LR
     A[💰 Tax AI<br/>Companies] --> B[🌍 Foreign Competition<br/>Untaxed]
     A --> C[🧑‍💻 Personal AI<br/>No Company Needed]
@@ -688,29 +816,57 @@ function UBITab() {
       <div>
         <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
           <TrendingDown className="w-7 h-7 text-amber-400" />
-          Outcome by Year 10
+          Outcome by Year 20
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatBox label="Initial Stabilization" value="Yes, Temporary" color="amber" />
-          <StatBox label="Deficit by Year 7" value="40%+ GDP" trend="up" color="red" />
-          <StatBox label="UBI Sustainable?" value="No" color="red" />
-          <StatBox label="System Failure" value="Year 8" color="red" />
-        </div>
+        {data ? (() => {
+          const peakGap = Math.max(...data.map(d => d.ubi_funding_gap ?? 0));
+          const peakDebt = Math.max(...data.map(d => (d.debt_to_gdp ?? 0) * 100));
+          const peakReqRate = Math.max(...data.map(d => (d.required_corp_tax_rate ?? 0) * 100));
+          const peakUnemp = Math.max(...data.map(d => d.unemployment_rate ?? 0)) * 100;
+          return (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <StatBox label="Peak Unemployment" value={`${peakUnemp.toFixed(0)}%`} trend="up" color="amber" />
+              <StatBox label="Peak Debt/GDP" value={`${peakDebt.toFixed(0)}%`} trend="up" color="red" />
+              <StatBox label="Required Corp Tax" value={`${peakReqRate.toFixed(0)}%`} color="red" />
+              <StatBox label="Funding Gap" value={peakGap > 0 ? `${peakGap.toFixed(0)}` : 'None'} color={peakGap > 0 ? 'red' : 'amber'} />
+            </div>
+          );
+        })() : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <StatBox label="Peak Unemployment" value="--" color="default" />
+            <StatBox label="Peak Debt/GDP" value="--" color="default" />
+            <StatBox label="Required Corp Tax" value="--" color="default" />
+            <StatBox label="Funding Gap" value="--" color="default" />
+          </div>
+        )}
       </div>
 
-      {/* Chart Placeholder */}
-      <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border-2 border-dashed border-amber-500/30">
-        <div className="text-center py-12">
-          <TrendingDown className="w-12 h-12 text-amber-400/50 mx-auto mb-4" />
-          <p className="text-gray-500 text-sm">Interactive simulation chart coming soon</p>
-          <p className="text-gray-600 text-xs mt-1">See how UBI delays but doesn't prevent collapse</p>
+      {/* Live Charts */}
+      {data ? (
+        <div className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <TaxDecompositionChart data={data} title="Tax Revenue vs UBI Cost" />
+            <UBIFundingGapChart data={data} title="UBI Funding Gap" />
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <LaborShareChart data={data} title="Labor Share & Inequality" />
+            <DebtGDPChart data={data} />
+          </div>
+          <ScenarioComparisonChart allResults={allResults} metric="unemployment" />
         </div>
-      </div>
+      ) : (
+        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border-2 border-dashed border-amber-500/30">
+          <div className="text-center py-12">
+            <TrendingDown className="w-12 h-12 text-amber-400/50 mx-auto mb-4" />
+            <p className="text-gray-500 text-sm">Click &quot;Run Simulations&quot; above to see live charts</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function PublicOwnershipTab() {
+function PublicOwnershipTab({ data, allResults }: TabDataProps) {
   const successFlowDiagram = `flowchart LR
     A[🤖 AI Could<br/>Replace 25%] --> B[📈 Productivity<br/>Soars]
     B --> C{Who Owns<br/>the AI?}
@@ -869,15 +1025,32 @@ function PublicOwnershipTab() {
       <div>
         <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
           <TrendingUp className="w-7 h-7 text-green-400" />
-          Outcome by Year 10
+          Outcome by Year 20
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <StatBox label="Unemployment" value="4%" trend="stable" color="green" />
-          <StatBox label="Work Week" value="25 hrs" color="green" />
-          <StatBox label="GDP per Capita" value="+40%" trend="up" color="green" />
-          <StatBox label="Public Services" value="Fully Funded" color="green" />
-          <StatBox label="Deficit" value="Sustainable" color="green" />
-        </div>
+        {data ? (() => {
+          const finalStep = data[data.length - 1];
+          const peakUnemp = Math.max(...data.map(d => d.unemployment_rate ?? 0)) * 100;
+          const avgHours = (finalStep?.avg_hours_per_worker ?? 1) * 40;
+          const publicFirms = finalStep?.public_firm_count ?? 0;
+          const debtGdp = (finalStep?.debt_to_gdp ?? 0) * 100;
+          return (
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <StatBox label="Peak Unemployment" value={`${peakUnemp.toFixed(0)}%`} color="green" />
+              <StatBox label="Work Week" value={`${avgHours.toFixed(0)} hrs`} color="green" />
+              <StatBox label="Public Firms" value={`${publicFirms}`} color="green" />
+              <StatBox label="Debt/GDP" value={`${debtGdp.toFixed(0)}%`} color={debtGdp < 150 ? 'green' : 'amber'} />
+              <StatBox label="Leisure Index" value={`${((finalStep?.leisure_index ?? 0) * 100).toFixed(0)}%`} color="green" />
+            </div>
+          );
+        })() : (
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <StatBox label="Peak Unemployment" value="--" color="default" />
+            <StatBox label="Work Week" value="--" color="default" />
+            <StatBox label="Public Firms" value="--" color="default" />
+            <StatBox label="Debt/GDP" value="--" color="default" />
+            <StatBox label="Leisure Index" value="--" color="default" />
+          </div>
+        )}
       </div>
 
       {/* Mission for America Callout */}
@@ -902,14 +1075,27 @@ function PublicOwnershipTab() {
         </div>
       </div>
 
-      {/* Chart Placeholder */}
-      <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border-2 border-dashed border-green-500/30">
-        <div className="text-center py-12">
-          <TrendingUp className="w-12 h-12 text-green-400/50 mx-auto mb-4" />
-          <p className="text-gray-500 text-sm">Interactive simulation chart coming soon</p>
-          <p className="text-gray-600 text-xs mt-1">See how public ownership changes the outcome trajectory</p>
+      {/* Live Charts */}
+      {data ? (
+        <div className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <PublicOwnershipChart data={data} title="Public Ownership" />
+            <SectorUnemploymentChart data={data} title="Unemployment by Sector" />
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <AIAdoptionChart data={data} title="AI Adoption" />
+            <SectorEmploymentChart data={data} title="Employment by Sector" />
+          </div>
+          <ScenarioComparisonChart allResults={allResults} metric="unemployment" />
         </div>
-      </div>
+      ) : (
+        <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border-2 border-dashed border-green-500/30">
+          <div className="text-center py-12">
+            <TrendingUp className="w-12 h-12 text-green-400/50 mx-auto mb-4" />
+            <p className="text-gray-500 text-sm">Click &quot;Run Simulations&quot; above to see live charts</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -917,15 +1103,46 @@ function PublicOwnershipTab() {
 // Main page component
 export default function ScenariosPage() {
   const [activeTab, setActiveTab] = useState<TabId>('baseline');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [results, setResults] = useState<ScenarioResults>({
+    baseline: null,
+    ubi: null,
+    public: null,
+  });
+
+  const runSimulations = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const commonConfig = { periods: 240, n_households: 1000, n_firms: 100 };
+      const [baselineRes, ubiRes, publicRes] = await Promise.all([
+        runEconSimulation({ ...commonConfig, ...SCENARIO_CONFIGS.baseline }),
+        runEconSimulation({ ...commonConfig, ...SCENARIO_CONFIGS.ubi }),
+        runEconSimulation({ ...commonConfig, ...SCENARIO_CONFIGS.public }),
+      ]);
+      setResults({ baseline: baselineRes, ubi: ubiRes, public: publicRes });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Simulation failed');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const hasResults = results.baseline !== null;
 
   const renderTabContent = () => {
+    const tabData: TabDataProps = {
+      data: results[activeTab]?.history ?? null,
+      allResults: results,
+    };
     switch (activeTab) {
       case 'baseline':
-        return <BaselineTab />;
+        return <BaselineTab {...tabData} />;
       case 'ubi':
-        return <UBITab />;
+        return <UBITab {...tabData} />;
       case 'public':
-        return <PublicOwnershipTab />;
+        return <PublicOwnershipTab {...tabData} />;
     }
   };
 
@@ -954,12 +1171,29 @@ export default function ScenariosPage() {
               scenarios show radically different outcomes based on policy choices.
             </p>
 
-            <div className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300">
+            <div className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300 mb-6">
               <AlertCircle className="w-5 h-5" />
               <span className="text-sm font-medium">
                 These scenarios assume <strong>25% of ALL workers permanently replaced</strong> over Years 1-5, with additional demand spiral effects
               </span>
             </div>
+
+            <div className="flex items-center justify-center gap-4">
+              <button
+                onClick={runSimulations}
+                disabled={isLoading}
+                className="btn bg-[var(--nc-yellow)] hover:bg-yellow-400 text-black font-bold px-8 py-3 rounded-lg disabled:opacity-50 flex items-center gap-2"
+              >
+                <FlaskConical className="w-5 h-5" />
+                {isLoading ? 'Running 3 Simulations...' : hasResults ? 'Re-run Simulations' : 'Run Simulations'}
+              </button>
+              {hasResults && (
+                <span className="text-green-400 text-sm">3 scenarios loaded (20 years each)</span>
+              )}
+            </div>
+            {error && (
+              <p className="text-red-400 text-sm mt-3">Error: {error}. Make sure the Julia API server is running on port 8181.</p>
+            )}
           </div>
         </div>
       </div>
