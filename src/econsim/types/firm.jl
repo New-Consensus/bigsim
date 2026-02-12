@@ -122,6 +122,11 @@ They can borrow for working capital (short-term) or investment (long-term).
 
     # Sector (Phase B)
     sector::Symbol = :general               # Which economic sector this firm operates in
+
+    # AI Adoption (Phase B2)
+    ai_adoption_level::Float64 = 0.0        # 0.0 = none, 1.0 = fully adopted
+    ai_adoption_start::Int = 0              # Step when adoption began (0 = not started)
+    ai_capital::Float64 = 0.0               # AI-specific capital (servers, licenses, etc.)
 end
 
 #==============================================================================#

@@ -45,7 +45,8 @@ function run_scenario_simulation(
     productivity_params::ProductivityParams = ProductivityParams(),
     pricing_params::PricingParams = PricingParams(),
     job_search_params::JobSearchParams = JobSearchParams(),
-    sector_params::SectorParams = SectorParams()
+    sector_params::SectorParams = SectorParams(),
+    ai_params::AIAdoptionParams = AIAdoptionParams()
 )
     # Initialize RNG
     rng = Random.MersenneTwister(seed)
@@ -88,6 +89,7 @@ function run_scenario_simulation(
             pricing_params = pricing_params,
             job_search_params = job_search_params,
             sector_params = sector_params,
+            ai_params = ai_params,
             rng = rng,
             last_metrics = last_metrics
         )

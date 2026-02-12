@@ -32,6 +32,7 @@ Execute one simulation step (1 month) with 27-phase sequence.
 2.  **BANKING** — reset bank accounting, sync deposits to wealth, pay deposit interest
 3.  **CREDIT** — process loan payments, then new loan requests via CommercialBank
 4.  **INVESTMENT** — profitable firms invest to expand capacity (bank-financed)
+4b. **AI ADOPTION** — firms decide to adopt AI based on profitability + peer pressure (Phase B2)
 5.  **PRODUCTION** — productivity growth (5a), dynamic markup (5b), inventory-aware output (5c), sticky price update (5d)
 5e. **JOB SEARCH** — employed workers search for better offers, quit if significantly better
 5f. **WAGE POSTING** — firms adjust posted wages based on turnover, applicants, and labor tightness
@@ -93,6 +94,7 @@ function step!(
     production_params::ProductionParams = ProductionParams(),
     labor_market_params::LaborMarketParams = LaborMarketParams(),
     sector_params::SectorParams = SectorParams(),
+    ai_params::AIAdoptionParams = AIAdoptionParams(),
     rng::AbstractRNG = Random.default_rng(),
     last_metrics::Union{StepMetrics, Nothing} = nothing
 )
@@ -208,7 +210,19 @@ function step!(
     
     # Investment spending becomes demand - track for GDP
     total_investment = investment_results.total_investment
-    
+
+    #==========================================================================
+    # Phase 4b: AI ADOPTION (when enabled)
+    # - Firms decide whether to adopt AI based on profitability and peer pressure
+    # - Adoption is gradual (learning curve over 12 months)
+    # - Productivity increases with adoption level * sector susceptibility
+    # - Worker displacement happens naturally via Phase 7 (labor market)
+    #   as reduced labor needs lower target_employees
+    ==========================================================================#
+    ai_results = run_ai_adoption_phase!(
+        active_firms, households, cbank, sector_params, ai_params, economy.step; rng=rng
+    )
+
     #==========================================================================
     # Phase 5: PRODUCTION PHASE
     # - Apply productivity growth (TFP + investment-linked)
@@ -1283,6 +1297,7 @@ function run_simulation(
     production_params::ProductionParams = ProductionParams(),
     labor_market_params::LaborMarketParams = LaborMarketParams(),
     sector_params::SectorParams = SectorParams(),
+    ai_params::AIAdoptionParams = AIAdoptionParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1315,6 +1330,7 @@ function run_simulation(
             production_params = production_params,
             labor_market_params = labor_market_params,
             sector_params = sector_params,
+            ai_params = ai_params,
             rng = rng,
             last_metrics = last_metrics
         )
@@ -1360,6 +1376,7 @@ function run_simulation_with_economy(
     production_params::ProductionParams = ProductionParams(),
     labor_market_params::LaborMarketParams = LaborMarketParams(),
     sector_params::SectorParams = SectorParams(),
+    ai_params::AIAdoptionParams = AIAdoptionParams(),
     seed::Union{Int, Nothing} = nothing,
     verbose::Bool = false
 )
@@ -1386,6 +1403,7 @@ function run_simulation_with_economy(
             production_params = production_params,
             labor_market_params = labor_market_params,
             sector_params = sector_params,
+            ai_params = ai_params,
             rng = rng,
             last_metrics = last_metrics
         )

@@ -88,6 +88,11 @@ const TEST_DIR = @__DIR__
         include(joinpath(TEST_DIR, "test_sectors.jl"))
     end
 
+    # AI Adoption (Phase B2)
+    @testset "AI Adoption" begin
+        include(joinpath(TEST_DIR, "test_ai_adoption.jl"))
+    end
+
     # Validation (heavier tests)
     @testset "Validation" begin
         @testset "Batch Stability" begin

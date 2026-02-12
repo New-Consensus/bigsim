@@ -65,6 +65,30 @@ function default_ai_sectors()
 end
 
 #==============================================================================#
+# AI Adoption Types (Phase B2)
+#==============================================================================#
+
+"""
+    AIAdoptionParams
+
+Parameters for endogenous AI adoption. When enabled=false (default), no AI
+adoption occurs and the economy behaves identically to the pre-AI model.
+Scenarios activate this by setting enabled=true.
+"""
+@kwdef struct AIAdoptionParams
+    enabled::Bool = false                          # Toggle — false = no AI adoption at all
+    start_period::Int = 60                         # Month when AI becomes available (default: year 5)
+    base_cost_per_worker::Float64 = 50.0           # Capital cost to automate one worker-equivalent
+    profitability_threshold::Float64 = 0.05        # Min profit rate to consider adoption
+    competitor_pressure_weight::Float64 = 0.3      # How much sector adoption rate pushes others
+    adoption_decision_prob::Float64 = 0.10         # Monthly prob of a non-adopting firm considering it
+    learning_curve_months::Int = 12                # Months to reach full AI productivity after starting
+    ai_productivity_multiplier::Float64 = 4.0      # Max productivity multiplier at full adoption
+    displacement_speed::Float64 = 0.05             # Max fraction of workforce displaced per month
+    ai_maintenance_cost_rate::Float64 = 0.02       # Monthly maintenance cost as fraction of AI capital
+end
+
+#==============================================================================#
 # Parameter Structs
 #==============================================================================#
 

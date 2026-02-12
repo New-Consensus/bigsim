@@ -93,6 +93,12 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     sector_avg_productivity::Vector{Float64} = Float64[] # Avg productivity per sector
     sector_firm_count::Vector{Int} = Int[]               # Active firms per sector
     sector_employment::Vector{Int} = Int[]               # Total employed per sector
+
+    # AI adoption metrics (Phase B2 — populated when AI adoption enabled)
+    avg_ai_adoption::Float64 = 0.0                       # Economy-wide average AI adoption level
+    sector_ai_adoption::Vector{Float64} = Float64[]      # Per-sector average adoption
+    total_ai_capital::Float64 = 0.0                      # Total AI-specific capital stock
+    ai_displaced_workers::Int = 0                        # Workers displaced by AI this period (approx)
 end
 
 #==============================================================================#
@@ -324,6 +330,44 @@ function collect_metrics(
         end
     end
 
+    #==========================================================================
+    # AI Adoption Metrics (Phase B2)
+    ==========================================================================#
+
+    ai_avg_adoption = 0.0
+    ai_sector_adoption = Float64[]
+    ai_total_capital = 0.0
+    ai_displaced = 0
+
+    # Detect if any firm has AI adoption
+    any_ai = any(f -> f.ai_adoption_level > 0.0, active_firms)
+    if any_ai
+        ai_avg_adoption = sum(f.ai_adoption_level for f in active_firms) / max(length(active_firms), 1)
+        ai_total_capital = sum(f.ai_capital for f in active_firms; init=0.0)
+
+        # Per-sector AI adoption (parallel arrays with sector metrics)
+        for sname in s_names
+            sector_firms_ai = filter(f -> f.sector == sname, active_firms)
+            if !isempty(sector_firms_ai)
+                push!(ai_sector_adoption, sum(f.ai_adoption_level for f in sector_firms_ai) / length(sector_firms_ai))
+            else
+                push!(ai_sector_adoption, 0.0)
+            end
+        end
+
+        # Approximate displaced workers: sum across adopting firms of
+        # (adoption_level * susceptibility * employee_count) gives workers that
+        # "should" have been displaced; compare to actual to get delta
+        # For now, use a simpler approximation based on last_metrics
+        if !isnothing(last_metrics)
+            prev_employed = round(Int, (1.0 - last_metrics.unemployment_rate) * n_households)
+            curr_employed = n_households - n_unemployed
+            if curr_employed < prev_employed
+                ai_displaced = prev_employed - curr_employed
+            end
+        end
+    end
+
     return StepMetrics(
         step = economy.step,
         gdp = gdp,
@@ -358,7 +402,11 @@ function collect_metrics(
         sector_avg_wage = s_avg_wage,
         sector_avg_productivity = s_avg_productivity,
         sector_firm_count = s_firm_count,
-        sector_employment = s_employment
+        sector_employment = s_employment,
+        avg_ai_adoption = ai_avg_adoption,
+        sector_ai_adoption = ai_sector_adoption,
+        total_ai_capital = ai_total_capital,
+        ai_displaced_workers = ai_displaced
     )
 end
 

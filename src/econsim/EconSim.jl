@@ -85,6 +85,9 @@ export SectorConfig
 export SectorParams
 export default_ai_sectors
 
+# Export AI adoption types (Phase B2)
+export AIAdoptionParams
+
 # Export housing functions
 export initialize_housing!
 export collect_rent!
@@ -204,6 +207,14 @@ export apply_depreciation!
 export process_investment_loan_payments!
 export run_investment_phase!
 export investment_statistics
+
+#==============================================================================#
+# AI Adoption Dynamics (Phase B2)
+#==============================================================================#
+
+include("dynamics/ai_adoption.jl")
+
+export run_ai_adoption_phase!
 
 #==============================================================================#
 # Firm Dynamics (Entry/Exit)
