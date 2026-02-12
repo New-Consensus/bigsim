@@ -362,8 +362,12 @@ function clear_goods_market!(
     STEP 6: Money flows - households pay for consumption
     ==========================================================================#
     for h in households
-        h.wealth -= h.consumption
-        h.wealth = max(0.0, h.wealth)  # Can't go negative
+        # Cap payment at available wealth. Any gap between h.consumption and
+        # actual payment represents the consumption floor mechanism: food stamps,
+        # charity, family support, and informal credit that allow even destitute
+        # households to consume basic necessities.
+        actual_payment = min(h.consumption, h.wealth)
+        h.wealth -= actual_payment
     end
 end
 

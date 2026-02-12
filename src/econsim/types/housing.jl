@@ -163,10 +163,9 @@ function collect_rent!(
         
         # Can't pay more than you have
         actual_payment = min(rent_payment, h.wealth * 0.5)  # Max 50% of wealth per month
-        
+
         h.wealth -= actual_payment
         h.income -= actual_payment  # Income is post-rent (disposable for goods)
-        h.wealth = max(0.0, h.wealth)
         
         total_rent += actual_payment
     end

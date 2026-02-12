@@ -591,8 +591,8 @@ function process_household_investment!(h::Household, market::StockMarket)
     buy_shares!(h, market, investment_amount)
     
     # Deduct from liquid wealth (money goes into stocks)
+    # investment_amount is already capped at (h.wealth - min_buffer), so this can't go negative
     h.wealth -= investment_amount
-    h.wealth = max(0.0, h.wealth)
     
     return investment_amount
 end
