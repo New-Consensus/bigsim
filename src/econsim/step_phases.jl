@@ -43,15 +43,6 @@ function refresh_firm_caches!(ctx::StepContext, firms::Vector{Firm})
     ctx.contractor_firms = filter(f -> f.sector == :contractor, ctx.active_firms)
 end
 
-"""Get sector for a household's employer (requires firm_by_id lookup)."""
-function get_employer_sector(h::Household, firm_by_id::Dict{Int, Firm})
-    h.employer_id === nothing && return :unemployed
-    h.employer_id == -1 && return :government  # legacy
-    f = get(firm_by_id, h.employer_id, nothing)
-    f === nothing && return :unknown
-    return f.sector
-end
-
 """
     debit_wealth!(h, amount::Float64) -> Float64
 
@@ -1948,28 +1939,8 @@ update_unrealized_gains!(households, stock_market)
 # Track total dividends for metrics
 stock_market.total_dividends_paid = total_dividends
 
-# Apply wealth effect to consumption (Phase 6.8)
-# Paper gains/losses affect spending through "wealth effect"
-# Gains → modest spending boost, Losses → larger pullback (loss aversion)
-if stock_wealth_effect != 0.0 && !isempty(households)
-    total_inv_wealth = sum((h.investment_wealth for h in households); init=0.0)
-    
-    if total_inv_wealth > 0
-        for h in households
-            if h.investment_wealth > 0
-                # Wealth effect proportional to investment share
-                inv_share = h.investment_wealth / total_inv_wealth
-                wealth_effect_income = stock_wealth_effect * inv_share
-                
-                # This affects their "paper wealth" perception, not actual income
-                # We'll apply it through adjusted consumption in the goods market
-                # For now, track it on the household
-                # Note: This is already factored into consumption through 
-                # the updated investment_wealth values
-            end
-        end
-    end
-end
+# NOTE: Wealth effect is already applied through investment_wealth changes,
+# which affect consumption in the goods market (calculate_demand).
 
 #==========================================================================
 # Phase 13d: HOUSEHOLD INVESTMENT (Phase 9: Individual Investment Tracking)

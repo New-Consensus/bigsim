@@ -1,5 +1,5 @@
 # Simulation step orchestration for economic simulation
-# Implements the 14-phase step sequence from IMPLEMENTATION_PLAN_V2.md
+# Implements the 7-phase step sequence (refactored from original 14+ phases)
 
 using Random
 
@@ -232,24 +232,16 @@ end
         last_metrics::Union{StepMetrics, Nothing} = nothing
     ) -> StepMetrics
 
-Execute one simulation step (1 month) with expanded phase sequence.
+Execute one simulation step (1 month) with 7-phase sequence.
 
 # Phase Sequence
-1. **OBSERVATION** — collect metrics from last period
-2. **BANKING** — deposit interest, transfer household savings to bank
-3. **CREDIT** — process loan requests and payments (working capital)
-4. **INVESTMENT** — firm investment decisions and financing
-5. **PRODUCTION** — calculate output, add to inventory
-6. **WAGE DYNAMICS** — update wages based on labor market
-7. **LABOR MARKET** — hiring and firing
-8. **WAGE PAYMENT** — pay wages, update household income
-9. **CONSUMPTION** — calculate desired consumption
-10. **MARKET CLEARING** — clear goods market + government contractor spending
-11. **INVENTORY MANAGEMENT** — update production targets, apply depreciation
-12. **PROFIT CALCULATION** — calculate firm profits, update retained earnings
-13. **FIRM DYNAMICS** — handle bankruptcies, process new firm entry
-14. **STABILIZER** — unemployment fund contributions and payments
-15. **DATA COLLECTION** — collect and return metrics
+1. **BANKING PHASE** — deposit interest, savings transfer, Fed rate flow-through
+2. **PRODUCTION PHASE** — credit, investment, production, job search, wage posting
+3. **WAGE AND LABOR PHASE** — wage dynamics, COLA, labor market, labor force transitions
+4. **FISCAL PHASE** — wage payment, government spending, transfers (EITC/SNAP/Medicaid), nonprofit funding
+5. **HOUSING AND GOODS PHASE** — rent, mortgages, housing market, consumption, market clearing, inventory
+6. **PROFIT AND INVESTMENT PHASE** — profit calculation, debt service, dividends, stock market, household investment, credit cycle, firm dynamics
+7. **STABILIZER AND ACCOUNTING PHASE** — unemployment fund, government/nonprofit labor management, banking accounting, Fed updates, investment tax, data collection
 
 # Arguments
 - `economy`: The economy to step forward
