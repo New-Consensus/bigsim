@@ -76,12 +76,12 @@ function collar_type_matches(worker_collar::Symbol, firm_collar::Symbol)::Bool
         return true
     end
     
-    # Mixed firms accept anyone
-    if firm_collar == :mixed
-        return true
-    end
-    
-    # Exact match required for specific types
+    # During pride holdout, matching is STRICT:
+    # White-collar workers ONLY match white-collar firms
+    # Blue-collar workers ONLY match blue-collar firms
+    # Mixed firms do NOT satisfy pride holdout (they have manual labor positions)
+    # This is intentionally restrictive — the whole point of pride friction
+    # is that professionals refuse to take jobs "beneath" them
     return worker_collar == firm_collar
 end
 

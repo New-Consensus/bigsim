@@ -145,6 +145,10 @@ They can borrow for working capital (short-term) or investment (long-term).
     naics_industry::Int = 0                   # NAICS 2-digit code (11-92), 0=unassigned
     occupation_mix::Vector{Float64} = Float64[]  # Distribution of occupations (8 macro categories)
     
+    # AI Disruption
+    ai_headcount_cap::Int = -1                # Max employees after AI adoption (-1 = no cap, set by AI layoff function)
+    ai_adopted::Bool = false                  # Whether firm has undergone AI transformation
+    
     # Flags
     is_contractor::Bool = false  # DEPRECATED: use sector == :contractor instead
     is_active::Bool = true

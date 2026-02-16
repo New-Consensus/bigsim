@@ -46,6 +46,18 @@ function economy_summary(economy::Economy)
     # Firm stats
     firm_sizes = [length(f.employees) for f in firms]
     
+    # AI disruption diagnostics
+    ai_diagnostics = nothing
+    if economy.ai_disruption !== nothing && economy.ai_disruption.enabled
+        ai_diagnostics = Dict(
+            :cumulative_ai_layoffs => economy.cumulative_ai_layoffs,
+            :ai_layoffs_this_step => economy.ai_layoffs_this_step,
+            :pride_holdout_count => economy.pride_holdout_count,
+            :white_collar_unemployed => economy.white_collar_unemployed,
+            :blue_collar_unemployed => economy.blue_collar_unemployed,
+        )
+    end
+    
     Dict(
         :n_households => n_total,
         :n_firms => length(firms),
@@ -60,6 +72,7 @@ function economy_summary(economy::Economy)
         :total_firm_cash => sum(f.cash for f in firms),
         :bank_loans => economy.bank.loans_outstanding,
         :unemployment_fund_balance => economy.unemployment_fund.balance,
+        :ai_disruption_diagnostics => ai_diagnostics,
     )
 end
 
@@ -92,8 +105,11 @@ function run_simulation_api(;
     ai_disruption_start_step::Union{Int, Nothing} = nothing,
     ai_disruption_layoff_rate::Union{Float64, Nothing} = nothing,
     ai_disruption_layoff_ramp_years::Union{Int, Nothing} = nothing,
+    ai_disruption_max_layoff_rate::Union{Float64, Nothing} = nothing,
+    ai_disruption_professional_heavy_multiplier::Union{Float64, Nothing} = nothing,
     ai_disruption_professional_pride_months::Union{Int, Nothing} = nothing,
     ai_disruption_govt_stimulus_cap_gdp_share::Union{Float64, Nothing} = nothing,
+    ai_disruption_productivity_surge_factor::Union{Float64, Nothing} = nothing,
 )
     # Create parameters with optional overrides
     kwargs = Dict{Symbol, Any}(:n_households => n_households, :n_firms => n_firms)
@@ -137,26 +153,31 @@ function run_simulation_api(;
         0    # No warmup for custom
     end
     
-    # Use run_simulation_with_economy for warmup + full feature support
-    history, economy = run_simulation_with_economy(
-        params, periods;
-        warmup_months = actual_warmup,
-        seed = seed,
-        preset_kwargs...
-    )
-    
-    # Set up AI Disruption if parameters provided
+    # Set up AI Disruption params BEFORE simulation runs
+    # (Must be set before run_simulation_with_economy so the step function can use them)
+    ai_params = nothing
     if !isnothing(ai_disruption_enabled) || !isnothing(ai_disruption_start_step)
         ai_params = AIDisruptionParams(
             enabled = something(ai_disruption_enabled, false),
             start_step = something(ai_disruption_start_step, 480),
             layoff_rate = something(ai_disruption_layoff_rate, 0.25),
             layoff_ramp_years = something(ai_disruption_layoff_ramp_years, 5),
+            max_layoff_rate = something(ai_disruption_max_layoff_rate, 0.25),
+            professional_heavy_multiplier = something(ai_disruption_professional_heavy_multiplier, 2.5),
             professional_pride_months = something(ai_disruption_professional_pride_months, 12),
             govt_stimulus_cap_gdp_share = something(ai_disruption_govt_stimulus_cap_gdp_share, 0.10),
+            productivity_surge_factor = something(ai_disruption_productivity_surge_factor, 1.1),
         )
-        economy.ai_disruption = ai_params
     end
+    
+    # Use run_simulation_with_economy for warmup + full feature support
+    history, economy = run_simulation_with_economy(
+        params, periods;
+        warmup_months = actual_warmup,
+        seed = seed,
+        ai_disruption = ai_params,
+        preset_kwargs...
+    )
     
     # Get summary
     summary = summarize_history(history)
@@ -272,16 +293,22 @@ function handle_simulate(req::HTTP.Request)
         ai_disruption_start_step = nothing
         ai_disruption_layoff_rate = nothing
         ai_disruption_layoff_ramp_years = nothing
+        ai_disruption_max_layoff_rate = nothing
+        ai_disruption_professional_heavy_multiplier = nothing
         ai_disruption_professional_pride_months = nothing
         ai_disruption_govt_stimulus_cap_gdp_share = nothing
+        ai_disruption_productivity_surge_factor = nothing
         
         if !isnothing(ai_disruption)
             ai_disruption_enabled = get(ai_disruption, :enabled, nothing)
             ai_disruption_start_step = get(ai_disruption, :start_step, nothing)
             ai_disruption_layoff_rate = get(ai_disruption, :layoff_rate, nothing)
             ai_disruption_layoff_ramp_years = get(ai_disruption, :layoff_ramp_years, nothing)
+            ai_disruption_max_layoff_rate = get(ai_disruption, :max_layoff_rate, nothing)
+            ai_disruption_professional_heavy_multiplier = get(ai_disruption, :professional_heavy_multiplier, nothing)
             ai_disruption_professional_pride_months = get(ai_disruption, :professional_pride_months, nothing)
             ai_disruption_govt_stimulus_cap_gdp_share = get(ai_disruption, :govt_stimulus_cap_gdp_share, nothing)
+            ai_disruption_productivity_surge_factor = get(ai_disruption, :productivity_surge_factor, nothing)
         end
         
         # Run simulation
@@ -297,8 +324,11 @@ function handle_simulate(req::HTTP.Request)
             ai_disruption_start_step = ai_disruption_start_step,
             ai_disruption_layoff_rate = ai_disruption_layoff_rate,
             ai_disruption_layoff_ramp_years = ai_disruption_layoff_ramp_years,
+            ai_disruption_max_layoff_rate = ai_disruption_max_layoff_rate,
+            ai_disruption_professional_heavy_multiplier = ai_disruption_professional_heavy_multiplier,
             ai_disruption_professional_pride_months = ai_disruption_professional_pride_months,
             ai_disruption_govt_stimulus_cap_gdp_share = ai_disruption_govt_stimulus_cap_gdp_share,
+            ai_disruption_productivity_surge_factor = ai_disruption_productivity_surge_factor,
         )
         
         return HTTP.Response(200, cors_headers(), JSON3.write(result))

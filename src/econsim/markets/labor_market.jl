@@ -301,7 +301,18 @@ function calculate_target_employees(f::Firm, params::EconomyParams)
     raw_target = _raw_demand_target(f, params)
     adjusted_target, min_employees = _apply_distress_adjustment(raw_target, f)
     floored_target = _apply_recovery_floor(adjusted_target, f, min_employees)
-    return _smooth_target_transition(floored_target, f, min_employees)
+    smoothed = _smooth_target_transition(floored_target, f, min_employees)
+    
+    # AI Disruption: enforce permanent headcount cap
+    # Once a firm has adopted AI and reduced headcount, it CANNOT rehire back above the cap.
+    # The cap may decrease further in subsequent AI layoff rounds, but never increases.
+    # This is the key mechanism that makes AI layoffs permanent — without it,
+    # demand-driven target calculation immediately rehires laid-off workers.
+    if f.ai_headcount_cap >= 0
+        smoothed = min(smoothed, f.ai_headcount_cap)
+    end
+    
+    return smoothed
 end
 
 #==============================================================================#

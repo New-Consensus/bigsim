@@ -584,4 +584,11 @@ the deflation death spiral that would otherwise occur.
     # AI Disruption Parameters (Phase 15: AI Disruption Scenario)
     # Use Any for late binding - initialize_economy will set this to AIDisruptionParams
     ai_disruption::Any = nothing
+    
+    # AI Disruption Diagnostics (tracked per-step)
+    ai_layoffs_this_step::Int = 0           # Workers laid off due to AI this step
+    cumulative_ai_layoffs::Int = 0          # Total AI layoffs since disruption started
+    pride_holdout_count::Int = 0             # Workers currently in pride holdout
+    white_collar_unemployed::Int = 0         # White-collar unemployed
+    blue_collar_unemployed::Int = 0          # Blue-collar unemployed
 end

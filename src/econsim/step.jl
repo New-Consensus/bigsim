@@ -559,10 +559,17 @@ function run_simulation_with_economy(
     # Nonprofit & Religious Organization Funding
     nonprofit_params::NonprofitParams = NonprofitParams(),
     seed::Union{Int, Nothing} = nothing,
-    verbose::Bool = false
+    verbose::Bool = false,
+    # AI Disruption (optional, set before simulation runs)
+    ai_disruption::Union{AIDisruptionParams, Nothing} = nothing,
 )
     rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
     economy = initialize_economy(params, rng)
+    
+    # Set AI disruption params on economy before simulation starts
+    if !isnothing(ai_disruption)
+        economy.ai_disruption = ai_disruption
+    end
     
     total_steps = warmup_months + n_steps
     history = Vector{StepMetrics}(undef, n_steps)

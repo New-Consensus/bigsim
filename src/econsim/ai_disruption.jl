@@ -47,9 +47,9 @@ Parameters controlling AI disruption mechanics (starts at year 40 / step 480).
     # Layoff mechanics
     layoff_rate::Float64 = 0.25              # 25% of workers over disruption period
     layoff_ramp_years::Int = 5               # 5 years to reach full layoff rate
-    max_layoff_rate::Float64 = 0.05          # Max 5% of firm per month during disruption
+    max_layoff_rate::Float64 = 0.25          # Max 25% of firm per month during disruption (allow full layoff rate)
     base_layoff_factor::Float64 = 0.5        # Base multiplier for AI exposure → layoff rate
-    professional_heavy_multiplier::Float64 = 1.5  # Additional layoffs for professional-heavy firms
+    professional_heavy_multiplier::Float64 = 2.5  # Additional layoffs for professional-heavy firms (increased)
     stochastic_variation::Float64 = 0.3       # ±30% stochastic variation in layoff rates
     
     # Productivity surge (remaining workers become more productive with AI)
@@ -160,6 +160,26 @@ function apply_ai_layoffs!(economy::Economy, step::Int; rng::AbstractRNG=Random.
         return
     end
     
+    # Reset diagnostics for this step
+    economy.ai_layoffs_this_step = 0
+    economy.pride_holdout_count = 0
+    economy.white_collar_unemployed = 0
+    economy.blue_collar_unemployed = 0
+    
+    # Count pride holdout and collar-type unemployed
+    for h in economy.households
+        if h.pride_holdout_remaining > 0
+            economy.pride_holdout_count += 1
+        end
+        if !h.employed && h.labor_status == :unemployed
+            if h.collar_type == :white
+                economy.white_collar_unemployed += 1
+            elseif h.collar_type == :blue
+                economy.blue_collar_unemployed += 1
+            end
+        end
+    end
+    
     # Calculate how far we are into the disruption
     months_since_start = step - params.start_step
     ramp_months = params.layoff_ramp_years * 12
@@ -252,7 +272,23 @@ function apply_ai_layoffs!(economy::Economy, step::Int; rng::AbstractRNG=Random.
             h.employer_id = nothing
             h.months_unemployed = 0
             h.months_at_job = 0
+            
+            # Track diagnostics
+            economy.ai_layoffs_this_step += 1
+            economy.cumulative_ai_layoffs += 1
         end
+        
+        # CRITICAL: Set a PERMANENT headcount cap so calculate_target_employees can't rehire
+        # This represents the structural reduction in labor demand from AI adoption
+        # The cap only goes DOWN, never up — progressive AI adoption is irreversible
+        new_cap = length(f.employees)
+        if f.ai_headcount_cap < 0
+            f.ai_headcount_cap = new_cap  # First time: set cap
+        else
+            f.ai_headcount_cap = min(f.ai_headcount_cap, new_cap)  # Only decrease
+        end
+        f.ai_adopted = true
+        f.target_employees = new_cap
         
         # Apply productivity surge - remaining workers become more productive with AI
         old_employee_count = length(f.employees) + n_to_layoff
