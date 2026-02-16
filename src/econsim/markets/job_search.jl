@@ -4,6 +4,88 @@
 using Random
 
 #==============================================================================#
+# Firm Collar Classification (for Professional Pride Friction)
+#==============================================================================#
+
+"""
+    MACRO_CATEGORY_COLLAR_TYPE
+
+Collar type for each of the 8 macro occupation categories.
+Order: [mgmt_prof, edu_health, support_svc, office_admin, sales_svc, construction, prod_trans, other]
+"""
+const MACRO_CATEGORY_COLLAR_TYPE = Symbol[
+    :white,   # mgmt_prof - management + professional
+    :mixed,   # edu_health - education + healthcare (has both white and blue)
+    :blue,    # support_svc - personal services (often blue-collar)
+    :white,   # office_admin - clerical/administrative (white-collar)
+    :mixed,   # sales_svc - sales can be either
+    :blue,    # construction - manual labor
+    :blue,    # prod_trans - production + transport
+    :mixed    # other - mixed
+]
+
+"""
+    get_firm_collar_type(f::Firm) -> Symbol
+
+Determine the primary collar type of a firm based on its occupation mix.
+
+Returns :white, :blue, or :mixed based on majority occupation type.
+"""
+function get_firm_collar_type(f::Firm)::Symbol
+    if isempty(f.occupation_mix)
+        return :mixed  # Unknown
+    end
+    
+    white_collar_share = 0.0
+    blue_collar_share = 0.0
+    
+    for (i, share) in enumerate(f.occupation_mix)
+        if i <= length(MACRO_CATEGORY_COLLAR_TYPE)
+            collar = MACRO_CATEGORY_COLLAR_TYPE[i]
+            if collar == :white
+                white_collar_share += share
+            elseif collar == :blue
+                blue_collar_share += share
+            end
+            # :mixed and :special are neutral
+        end
+    end
+    
+    if white_collar_share > 0.5
+        return :white
+    elseif blue_collar_share > 0.5
+        return :blue
+    else
+        return :mixed
+    end
+end
+
+"""
+    collar_type_matches(worker_collar::Symbol, firm_collar::Symbol) -> Bool
+
+Check if a worker's collar type matches what a firm offers.
+
+Returns true if:
+- Worker is :mixed or :special (flexible)
+- Firm is :mixed (flexible)
+- Both are the same specific type
+"""
+function collar_type_matches(worker_collar::Symbol, firm_collar::Symbol)::Bool
+    # Flexible workers match anything
+    if worker_collar in (:mixed, :special)
+        return true
+    end
+    
+    # Mixed firms accept anyone
+    if firm_collar == :mixed
+        return true
+    end
+    
+    # Exact match required for specific types
+    return worker_collar == firm_collar
+end
+
+#==============================================================================#
 # Job Search Phase
 #==============================================================================#
 
@@ -61,6 +143,13 @@ function run_job_search!(
         h.best_outside_offer = 0.0
         h.searching = false
         h.quit_this_period = false
+        
+        # Professional Pride Friction: decrement holdout counter for unemployed AI-displaced workers
+        # When holdout expires (reaches 0), worker will search ALL jobs including manual labor
+        if !h.employed && h.ai_displaced && h.pride_holdout_remaining > 0
+            h.pride_holdout_remaining -= 1
+        end
+        
         if !h.employed
             n_unemployed += 1
         end
@@ -125,9 +214,24 @@ function run_job_search!(
             continue
         end
         
-        # Sample K random firms
-        n_sample = min(params.search_sample_size, length(active_firms))
-        sampled_firms = sample(rng, active_firms, n_sample; replace=false)
+        # Professional Pride Friction: workers in pride holdout only search for matching collar types
+        # When pride_holdout_remaining > 0, worker ONLY searches for jobs matching their collar type
+        # After holdout expires, they search ALL jobs including manual labor
+        eligible_firms = active_firms
+        if h.ai_displaced && h.pride_holdout_remaining > 0
+            # Filter to only firms matching worker's collar type
+            worker_collar = h.collar_type
+            eligible_firms = filter(f -> collar_type_matches(worker_collar, get_firm_collar_type(f)), active_firms)
+            
+            # If no matching firms, worker can't find job this period
+            if isempty(eligible_firms)
+                continue
+            end
+        end
+        
+        # Sample K random firms from eligible pool
+        n_sample = min(params.search_sample_size, length(eligible_firms))
+        sampled_firms = sample(rng, eligible_firms, n_sample; replace=false)
         
         # Find the best offer
         best_offer = 0.0

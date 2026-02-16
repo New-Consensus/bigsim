@@ -289,8 +289,9 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
                                               wage_scale=params.base_wage / 4000.0)
         reservation_wage = occupation_wage * (0.7 + 0.2 * rand(rng))
         
-        # AI exposure from calibration data
+        # AI exposure and collar type from calibration data
         ai_exposure = get_ai_exposure(calibration, occupation)
+        collar_type = get_collar_type(calibration, occupation)
         
         households[i] = Household(
             id = i,
@@ -307,6 +308,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
             months_unemployed = 0,
             occupation = occupation,
             ai_exposure = ai_exposure,
+            collar_type = collar_type,  # :white, :blue, :mixed, or :special
             wealth_quintile = wealth_quintile,
             investment_wealth = investment_wealth,
             investment_income = 0.0  # Will be calculated during simulation

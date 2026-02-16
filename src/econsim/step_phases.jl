@@ -925,6 +925,45 @@ elseif debt_ratio > govt.severe_stress_threshold  # Severe stress
     govt.spending *= govt.severe_stress_multiplier
 end
 
+#==============================================================================#
+# AI Disruption: Government Spending Cap
+#==============================================================================#
+# During AI disruption, cap stimulus spending at COVID-level (default: 10% of GDP/year)
+# This represents the political limit — politicians won't spend unlimited money.
+# When annual stimulus hits the cap, the Keynesian demand spiral has no fiscal backstop.
+
+ai_params = economy.ai_disruption
+if ai_params !== nothing && ai_params.enabled && economy.step >= ai_params.start_step
+    # Calculate annual GDP
+    annual_gdp = annual_potential_gdp
+    
+    # Calculate the maximum allowed stimulus spending this year
+    max_annual_stimulus = annual_gdp * govt.max_annual_stimulus_gdp_share
+    
+    # Track cumulative spending this year
+    # Reset at start of each calendar year (every 12 steps)
+    current_month = economy.step % 12
+    if current_month == 1 || economy.step == 1  # New year starts
+        govt.cumulative_stimulus_spent = 0.0
+    end
+    
+    # Calculate how much additional spending would push us over cap
+    # Only count STIMULUS spending (spending above baseline)
+    baseline_spending = annual_gdp * govt.base_spending / 12  # Monthly baseline
+    stimulus_this_month = max(0.0, govt.spending - baseline_spending)
+    
+    projected_annual_stimulus = govt.cumulative_stimulus_spent + stimulus_this_month * (12 - current_month + 1)
+    
+    if projected_annual_stimulus > max_annual_stimulus
+        # Cap spending at baseline + remaining budget
+        remaining_budget = max_annual_stimulus - govt.cumulative_stimulus_spent
+        govt.spending = min(govt.spending, baseline_spending + max(0.0, remaining_budget))
+    end
+    
+    # Track this month's stimulus spending
+    govt.cumulative_stimulus_spent += stimulus_this_month
+end
+
 # Prevent debt from going negative (would be a surplus), floor at 0
 # Note: debt CAN decrease if spending < revenue
 

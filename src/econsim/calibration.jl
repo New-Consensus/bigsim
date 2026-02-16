@@ -384,6 +384,23 @@ function get_ai_exposure(calibration::CalibrationData, soc_code::Int)
     return occ.ai_exposure
 end
 
+"""
+    get_collar_type(calibration::CalibrationData, soc_code::Int) -> Symbol
+
+Get the collar type for the given occupation.
+
+Returns :white, :blue, :mixed, or :special based on occupation classification.
+"""
+function get_collar_type(calibration::CalibrationData, soc_code::Int)::Symbol
+    occ = get(calibration.occupation_by_code, soc_code, nothing)
+    
+    if occ === nothing
+        return :mixed  # Default to mixed
+    end
+    
+    return occ.collar_type
+end
+
 #==============================================================================#
 # Industry Assignment Functions (Phase 3)
 #==============================================================================#
@@ -561,6 +578,6 @@ end
 
 export OccupationData, IndustryData, CalibrationData, WealthQuintileData
 export load_calibration_data, default_calibration_data
-export assign_occupation, get_occupation_wage, get_ai_exposure
+export assign_occupation, get_occupation_wage, get_ai_exposure, get_collar_type
 export assign_industry, get_industry_occupation_mix, get_industry_avg_firm_size
 export assign_wealth_quintile, get_investment_wealth, get_wealth_quintile_mpc, get_wealth_quintile_data
