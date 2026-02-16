@@ -81,4 +81,9 @@ The government acts as an automatic stabilizer:
     monthly_eitc_spending::Float64 = 0.0
     monthly_snap_spending::Float64 = 0.0
     monthly_medicaid_spending::Float64 = 0.0
+    
+    # AI Disruption: Government Spending Cap (Phase 15)
+    # Tracks cumulative stimulus spending to enforce COVID-level cap
+    cumulative_stimulus_spent::Float64 = 0.0      # Total stimulus spent in current disruption period
+    max_annual_stimulus_gdp_share::Float64 = 0.10 # Max stimulus as fraction of annual GDP (default: 10%)
 end

@@ -104,6 +104,9 @@ export ForeclosureParams
 export StimulusParams
 export StimulusState
 
+# Phase 15: AI Disruption types
+export AIDisruptionParams
+
 # Export stock market functions
 export initialize_stock_market!
 export update_stock_market!
