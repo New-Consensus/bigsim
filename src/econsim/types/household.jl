@@ -135,4 +135,5 @@ to wealthy households who have lower MPC, dampening demand effects.
     pride_holdout_remaining::Int = 0       # Months remaining in professional pride holdout
     ai_displaced::Bool = false             # Whether worker was displaced due to AI
     collar_type::Symbol = :mixed           # :white, :blue, :mixed, :special (set from occupation data)
+    previous_wage::Float64 = 0.0           # Wage at last employment (for consumption calculation)
 end

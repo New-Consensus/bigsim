@@ -591,4 +591,12 @@ the deflation death spiral that would otherwise occur.
     pride_holdout_count::Int = 0             # Workers currently in pride holdout
     white_collar_unemployed::Int = 0         # White-collar unemployed
     blue_collar_unemployed::Int = 0          # Blue-collar unemployed
+    
+    # Business Sentiment (Phase 15 Fix B: expectations/animal spirits)
+    # 1.0 = normal confidence, 0.0 = panic. Affects hiring and investment decisions.
+    business_sentiment::Float64 = 1.0
+    prev_unemployment_rate::Float64 = 0.0    # For computing delta signals
+    prev_total_spending::Float64 = 0.0       # For computing delta signals
+    prev_bankruptcies::Int = 0               # For computing delta signals
+    sentiment_ai_shock_applied::Bool = false  # Whether initial AI shock has been applied
 end

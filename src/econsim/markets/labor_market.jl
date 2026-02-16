@@ -297,11 +297,21 @@ Orchestrates four sub-functions:
 3. `_apply_recovery_floor` — profitable firms maintain/grow workforce
 4. `_smooth_target_transition` — asymmetric blending to prevent cascading layoffs
 """
-function calculate_target_employees(f::Firm, params::EconomyParams)
+function calculate_target_employees(f::Firm, params::EconomyParams;
+                                     business_sentiment::Float64 = 1.0,
+                                     ai_disruption = nothing)
     raw_target = _raw_demand_target(f, params)
     adjusted_target, min_employees = _apply_distress_adjustment(raw_target, f)
     floored_target = _apply_recovery_floor(adjusted_target, f, min_employees)
     smoothed = _smooth_target_transition(floored_target, f, min_employees)
+    
+    # Business Sentiment: when sentiment < 1.0, firms preemptively reduce hiring.
+    # This is the "headlines" mechanism — firms see mass layoffs and freeze hiring
+    # even if their own demand hasn't dropped yet. Creates coordinated contraction.
+    if business_sentiment < 1.0 && ai_disruption !== nothing
+        sentiment_factor = 1.0 - (1.0 - business_sentiment) * ai_disruption.sentiment_hiring_effect
+        smoothed = round(Int, smoothed * sentiment_factor)
+    end
     
     # AI Disruption: enforce permanent headcount cap
     # Once a firm has adopted AI and reduced headcount, it CANNOT rehire back above the cap.
@@ -601,7 +611,9 @@ function run_labor_market!(
     households::Vector{Household},
     params::EconomyParams;
     labor_force_params::LaborForceParams = LaborForceParams(),
-    rng::AbstractRNG = Random.default_rng()
+    rng::AbstractRNG = Random.default_rng(),
+    business_sentiment::Float64 = 1.0,
+    ai_disruption = nothing
 )
     # Phase 0: NATURAL SEPARATIONS (frictional unemployment source)
     # Even in a booming economy, ~1% of workers are separated each month:
@@ -666,7 +678,8 @@ function run_labor_market!(
     
     # Phase 2: Calculate target employees for private sector firms only
     for f in private_sector_firms
-        f.target_employees = calculate_target_employees(f, params)
+        f.target_employees = calculate_target_employees(f, params;
+            business_sentiment=business_sentiment, ai_disruption=ai_disruption)
         
         # Phase 5: Cap contractor hiring based on initial establishment size
         # Government contracts specify staffing levels — contractors can't unilaterally

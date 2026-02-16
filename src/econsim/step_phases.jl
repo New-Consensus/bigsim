@@ -606,7 +606,10 @@ end
 # - Process hiring (match unemployed to vacancies)
 ==========================================================================#
 
-run_labor_market!(active_firms, households, params; labor_force_params=labor_force_params, rng=rng)
+run_labor_market!(active_firms, households, params;
+    labor_force_params=labor_force_params, rng=rng,
+    business_sentiment=economy.business_sentiment,
+    ai_disruption=economy.ai_disruption)
 
 #==========================================================================
 # Phase 7b: LABOR FORCE TRANSITIONS (Phase 13: Labor Force Participation)
@@ -640,6 +643,9 @@ for h in households
 end
 
 apply_ai_layoffs!(economy, economy.step; rng=rng)
+
+# Update business sentiment AFTER layoffs (so this step's layoffs affect next step's hiring)
+update_business_sentiment!(economy)
 
 
 end
@@ -1400,7 +1406,8 @@ clear_goods_market!(
     households,
     market_params;
     unemployment_benefit_rate = fund.benefit_rate,
-    baseline_avg_price = economy.baseline_avg_price
+    baseline_avg_price = economy.baseline_avg_price,
+    ai_disruption = economy.ai_disruption
 )
 
 # ========== INVESTMENT SPENDING (Inter-firm demand) ==========

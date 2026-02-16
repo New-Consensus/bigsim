@@ -36,6 +36,20 @@ Parameters controlling AI disruption mechanics (starts at year 40 / step 480).
 ## Government Spending Cap
 - `govt_stimulus_cap_gdp_share::Float64`: Max annual stimulus as fraction of GDP (default: 0.10 = COVID level ~10%/year)
 
+## Consumption Behavior (AI-Displaced Workers)
+- `ai_displaced_consumption_rate::Float64`: Fraction of previous wage AI-displaced workers consume (default: 0.40 = 40%)
+- `ai_displaced_consumption_floor_pct::Float64`: Consumption floor as fraction of avg wage for AI-displaced (default: 0.15 = 15%)
+
+## Business Sentiment
+- `sentiment_unemployment_weight::Float64`: How much unemployment changes affect sentiment (default: 2.0)
+- `sentiment_spending_weight::Float64`: How much spending trends affect sentiment (default: 1.5)
+- `sentiment_bankruptcy_weight::Float64`: How much firm failures affect sentiment (default: 1.0)
+- `sentiment_ai_shock::Float64`: Direct sentiment hit from AI disruption (default: 0.3 = 30% drop)
+- `sentiment_recovery_rate::Float64`: How fast sentiment recovers per month (default: 0.05)
+- `sentiment_floor::Float64`: Minimum sentiment (default: 0.2)
+- `sentiment_hiring_effect::Float64`: How much low sentiment reduces hiring targets (default: 0.5)
+- `sentiment_investment_effect::Float64`: How much low sentiment reduces investment (default: 0.7)
+
 ## Defaults
 - `default_ai_exposure::Float64`: Default AI exposure for firms without occupation data (default: 0.35)
 """
@@ -67,6 +81,22 @@ Parameters controlling AI disruption mechanics (starts at year 40 / step 480).
     
     # Government spending cap (COVID-level cap on stimulus)
     govt_stimulus_cap_gdp_share::Float64 = 0.10  # 10% of GDP per year max (COVID level)
+    
+    # Consumption behavior for AI-displaced workers (Phase 15 Fix A)
+    # These workers know their jobs are permanently gone, so they cut consumption drastically
+    ai_displaced_consumption_rate::Float64 = 0.40  # 40% of previous wage (vs 80% for regular unemployed)
+    ai_displaced_consumption_floor_pct::Float64 = 0.15  # 15% of avg wage floor (vs 30% for regular)
+    
+    # Business sentiment parameters (Phase 15 Fix B)
+    # Sentiment affects hiring and investment decisions
+    sentiment_unemployment_weight::Float64 = 2.0   # Weight for unemployment change signal
+    sentiment_spending_weight::Float64 = 1.5       # Weight for spending change signal
+    sentiment_bankruptcy_weight::Float64 = 1.0     # Weight for bankruptcy signal
+    sentiment_ai_shock::Float64 = 0.3             # Direct hit when AI disruption starts (30%)
+    sentiment_recovery_rate::Float64 = 0.05       # Monthly recovery rate (5% toward normal)
+    sentiment_floor::Float64 = 0.2                # Never go below 20% (panic floor)
+    sentiment_hiring_effect::Float64 = 0.5        # At sentiment=0.5, hiring reduced 25%
+    sentiment_investment_effect::Float64 = 0.7    # At sentiment=0.5, investment reduced 35%
     
     # Defaults
     default_ai_exposure::Float64 = 0.35      # Default for firms without occupation data
@@ -260,6 +290,9 @@ function apply_ai_layoffs!(economy::Economy, step::Int; rng::AbstractRNG=Random.
         for wid in workers_to_layoff
             h = economy.households[wid]
             
+            # Save previous wage BEFORE any changes (for consumption calculation)
+            h.previous_wage = h.wage
+            
             # Mark as AI displaced
             h.ai_displaced = true
             h.pride_holdout_remaining = params.professional_pride_months
@@ -303,5 +336,90 @@ function apply_ai_layoffs!(economy::Economy, step::Int; rng::AbstractRNG=Random.
     end
 end
 
+#==============================================================================#
+# Business Sentiment / Expectations
+#==============================================================================#
+
+"""
+    update_business_sentiment!(economy::Economy)
+
+Update business sentiment based on macro conditions.
+Sentiment drives hiring and investment decisions — when firms see mass layoffs,
+falling spending, and rising bankruptcies, they preemptively freeze hiring.
+
+# Algorithm
+1. Compute signals from unemployment rate change, spending change, bankruptcy count
+2. Apply initial AI shock (one-time) when disruption starts
+3. Blend negative signals with recovery toward 1.0
+4. Clamp to [sentiment_floor, 1.0]
+"""
+function update_business_sentiment!(economy::Economy)
+    params = economy.ai_disruption
+    
+    # Only run if AI disruption is active
+    if params === nothing || !params.enabled
+        return
+    end
+    
+    # --- Compute current macro indicators ---
+    n_employed = 0
+    n_labor_force = 0
+    total_spending = 0.0
+    for h in economy.households
+        if h.labor_status in (:employed, :unemployed)
+            n_labor_force += 1
+            if h.employed
+                n_employed += 1
+            end
+        end
+        total_spending += h.consumption
+    end
+    
+    current_unemployment = n_labor_force > 0 ? 1.0 - (n_employed / n_labor_force) : 0.0
+    
+    # Count bankruptcies this step (firms that became inactive)
+    current_bankruptcies = count(f -> !f.is_active for f in economy.firms)
+    
+    # --- Compute delta signals (negative = bad news) ---
+    # Unemployment rising is bad
+    unemployment_delta = current_unemployment - economy.prev_unemployment_rate
+    unemployment_signal = max(0.0, unemployment_delta) * params.sentiment_unemployment_weight
+    
+    # Spending falling is bad (normalize by previous spending to get % change)
+    spending_delta = economy.prev_total_spending > 0.0 ?
+        (economy.prev_total_spending - total_spending) / economy.prev_total_spending : 0.0
+    spending_signal = max(0.0, spending_delta) * params.sentiment_spending_weight
+    
+    # Rising bankruptcies are bad (compare to previous count)
+    bankruptcy_delta = current_bankruptcies - economy.prev_bankruptcies
+    bankruptcy_signal = max(0.0, Float64(bankruptcy_delta) / max(1.0, Float64(length(economy.firms)))) *
+        params.sentiment_bankruptcy_weight
+    
+    # Total negative signal (capped at 1.0)
+    total_negative = min(1.0, unemployment_signal + spending_signal + bankruptcy_signal)
+    
+    # --- Apply initial AI shock (one-time when disruption starts) ---
+    if economy.step >= params.start_step && !economy.sentiment_ai_shock_applied
+        economy.business_sentiment *= (1.0 - params.sentiment_ai_shock)
+        economy.sentiment_ai_shock_applied = true
+    end
+    
+    # --- Update sentiment ---
+    # Drag down by negative signals, recover toward 1.0
+    sentiment = economy.business_sentiment
+    sentiment *= (1.0 - total_negative)
+    
+    # Recovery: slowly mean-revert toward 1.0
+    sentiment += params.sentiment_recovery_rate * (1.0 - sentiment)
+    
+    # Clamp to valid range
+    economy.business_sentiment = clamp(sentiment, params.sentiment_floor, 1.0)
+    
+    # --- Save current values for next step's delta computation ---
+    economy.prev_unemployment_rate = current_unemployment
+    economy.prev_total_spending = total_spending
+    economy.prev_bankruptcies = current_bankruptcies
+end
+
 # Export helper functions
-export calculate_firm_ai_exposure, is_professional_heavy, apply_ai_layoffs!
+export calculate_firm_ai_exposure, is_professional_heavy, apply_ai_layoffs!, update_business_sentiment!

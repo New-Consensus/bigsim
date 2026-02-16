@@ -24,7 +24,8 @@ function calculate_desired_consumption(
     h::Household,
     avg_wage::Float64,
     benefit_rate::Float64;
-    market_params::MarketParams = MarketParams()
+    market_params::MarketParams = MarketParams(),
+    ai_disruption = nothing
 )
     # Consumption floor: all households have minimum subsistence needs (food, utilities,
     # basic necessities). This prevents the demand collapse cascade where unemployment →
@@ -32,6 +33,12 @@ function calculate_desired_consumption(
     # In reality, even destitute households consume via food stamps, charity, family support,
     # credit cards, and informal economy.
     consumption_floor = avg_wage * market_params.consumption_floor_pct
+
+    # AI-displaced workers get a lower consumption floor — they know their jobs are
+    # permanently gone and cut spending more aggressively than regular unemployed
+    if h.ai_displaced && ai_disruption !== nothing
+        consumption_floor = avg_wage * ai_disruption.ai_displaced_consumption_floor_pct
+    end
 
     if h.employed
         # Phase 5: Separate MPC for wage vs investment income
@@ -62,9 +69,17 @@ function calculate_desired_consumption(
         mpc_investment = max(market_params.mpc_investment_floor, h.mpc - market_params.mpc_investment_offset)
         investment_consumption = mpc_investment * h.investment_income
 
-        # Target consumption = 80% of what they'd consume if employed at avg wage
-        # This represents consumption smoothing behavior (Friedman permanent income)
-        target_consumption = h.mpc * avg_wage * 0.80
+        # AI-displaced workers: use THEIR previous wage, not avg_wage
+        # A laid-off $200K professional should cut to 40% of $200K ($80K), not 80% of avg $50K
+        # This is the key mechanism: professionals are 20% of workers but ~40% of spending
+        if h.ai_displaced && ai_disruption !== nothing && h.previous_wage > 0.0
+            # Target consumption based on previous wage and AI-specific consumption rate
+            target_consumption = h.mpc * h.previous_wage * ai_disruption.ai_displaced_consumption_rate
+        else
+            # Regular unemployed: Target consumption = 80% of what they'd consume if employed at avg wage
+            # This represents consumption smoothing behavior (Friedman permanent income)
+            target_consumption = h.mpc * avg_wage * 0.80
+        end
 
         # Income from benefits
         benefit_consumption = h.mpc * benefit
@@ -237,7 +252,8 @@ function clear_goods_market!(
     households::Vector{Household},
     params::MarketParams;
     unemployment_benefit_rate::Float64 = 0.4,
-    baseline_avg_price::Float64 = 0.0
+    baseline_avg_price::Float64 = 0.0,
+    ai_disruption = nothing
 )
     # Handle edge cases
     if isempty(firms) || isempty(households)
@@ -280,7 +296,7 @@ function clear_goods_market!(
     total_demand_money = 0.0
     
     for (i, h) in enumerate(households)
-        desired = calculate_desired_consumption(h, avg_wage, unemployment_benefit_rate; market_params=params)
+        desired = calculate_desired_consumption(h, avg_wage, unemployment_benefit_rate; market_params=params, ai_disruption=ai_disruption)
         # Can't consume more than wealth allows
         desired = min(desired, h.wealth)
         desired_consumption[i] = desired
