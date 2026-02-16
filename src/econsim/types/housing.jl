@@ -194,40 +194,60 @@ function collect_rent!(
         
         rent_payment = housing.current_rent * tier_multiplier
         
-        # Can't pay more than you have
-        actual_payment = min(rent_payment, h.wealth * 0.5)  # Max 50% of wealth per month
+        # === TOTAL OWED: current rent + any back rent ===
+        total_owed = rent_payment + h.back_rent_owed
         
-        # === TRACK DELINQUENCY ===
-        payment_ratio = rent_payment > 0 ? actual_payment / rent_payment : 0.0
-        delinquency_threshold = ai_disruption !== nothing && ai_disruption.enabled ? 
-            ai_disruption.rent_delinquency_threshold : 0.50
+        # Pay as much as possible (up to 50% of wealth — can't starve to pay rent)
+        max_rent_spend = ai_disruption !== nothing && ai_disruption.enabled ?
+            h.wealth * ai_disruption.max_rent_wealth_fraction : h.wealth * 0.50
+        actual_payment = min(total_owed, max_rent_spend)
         
-        if payment_ratio < delinquency_threshold
+        # === TRACK ARREARS ===
+        # Any shortfall on current month's rent accumulates as back rent
+        shortfall = rent_payment - min(actual_payment, rent_payment)
+        
+        # If they paid more than current rent, excess goes toward back rent
+        back_rent_payment = max(0.0, actual_payment - rent_payment)
+        h.back_rent_owed = max(0.0, h.back_rent_owed + shortfall - back_rent_payment)
+        
+        # === DELINQUENCY: any month where you can't pay full rent ===
+        if actual_payment < rent_payment
+            # Didn't pay full current month's rent — delinquent
             h.months_rent_delinquent += 1
+        elseif h.back_rent_owed <= 0.01
+            # Paid current rent AND cleared back rent — reset delinquency
+            h.months_rent_delinquent = 0
+        end
+        # Note: paying current rent but still owing back rent does NOT reset delinquency.
+        # You have to get FULLY caught up (back_rent_owed ≈ 0) to be in good standing.
+        
+        # === EVICTION ===
+        eviction_months = ai_disruption !== nothing && ai_disruption.enabled ?
+            ai_disruption.rent_delinquency_months : 3
+        
+        if h.months_rent_delinquent >= eviction_months
+            # EVICTION: Force to budget tier, charge moving cost, wipe back rent
+            # (In reality, back rent becomes collections debt — but for sim simplicity,
+            # eviction is the punishment. The person loses their unit and starts fresh
+            # at the cheapest tier.)
+            h.rent_tier = :budget
             
-            # === EVICTION ===
-            eviction_months = ai_disruption !== nothing && ai_disruption.enabled ?
-                ai_disruption.rent_delinquency_months : 3
+            # Moving cost = deposit + first month at new place
+            moving_cost_months = ai_disruption !== nothing && ai_disruption.enabled ?
+                ai_disruption.eviction_moving_cost_months : 1.0
+            moving_cost = housing.current_rent * budget_mult * moving_cost_months
+            h.wealth = max(0.0, h.wealth - moving_cost)
             
-            if h.months_rent_delinquent >= eviction_months
-                # EVICTION: Force to budget tier, charge moving cost
-                h.rent_tier = :budget
-                
-                # Moving cost = 1 month of budget rent
-                moving_cost = housing.current_rent * budget_mult
-                h.wealth = max(0.0, h.wealth - moving_cost)
-                
-                # Set credit lockout
-                credit_lockout = ai_disruption !== nothing && ai_disruption.enabled ?
-                    ai_disruption.eviction_credit_lockout_months : 24
-                h.eviction_credit_lockout = credit_lockout
-                
-                # Reset delinquency
-                h.months_rent_delinquent = 0
-            end
-        else
-            # Payment made, reduce delinquency counter
-            h.months_rent_delinquent = max(0, h.months_rent_delinquent - 1)
+            # Back rent written off at eviction (landlord eats the loss)
+            h.back_rent_owed = 0.0
+            
+            # Set credit lockout (can't buy home for N months)
+            credit_lockout = ai_disruption !== nothing && ai_disruption.enabled ?
+                ai_disruption.eviction_credit_lockout_months : 24
+            h.eviction_credit_lockout = credit_lockout
+            
+            # Reset delinquency counter
+            h.months_rent_delinquent = 0
         end
         
         h.wealth -= actual_payment

@@ -140,7 +140,8 @@ to wealthy households who have lower MPC, dampening demand effects.
     # Housing Cascade: Rent Tiers (Phase 15)
     # :premium, :standard, :budget - affects rent amount
     rent_tier::Symbol = :standard
-    months_rent_delinquent::Int = 0        # Months of paying < threshold of rent
+    months_rent_delinquent::Int = 0        # Months of paying less than full rent
+    back_rent_owed::Float64 = 0.0          # Accumulated unpaid rent (must be paid to avoid eviction)
     eviction_credit_lockout::Int = 0       # Months remaining until can buy home again
     
     # Housing Cascade: Foreclosure Transition Shock (Phase 15)

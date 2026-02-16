@@ -109,9 +109,9 @@ Parameters controlling AI disruption mechanics (starts at year 40 / step 480).
     
     # Housing Cascade: Rental Eviction (Phase 15)
     rent_delinquency_months::Int = 3         # Months of underpayment before eviction
-    rent_delinquency_threshold::Float64 = 0.50  # Paying less than this fraction = delinquent
     eviction_credit_lockout_months::Int = 24 # Months credit lockout after eviction
-    eviction_moving_cost_months::Float64 = 1.0  # Moving cost in months of new rent
+    eviction_moving_cost_months::Float64 = 1.0  # Moving cost in months of new (budget) rent
+    max_rent_wealth_fraction::Float64 = 0.50 # Max fraction of wealth household will spend on rent per month
     
     # Housing Cascade: Enhanced Wealth Effect (Phase 15)
     ai_housing_wealth_effect_mult::Float64 = 2.5  # Multiply wealth effect during AI disruption
