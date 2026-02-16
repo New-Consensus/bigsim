@@ -136,4 +136,14 @@ to wealthy households who have lower MPC, dampening demand effects.
     ai_displaced::Bool = false             # Whether worker was displaced due to AI
     collar_type::Symbol = :mixed           # :white, :blue, :mixed, :special (set from occupation data)
     previous_wage::Float64 = 0.0           # Wage at last employment (for consumption calculation)
+    
+    # Housing Cascade: Rent Tiers (Phase 15)
+    # :premium, :standard, :budget - affects rent amount
+    rent_tier::Symbol = :standard
+    months_rent_delinquent::Int = 0        # Months of paying < threshold of rent
+    eviction_credit_lockout::Int = 0       # Months remaining until can buy home again
+    
+    # Housing Cascade: Foreclosure Transition Shock (Phase 15)
+    recently_foreclosed::Bool = false      # Just experienced foreclosure
+    foreclosure_shock_months::Int = 0      # Months remaining in consumption shock
 end

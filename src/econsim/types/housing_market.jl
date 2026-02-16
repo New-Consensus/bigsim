@@ -178,6 +178,10 @@ The housing market differs from stocks in key ways:
     
     # Phase 14: Momentum state for speculation dynamics
     momentum_state::Float64 = 0.0            # Current momentum (-1 to 1, 0 = neutral)
+    
+    # Housing Cascade: Institutional Home Buying (Phase 15)
+    institutional_units::Int = 0             # Number of units owned by institutional investors
+    institutional_rental_income::Float64 = 0.0  # Total rental income from institutional units
 end
 
 """
@@ -555,7 +559,8 @@ end
         housing_params::HousingMarketParams,
         banking_sector,
         unemployment_rate::Float64,
-        rng::AbstractRNG
+        rng::AbstractRNG;
+        ai_disruption = nothing
     ) -> Int
 
 Allow eligible renters to buy homes each month. Returns the number of purchases.
@@ -564,10 +569,14 @@ Allow eligible renters to buy homes each month. Returns the number of purchases.
 - Renter (home_value == 0)
 - Employed with job stability (months_at_job >= min_employment_months_to_buy)
 - Has enough wealth for down payment
+- No credit lockout from eviction
 
 # Purchase Rate
 Slightly procyclical: more buying when unemployment is low and credit is easy.
 Base rate adjusted by ±30% based on economic conditions.
+
+# Housing Cascade
+- Credit lockout from eviction prevents home purchases
 """
 function process_home_purchases!(
     households::Vector,
@@ -575,7 +584,8 @@ function process_home_purchases!(
     housing_params::HousingMarketParams,
     banking_sector,
     unemployment_rate::Float64,
-    rng::AbstractRNG
+    rng::AbstractRNG;
+    ai_disruption = nothing
 )
     n_purchases = 0
 
@@ -612,6 +622,14 @@ function process_home_purchases!(
     # --- Collect eligible renters ---
     eligible = Int[]
     for (i, h) in enumerate(households)
+        # === HOUSING CASCADE: CREDIT LOCKOUT CHECK ===
+        # Eviction credit lockout prevents home purchases
+        if ai_disruption !== nothing && ai_disruption.enabled
+            if h.eviction_credit_lockout > 0
+                continue  # Can't buy - credit locked out
+            end
+        end
+        
         # Only employed workers with sufficient job stability can buy
         if h.home_value == 0.0 && h.employed && h.months_at_job >= housing_params.min_employment_months_to_buy
             annual_income = h.wage * 12
@@ -794,15 +812,21 @@ end
     calculate_housing_wealth_effect(
         households::Vector,
         market::HousingMarket,
-        params::HousingMarketParams
+        params::HousingMarketParams;
+        ai_disruption = nothing
     ) -> Float64
 
 Calculate total consumption impact from housing wealth changes.
+
+# Housing Cascade: Enhanced Wealth Effect
+- During AI disruption, wealth effect is multiplied (more cautious consumers)
+- Underwater homeowners (LTV > 1.0) face additional consumption penalty
 """
 function calculate_housing_wealth_effect(
     households::Vector,
     market::HousingMarket,
-    params::HousingMarketParams
+    params::HousingMarketParams;
+    ai_disruption = nothing
 )
     if isempty(households)
         return 0.0
@@ -816,13 +840,22 @@ function calculate_housing_wealth_effect(
         end
     end
     
+    # Base wealth effect multiplier
+    wealth_mult = params.wealth_effect_mpc
+    
+    # === HOUSING CASCADE: ENHANCED WEALTH EFFECT ===
+    # During AI disruption, amplify wealth effect (more cautious consumers)
+    if ai_disruption !== nothing && ai_disruption.enabled
+        wealth_mult *= ai_disruption.ai_housing_wealth_effect_mult
+    end
+    
     # Wealth effect based on market return
     if market.monthly_return >= 0
         # Gains: modest consumption boost
-        market.wealth_effect = total_equity * market.monthly_return * params.wealth_effect_mpc
+        market.wealth_effect = total_equity * market.monthly_return * wealth_mult
     else
         # Losses: larger consumption pullback (loss aversion)
-        market.wealth_effect = total_equity * market.monthly_return * params.wealth_effect_mpc * params.wealth_effect_loss_mult
+        market.wealth_effect = total_equity * market.monthly_return * wealth_mult * params.wealth_effect_loss_mult
     end
     
     return market.wealth_effect
@@ -850,4 +883,117 @@ function housing_market_statistics(market::HousingMarket)
         total_home_equity = market.total_home_equity,
         total_mortgage_debt = market.total_mortgage_debt
     )
+end
+
+#==============================================================================#
+# Housing Cascade: AI-Triggered Housing Crash
+#==============================================================================#
+
+"""
+    trigger_ai_housing_crash!(
+        market::HousingMarket,
+        ai_params
+    )
+
+Trigger a housing market crash when AI disruption unemployment exceeds threshold.
+This is the deterministic crash trigger for the housing cascade.
+"""
+function trigger_ai_housing_crash!(
+    market::HousingMarket,
+    ai_params
+)
+    # Only trigger if not already crashing
+    if market.is_crashing
+        return false
+    end
+    
+    # Set crash parameters
+    market.is_crashing = true
+    market.crash_remaining = ai_params.ai_housing_crash_magnitude
+    market.crash_duration_months = ai_params.ai_housing_crash_duration_months
+    market.crash_months_elapsed = 0
+    market.months_since_crash = 0
+    
+    return true
+end
+
+"""
+    check_and_trigger_ai_crash(
+        market::HousingMarket,
+        unemployment_rate::Float64,
+        ai_params
+    ) -> Bool
+
+Check if AI unemployment threshold is exceeded and trigger housing crash.
+Returns true if crash was triggered.
+"""
+function check_and_trigger_ai_crash(
+    market::HousingMarket,
+    unemployment_rate::Float64,
+    ai_params
+)::Bool
+    # Only during AI disruption
+    if !ai_params.enabled
+        return false
+    end
+    
+    # Check if unemployment exceeds trigger threshold
+    if unemployment_rate >= ai_params.ai_housing_crash_trigger_unemployment
+        return trigger_ai_housing_crash!(market, ai_params)
+    end
+    
+    return false
+end
+
+"""
+    distribute_institutional_rental_income!(
+        market::HousingMarket,
+        households::Vector{Household},
+        ai_params
+    )
+
+Distribute institutional rental income to Q5 households.
+This represents PE firms/landlords collecting rent from institutional rentals.
+"""
+function distribute_institutional_rental_income!(
+    market::HousingMarket,
+    households::Vector{Household},
+    ai_params
+)
+    # Only distribute if enabled and there are institutional units
+    if !ai_params.enabled || market.institutional_units <= 0
+        return
+    end
+    
+    # Institutional profit goes to top quintile (Q5)
+    q5_households = filter(h -> h.wealth_quintile == 5, households)
+    
+    if isempty(q5_households)
+        return
+    end
+    
+    # Distribute institutional rental income proportionally to Q5 wealth
+    total_q5_wealth = sum(h.wealth for h in q5_households)
+    
+    if total_q5_wealth <= 0
+        return
+    end
+    
+    # Add institutional rental income to housing market total
+    # (this was already calculated in step_phases)
+    institutional_income = market.institutional_rental_income
+    
+    if institutional_income <= 0
+        return
+    end
+    
+    for h in q5_households
+        wealth_share = h.wealth / total_q5_wealth
+        income = institutional_income * wealth_share
+        h.wealth += income
+        h.income += income
+    end
+    
+    # Reset institutional rental income for next period
+    market.institutional_rental_income = 0.0
 end

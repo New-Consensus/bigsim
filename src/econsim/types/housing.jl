@@ -112,7 +112,8 @@ end
     collect_rent!(
         housing::HousingSector,
         households::Vector{Household},
-        avg_wage::Float64
+        avg_wage::Float64;
+        ai_disruption = nothing
     ) -> Float64
 
 Collect rent from all households and update housing sector.
@@ -122,13 +123,22 @@ Collect rent from all households and update housing sector.
 - Rent rises faster when vacancy is low (demand pressure)
 - Rent rises slower when vacancy is high (competition)
 
+# Housing Cascade: Rent Tiers
+- Renters pay based on their rent_tier (premium/standard/budget)
+- Tier multipliers: premium=1.5x, standard=1.0x, budget=0.5x
+
+# Housing Cascade: Eviction
+- Track months_rent_delinquent when payment < threshold
+- After N months delinquent, trigger eviction
+
 # Returns
 Total rent collected
 """
 function collect_rent!(
     housing::HousingSector,
     households::Vector{Household},
-    avg_wage::Float64
+    avg_wage::Float64;
+    ai_disruption = nothing
 )
     # === RENT ADJUSTMENT ===
     # Base adjustment: rents track wages
@@ -149,6 +159,20 @@ function collect_rent!(
     housing.current_rent *= (1.0 + total_adjustment)
     housing.current_rent = max(housing.current_rent, 1.0)  # Floor
     
+    # === RENT TIER MULTIPLIERS ===
+    # Default multipliers
+    tier_mult = 1.0
+    premium_mult = 1.0
+    standard_mult = 1.0
+    budget_mult = 1.0
+    
+    # Override with AI disruption params if available
+    if ai_disruption !== nothing && ai_disruption.enabled
+        premium_mult = ai_disruption.premium_rent_mult
+        standard_mult = ai_disruption.standard_rent_mult
+        budget_mult = ai_disruption.budget_rent_mult
+    end
+    
     # === COLLECT RENT ===
     total_rent = 0.0
     
@@ -159,11 +183,53 @@ function collect_rent!(
             continue  # Homeowner: housing cost is mortgage, not rent
         end
 
-        rent_payment = housing.current_rent
+        # === RENT TIER APPLICATION ===
+        tier_multiplier = if h.rent_tier == :premium
+            premium_mult
+        elseif h.rent_tier == :budget
+            budget_mult
+        else
+            standard_mult  # :standard is default
+        end
+        
+        rent_payment = housing.current_rent * tier_multiplier
         
         # Can't pay more than you have
         actual_payment = min(rent_payment, h.wealth * 0.5)  # Max 50% of wealth per month
-
+        
+        # === TRACK DELINQUENCY ===
+        payment_ratio = rent_payment > 0 ? actual_payment / rent_payment : 0.0
+        delinquency_threshold = ai_disruption !== nothing && ai_disruption.enabled ? 
+            ai_disruption.rent_delinquency_threshold : 0.50
+        
+        if payment_ratio < delinquency_threshold
+            h.months_rent_delinquent += 1
+            
+            # === EVICTION ===
+            eviction_months = ai_disruption !== nothing && ai_disruption.enabled ?
+                ai_disruption.rent_delinquency_months : 3
+            
+            if h.months_rent_delinquent >= eviction_months
+                # EVICTION: Force to budget tier, charge moving cost
+                h.rent_tier = :budget
+                
+                # Moving cost = 1 month of budget rent
+                moving_cost = housing.current_rent * budget_mult
+                h.wealth = max(0.0, h.wealth - moving_cost)
+                
+                # Set credit lockout
+                credit_lockout = ai_disruption !== nothing && ai_disruption.enabled ?
+                    ai_disruption.eviction_credit_lockout_months : 24
+                h.eviction_credit_lockout = credit_lockout
+                
+                # Reset delinquency
+                h.months_rent_delinquent = 0
+            end
+        else
+            # Payment made, reduce delinquency counter
+            h.months_rent_delinquent = max(0, h.months_rent_delinquent - 1)
+        end
+        
         h.wealth -= actual_payment
         h.income -= actual_payment  # Income is post-rent (disposable for goods)
         

@@ -4,7 +4,8 @@
 """
     calculate_desired_consumption(h::Household, avg_wage::Float64,
                                    benefit_rate::Float64;
-                                   market_params::MarketParams = MarketParams()) -> Float64
+                                   market_params::MarketParams = MarketParams(),
+                                   ai_disruption = nothing) -> Float64
 
 Calculate how much a household wants to consume this period.
 
@@ -16,6 +17,11 @@ Calculate how much a household wants to consume this period.
 # Phase 5: Investment income has LOWER MPC than wage income.
 # Research shows wealthy households (who receive most dividends) save more of it.
 # MPC on dividends ~0.30-0.50 vs MPC on wages ~0.55-0.95.
+
+# Housing Cascade: Additional Penalties
+- Underwater homeowners (LTV > 1.0) face additional consumption penalty
+- Recently foreclosed households face transition shock penalty
+- Credit lockout from eviction prevents home purchases
 
 # Returns
 Desired consumption in monetary units.
@@ -59,7 +65,21 @@ function calculate_desired_consumption(
         # (maintenance, durables, lifestyle). Prevents savings glut / paradox of thrift.
         # In reality, wealthy households spend on durables, travel, services, etc.
         wealth_draw = (1 - h.mpc) * h.wealth * market_params.wealth_draw_rate
-        return max(consumption_floor, base_consumption + wealth_draw)
+        consumption = max(consumption_floor, base_consumption + wealth_draw)
+        
+        # === HOUSING CASCADE: UNDERWATER PENALTY ===
+        # Homeowners with negative equity (LTV > 1.0) cut spending more aggressively
+        if h.home_value > 0 && h.ltv > 1.0
+            underwater_threshold = ai_disruption !== nothing && ai_disruption.enabled ?
+                ai_disruption.negative_equity_threshold : 1.0
+            if h.ltv > underwater_threshold
+                underwater_penalty = ai_disruption !== nothing && ai_disruption.enabled ?
+                    ai_disruption.underwater_consumption_penalty : 0.30
+                consumption *= (1.0 - underwater_penalty)
+            end
+        end
+        
+        return consumption
     else
         # Unemployed: CONSUMPTION SMOOTHING
         # UI benefits provide base income
@@ -95,7 +115,19 @@ function calculate_desired_consumption(
         max_wealth_draw = h.wealth * market_params.wealth_draw_rate
         wealth_draw = min(shortfall, max_wealth_draw, h.wealth * 0.5)  # Never more than 50% of wealth at once
 
-        return max(consumption_floor, baseline_consumption + wealth_draw)
+        consumption = max(consumption_floor, baseline_consumption + wealth_draw)
+        
+        # === HOUSING CASCADE: FORECLOSURE SHOCK PENALTY ===
+        # Recently foreclosed households have additional consumption shock
+        if h.recently_foreclosed
+            shock_months = ai_disruption !== nothing && ai_disruption.enabled ?
+                ai_disruption.foreclosure_consumption_shock_months : 3
+            shock_penalty = ai_disruption !== nothing && ai_disruption.enabled ?
+                ai_disruption.foreclosure_consumption_penalty : 0.20
+            consumption *= (1.0 - shock_penalty)
+        end
+        
+        return consumption
     end
 end
 

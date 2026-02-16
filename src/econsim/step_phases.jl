@@ -1229,11 +1229,20 @@ housing = economy.housing
 # Calculate average wage for rent adjustment
 avg_wage_for_rent = total_wages_paid / max(n_employed, 1)
 
-# Collect rent from all households
-total_rent = collect_rent!(housing, households, avg_wage_for_rent)
+# Get AI disruption params
+ai_params = economy.ai_disruption
+
+# Collect rent from all households (with rent tiers and eviction)
+total_rent = collect_rent!(housing, households, avg_wage_for_rent; ai_disruption=ai_params)
 
 # Distribute landlord profits to wealthy households
 distribute_landlord_profits!(housing, households)
+
+# === HOUSING CASCADE: INSTITUTIONAL RENTAL INCOME ===
+# Distribute institutional rental income to Q5 households
+if ai_params !== nothing && ai_params.enabled
+    distribute_institutional_rental_income!(housing_market, households, ai_params)
+end
 
 # Housing construction (creates investment demand)
 available_credit = lending_capacity(cbank)
@@ -1273,6 +1282,12 @@ housing_price_change = update_housing_market!(
     rng
 )
 
+# === HOUSING CASCADE: AI-TRIGGERED HOUSING CRASH ===
+# When AI unemployment exceeds threshold, deterministically trigger housing crash
+if ai_params !== nothing && ai_params.enabled
+    check_and_trigger_ai_crash(housing_market, current_unemployment, ai_params)
+end
+
 # Reset monthly foreclosure counter
 housing_market.foreclosures_this_month = 0
 
@@ -1309,7 +1324,56 @@ for h in households
                     pre_foreclosure_mortgage,
                     pre_foreclosure_home_value
                 )
+                
+                # === HOUSING CASCADE: INSTITUTIONAL HOME BUYING ===
+                # After foreclosure, homes may be bought by institutional investors
+                if ai_params !== nothing && ai_params.enabled
+                    if rand(rng) < ai_params.institutional_buy_rate
+                        # Institution buys at distressed discount
+                        distressed_price = pre_foreclosure_home_value * (housing_market.price_index / 100.0) * ai_params.distressed_discount
+                        housing_market.institutional_units += 1
+                        # Track institutional rental income (will be distributed later)
+                        housing_market.institutional_rental_income += distressed_price * ai_params.institutional_rent_premium / 12
+                    end
+                end
+                
+                # === HOUSING CASCADE: FORECLOSURE TRANSITION SHOCK ===
+                # Foreclosed households face consumption shock
+                if ai_params !== nothing && ai_params.enabled
+                    h.recently_foreclosed = true
+                    h.foreclosure_shock_months = ai_params.foreclosure_consumption_shock_months
+                end
             end
+        end
+    end
+end
+
+# === HOUSING CASCADE: UPDATE HOUSEHOLD STATES ===
+for h in households
+    # Decrement credit lockout from eviction
+    if h.eviction_credit_lockout > 0
+        h.eviction_credit_lockout -= 1
+    end
+    
+    # Decrement foreclosure shock months
+    if h.foreclosure_shock_months > 0
+        h.foreclosure_shock_months -= 1
+        if h.foreclosure_shock_months == 0
+            h.recently_foreclosed = false
+        end
+    end
+    
+    # === HOUSING CASCADE: RENT TIER DOWNGRADE ===
+    # Unemployed workers downgrade rent tier after X months
+    if !h.employed && h.home_value <= 0 && ai_params !== nothing && ai_params.enabled
+        # Only renters are affected (homeowners have mortgage, not rent)
+        if h.months_unemployed >= ai_params.rent_downgrade_months
+            if h.rent_tier == :premium
+                h.rent_tier = :standard
+            elseif h.rent_tier == :standard
+                h.rent_tier = :budget
+            end
+            # Don't go below budget
         end
     end
 end
@@ -1317,13 +1381,15 @@ end
 # --- 4. Renter home purchases (BUG-002 fix) ---
 # Without this, homeownership can only decrease via foreclosures.
 # Each month, a fraction of eligible renters buy homes.
+# Pass ai_disruption for credit lockout check
 process_home_purchases!(
     households,
     housing_market,
     housing_market_params,
     economy.banking_sector,
     current_unemployment,
-    rng
+    rng;
+    ai_disruption=ai_params
 )
 
 # --- 5. Housing turnover (sell & rebuy) ---
@@ -1367,10 +1433,12 @@ if _n_homeowners > 0
 end
 
 # Calculate housing wealth effect (affects consumption)
+# Pass ai_disruption for enhanced wealth effect during AI disruption
 housing_wealth_effect = calculate_housing_wealth_effect(
     households,
     housing_market,
-    housing_market_params
+    housing_market_params;
+    ai_disruption=ai_params
 )
 
 #==========================================================================

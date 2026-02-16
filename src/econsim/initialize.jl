@@ -293,6 +293,16 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         ai_exposure = get_ai_exposure(calibration, occupation)
         collar_type = get_collar_type(calibration, occupation)
         
+        # === HOUSING CASCADE: INITIAL RENT TIER ===
+        # Based on wealth quintile: Q4-Q5=premium, Q2-Q3=standard, Q1=budget
+        initial_rent_tier = if wealth_quintile >= 4
+            :premium
+        elseif wealth_quintile >= 2
+            :standard
+        else
+            :budget
+        end
+        
         households[i] = Household(
             id = i,
             wealth = wealth,
@@ -311,7 +321,8 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
             collar_type = collar_type,  # :white, :blue, :mixed, or :special
             wealth_quintile = wealth_quintile,
             investment_wealth = investment_wealth,
-            investment_income = 0.0  # Will be calculated during simulation
+            investment_income = 0.0,  # Will be calculated during simulation
+            rent_tier = initial_rent_tier  # Housing cascade: rent tier based on wealth
         )
     end
     

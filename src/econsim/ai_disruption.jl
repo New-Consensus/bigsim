@@ -100,6 +100,38 @@ Parameters controlling AI disruption mechanics (starts at year 40 / step 480).
     
     # Defaults
     default_ai_exposure::Float64 = 0.35      # Default for firms without occupation data
+    
+    # Housing Cascade: Rent Tiers (Phase 15)
+    rent_downgrade_months::Int = 3           # Months unemployed before rent tier drops
+    premium_rent_mult::Float64 = 1.5         # Premium tier multiplier
+    standard_rent_mult::Float64 = 1.0       # Standard tier multiplier
+    budget_rent_mult::Float64 = 0.5          # Budget tier multiplier
+    
+    # Housing Cascade: Rental Eviction (Phase 15)
+    rent_delinquency_months::Int = 3         # Months of underpayment before eviction
+    rent_delinquency_threshold::Float64 = 0.50  # Paying less than this fraction = delinquent
+    eviction_credit_lockout_months::Int = 24 # Months credit lockout after eviction
+    eviction_moving_cost_months::Float64 = 1.0  # Moving cost in months of new rent
+    
+    # Housing Cascade: Enhanced Wealth Effect (Phase 15)
+    ai_housing_wealth_effect_mult::Float64 = 2.5  # Multiply wealth effect during AI disruption
+    underwater_consumption_penalty::Float64 = 0.30  # Additional penalty when underwater
+    negative_equity_threshold::Float64 = 1.0   # LTV at which penalty kicks in
+    
+    # Housing Cascade: AI-Triggered Housing Crash (Phase 15)
+    ai_housing_crash_trigger_unemployment::Float64 = 0.12  # 12% unemployment triggers crash
+    ai_housing_crash_magnitude::Float64 = -0.25  # 25% price decline
+    ai_housing_crash_duration_months::Int = 48    # 4-year decline
+    
+    # Housing Cascade: Institutional Home Buying (Phase 15)
+    institutional_buy_rate::Float64 = 0.60   # Fraction of foreclosed homes bought by institutions
+    distressed_discount::Float64 = 0.70      # Price as fraction of market value
+    institutional_rent_premium::Float64 = 1.10  # Rent multiplier for institutional rentals
+    institutional_profit_to_q5::Bool = true  # Profits flow to top quintile
+    
+    # Housing Cascade: Foreclosure Transition Shock (Phase 15)
+    foreclosure_consumption_shock_months::Int = 3   # Duration of shock
+    foreclosure_consumption_penalty::Float64 = 0.20  # Additional consumption cut
 end
 
 # Export the params type
@@ -423,3 +455,4 @@ end
 
 # Export helper functions
 export calculate_firm_ai_exposure, is_professional_heavy, apply_ai_layoffs!, update_business_sentiment!
+export trigger_ai_housing_crash!, check_and_trigger_ai_crash, distribute_institutional_rental_income!
