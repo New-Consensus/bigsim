@@ -639,6 +639,8 @@ for h in households
     end
 end
 
+apply_ai_layoffs!(economy, economy.step; rng=rng)
+
 
 end
 

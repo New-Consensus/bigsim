@@ -23,7 +23,8 @@ module.exports = {
       cwd: '/home/zack/repos/beforeit-sim/dashboard',
       env: {
         NODE_ENV: 'production',
-        NEXT_PUBLIC_ECONSIM_API_URL: 'http://localhost:8181',
+        // Use empty string to make API calls relative (go through nginx proxy)
+        NEXT_PUBLIC_ECONSIM_API_URL: '',
       },
       instances: 1,
       autorestart: true,

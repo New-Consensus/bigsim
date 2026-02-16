@@ -12,7 +12,6 @@ include("housing_market.jl")
 include("stock_market.jl")
 include("federal_reserve.jl")
 include("fiscal_stimulus.jl")
-include("../ai_disruption.jl")
 
 #==============================================================================#
 # Parameter Structs
@@ -583,5 +582,6 @@ the deflation death spiral that would otherwise occur.
     step::Int = 0
     
     # AI Disruption Parameters (Phase 15: AI Disruption Scenario)
-    ai_disruption::AIDisruptionParams = AIDisruptionParams()
+    # Use Any for late binding - initialize_economy will set this to AIDisruptionParams
+    ai_disruption::Any = nothing
 end

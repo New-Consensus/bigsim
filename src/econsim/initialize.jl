@@ -939,7 +939,8 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         stock_market = stock_market,
         govt_spending_flow = GovtSpendingFlow(),
         baseline_avg_price = _baseline_avg_price,
-        step = 0
+        step = 0,
+        ai_disruption = AIDisruptionParams()  # Default: disabled
     )
     
     #==========================================================================

@@ -1,0 +1,5297 @@
+{
+  "total_wall_time_s": 94.6,
+  "n_threads": 8,
+  "n_seeds": 20,
+  "seeds": [
+    42,
+    123,
+    456,
+    789,
+    1001,
+    2025,
+    3141,
+    4242,
+    5555,
+    9999,
+    10077,
+    10084,
+    10091,
+    10098,
+    10105,
+    10112,
+    10119,
+    10126,
+    10133,
+    10140
+  ],
+  "per_run": [
+    {
+      "elapsed_s": 35.8,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.021367,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.011109,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.955903,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.075988,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.123461,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.015048,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004094,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.069404,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.290892,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.815906,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.335204,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.106014,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.649002,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.050077,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.100621,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.99759,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.184623,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.190574,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.194757,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.013009,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.62444,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.054338,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 4.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.497222,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 25,
+      "seed": 42,
+      "max_deviation_pct": 0.0
+    },
+    {
+      "elapsed_s": 27.7,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.016736,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 13.77,
+          "in_range": false,
+          "value": 0.008623,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.948632,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.68,
+          "in_range": false,
+          "value": 0.080543,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.170454,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012322,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.00405,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.08216,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.292354,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.824785,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.296574,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.119145,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.64926,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.049851,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.099666,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.995877,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.65,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.402937,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.191625,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.193954,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012304,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.854721,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.064065,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 16.11,
+          "in_range": false,
+          "value": 0.580556,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 22,
+      "seed": 123,
+      "max_deviation_pct": 16.11
+    },
+    {
+      "elapsed_s": 25.0,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.014437,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 19.31,
+          "in_range": false,
+          "value": 0.008069,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.17,
+          "in_range": false,
+          "value": 0.971643,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.071599,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.108824,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.013668,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.00553,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.060327,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.291996,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.804509,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.354039,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 17.35,
+          "in_range": false,
+          "value": 0.082646,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.641637,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.049533,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.099455,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.995942,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.75,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.605324,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.191753,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.198852,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.013833,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.465855,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.068442,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 3.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 2.78,
+          "in_range": false,
+          "value": 0.513889,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 21,
+      "seed": 456,
+      "max_deviation_pct": 19.31
+    },
+    {
+      "elapsed_s": 34.5,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.019641,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010672,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.968463,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.079234,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.161973,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.014985,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004552,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.096186,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.29588,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.82927,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.266504,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 8.11,
+          "in_range": false,
+          "value": 0.09189,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.634924,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.049661,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.101822,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999947,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.25,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.183191,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.190672,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.198864,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.01289,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.883857,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.052997,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 16.39,
+          "in_range": false,
+          "value": 0.581944,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 23,
+      "seed": 789,
+      "max_deviation_pct": 16.39
+    },
+    {
+      "elapsed_s": 28.4,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.021347,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010805,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.959578,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 5.85,
+          "in_range": false,
+          "value": 0.084681,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.176968,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.014662,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004198,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.106061,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.294931,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.830716,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.237561,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.112106,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.646344,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.048973,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.10196,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999977,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.979132,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.191405,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.198764,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012685,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.923111,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.058447,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 10.28,
+          "in_range": false,
+          "value": 0.551389,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 23,
+      "seed": 1001,
+      "max_deviation_pct": 10.28
+    },
+    {
+      "elapsed_s": 23.9,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.019197,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 15.96,
+          "in_range": false,
+          "value": 0.008404,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.954164,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 3.07,
+          "in_range": false,
+          "value": 0.082453,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.165198,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012418,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004452,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.086178,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.292577,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.8137,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.290808,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.103651,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.63914,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.049429,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.101777,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.998559,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.193868,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.191521,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.196391,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012044,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.731737,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.062364,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 9.44,
+          "in_range": false,
+          "value": 0.547222,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 22,
+      "seed": 2025,
+      "max_deviation_pct": 15.96
+    },
+    {
+      "elapsed_s": 35.0,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.024664,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.011431,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.965845,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 2.21,
+          "in_range": false,
+          "value": 0.081767,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.179224,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.015542,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004607,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.100622,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.293889,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.818284,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.232788,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 2.43,
+          "in_range": false,
+          "value": 0.097568,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.63968,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.047382,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.102176,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.0,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 9.27,
+          "in_range": false,
+          "value": 1.092651,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.195603,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.200014,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.014293,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 19.359025,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.058425,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 100.0,
+          "in_range": false,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 5.28,
+          "in_range": false,
+          "value": 0.526389,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 20,
+      "seed": 3141,
+      "max_deviation_pct": 100.0
+    },
+    {
+      "elapsed_s": 26.2,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.020892,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010511,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.954658,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.078369,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.159068,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.01464,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004268,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.073362,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.291177,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.811013,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.335792,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.10856,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.641712,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.049869,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.100629,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.998206,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.371893,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.194891,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.1944,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012153,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 19.132049,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.061682,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 11.39,
+          "in_range": false,
+          "value": 0.556944,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 24,
+      "seed": 4242,
+      "max_deviation_pct": 11.39
+    },
+    {
+      "elapsed_s": 25.6,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.021303,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010004,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.959395,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 5.89,
+          "in_range": false,
+          "value": 0.08471,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.184874,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.013952,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004464,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.102125,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.294424,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.822702,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.233251,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.100736,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.63823,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.050717,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.101898,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999938,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.75,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.167547,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.194595,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.19939,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012629,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.967063,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.061602,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 3.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 10.56,
+          "in_range": false,
+          "value": 0.552778,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 23,
+      "seed": 5555,
+      "max_deviation_pct": 10.56
+    },
+    {
+      "elapsed_s": 34.9,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.023366,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.011692,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.960407,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.07729,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.119106,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.015274,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004084,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.072597,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.291434,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.821472,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.324434,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.109303,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.654471,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.050726,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.100536,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999708,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.75,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.906918,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.189974,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.19519,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012112,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.865039,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.067534,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 3.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 12.5,
+          "in_range": false,
+          "value": 0.5625,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 24,
+      "seed": 9999,
+      "max_deviation_pct": 12.5
+    },
+    {
+      "elapsed_s": 27.5,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.019077,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 2.95,
+          "in_range": false,
+          "value": 0.009705,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.957285,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.073606,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.119312,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.013929,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004329,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.064231,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.291147,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.809171,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.342478,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 1.88,
+          "in_range": false,
+          "value": 0.098125,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.65129,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.049491,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.101916,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999982,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.25,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.245875,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.189981,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.196232,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.011508,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 19.410911,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.06953,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 13.06,
+          "in_range": false,
+          "value": 0.565278,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 22,
+      "seed": 10077,
+      "max_deviation_pct": 13.06
+    },
+    {
+      "elapsed_s": 25.1,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.02075,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010709,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.967328,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.07395,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.121867,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.01457,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004179,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.064133,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.291586,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.807129,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.33816,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 7.54,
+          "in_range": false,
+          "value": 0.092464,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.642716,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.048503,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.101108,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999342,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.183079,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.191301,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.197582,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.013767,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.873706,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.062437,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 3.06,
+          "in_range": false,
+          "value": 0.515278,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 23,
+      "seed": 10084,
+      "max_deviation_pct": 7.54
+    },
+    {
+      "elapsed_s": 34.5,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012959,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 57.08,
+          "in_range": false,
+          "value": 0.004292,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.957739,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.075938,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.162772,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.011492,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.006666,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.077461,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.291858,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.78859,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.337479,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 6.09,
+          "in_range": false,
+          "value": 0.093911,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.634892,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.048928,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.10202,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999964,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.5,
+          "deviation_pct": 30.24,
+          "in_range": false,
+          "value": 1.953567,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.198547,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.19901,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.01368,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.954063,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.054517,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 3.89,
+          "in_range": false,
+          "value": 0.519444,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 21,
+      "seed": 10091,
+      "max_deviation_pct": 57.08
+    },
+    {
+      "elapsed_s": 28.2,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.023812,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010378,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.25,
+          "in_range": false,
+          "value": 0.972472,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 1.83,
+          "in_range": false,
+          "value": 0.081463,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.17036,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.014692,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004825,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.099378,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.294315,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.820137,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.254329,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 14.73,
+          "in_range": false,
+          "value": 0.085272,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.644196,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.047936,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.100079,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.997393,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.220586,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.194467,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.199598,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.014561,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.882678,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.067449,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 4.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 2.22,
+          "in_range": false,
+          "value": 0.511111,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 21,
+      "seed": 10098,
+      "max_deviation_pct": 14.73
+    },
+    {
+      "elapsed_s": 35.1,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.020265,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 5.4,
+          "in_range": false,
+          "value": 0.00946,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.954809,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 4.15,
+          "in_range": false,
+          "value": 0.083317,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.175953,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.01335,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.00415,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.095908,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.293822,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.826855,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.260722,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.114321,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.646025,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.051254,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.102077,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999981,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.071911,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.19209,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.19768,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.011985,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.960482,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.062875,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 16.39,
+          "in_range": false,
+          "value": 0.581944,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 22,
+      "seed": 10105,
+      "max_deviation_pct": 16.39
+    },
+    {
+      "elapsed_s": 26.1,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.021366,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010165,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.960381,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.078359,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.133081,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.014122,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004407,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.074114,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.292678,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.823965,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.305891,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.105656,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.652718,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.050371,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.100972,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999795,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.084245,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.191881,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.194541,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.011495,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.718676,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.061613,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 15.0,
+          "in_range": false,
+          "value": 0.575,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 24,
+      "seed": 10112,
+      "max_deviation_pct": 15.0
+    },
+    {
+      "elapsed_s": 34.4,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.020781,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010977,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.958745,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.075205,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.11968,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.015232,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004356,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.069224,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.292674,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.815901,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.32351,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 2.7,
+          "in_range": false,
+          "value": 0.097297,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.646933,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.049433,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.101207,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999808,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.267812,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.191748,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.195176,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.012613,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.958483,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.061783,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 8.33,
+          "in_range": false,
+          "value": 0.541667,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 23,
+      "seed": 10119,
+      "max_deviation_pct": 8.33
+    },
+    {
+      "elapsed_s": 27.2,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.01912,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 20.14,
+          "in_range": false,
+          "value": 0.007986,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.952749,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 2.3,
+          "in_range": false,
+          "value": 0.081838,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.138812,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.011889,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004594,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.07969,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.29272,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.827765,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.298169,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.109568,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.647248,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.049735,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.10195,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999963,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.032497,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.189958,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.193859,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010141,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.856589,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.052289,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 2.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 26.39,
+          "in_range": false,
+          "value": 0.631944,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 22,
+      "seed": 10126,
+      "max_deviation_pct": 26.39
+    },
+    {
+      "elapsed_s": 34.1,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.020954,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.010344,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.960123,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.078445,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.147531,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.014531,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004594,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.089927,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.29323,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.82188,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.281093,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 4.96,
+          "in_range": false,
+          "value": 0.095036,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.650866,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.049566,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.100173,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.995325,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.089275,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.191981,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.198151,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.014613,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.748131,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.064305,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 4.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 3.33,
+          "in_range": false,
+          "value": 0.516667,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 23,
+      "seed": 10133,
+      "max_deviation_pct": 4.96
+    },
+    {
+      "elapsed_s": 28.8,
+      "total_metrics": 25,
+      "metrics": [
+        {
+          "name": "GDP CAGR",
+          "hard_fail": false,
+          "hi": 0.04,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.019855,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Inflation (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 7.15,
+          "in_range": false,
+          "value": 0.009285,
+          "category": "MACRO",
+          "lo": 0.01
+        },
+        {
+          "name": "Consumption rate",
+          "hard_fail": false,
+          "hi": 0.97,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.94826,
+          "category": "MACRO",
+          "lo": 0.85
+        },
+        {
+          "name": "Avg unemployment",
+          "hard_fail": false,
+          "hi": 0.08,
+          "deviation_pct": 6.06,
+          "in_range": false,
+          "value": 0.084849,
+          "category": "LABOR",
+          "lo": 0.03
+        },
+        {
+          "name": "Peak unemployment",
+          "hard_fail": false,
+          "hi": 0.2,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.178666,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.05,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.013393,
+          "category": "LABOR",
+          "lo": 0.01
+        },
+        {
+          "name": "Real wage growth (annual)",
+          "hard_fail": false,
+          "hi": 0.03,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.004395,
+          "category": "LABOR",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg margin",
+          "hard_fail": false,
+          "hi": 0.15,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.096541,
+          "category": "FIRMS",
+          "lo": 0.05
+        },
+        {
+          "name": "Avg markup",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.292595,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Capacity utilization",
+          "hard_fail": false,
+          "hi": 0.85,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.820967,
+          "category": "FIRMS",
+          "lo": 0.65
+        },
+        {
+          "name": "Inventory months",
+          "hard_fail": false,
+          "hi": 2.5,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.274218,
+          "category": "FIRMS",
+          "lo": 0.8
+        },
+        {
+          "name": "Firm debt / GDP",
+          "hard_fail": false,
+          "hi": 0.8,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.127133,
+          "category": "FIRMS",
+          "lo": 0.1
+        },
+        {
+          "name": "Homeownership",
+          "hard_fail": false,
+          "hi": 0.72,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.651856,
+          "category": "HOUSING",
+          "lo": 0.6
+        },
+        {
+          "name": "Vacancy",
+          "hard_fail": false,
+          "hi": 0.1,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.050956,
+          "category": "HOUSING",
+          "lo": 0.03
+        },
+        {
+          "name": "Capital ratio",
+          "hard_fail": false,
+          "hi": 0.14,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.101507,
+          "category": "BANKING",
+          "lo": 0.08
+        },
+        {
+          "name": "Credit multiplier",
+          "hard_fail": false,
+          "hi": 1.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.999872,
+          "category": "BANKING",
+          "lo": 0.75
+        },
+        {
+          "name": "Debt/GDP (crash-adj)",
+          "hard_fail": false,
+          "hi": 1.25,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.075765,
+          "category": "GOVERNMENT",
+          "lo": 0.0
+        },
+        {
+          "name": "Govt spending / GDP",
+          "hard_fail": false,
+          "hi": 0.3,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.192319,
+          "category": "GOVERNMENT",
+          "lo": 0.18
+        },
+        {
+          "name": "Govt revenue / GDP",
+          "hard_fail": false,
+          "hi": 0.22,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.195889,
+          "category": "GOVERNMENT",
+          "lo": 0.15
+        },
+        {
+          "name": "Avg Fed rate",
+          "hard_fail": false,
+          "hi": 0.06,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.011495,
+          "category": "FINANCIAL",
+          "lo": 0.0
+        },
+        {
+          "name": "Avg P/E ratio",
+          "hard_fail": false,
+          "hi": 25.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 18.86198,
+          "category": "FINANCIAL",
+          "lo": 12.0
+        },
+        {
+          "name": "Stock index CAGR",
+          "hard_fail": false,
+          "hi": 0.12,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.058299,
+          "category": "FINANCIAL",
+          "lo": 0.05
+        },
+        {
+          "name": "Stock crashes",
+          "hard_fail": false,
+          "hi": 4.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 1.0,
+          "category": "DYNAMICS",
+          "lo": 1.0
+        },
+        {
+          "name": "Housing crashes",
+          "hard_fail": false,
+          "hi": 2.0,
+          "deviation_pct": 0.0,
+          "in_range": true,
+          "value": 0.0,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        },
+        {
+          "name": "Crisis months %",
+          "hard_fail": false,
+          "hi": 0.5,
+          "deviation_pct": 16.11,
+          "in_range": false,
+          "value": 0.580556,
+          "category": "DYNAMICS",
+          "lo": 0.0
+        }
+      ],
+      "hard_fails": 0,
+      "pass_count": 22,
+      "seed": 10140,
+      "max_deviation_pct": 16.11
+    }
+  ],
+  "timestamp": "2026-02-08T22:07:42.162",
+  "aggregate": {
+    "max_pass_count": 25,
+    "mean_pass_count": 22.5,
+    "min_pass_count": 20,
+    "health_score_pct": 90.0,
+    "always_fail": [],
+    "median_pass_count": 22.5,
+    "fragile": [
+      {
+        "name": "Crisis months %",
+        "pass_rate": 0.05
+      },
+      {
+        "name": "Avg unemployment",
+        "pass_rate": 0.55
+      },
+      {
+        "name": "Firm debt / GDP",
+        "pass_rate": 0.55
+      },
+      {
+        "name": "Inflation (annual)",
+        "pass_rate": 0.6
+      },
+      {
+        "name": "Consumption rate",
+        "pass_rate": 0.9
+      },
+      {
+        "name": "Debt/GDP (crash-adj)",
+        "pass_rate": 0.9
+      },
+      {
+        "name": "Stock crashes",
+        "pass_rate": 0.95
+      }
+    ],
+    "total_metrics": 25,
+    "max_deviation_distribution": {
+      "median": 14.9,
+      "max": 100.0,
+      "min": 0.0,
+      "mean": 19.6
+    },
+    "robust_pass": [
+      "Avg Fed rate",
+      "Avg P/E ratio",
+      "Avg margin",
+      "Avg markup",
+      "Capacity utilization",
+      "Capital ratio",
+      "Credit multiplier",
+      "GDP CAGR",
+      "Govt revenue / GDP",
+      "Govt spending / GDP",
+      "Homeownership",
+      "Housing crashes",
+      "Inventory months",
+      "Peak unemployment",
+      "Real wage growth (annual)",
+      "Stock index CAGR",
+      "Vacancy",
+      "Wage growth (annual)"
+    ],
+    "good_runs": 4,
+    "ok_runs": 17
+  }
+}
