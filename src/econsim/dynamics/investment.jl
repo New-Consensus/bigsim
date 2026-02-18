@@ -70,8 +70,9 @@ function calculate_desired_investment(f::Firm, params::InvestmentParams)
     # Only invest a fraction of the gap per period
     desired_capital = capital_needed * params.investment_rate
     
-    # Cost of capital (simplified: 10x monthly wage per unit of capital)
-    capital_cost_per_unit = f.productivity * 10
+    # Cost of capital: productivity × capital_cost_base (constant reference, = base_wage at init)
+    # Using constant prevents deflation feedback loop where cheaper capital → overinvestment → more deflation
+    capital_cost_per_unit = f.productivity * params.capital_cost_base
     
     desired_investment = desired_capital * capital_cost_per_unit
     
@@ -185,9 +186,8 @@ function execute_investment!(
         end
     end
     
-    # Convert investment spending to capital
-    # Capital cost ≈ 10x monthly wage per unit
-    capital_cost_per_unit = max(f.productivity * 10, 1.0)
+    # Convert investment spending to capital (uses constant base, not current wage)
+    capital_cost_per_unit = max(f.productivity * params.capital_cost_base, 1.0)
     capital_added = amount / capital_cost_per_unit
     
     f.capital_stock += capital_added
@@ -346,8 +346,8 @@ function run_investment_phase!(
             depreciation_this_period = f.capital_stock * params.depreciation_rate
             maintenance_target = depreciation_this_period + capital_gap * 0.05
             
-            # Cost of maintenance capital
-            capital_cost_per_unit = max(f.productivity * 10, 10.0)
+            # Cost of maintenance capital (constant base, same as investment)
+            capital_cost_per_unit = max(f.productivity * params.capital_cost_base, params.capital_cost_base * 0.1)
             maintenance_investment = maintenance_target * capital_cost_per_unit
             
             # Cap at available cash (after keeping 2 months wages)

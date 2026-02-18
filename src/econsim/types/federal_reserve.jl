@@ -74,8 +74,8 @@ Parameters for Quantitative Easing (Fed asset purchases).
     trigger_unemployment::Float64 = 0.08     # And unemployment > 8%
     
     # Purchase parameters
-    monthly_purchases::Float64 = 85.0        # $85B/month (2013 QE3 rate)
-    max_balance_sheet::Float64 = 9000.0      # $9T cap (2022 peak)
+    monthly_purchases::Float64 = 17638.0       # = old 85 × 207.5 scale ($85B/mo QE at sim scale)
+    max_balance_sheet::Float64 = 1867500.0   # = old 9000 × 207.5 scale ($9T cap at sim scale)
     mbs_share::Float64 = 0.60                # 60% MBS
     treasury_share::Float64 = 0.40           # 40% Treasuries
     
@@ -214,11 +214,11 @@ not as debt service.
     rate_at_crisis_start::Float64 = 0.05     # Rate when crisis began
     
     # Balance sheet
-    balance_sheet::Float64 = 4000.0          # $4T baseline (pre-COVID Fed)
+    balance_sheet::Float64 = 830000.0          # = old 4000 × 207.5 scale ($4T Fed BS at sim scale)
     treasury_holdings::Float64 = 2400.0      # 60% Treasuries
     mbs_holdings::Float64 = 1600.0           # 40% MBS
     emergency_lending::Float64 = 0.0         # 13(3) facilities
-    initial_balance_sheet::Float64 = 4000.0  # For normalization tracking
+    initial_balance_sheet::Float64 = 830000.0     # = old 4000 × 207.5 scale (for normalization tracking)
     
     # QE state
     is_qe_active::Bool = false

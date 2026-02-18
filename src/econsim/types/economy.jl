@@ -195,17 +195,17 @@ Core parameters for economy initialization and simulation.
 @kwdef struct EconomyParams
     n_households::Int = 1000
     n_firms::Int = 80
-    base_wage::Float64 = 10.0
+    base_wage::Float64 = 2075.0    # 1986 US median monthly household income ($24,900/yr, Census)
     base_productivity::Float64 = 1.0
     base_markup::Float64 = 0.28   # 28% base markup: balances between real US ~20-25% and need for ~8-10% net margin after costs
-    initial_wealth::Float64 = 100.0
+    initial_wealth::Float64 = 38000.0  # 1986 US median household net worth (1989 SCF ~$44k deflated)
     wealth_inequality::Float64 = 0.5
-    initial_firm_cash::Float64 = 800.0   # Sufficient cash buffer to survive initial demand calibration period
+    initial_firm_cash::Float64 = 40000.0   # 1986 small business working capital (~$40k, 2-3 months wages)
     output_buffer::Float64 = 0.2  # Increased from 0.1 for more production buffer
     # Warm-start initialization knobs (tunable via API)
     init_employment_rate::Float64 = 0.930    # Initial 7% unemployment — slightly above natural rate to prevent init overshoot
     init_inventory_months::Float64 = 2.9     # Initial inventory in months of demand
-    init_debt_multiplier::Float64 = 7.0      # Initial govt debt as multiple of monthly GDP
+    init_debt_multiplier::Float64 = 4.6      # Initial govt debt as multiple of monthly GDP → ~38.5% debt/GDP (1986 US)
     init_loan_fraction::Float64 = 0.40       # Fraction of firms with initial loans (reduced to lower initial interest burden)
     init_loan_months::Float64 = 3.0          # Loan size in months of wage bill (reduced for healthier starts)
     init_retained_earnings::Float64 = 1.5    # Retained earnings as multiple of firm cash
@@ -229,8 +229,8 @@ Parameters controlling wage dynamics and labor market adjustment.
 - `reservation_decay_rate::Float64`: Reservation wage decay per month (default: 0.02)
 """
 @kwdef struct WageParams
-    base_wage::Float64 = 10.0
-    min_wage::Float64 = 5.0
+    base_wage::Float64 = 2075.0    # 1986 median monthly household income (matches EconomyParams)
+    min_wage::Float64 = 558.0     # 1986 federal minimum wage ($3.35/hr × 167 hrs/mo)
     wage_adjustment_speed::Float64 = 0.02   # Moderate adjustment (reduced from 0.03 to prevent wage-price spiral at scale)
     max_wage_increase::Float64 = 0.003      # Max 0.3% monthly = ~3.6% annual cap (sustainable with ~2% inflation + 1.5% productivity)
     max_wage_decrease::Float64 = 0.005      # Max 0.5% monthly decline (asymmetric: wages stickier upward, cut faster when needed)
@@ -345,12 +345,13 @@ Parameters for firm investment decisions.
     capacity_gap_threshold::Float64 = 0.75  # Invest when capacity util > 75% (lower bar)
     investment_rate::Float64 = 0.12         # Fill 12% of capacity gap per period (faster recirculation of retained earnings)
     depreciation_rate::Float64 = 0.010      # 1% monthly = ~11% annual depreciation (realistic)
-    depreciation_cost_fraction::Float64 = 0.12  # Depreciation cost per unit as fraction of wage (~$1.2 at base_wage=10)
+    depreciation_cost_fraction::Float64 = 0.12  # Depreciation cost per unit as fraction of wage (~$249 at base_wage=2075)
     capital_productivity::Float64 = 0.5     # Output per unit capital
     max_leverage::Float64 = 1.5             # Max debt/equity ratio (US avg ~1.0-2.0 for leveraged firms)
     internal_finance_rate::Float64 = 0.08   # 8% from retained earnings (firms prefer external, matching pecking order in practice)
     investment_loan_rate::Float64 = 0.05    # 5% annual on investment loans
     dividend_rate::Float64 = 0.40           # 40% of profits as dividends (S&P 500 typical; recirculates profit to demand)
+    capital_cost_base::Float64 = 2075.0     # Base cost of 1 unit of capital at productivity=1.0 (= base_wage, set during init)
 end
 
 """
@@ -415,9 +416,9 @@ Parameters for firm entry and exit dynamics.
 @kwdef struct FirmDynamicsParams
     entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (must be genuinely profitable)
     exit_loss_months::Int = 24              # Exit after 24 months of losses (prevents bankruptcy cascades)
-    min_entry_credit::Float64 = 2000.0      # Need 2000 credit available (realistic startup costs)
-    startup_capital::Float64 = 500.0        # New firm capital
-    startup_cash::Float64 = 500.0          # Matches initial_firm_cash
+    min_entry_credit::Float64 = 100000.0     # 1986 SBA loan threshold (~$100k credit needed to start)
+    startup_capital::Float64 = 30000.0      # 1986 small business startup cost (~$30k)
+    startup_cash::Float64 = 30000.0         # 1986 small business startup cash (~$30k)
     min_unemployment_for_entry::Float64 = 0.02  # Need 2% unemployed (frictional level = labor available)
     max_firms::Int = 0                      # Population cap (0 = auto: 1.5× n_firms parameter)
     entry_rate::Float64 = 0.015              # Max 1.5% of firms can enter per period (slower to prevent overshoot)

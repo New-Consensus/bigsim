@@ -69,8 +69,8 @@ function neolib_utopia_params()
         # QE: minimal
         qe_params = QEParams(
             trigger_rate = 0.0025,
-            monthly_purchases = 50.0,        # Modest QE when needed
-            max_balance_sheet = 6000.0
+            monthly_purchases = 10375.0,      # = old 50 × 207.5 scale (modest QE)
+            max_balance_sheet = 1245000.0    # = old 6000 × 207.5 scale
         ),
         
         # Bailouts: banks only, conservative

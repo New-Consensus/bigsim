@@ -72,7 +72,7 @@ to wealthy households who have lower MPC, dampening demand effects.
     id::Int = 0
     
     # Wealth & Income
-    wealth::Float64 = 100.0
+    wealth::Float64 = 38000.0   # 1986 US median household net worth
     deposits::Float64 = 50.0
     income::Float64 = 0.0
     consumption::Float64 = 0.0

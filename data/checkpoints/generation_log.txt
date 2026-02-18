@@ -1,0 +1,133 @@
+================================================================================
+Phase 1 Checkpoint Generator
+================================================================================
+  Runs: 10 (seeds 1..10)
+  Scale: 10000 households, 1000 firms
+  Duration: 40 years (480 steps) per run
+================================================================================
+
+[ 1/10] Running seed 1...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=44.4%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.579086e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4556 shareholders, total shares=3052.2, avg unrealized gain=96.5%
+ 7.6s | GDP:  1440462 | Unemp:   6.5% | Debt/GDP:   21.2% | Rate:  0.50%
+
+[ 2/10] Running seed 2...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.8%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.627632e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4535 shareholders, total shares=2842.0, avg unrealized gain=94.0%
+ 4.4s | GDP:  1493177 | Unemp:   7.5% | Debt/GDP:   24.6% | Rate:  0.50%
+
+[ 3/10] Running seed 3...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.4%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.59964e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4451 shareholders, total shares=2940.3, avg unrealized gain=94.2%
+ 4.2s | GDP:  1494220 | Unemp:   6.7% | Debt/GDP:   23.8% | Rate:  0.50%
+
+[ 4/10] Running seed 4...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.1%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.617888e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4493 shareholders, total shares=3205.3, avg unrealized gain=94.2%
+ 4.2s | GDP:  1527655 | Unemp:   7.1% | Debt/GDP:   22.9% | Rate:  0.50%
+
+[ 5/10] Running seed 5...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.624804e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4489 shareholders, total shares=2880.5, avg unrealized gain=94.4%
+ 4.3s | GDP:  1494990 | Unemp:   6.4% | Debt/GDP:   23.4% | Rate:  0.50%
+
+[ 6/10] Running seed 6...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.3%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.62349e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4430 shareholders, total shares=3027.7, avg unrealized gain=94.7%
+ 4.4s | GDP:  1468053 | Unemp:   7.6% | Debt/GDP:   22.9% | Rate:  0.50%
+
+[ 7/10] Running seed 7...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.5%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.643471e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4509 shareholders, total shares=2977.5, avg unrealized gain=93.9%
+ 4.4s | GDP:  1546339 | Unemp:   7.6% | Debt/GDP:   21.3% | Rate:  0.50%
+
+[ 8/10] Running seed 8...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=44.6%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.600286e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4520 shareholders, total shares=2855.7, avg unrealized gain=93.7%
+ 4.2s | GDP:  1474824 | Unemp:   8.1% | Debt/GDP:   21.7% | Rate:  0.50%
+
+[ 9/10] Running seed 9...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.6%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.634425e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4483 shareholders, total shares=2940.5, avg unrealized gain=93.3%
+ 4.5s | GDP:  1462098 | Unemp:   8.2% | Debt/GDP:   24.8% | Rate:  0.50%
+
+[10/10] Running seed 10...[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 700 caregivers, 300 discouraged, 9300 employed, 400 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.0%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$1.637162e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 4511 shareholders, total shares=3042.2, avg unrealized gain=94.4%
+ 4.5s | GDP:  1549005 | Unemp:   6.2% | Debt/GDP:   21.9% | Rate:  0.75%
+
+================================================================================
+SELECTING BEST RUN (most passing Phase 1 indicators)
+================================================================================
+
+    Seed |  Pass |        GDP | AvgUnemp |   Debt/GDP |    AvgInfl |     Rate
+  ---------------------------------------------------------------------------
+       1 | 10/10 |    1440462 |     6.1% |      21.2% |     0.1% |    0.50%
+       2 | 10/10 |    1493177 |     7.4% |      24.6% |     0.0% |    0.50%
+       3 | 10/10 |    1494220 |     6.3% |      23.8% |     0.1% |    0.50%
+       4 | 10/10 |    1527655 |     7.3% |      22.9% |     0.1% |    0.50%
+       5 | 10/10 |    1494990 |     6.4% |      23.4% |     0.1% |    0.50%
+       6 | 10/10 |    1468053 |     7.2% |      22.9% |     0.1% |    0.50%
+       7 | 10/10 |    1546339 |     7.8% |      21.3% |     0.1% |    0.50%
+       8 | 10/10 |    1474824 |     7.6% |      21.7% |     0.0% |    0.50%
+       9 | 10/10 |    1462098 |     7.3% |      24.8% |     0.0% |    0.50%
+      10 | 10/10 |    1549005 |     6.1% |      21.9% |     0.1% |    0.75%
+
+  Tiebreak among 10 runs with 10 passes: closest to median GDP
+
+  ✅ Selected: seed 2 (10/10 indicators passing)
+    GDP:  1493177 | Avg Unemp:   7.4% | Debt/GDP:   24.6% | Rate:  0.50%
+  Saved as: data/checkpoints/phase1_default.jls
+  Summary: data/checkpoints/phase1_summary.txt
+
+✅ Done! Use phase1_default.jls as checkpoint for Phase 2 runs.

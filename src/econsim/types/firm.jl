@@ -83,7 +83,7 @@ They can borrow for working capital (short-term) or investment (long-term).
 @kwdef mutable struct Firm
     # Identity & Resources
     id::Int = 0
-    cash::Float64 = 1000.0
+    cash::Float64 = 40000.0   # 1986 small business working capital (overridden during init)
     age::Int = 0
     
     # Production

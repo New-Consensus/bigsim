@@ -393,7 +393,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         # A 100-employee firm needs much more working capital than a 5-employee firm.
         # Use 3 months of wage bill as starting cash (consistent with loan sizing).
         if sector == :self_employed
-            firm_cash = 100.0  # Self-employed: small cash
+            firm_cash = params.base_wage * 2.0  # Self-employed: ~2 months of base wage as cash (~$4,150)
         elseif sector == :contractor
             firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 12.0)
         elseif sector != :private

@@ -168,7 +168,7 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     # Federal Reserve (Phase 11: Fed & Crisis Mechanics)
     fed_funds_rate::Float64 = 0.05        # Current Fed funds rate
     fed_target_rate::Float64 = 0.05       # Taylor rule target rate
-    fed_balance_sheet::Float64 = 4000.0   # Fed balance sheet size
+    fed_balance_sheet::Float64 = 830000.0   # = old 4000 × 207.5 scale
     fed_is_crisis_mode::Bool = false      # Is Fed in crisis response mode
     fed_is_qe_active::Bool = false        # Is QE active
     fed_qe_purchases::Float64 = 0.0       # QE purchases this month

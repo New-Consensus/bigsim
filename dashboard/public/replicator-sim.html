@@ -15,12 +15,12 @@
     --text: #1a1a2e;
     --text-dim: #6b6b80;
     --accent: #5b4cdb;
-    --elon-color: #c8960c;
-    --corp-color: #b030d0;
-    --gov-color: #1a8a94;
-    --public-color: #2e8b2e;
-    --printer-color: #cc3333;
-    --debt-color: #e67e22;
+    --elon-color: #E69F00;
+    --corp-color: #CC79A7;
+    --gov-color: #009E73;
+    --public-color: #0072B2;
+    --printer-color: #D55E00;
+    --debt-color: #56B4E9;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -654,11 +654,11 @@ function resize() {
 }
 
 const entities = {
-  public: { x: 0, y: 0, label: '👥 Public', color: '#2e8b2e', glowColor: 'rgba(46,139,46,0.12)' },
-  corp:   { x: 0, y: 0, label: '🏭 X Corp', color: '#b030d0', glowColor: 'rgba(176,48,208,0.12)' },
-  gov:    { x: 0, y: 0, icon: '🏛️', textLabel: 'Government', label: '🏛️ Government', color: '#1a8a94', glowColor: 'rgba(26,138,148,0.12)' },
-  elon:   { x: 0, y: 0, label: '💰 Elon', color: '#c8960c', glowColor: 'rgba(200,150,12,0.12)' },
-  lenders: { x: 0, y: 0, label: '🏦 Lenders', color: '#e67e22', glowColor: 'rgba(230,126,34,0.12)' },
+  public: { x: 0, y: 0, label: '👥 Public', color: '#0072B2', glowColor: 'rgba(0,114,178,0.12)' },
+  corp:   { x: 0, y: 0, label: '🏭 X Corp', color: '#CC79A7', glowColor: 'rgba(204,121,167,0.12)' },
+  gov:    { x: 0, y: 0, icon: '🏛️', textLabel: 'Government', label: '🏛️ Government', color: '#009E73', glowColor: 'rgba(0,158,115,0.12)' },
+  elon:   { x: 0, y: 0, label: '💰 Elon', color: '#E69F00', glowColor: 'rgba(230,159,0,0.12)' },
+  lenders: { x: 0, y: 0, label: '🏦 Lenders', color: '#56B4E9', glowColor: 'rgba(86,180,233,0.12)' },
 };
 
 const printerPos = { x: 0, y: 0 };
@@ -705,11 +705,11 @@ function spawnFlow(fromKey, toKey, amount) {
   const count = Math.max(2, Math.min(10, Math.round((amount / maxAmt) * 8)));
 
   let color;
-  if (fromKey === 'public' && toKey === 'corp') color = entities.public.color;
-  else if (fromKey === 'corp' && toKey === 'gov') color = entities.corp.color;
-  else if (fromKey === 'corp' && toKey === 'elon') color = entities.elon.color;
-  else if (fromKey === 'elon' && toKey === 'gov') color = entities.elon.color;
-  else if (fromKey === 'gov' && toKey === 'public') color = entities.gov.color;
+  if (fromKey === 'public' && toKey === 'corp') color = '#0072B2';
+  else if (fromKey === 'corp' && toKey === 'gov') color = '#CC79A7';
+  else if (fromKey === 'corp' && toKey === 'elon') color = '#E69F00';
+  else if (fromKey === 'elon' && toKey === 'gov') color = '#E69F00';
+  else if (fromKey === 'gov' && toKey === 'public') color = '#009E73';
   else color = '#555555';
 
   for (let i = 0; i < count; i++) {
@@ -917,12 +917,12 @@ function drawEntities() {
     ctx.arc(printerPos.x, printerPos.y, pr, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.strokeStyle = '#cc3333';
+    ctx.strokeStyle = '#D55E00';
     ctx.lineWidth = 2;
     ctx.setLineDash([3, 3]);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#cc3333';
+    ctx.fillStyle = '#D55E00';
     ctx.font = `bold ${Math.max(9, pr * 0.45)}px Inter, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -951,7 +951,7 @@ function drawParticles() {
     ctx.fill();
   }
 
-  const printerColorRGB = SIM.mode === 'borrow' ? '230, 126, 34' : '204, 51, 51';
+  const printerColorRGB = SIM.mode === 'borrow' ? '86, 180, 233' : '213, 94, 0';
   for (const p of printerParticles) {
     if (p.progress < 0) continue;
     ctx.beginPath();
@@ -1060,18 +1060,18 @@ function drawChart() {
   const plotW = cw - pad.left - pad.right;
   const plotH = ch - pad.top - pad.bottom;
 
-  // Build series based on mode
+  // Build series based on mode (Wong colorblind-safe palette + dash patterns)
   const series = [
-    { key: 'public', color: '#2e8b2e', width: 2 },
-    { key: 'gov', color: '#1a8a94', width: 1.5 },
-    { key: 'elon', color: '#c8960c', width: 2.5 },
-    { key: 'gdp', color: '#6b6b80', width: 1.5 },
+    { key: 'public', color: '#0072B2', width: 2.5, dash: [] },
+    { key: 'gov', color: '#009E73', width: 2, dash: [6, 3] },
+    { key: 'elon', color: '#E69F00', width: 2.5, dash: [] },
+    { key: 'gdp', color: '#6b6b80', width: 1.5, dash: [2, 2] },
   ];
   if (SIM.mode === 'borrow') {
-    series.push({ key: 'lenders', color: '#e67e22', width: 2.5 });
+    series.push({ key: 'lenders', color: '#56B4E9', width: 2.5, dash: [8, 4] });
   }
   if (SIM.mode === 'print') {
-    series.push({ key: 'printed', color: '#cc3333', width: 2.5 });
+    series.push({ key: 'printed', color: '#D55E00', width: 2.5, dash: [4, 4] });
   }
 
   let maxVal = 0;
@@ -1111,6 +1111,7 @@ function drawChart() {
     chartCtx.beginPath();
     chartCtx.strokeStyle = s.color;
     chartCtx.lineWidth = s.width;
+    chartCtx.setLineDash(s.dash || []);
     for (let i = 0; i < data.length; i++) {
       const x = i * xScale;
       const val = data[i][s.key] || 0;
@@ -1119,6 +1120,7 @@ function drawChart() {
       else chartCtx.lineTo(x, y);
     }
     chartCtx.stroke();
+    chartCtx.setLineDash([]);
   }
 
   // X axis label
