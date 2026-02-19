@@ -236,6 +236,9 @@ function main()
 
     runtime = resolve_runtime(preset_name, parameters_path, cumulative_overrides)
 
+    # Some model paths still consume global RNG; seed both global + local RNG
+    # so repeated regime runs are reproducible for the same seed.
+    Random.seed!(seed)
     rng = Random.MersenneTwister(seed)
     economy = initialize_economy(runtime.params, rng)
     last_metrics = collect_metrics(economy, nothing)
