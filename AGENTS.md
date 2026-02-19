@@ -60,3 +60,48 @@ Read `CODEX-MEMO.md` in the repo root for the active task: fixing hardcoded valu
 - **Testing**: Run `julia --project=. scripts/scenarios/test_phase1_quick.jl` after changes. Check Year 40 stats: target is 4-8% unemployment, stable firm count, no mid-simulation crashes.
 - **Don't change** the `wage_scale = base_wage / 4000.0` system in `calibration.jl` — it's working correctly.
 - **Scaling principle**: Dollar-denominated parameters should scale with `base_wage`. Dimensionless parameters (rates, ratios, multipliers) should stay as-is.
+
+## Simulation Scale Tiers (2026-02)
+
+- **Firm auto-scaling rule**: when `N_FIRMS` is not explicitly set, scale firms proportionally from the anchor `20000 households -> 920 firms`.
+- **Default quick/smoke scale**: `N_HOUSEHOLDS=1000` with auto-scaled firms (about `46`).
+- **Interpretation of 1000-household runs**: only rough smoke checks to verify code is working; not macro-calibration quality.
+- **Minimum for any dynamics signal**: do not treat runs below `1000` households as meaningful dynamics tests.
+- **Real dynamics/calibration scale**: use `N_HOUSEHOLDS=20000`, `N_FIRMS=920` (current diagnostic defaults) when evaluating realism/tuning.
+- **10k note**: `10000` households can be useful intermediate scale, but the current target for realistic firm-population dynamics is `20000`.
+- **Firm composition code paths**:
+  - Sector shares and wage multipliers: `src/econsim/types/economy.jl` (`SectorParams`).
+  - Sector-to-firm construction logic: `src/econsim/initialize.jl` (`generate_sector_firms`), including nonprofit, government, religious, contractor, and self-employed establishments.
+
+## Baseline Defaults Workflow (2026-02)
+
+- **Active baseline**: Real US baseline is the default path.
+- **Preset policy**: Keep non-active presets archived; avoid introducing new hardcoded preset architectures for routine work.
+- **Runtime merge order**:
+  `defaults -> preset (if used) -> config/parameters.yaml/profile YAML -> explicit kwargs/API overrides`
+- **YAML-first scenario policy**:
+  - Static variants: `config/parameter_profiles/*.yaml`
+  - Scheduled interventions: `config/regimes/*.yaml`
+  - Use regime events for forced interventions (for example post-year-40 AI shocks), not direct macro forcing.
+- **Do not brute-force macro outcomes** (especially unemployment). Only tune inputs/policies/rules.
+
+## Docs & Freshness
+
+- **Generated defaults reference**:
+  - Source: `docs/parameter-reference.md`
+  - Generator: `scripts/generate_parameter_reference.jl`
+- **Human tuning guide**: `docs/PARAMETER_CATALOG.md`
+- **Logic/function map**: `docs/LOGIC_CATALOG.md`
+- **Freshness check** (required for generated parameter docs):
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- **CI workflow**: `.github/workflows/docs-freshness.yml`
+
+## Verification Commands (Current Required Set)
+
+Run these after relevant changes:
+
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+2. `julia --project=. test/test_runtime_parameters.jl`
+3. `julia --project=. test/test_baseline_regression.jl`
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`

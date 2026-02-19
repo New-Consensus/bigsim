@@ -1,0 +1,38 @@
+name: ai_transition_example
+description: >
+  Example post-year-40 regime:
+  - Baseline economy runs emergently.
+  - AI disruption policy shock starts at step 481 (year 41).
+  - Transfer policy shifts at step 541 (year 46).
+
+baseline:
+  preset: real_us_economy
+  parameters_file: config/parameters.yaml
+  overrides: {}
+
+simulation:
+  seed: 42
+  n_steps: 720
+  warmup_months: 0
+  n_households: 1000
+  verbose: true
+
+events:
+  - step: 481
+    label: "Activate AI disruption"
+    ai_disruption:
+      enabled: true
+      start_step: 481
+      layoff_rate: 0.25
+      layoff_ramp_years: 5
+      max_layoff_rate: 0.25
+      productivity_surge_factor: 1.1
+
+  - step: 541
+    label: "Shift to high transfer regime (UBI-like)"
+    overrides:
+      stimulus:
+        # Note: current model uses stimulus checks + enhanced UI, not native UBI field.
+        stimulus_check_amount: 1200.0
+        enhanced_ui_enabled: true
+        ui_bonus: 600.0
