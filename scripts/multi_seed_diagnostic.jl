@@ -28,6 +28,39 @@ if n_seeds > length(DEFAULT_SEEDS)
     end
 end
 
+function resolve_parameters_file()
+    explicit_file = strip(get(ENV, "PARAMETERS_FILE", ""))
+    if !isempty(explicit_file)
+        return explicit_file
+    end
+
+    profile_name = strip(get(ENV, "PROFILE", ""))
+    if !isempty(profile_name)
+        return joinpath(@__DIR__, "..", "config", "parameter_profiles", "$(profile_name).yaml")
+    end
+
+    return default_parameters_yaml_path()
+end
+
+n_households = parse(Int, get(ENV, "N_HOUSEHOLDS", "20000"))
+n_firms = parse(Int, get(ENV, "N_FIRMS", "920"))
+n_steps = parse(Int, get(ENV, "N_STEPS", "720"))
+warmup_months = parse(Int, get(ENV, "WARMUP_MONTHS", "240"))
+parameters_file = resolve_parameters_file()
+
+preset_env = String(strip(get(ENV, "PRESET", active_baseline_preset())))
+preset_name = lowercase(preset_env) in ("", "none", "off", "false") ? nothing : preset_env
+runtime = resolve_runtime_parameter_set(
+    preset = preset_name,
+    parameters_path = parameters_file,
+    explicit_overrides = Dict(
+        "economy" => Dict(
+            "n_households" => n_households,
+            "n_firms" => n_firms,
+        ),
+    ),
+)
+
 # ── Metric definitions ─────────────────────────────────────────────────
 # Each metric: (name, category, lo, hi, is_pct, hard_lo, hard_hi)
 struct MetricDef
@@ -72,16 +105,14 @@ function evaluate_metric(name, category, val, lo, hi, is_pct; hard_lo=nothing, h
 end
 
 # ── Run single seed ────────────────────────────────────────────────────
-function run_seed(seed::Int)
-    preset = load_preset("real_us_economy")
-    params = EconomyParams(n_households=20000, n_firms=920)
-    preset_kwargs = Dict{Symbol,Any}()
-    for k in keys(preset)
-        k in (:name, :description) && continue
-        preset_kwargs[k] = preset[k]
-    end
-    
-    history, eco = run_simulation_with_economy(params, 720; seed=seed, warmup_months=240, preset_kwargs...)
+function run_seed(seed::Int, runtime, n_steps::Int, warmup_months::Int)
+    history, eco = run_simulation_with_economy(
+        runtime.params,
+        n_steps;
+        seed = seed,
+        warmup_months = warmup_months,
+        runtime.step_kwargs...,
+    )
     h = history
     n = length(h)
     
@@ -179,6 +210,10 @@ println("=" ^ 70)
 println("  MULTI-SEED DIAGNOSTIC — CrashLab Economic Simulator")
 println("=" ^ 70)
 println()
+println("Preset layer: $(isnothing(runtime.applied_preset) ? "none" : runtime.applied_preset)")
+println("Parameters file: $(isnothing(runtime.parameters_path) ? "none" : runtime.parameters_path)")
+println("Households/Firms: $n_households / $n_firms")
+println("Steps/Warmup: $n_steps / $warmup_months")
 println("Seeds: $(length(seeds))  |  Threads: $(Threads.nthreads())  |  Seeds: $seeds")
 println()
 
@@ -194,7 +229,7 @@ println("Running simulations...")
 Threads.@threads for i in eachindex(seeds)
     t0 = time()
     try
-        all_results[i] = run_seed(seeds[i])
+        all_results[i] = run_seed(seeds[i], runtime, n_steps, warmup_months)
         elapsed[i] = time() - t0
         println("  ✅ Seed $(seeds[i]) completed in $(round(elapsed[i], digits=1))s (thread $(Threads.threadid()))")
     catch e

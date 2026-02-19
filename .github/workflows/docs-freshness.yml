@@ -1,0 +1,38 @@
+name: docs-freshness
+
+on:
+  pull_request:
+    paths:
+      - "src/econsim/**"
+      - "scripts/generate_parameter_reference.jl"
+      - "scripts/ci/check_generated_docs.sh"
+      - "docs/parameter-reference.md"
+      - ".github/workflows/docs-freshness.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "src/econsim/**"
+      - "scripts/generate_parameter_reference.jl"
+      - "scripts/ci/check_generated_docs.sh"
+      - "docs/parameter-reference.md"
+      - ".github/workflows/docs-freshness.yml"
+
+jobs:
+  generated-docs:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Julia
+        uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10'
+
+      - name: Instantiate Dependencies
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+
+      - name: Freshness Check
+        run: scripts/ci/check_generated_docs.sh

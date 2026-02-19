@@ -1,0 +1,12 @@
+# Optional runtime parameter overrides for baseline calibration runs.
+#
+# Merge order:
+#   struct defaults -> preset (if used) -> config/parameters.yaml -> explicit script/API kwargs
+#
+# Example:
+# economy:
+#   base_markup: 0.30
+# stock_market:
+#   speculation_momentum: 0.25
+
+{}

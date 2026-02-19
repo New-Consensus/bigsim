@@ -381,4 +381,13 @@ export load_neolib_utopia, load_real_us_economy, load_homeowner_bailout
 export neolib_utopia_params, real_us_economy_params, homeowner_bailout_params
 export update_credit_cycle!
 
+#==============================================================================#
+# Runtime Parameter Resolution (baseline default + external overrides)
+#==============================================================================#
+
+include("runtime_parameters.jl")
+
+export resolve_runtime_parameter_set
+export default_parameters_yaml_path, active_baseline_preset
+
 end # module

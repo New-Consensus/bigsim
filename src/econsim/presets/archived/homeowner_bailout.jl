@@ -1,4 +1,4 @@
-# Scenario Preset: "Homeowner Bailout" (Counterfactual)
+# Scenario Preset: "Homeowner Bailout" (Archived counterfactual preset)
 # Same as Real US Economy, but with homeowner bailouts enabled.
 #
 # The counterfactual question: What if, instead of bailing out banks and letting
@@ -65,6 +65,9 @@ end
 """
     load_homeowner_bailout()
 
-Convenience function to load the Homeowner Bailout preset.
+Compatibility loader for the archived Homeowner Bailout preset.
 """
-load_homeowner_bailout() = homeowner_bailout_params()
+function load_homeowner_bailout()
+    @warn "Preset 'homeowner_bailout' is archived and no longer active. Use 'real_us_economy' for normal runs."
+    return homeowner_bailout_params()
+end

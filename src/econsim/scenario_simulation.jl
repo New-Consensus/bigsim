@@ -366,12 +366,15 @@ function apply_job_guarantee_to_economy!(ps::PolicyState, economy::Economy)
     policy = ps.policy
     
     # Calculate median wage for expression context
+    wage_defaults = WageParams()
     employed_wages = [h.wage for h in economy.households if h.employed && h.wage > 0]
-    median_wage = isempty(employed_wages) ? 10.0 : sort(employed_wages)[length(employed_wages) ÷ 2]
+    active_wage_offers = [f.wage_offer for f in economy.firms if f.is_active && f.wage_offer > 0]
+    fallback_wage = isempty(active_wage_offers) ? wage_defaults.base_wage : sum(active_wage_offers) / length(active_wage_offers)
+    median_wage = isempty(employed_wages) ? fallback_wage : sort(employed_wages)[cld(length(employed_wages), 2)]
     
-    context = Dict("median_wage" => median_wage, "min_wage" => 5.0)
+    context = Dict("median_wage" => median_wage, "min_wage" => wage_defaults.min_wage)
     
-    wage = parse_param(policy.params, "wage", 12.0; context=context)
+    wage = parse_param(policy.params, "wage", median_wage * 1.2; context=context)
     max_enrollment = parse_param(policy.params, "max_enrollment", 0.10; context=context)
     
     n_total = length(economy.households)

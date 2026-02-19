@@ -1,4 +1,4 @@
-# Scenario Preset: "Neolib Utopia" (Baseline)
+# Scenario Preset: "Neolib Utopia" (Archived comparison preset)
 # The economy that policymakers and economists pretend we have.
 # 
 # Characteristics:
@@ -99,6 +99,9 @@ end
 """
     load_neolib_utopia()
 
-Convenience function to load the Neolib Utopia preset.
+Compatibility loader for the archived Neolib Utopia preset.
 """
-load_neolib_utopia() = neolib_utopia_params()
+function load_neolib_utopia()
+    @warn "Preset 'neolib_utopia' is archived and no longer active. Use 'real_us_economy' for normal runs."
+    return neolib_utopia_params()
+end

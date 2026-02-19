@@ -1229,6 +1229,7 @@ function housing_and_goods_phase!(
 ==========================================================================#
 
 housing = economy.housing
+housing_market = economy.housing_market
 
 # Calculate average wage for rent adjustment
 avg_wage_for_rent = total_wages_paid / max(n_employed, 1)
@@ -1263,8 +1264,6 @@ housing_construction = run_housing_construction!(housing, available_credit)
 # Housing wealth is 60-70% of median household net worth.
 # Leverage amplification: 20% price drop = 100% equity loss at 80% LTV.
 ==========================================================================#
-
-housing_market = economy.housing_market
 
 # Calculate median income for housing market
 # PERFORMANCE: Approximate median with a partial sort (selection) instead of full sort.

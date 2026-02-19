@@ -76,6 +76,25 @@ function economy_summary(economy::Economy)
     )
 end
 
+"""
+    json_to_native(value)
+
+Convert JSON3 wrapper types into plain Julia Dict/Vector containers.
+"""
+function json_to_native(value)
+    if value isa JSON3.Object
+        return Dict{String, Any}(string(k) => json_to_native(v) for (k, v) in pairs(value))
+    elseif value isa JSON3.Array
+        return [json_to_native(v) for v in value]
+    elseif value isa AbstractDict
+        return Dict{String, Any}(string(k) => json_to_native(v) for (k, v) in pairs(value))
+    elseif value isa AbstractVector
+        return [json_to_native(v) for v in value]
+    else
+        return value
+    end
+end
+
 #==============================================================================#
 # Simulation Runner
 #==============================================================================#
@@ -86,7 +105,9 @@ function run_simulation_api(;
     periods::Int = 480,
     seed::Union{Int, Nothing} = nothing,
     preset::Union{String, Nothing} = nothing,
-    warmup_months::Int = -1,  # -1 = auto (240 for presets, 0 for custom)
+    warmup_months::Int = -1,  # -1 = auto (defaults to 240 regardless of preset)
+    parameters_path::Union{String, Nothing} = nothing,
+    parameter_overrides::Union{Dict{String, Any}, Nothing} = nothing,
     # Tunable init params (all optional, defaults in EconomyParams)
     initial_wealth::Union{Float64, Nothing} = nothing,
     initial_firm_cash::Union{Float64, Nothing} = nothing,
@@ -111,46 +132,46 @@ function run_simulation_api(;
     ai_disruption_govt_stimulus_cap_gdp_share::Union{Float64, Nothing} = nothing,
     ai_disruption_productivity_surge_factor::Union{Float64, Nothing} = nothing,
 )
-    # Create parameters with optional overrides
-    kwargs = Dict{Symbol, Any}(:n_households => n_households, :n_firms => n_firms)
-    !isnothing(initial_wealth) && (kwargs[:initial_wealth] = initial_wealth)
-    !isnothing(initial_firm_cash) && (kwargs[:initial_firm_cash] = initial_firm_cash)
-    !isnothing(base_markup) && (kwargs[:base_markup] = base_markup)
-    !isnothing(wealth_inequality) && (kwargs[:wealth_inequality] = wealth_inequality)
-    !isnothing(output_buffer) && (kwargs[:output_buffer] = output_buffer)
-    !isnothing(init_employment_rate) && (kwargs[:init_employment_rate] = init_employment_rate)
-    !isnothing(init_inventory_months) && (kwargs[:init_inventory_months] = init_inventory_months)
-    !isnothing(init_debt_multiplier) && (kwargs[:init_debt_multiplier] = init_debt_multiplier)
-    !isnothing(init_loan_fraction) && (kwargs[:init_loan_fraction] = init_loan_fraction)
-    !isnothing(init_loan_months) && (kwargs[:init_loan_months] = init_loan_months)
-    !isnothing(init_retained_earnings) && (kwargs[:init_retained_earnings] = init_retained_earnings)
-    !isnothing(init_borrower_cash) && (kwargs[:init_borrower_cash] = init_borrower_cash)
-    params = EconomyParams(; kwargs...)
-    
-    # Load preset parameters if specified
-    preset_kwargs = Dict{Symbol, Any}()
-    preset_name = nothing
-    preset_description = nothing
-    if !isnothing(preset)
-        preset_data = load_preset(preset)
-        preset_name = preset_data.name
-        preset_description = preset_data.description
-        # Pass all preset params to run_simulation_with_economy
-        for field in [:stock_market_params, :housing_market_params, :banking_params,
-                      :fed_params, :qe_params, :bailout_params, :stimulus_params, :firm_debt_params]
-            if hasfield(typeof(preset_data), field)
-                preset_kwargs[field] = getfield(preset_data, field)
-            end
-        end
+    # Explicit API/script overrides are always the top merge layer.
+    # Merge order is enforced in resolve_runtime_parameter_set:
+    # defaults -> preset -> parameters.yaml -> explicit overrides.
+    explicit_overrides = isnothing(parameter_overrides) ? Dict{String, Any}() : copy(parameter_overrides)
+    economy_overrides = if haskey(explicit_overrides, "economy")
+        raw = explicit_overrides["economy"]
+        raw isa AbstractDict || error("parameter_overrides.economy must be a dictionary of economy fields.")
+        Dict{String, Any}(string(k) => v for (k, v) in pairs(raw))
+    else
+        Dict{String, Any}()
     end
-    
-    # Determine warmup
+
+    economy_overrides["n_households"] = n_households
+    economy_overrides["n_firms"] = n_firms
+    !isnothing(initial_wealth) && (economy_overrides["initial_wealth"] = initial_wealth)
+    !isnothing(initial_firm_cash) && (economy_overrides["initial_firm_cash"] = initial_firm_cash)
+    !isnothing(base_markup) && (economy_overrides["base_markup"] = base_markup)
+    !isnothing(wealth_inequality) && (economy_overrides["wealth_inequality"] = wealth_inequality)
+    !isnothing(output_buffer) && (economy_overrides["output_buffer"] = output_buffer)
+    !isnothing(init_employment_rate) && (economy_overrides["init_employment_rate"] = init_employment_rate)
+    !isnothing(init_inventory_months) && (economy_overrides["init_inventory_months"] = init_inventory_months)
+    !isnothing(init_debt_multiplier) && (economy_overrides["init_debt_multiplier"] = init_debt_multiplier)
+    !isnothing(init_loan_fraction) && (economy_overrides["init_loan_fraction"] = init_loan_fraction)
+    !isnothing(init_loan_months) && (economy_overrides["init_loan_months"] = init_loan_months)
+    !isnothing(init_retained_earnings) && (economy_overrides["init_retained_earnings"] = init_retained_earnings)
+    !isnothing(init_borrower_cash) && (economy_overrides["init_borrower_cash"] = init_borrower_cash)
+    explicit_overrides["economy"] = economy_overrides
+
+    resolved = resolve_runtime_parameter_set(
+        preset = isnothing(preset) ? active_baseline_preset() : preset,
+        parameters_path = isnothing(parameters_path) ? default_parameters_yaml_path() : parameters_path,
+        explicit_overrides = explicit_overrides,
+    )
+    params = resolved.params
+
+    # Determine warmup independently of preset selection.
     actual_warmup = if warmup_months >= 0
         warmup_months
-    elseif !isnothing(preset)
-        240  # 20 years warmup for presets
     else
-        0    # No warmup for custom
+        240  # 20-year warmup default for baseline realism runs
     end
     
     # Set up AI Disruption params BEFORE simulation runs
@@ -176,7 +197,7 @@ function run_simulation_api(;
         warmup_months = actual_warmup,
         seed = seed,
         ai_disruption = ai_params,
-        preset_kwargs...
+        resolved.step_kwargs...
     )
     
     # Get summary
@@ -188,7 +209,8 @@ function run_simulation_api(;
             :n_firms => n_firms,
             :periods => periods,
             :seed => seed,
-            :preset => preset_name,
+            :preset => resolved.applied_preset,
+            :parameters_path => resolved.parameters_path,
             :warmup_months => actual_warmup,
         ),
         :initial_valid => true,
@@ -258,6 +280,15 @@ function handle_simulate(req::HTTP.Request)
         seed = get(body, :seed, nothing)
         preset = get(body, :preset, nothing)
         warmup_months = get(body, :warmup_months, -1)
+        parameters_path = get(body, :parameters_path, nothing)
+        raw_parameter_overrides = get(body, :parameter_overrides, nothing)
+        parameter_overrides = if isnothing(raw_parameter_overrides)
+            nothing
+        else
+            native = json_to_native(raw_parameter_overrides)
+            native isa AbstractDict || error("parameter_overrides must be a dictionary.")
+            Dict{String, Any}(string(k) => v for (k, v) in pairs(native))
+        end
         
         # Validate core params
         n_households = clamp(n_households, 100, 100000)
@@ -319,6 +350,8 @@ function handle_simulate(req::HTTP.Request)
             seed = seed,
             preset = isnothing(preset) ? nothing : String(preset),
             warmup_months = warmup_months,
+            parameters_path = isnothing(parameters_path) ? nothing : String(parameters_path),
+            parameter_overrides = parameter_overrides,
             init_kwargs...,
             ai_disruption_enabled = ai_disruption_enabled,
             ai_disruption_start_step = ai_disruption_start_step,

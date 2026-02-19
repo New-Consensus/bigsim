@@ -302,7 +302,7 @@ Parameters for central bank lending and commercial bank operations.
 
 # Fields
 ## Central Bank (Lender of Last Resort)
-- `max_single_loan::Float64`: Maximum loan to one firm (default: 10000.0)
+- `max_single_loan::Float64`: Maximum loan to one firm (default: 2,075,000.0)
 - `max_loan_to_value::Float64`: Max loan as fraction of assets (default: 0.8)
 - `spread::Float64`: Lending rate = base + spread (default: 0.02)
 - `deposit_spread::Float64`: Deposit rate = base - spread (default: 0.01)
@@ -310,11 +310,11 @@ Parameters for central bank lending and commercial bank operations.
 ## Commercial Bank
 - `reserve_ratio::Float64`: Required reserve ratio (default: 0.10)
 - `capital_requirement::Float64`: Basel-like capital ratio (default: 0.08)
-- `initial_bank_capital::Float64`: Starting bank capital (default: 10000.0)
+- `initial_bank_capital::Float64`: Starting bank capital (default: 2,075,000.0)
 """
 @kwdef struct CreditParams
     # Central bank params
-    max_single_loan::Float64 = 10_000.0
+    max_single_loan::Float64 = 2_075_000.0      # 1000x base_wage (scaled from legacy 10_000 at base_wage=10)
     max_loan_to_value::Float64 = 0.8
     spread::Float64 = 0.02
     deposit_spread::Float64 = 0.01
@@ -322,7 +322,7 @@ Parameters for central bank lending and commercial bank operations.
     # Commercial bank params
     reserve_ratio::Float64 = 0.10
     capital_requirement::Float64 = 0.08
-    initial_bank_capital::Float64 = 10_000.0
+    initial_bank_capital::Float64 = 2_075_000.0 # 1000x base_wage (scaled from legacy 10_000 at base_wage=10)
 end
 
 """

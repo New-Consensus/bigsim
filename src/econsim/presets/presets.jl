@@ -1,10 +1,10 @@
 # Scenario Presets Module for CrashLab v2
-# Phase 14: Three main scenarios that tell the Mission for America story
+# Phase 14: Preset registry
 #
-# Presets:
-# 1. "Neolib Utopia" - The fantasy of stable, self-correcting markets
-# 2. "Real US Economy" - Bubbles, crashes, bank bailouts, repeat
-# 3. "Homeowner Bailout" - Counterfactual: what if we bailed out homeowners?
+# Active preset policy (2026-02 migration):
+# - "Real US Economy" is the active default baseline path.
+# - Historical comparison presets remain in-repo under presets/archived/.
+# - Archived presets stay loadable for one compatibility cycle with warnings.
 
 module Presets
 
@@ -15,28 +15,34 @@ using ..EconSim: LaborForceParams
 using ..EconSim: BankingSector
 
 # Include preset definitions
-include("neolib_utopia.jl")
 include("real_us_economy.jl")
-include("homeowner_bailout.jl")
+include("archived/neolib_utopia.jl")
+include("archived/homeowner_bailout.jl")
 
 # Export preset loaders
 export load_preset
 export load_neolib_utopia, load_real_us_economy, load_homeowner_bailout
 export neolib_utopia_params, real_us_economy_params, homeowner_bailout_params
 export update_credit_cycle!
+export list_presets, describe_presets
 
-# Available preset names
-const PRESET_NAMES = ["neolib_utopia", "real_us_economy", "homeowner_bailout"]
+# Only active presets are listed in API/UI.
+const ACTIVE_PRESET_NAMES = ["real_us_economy"]
+
+# Archived presets remain available via compatibility aliases for one cycle.
+const ARCHIVED_PRESET_NAMES = ["neolib_utopia", "homeowner_bailout"]
 
 """
     load_preset(name::String) -> NamedTuple
 
 Load a scenario preset by name.
 
-# Available presets:
-- `"neolib_utopia"` - Stable, self-correcting markets (baseline)
+# Active preset:
 - `"real_us_economy"` - Bubbles every 10-15 years, bank bailouts
-- `"homeowner_bailout"` - Same as real_us_economy but with homeowner bailouts
+
+# Compatibility aliases (deprecated):
+- `"neolib_utopia"` / `"neolib"` / `"baseline"`
+- `"homeowner_bailout"` / `"homeowner"` / `"bailout"`
 
 # Returns
 A NamedTuple containing all parameter structs for the scenario:
@@ -68,16 +74,21 @@ metrics = step!(economy, params;
 ```
 """
 function load_preset(name::String)
-    name_lower = lowercase(name)
-    
-    if name_lower == "neolib_utopia" || name_lower == "neolib" || name_lower == "baseline"
-        return neolib_utopia_params()
-    elseif name_lower == "real_us_economy" || name_lower == "real" || name_lower == "real_us"
+    name_lower = lowercase(strip(name))
+
+    if name_lower == "real_us_economy" || name_lower == "real" || name_lower == "real_us"
         return real_us_economy_params()
+    elseif name_lower == "neolib_utopia" || name_lower == "neolib" || name_lower == "baseline"
+        @warn "Preset '$name' is archived and no longer active. Use 'real_us_economy' for normal runs."
+        return neolib_utopia_params()
     elseif name_lower == "homeowner_bailout" || name_lower == "homeowner" || name_lower == "bailout"
+        @warn "Preset '$name' is archived and no longer active. Use 'real_us_economy' for normal runs."
         return homeowner_bailout_params()
     else
-        error("Unknown preset: '$name'. Available: $(join(PRESET_NAMES, ", "))")
+        error(
+            "Unknown preset: '$name'. Active presets: $(join(ACTIVE_PRESET_NAMES, ", ")). " *
+            "Archived (deprecated) presets: $(join(ARCHIVED_PRESET_NAMES, ", "))."
+        )
     end
 end
 
@@ -86,7 +97,7 @@ end
 
 Return list of available preset names.
 """
-list_presets() = copy(PRESET_NAMES)
+list_presets() = copy(ACTIVE_PRESET_NAMES)
 
 """
     describe_presets()
@@ -98,7 +109,7 @@ function describe_presets()
     println("AVAILABLE SCENARIO PRESETS")
     println("="^70)
     
-    for name in PRESET_NAMES
+    for name in ACTIVE_PRESET_NAMES
         preset = load_preset(name)
         println()
         println("  $name")
@@ -106,6 +117,9 @@ function describe_presets()
         println("  $(preset.description)")
     end
     
+    println()
+    println("Archived (deprecated) presets remain loadable for compatibility:")
+    println("  $(join(ARCHIVED_PRESET_NAMES, ", "))")
     println()
     println("="^70)
 end

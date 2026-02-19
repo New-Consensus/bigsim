@@ -736,7 +736,7 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
         corporate_tax_rate = 0.15,  # 15% corporate tax (US: 21% statutory, ~14% effective)
         base_spending = 0.20,       # 20% of potential GDP
         target_unemployment = 0.05,
-        spending_response = 10.0,
+        spending_response = 9.0,    # Match Government default stabilizer strength
         potential_gdp = potential_gdp
     )
     

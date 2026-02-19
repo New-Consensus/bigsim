@@ -38,7 +38,7 @@ The government acts as an automatic stabilizer:
     investment_tax_rate::Float64 = 0.10    # 10% tax on dividends/capital gains (effective rate after exemptions/deferrals)
     base_spending::Float64 = 0.17          # 17% of potential GDP as baseline spending (with counter-cyclical adj reaches ~20-22%)
     target_unemployment::Float64 = 0.05    # 5% natural unemployment rate
-    spending_response::Float64 = 8.0       # +8% spending per 1pp above target (reduced from 10 to limit deficit growth)
+    spending_response::Float64 = 9.0       # +9% spending per 1pp above target (counter-cyclical stabilizer)
     potential_gdp::Float64 = 0.0           # Estimated potential GDP at full employment (set at init)
 
     # Counter-cyclical spending bounds

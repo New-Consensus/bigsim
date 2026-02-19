@@ -399,7 +399,7 @@ function create_new_firm(
         avg_markup = sum(f.markup for f in active) / length(active)
     else
         avg_wage = econ_params.base_wage
-        avg_price = 1.0
+        avg_price = (econ_params.base_wage / max(econ_params.base_productivity, 1e-6)) * (1.0 + econ_params.base_markup)
         avg_productivity = econ_params.base_productivity
         avg_markup = econ_params.base_markup
     end

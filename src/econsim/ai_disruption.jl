@@ -410,7 +410,7 @@ function update_business_sentiment!(economy::Economy)
     current_unemployment = n_labor_force > 0 ? 1.0 - (n_employed / n_labor_force) : 0.0
     
     # Count bankruptcies this step (firms that became inactive)
-    current_bankruptcies = count(f -> !f.is_active for f in economy.firms)
+    current_bankruptcies = count(f -> !f.is_active, economy.firms)
     
     # --- Compute delta signals (negative = bad news) ---
     # Unemployment rising is bad

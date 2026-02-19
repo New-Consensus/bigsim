@@ -15,35 +15,43 @@
 
 **Controls** are what you change. **Targets** are what you measure.
 
+## Current Operational Mode (2026-02)
+
+The active calibration workflow is focused on reproducing the first 40 years of
+the historical US economy. To support that:
+
+1. Real-US behavior is treated as the active baseline.
+2. Parameter tuning should happen via overrides, not source edits, whenever possible.
+3. Logic changes are made only when parameter tuning cannot reproduce target behavior.
+4. Archived comparison presets may remain in-repo for later reuse, but are not part of the
+   normal run path.
+
+Override precedence for runs is:
+
+`defaults -> preset (if used) -> config/parameters.yaml -> explicit kwargs/API overrides`
+
 ## Directory Structure
 
 ```
 src/econsim/
-  ├── params/              # All controls live here (Phase 1)
-  │   ├── macro.jl         # GDP, inflation, consumption
-  │   ├── labor.jl         # Wages, hiring, layoffs, COLA
-  │   ├── firms.jl         # Markup, pricing, margins, entry/exit
-  │   ├── housing.jl       # Rent, ownership, LTV, recirculation
-  │   ├── financial.jl     # Stocks, momentum, bubbles, crashes
-  │   ├── banking.jl       # Credit cycle, capital ratios, lending
-  │   ├── fed.jl           # Rates, crisis triggers, QE, bailouts
-  │   ├── fiscal.jl        # Taxes, spending, stimulus, UI
-  │   ├── initialization.jl # Employment rate, firm sizing, demand estimation
-  │   └── registry.jl      # Master catalog with metadata
-  ├── presets/             # Named bundles of parameter overrides
-  │   ├── neolib_utopia.jl
+  ├── types/               # Entity + parameter structs (primary control surface)
+  │   └── economy.jl       # EconomyParams, WageParams, CreditParams, etc.
+  ├── presets/             # Baseline profile(s) and archived alternatives
   │   ├── real_us_economy.jl
-  │   └── homeowner_bailout.jl
+  │   └── archived/        # Optional historical presets
   ├── dynamics/            # Behavioral rules (use params, don't define them)
   ├── markets/             # Market clearing logic
-  ├── types/               # Entity definitions (Household, Firm, Bank, etc.)
-  ├── step.jl              # Main simulation loop (orchestration only)
+  ├── step.jl              # Main simulation loop (orchestration + param wiring)
+  ├── step_phases.jl       # Detailed phase logic
+  ├── config/              # Scenario parser/runner and YAML tooling
   └── EconSim.jl           # Module entry point
 
 docs/
   ├── ARCHITECTURE.md              # This file
-  ├── PARAMETER_CATALOG.md         # Every parameter with ID, default, range, description
-  └── success-criteria-real-economy.md  # Every target metric with acceptable ranges
+  ├── PARAMETER_CATALOG.md         # Human tuning guide (ranges, hypotheses, effects)
+  ├── parameter-reference.md       # Code-derived parameter reference (defaults/fields)
+  ├── LOGIC_CATALOG.md             # Rule map (function path -> params -> macro effect)
+  └── BASELINE_DEFAULTS_EXECUTION_PLAN.md  # Active cleanup/migration plan
 ```
 
 ### Design Principle
@@ -90,7 +98,7 @@ experiments/
 
 Run systematic sweeps, record `{parameter_id, value, metric_results}`, build an empirical map of what each parameter does to every metric. This replaces "fiddle and hope" with data-driven calibration.
 
-## Three-Scenario Framework
+## Historical Three-Scenario Framework (Archived)
 
 | Scenario | Purpose | Key Difference |
 |----------|---------|----------------|
@@ -98,7 +106,8 @@ Run systematic sweeps, record `{parameter_id, value, metric_results}`, build an 
 | **Real US Economy** | Actual US pattern since ~1985 | Bubbles + bank bailouts + wealth concentration |
 | **Homeowner Bailout** | Counterfactual — what if we helped homeowners? | Same bubbles, different intervention |
 
-All three share the same base economy. They differ only in preset parameters (bubble dynamics, Fed response, bailout rules). The base economy must be calibrated first, then bubble dynamics layered on top.
+This framework is preserved for future comparative work. Current day-to-day model
+development is centered on a single Real-US baseline with controlled overrides.
 
 ## Key Insight: Bubbles as Money Creation
 

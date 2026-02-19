@@ -89,20 +89,20 @@ They can borrow for working capital (short-term) or investment (long-term).
     # Production
     employees::Vector{Int} = Int[]
     target_employees::Int = 10
-    wage_offer::Float64 = 10.0
-    price::Float64 = 1.0
+    wage_offer::Float64 = 2075.0             # 1986 median monthly household income (base_wage)
+    price::Float64 = 2656.0                  # base_wage * (1 + base_markup=0.28) at productivity=1
     productivity::Float64 = 1.0
     markup::Float64 = 0.20
     
     # Wage Posting & Labor Market (Agent-Based)
-    posted_wage::Float64 = 10.0               # Wage offered to new hires
+    posted_wage::Float64 = 2075.0             # Wage offered to new hires (scaled with base_wage)
     turnover_rate::Float64 = 0.0              # Recent quit rate (EMA)
     quits_this_period::Int = 0                # Workers who quit this period
     applicants_this_period::Int = 0           # Job applications received
     vacancies::Int = 0                        # Open positions
     
     # Capital & Investment
-    capital_stock::Float64 = 100.0            # Initial capital
+    capital_stock::Float64 = 20_750.0         # Scaled from legacy 100.0 by base_wage ratio (2075/10)
     capital_utilization::Float64 = 1.0
     investment::Float64 = 0.0
     investment_loan::Float64 = 0.0            # Long-term debt for investment
