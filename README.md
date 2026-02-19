@@ -42,7 +42,7 @@ Simulate what happens when AI causes mass layoffs:
                               │
 ┌─────────────────────────────────────────────────────────────────┐
 │                      Dashboard + API                            │
-│              localhost:3434 (dashboard) / :8181 (api)           │
+│              localhost:3876 (dashboard) / :8181 (api)           │
 └─────────────────────────────────────────────────────────────────┘
 ```
 

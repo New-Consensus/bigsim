@@ -509,10 +509,41 @@ function run_simulation(
     return history
 end
 
+const DEFAULT_RUNTIME_CHECKPOINT_PATH = joinpath(
+    dirname(dirname(@__DIR__)),
+    "data",
+    "checkpoints",
+    "anchor_1986_default_direct.jls",
+)
+
+default_runtime_checkpoint_path() = DEFAULT_RUNTIME_CHECKPOINT_PATH
+
+function normalize_init_mode(init_mode)::Symbol
+    mode = if init_mode isa Symbol
+        init_mode
+    elseif init_mode isa AbstractString
+        Symbol(lowercase(strip(String(init_mode))))
+    else
+        throw(ArgumentError(
+            "init_mode must be Symbol or String; got $(typeof(init_mode))."
+        ))
+    end
+
+    if !(mode in (:scratch, :checkpoint))
+        throw(ArgumentError(
+            "Invalid init_mode '$mode'. Valid values are :scratch and :checkpoint."
+        ))
+    end
+    return mode
+end
+
 """
     run_simulation_with_economy(
         params::EconomyParams, 
         n_steps::Int;
+        init_mode = :scratch,
+        checkpoint_path = nothing,
+        checkpoint_state = nothing,
         warmup_months::Int = 0,
         kwargs...
     ) -> Tuple{Vector{StepMetrics}, Economy}
@@ -535,6 +566,9 @@ Useful for inspection or continuing simulation.
 function run_simulation_with_economy(
     params::EconomyParams, 
     n_steps::Int;
+    init_mode::Union{Symbol, String} = :scratch,
+    checkpoint_path::Union{String, Nothing} = nothing,
+    checkpoint_state::Union{AnchorCheckpointV1, Nothing} = nothing,
     warmup_months::Int = 0,
     wage_params::WageParams = WageParams(),
     inventory_params::InventoryParams = InventoryParams(),
@@ -568,18 +602,34 @@ function run_simulation_with_economy(
     # AI Disruption (optional, set before simulation runs)
     ai_disruption::Union{AIDisruptionParams, Nothing} = nothing,
 )
-    rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
-    economy = initialize_economy(params, rng)
-    
-    # Set AI disruption params on economy before simulation starts
+    mode = normalize_init_mode(init_mode)
+
+    if mode == :checkpoint
+        checkpoint = if !isnothing(checkpoint_state)
+            validate_anchor_checkpoint!(checkpoint_state)
+            checkpoint_state
+        else
+            resolved_checkpoint_path = isnothing(checkpoint_path) ?
+                default_runtime_checkpoint_path() : checkpoint_path
+            load_anchor_checkpoint(resolved_checkpoint_path)
+        end
+        economy = checkpoint.economy
+        rng = checkpoint.rng
+        last_metrics = checkpoint.last_metrics
+    else
+        rng = isnothing(seed) ? Random.default_rng() : Random.MersenneTwister(seed)
+        economy = initialize_economy(params, rng)
+        # Create step-0 metrics from initialized economy (complete lookback)
+        last_metrics = collect_metrics(economy, nothing)
+    end
+
+    # Set AI disruption params on economy before simulation starts/resumes
     if !isnothing(ai_disruption)
         economy.ai_disruption = ai_disruption
     end
-    
-    total_steps = warmup_months + n_steps
+
+    total_steps = (mode == :scratch ? warmup_months : 0) + n_steps
     history = Vector{StepMetrics}(undef, n_steps)
-    # Create step-0 metrics from initialized economy (complete lookback)
-    last_metrics = collect_metrics(economy, nothing)
     
     step_kwargs = (
         wage_params = wage_params,
@@ -606,49 +656,53 @@ function run_simulation_with_economy(
         rng = rng,
     )
     
-    # === WARM-UP PHASE: Run and discard ===
-    for step in 1:warmup_months
-        metrics = step!(economy, params; step_kwargs..., last_metrics = last_metrics)
-        last_metrics = metrics
-        
-        if verbose && step % 100 == 0
-            println("[warmup] Step $step/$warmup_months: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%")
+    if mode == :scratch
+        # === WARM-UP PHASE: Run and discard ===
+        for step in 1:warmup_months
+            metrics = step!(economy, params; step_kwargs..., last_metrics = last_metrics)
+            last_metrics = metrics
+
+            if verbose && step % 100 == 0
+                println("[warmup] Step $step/$warmup_months: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%")
+            end
         end
-    end
-    
-    # Reset government debt after warmup to avoid carrying transient deficit
-    # into the recorded period. The warmup exists to reach equilibrium — the
-    # debt accumulated during the adjustment phase is an artifact of initialization,
-    # not a meaningful economic outcome. Set debt to a moderate starting level
-    # (60% of annual GDP, roughly the pre-crisis OECD average).
-    if warmup_months > 0
-        annual_gdp = last_metrics.gdp * 12
-        economy.government.debt = annual_gdp * economy.government.post_warmup_debt_ratio
-        
-        # Reset Fed accumulated state — warmup crisis/QE artifacts shouldn't carry over
-        fed = economy.federal_reserve
-        fed.is_crisis_mode = false
-        fed.months_in_crisis = 0
-        fed.consecutive_normal_months = 0
-        fed.cumulative_qe_purchases = 0.0
-        fed.total_bank_bailout_cost = 0.0
-        fed.total_homeowner_bailout_cost = 0.0
-        fed.banks_bailed_out = 0
-        fed.homeowners_helped = 0
-        fed.fed_funds_rate = fed.target_rate  # Start at Taylor rule target, not stuck at 0
-        
-        # Reset banking sector accumulated bad debt
-        for bank in economy.banking_sector.banks
-            bank.cumulative_bad_debt = 0.0
+
+        # Reset government debt after warmup to avoid carrying transient deficit
+        # into the recorded period. The warmup exists to reach equilibrium — the
+        # debt accumulated during the adjustment phase is an artifact of initialization,
+        # not a meaningful economic outcome. Set debt to a moderate starting level
+        # (60% of annual GDP, roughly the pre-crisis OECD average).
+        if warmup_months > 0
+            annual_gdp = last_metrics.gdp * 12
+            economy.government.debt = annual_gdp * economy.government.post_warmup_debt_ratio
+
+            # Reset Fed accumulated state — warmup crisis/QE artifacts shouldn't carry over
+            fed = economy.federal_reserve
+            fed.is_crisis_mode = false
+            fed.months_in_crisis = 0
+            fed.consecutive_normal_months = 0
+            fed.cumulative_qe_purchases = 0.0
+            fed.total_bank_bailout_cost = 0.0
+            fed.total_homeowner_bailout_cost = 0.0
+            fed.banks_bailed_out = 0
+            fed.homeowners_helped = 0
+            fed.fed_funds_rate = fed.target_rate  # Start at Taylor rule target, not stuck at 0
+
+            # Reset banking sector accumulated bad debt
+            for bank in economy.banking_sector.banks
+                bank.cumulative_bad_debt = 0.0
+            end
+
+            # Reset firm debt distress counters
+            for f in economy.firms
+                f.months_debt_distress = 0
+            end
+
+            # Reset cumulative housing metrics
+            economy.housing_market.total_foreclosures = 0
         end
-        
-        # Reset firm debt distress counters
-        for f in economy.firms
-            f.months_debt_distress = 0
-        end
-        
-        # Reset cumulative housing metrics
-        economy.housing_market.total_foreclosures = 0
+    elseif verbose && warmup_months > 0
+        println("[checkpoint] init_mode=:checkpoint ignores warmup_months=$warmup_months")
     end
     
     # === RECORDING PHASE: Run and keep ===

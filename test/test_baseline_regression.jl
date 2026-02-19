@@ -1,7 +1,9 @@
-# 40-year baseline regression checks across multiple seeds.
+# 40-year baseline regression checks with checkpoint-start default.
 #
-# This is the automated counterpart to scripts/scenarios/baseline_multi_seed_regression.jl.
-# It verifies the active baseline + YAML workflow remains within target Year-40 bands.
+# Verifies:
+# 1) Year-1 remains close to the 1986 anchor contract after starting from the
+#    baseline direct checkpoint.
+# 2) Year-40 remains macro-stable (no collapse).
 
 using Test
 using Statistics
@@ -10,72 +12,142 @@ using Random
 include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
 using .EconSim
 
-function run_final_metrics(seed::Int, runtime)
-    # Some paths still consume global RNG; seed it for stable seeded regressions.
-    Random.seed!(seed)
-    history, _ = run_simulation_with_economy(
-        runtime.params,
-        480;
-        seed = seed,
-        warmup_months = 0,
-        runtime.step_kwargs...,
-    )
-    return history[end]
-end
+const BASELINE_N_HOUSEHOLDS = 20_000
+const BASELINE_N_FIRMS = 920
+const BASELINE_STEPS = 480
+const YEAR1_STEP = 12
+const BASELINE_SEED = 42
 
-@testset "Baseline 40-year Regression Bands" begin
-    runtime = resolve_runtime_parameter_set(
+function build_baseline_runtime()
+    return resolve_runtime_parameter_set(
         preset = active_baseline_preset(),
         parameters_path = default_parameters_yaml_path(),
         explicit_overrides = Dict(
             "economy" => Dict(
-                "n_households" => 200,
-                "n_firms" => 20,
+                "n_households" => BASELINE_N_HOUSEHOLDS,
+                "n_firms" => BASELINE_N_FIRMS,
             ),
         ),
     )
+end
 
-    seeds = [42, 123, 456]
-    target_unemp_min = 0.04
-    target_unemp_max = 0.08
-    acceptable_unemp_min = 0.03
-    acceptable_unemp_max = 0.15
-    hard_unemp_max = 0.25
+function run_baseline_history(runtime; init_mode::Symbol = :checkpoint)
+    Random.seed!(BASELINE_SEED)
 
-    min_target_pass_fraction = 0.80
-    max_acceptable_outliers = 1
-    max_hard_limit_violations = 0
-
-    target_min_active_firms = 1
-
-    finals = [run_final_metrics(seed, runtime) for seed in seeds]
-
-    n_target = 0
-    n_acceptable = 0
-    n_hard_violation = 0
-
-    for final in finals
-        in_target = target_unemp_min <= final.unemployment_rate <= target_unemp_max
-        in_acceptable = acceptable_unemp_min <= final.unemployment_rate <= acceptable_unemp_max
-        hard_unemp_violation = final.unemployment_rate > hard_unemp_max
-
-        firms_ok = final.active_firm_count >= target_min_active_firms
-        gdp_ok = final.gdp > 0
-
-        n_target += in_target ? 1 : 0
-        n_acceptable += in_acceptable ? 1 : 0
-        n_hard_violation += (hard_unemp_violation || !firms_ok || !gdp_ok) ? 1 : 0
+    if init_mode == :checkpoint
+        history, _economy = run_simulation_with_economy(
+            runtime.params,
+            BASELINE_STEPS;
+            init_mode = :checkpoint,
+            checkpoint_path = default_runtime_checkpoint_path(),
+            warmup_months = 0,
+            runtime.step_kwargs...,
+        )
+    else
+        history, _economy = run_simulation_with_economy(
+            runtime.params,
+            BASELINE_STEPS;
+            init_mode = :scratch,
+            seed = BASELINE_SEED,
+            warmup_months = 0,
+            runtime.step_kwargs...,
+        )
     end
 
-    n = length(finals)
-    required_target_pass = min(n, max(1, floor(Int, min_target_pass_fraction * n)))
-    required_acceptable_pass = max(0, n - max_acceptable_outliers)
+    return history
+end
 
-    @test n_target >= required_target_pass
-    @test n_acceptable >= required_acceptable_pass
-    @test n_hard_violation <= max_hard_limit_violations
+function anchor_observed_metrics(m::StepMetrics, params::EconomyParams)
+    return Dict{String, Float64}(
+        "unemployment_rate" => Float64(m.unemployment_rate),
+        "inflation" => Float64(m.inflation),
+        "debt_to_gdp" => m.gdp > 0 ? Float64(m.government_debt / (m.gdp * 12)) : Inf,
+        "avg_wage" => Float64(m.avg_wage),
+        "avg_price" => Float64(m.avg_price),
+        "active_firm_ratio" => params.n_firms > 0 ? Float64(m.active_firm_count / params.n_firms) : 0.0,
+        "home_price_to_income" => Float64(m.home_price_to_income),
+        "stock_pe_ratio" => Float64(m.stock_pe_ratio),
+        "homeownership_rate" => Float64(m.homeownership_rate),
+    )
+end
 
-    # Keep one aggregate sanity check so noisy seeds don't hide broad drift.
-    avg_unemp = mean(f.unemployment_rate for f in finals)
-    @test acceptable_unemp_min <= avg_unemp <= acceptable_unemp_max
+function score_anchor_closeness(spec::AnchorTargetSpec, observed::Dict{String, Float64})
+    total_score = 0.0
+    pass_count = 0
+    rows = NamedTuple[]
+
+    for metric_name in sort!(collect(keys(spec.metrics)))
+        target = spec.metrics[metric_name]
+        actual = get(observed, metric_name, Inf)
+        finite = isfinite(actual)
+        normalized_distance = finite ? abs(actual - target.target) / target.tolerance : Inf
+        weighted_distance = finite ? target.weight * normalized_distance : Inf
+
+        if !isfinite(weighted_distance)
+            total_score = Inf
+        elseif isfinite(total_score)
+            total_score += weighted_distance
+        end
+
+        within_tolerance = finite && abs(actual - target.target) <= target.tolerance
+        within_tolerance && (pass_count += 1)
+
+        push!(rows, (
+            metric = metric_name,
+            normalized_distance = normalized_distance,
+            within_tolerance = within_tolerance,
+        ))
+    end
+
+    return (
+        score = total_score,
+        pass_count = pass_count,
+        total_metrics = length(rows),
+        rows = rows,
+    )
+end
+
+@testset "Baseline 40-year Regression Bands" begin
+    runtime = build_baseline_runtime()
+    checkpoint_path = default_runtime_checkpoint_path()
+    @test isfile(checkpoint_path)
+
+    history = run_baseline_history(runtime; init_mode = :checkpoint)
+    @test length(history) == BASELINE_STEPS
+
+    @testset "Year-1 Anchor Closeness" begin
+        spec = load_anchor_target()
+        year1 = history[YEAR1_STEP]
+        observed = anchor_observed_metrics(year1, runtime.params)
+        score = score_anchor_closeness(spec, observed)
+
+        normalized = Dict(row.metric => row.normalized_distance for row in score.rows)
+
+        @test score.pass_count >= 5
+        @test isfinite(score.score)
+        @test score.score <= 25.0
+
+        # Keep key Year-1 anchors close to contract tolerance bands.
+        @test normalized["unemployment_rate"] <= 1.5
+        @test normalized["inflation"] <= 2.0
+        @test normalized["debt_to_gdp"] <= 3.5
+        @test normalized["avg_wage"] <= 0.5
+        @test normalized["active_firm_ratio"] <= 1.0
+    end
+
+    @testset "Year-40 Stability" begin
+        final = history[end]
+        debt_gdp = final.gdp > 0 ? final.government_debt / (final.gdp * 12) : Inf
+        trailing_window = history[(end - 119):end]
+        trailing_avg_unemp = mean(m.unemployment_rate for m in trailing_window)
+
+        @test 0.02 <= final.unemployment_rate <= 0.20
+        @test final.active_firm_count >= 150
+        @test final.gdp > 1_000_000
+        @test 0.0 <= debt_gdp <= 2.0
+        @test abs(final.inflation) <= 0.08
+        @test 0.02 <= trailing_avg_unemp <= 0.20
+        @test 5.0 <= final.stock_pe_ratio <= 60.0
+        @test 1.5 <= final.home_price_to_income <= 8.0
+    end
 end

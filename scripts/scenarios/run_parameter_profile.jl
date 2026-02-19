@@ -76,12 +76,35 @@ function parse_seed_list(raw::String)
     return seeds
 end
 
-function run_seed(seed::Int; runtime, n_steps::Int, warmup_months::Int)
+function env_has_value(key::String)::Bool
+    return haskey(ENV, key) && !isempty(strip(ENV[key]))
+end
+
+function resolve_init_mode()::Symbol
+    raw = lowercase(strip(get(ENV, "INIT_MODE", "checkpoint")))
+    if raw in ("", "checkpoint")
+        return :checkpoint
+    elseif raw == "scratch"
+        return :scratch
+    end
+    throw(ArgumentError("Invalid INIT_MODE='$raw'. Use 'scratch' or 'checkpoint'."))
+end
+
+function run_seed(
+    seed::Int;
+    runtime,
+    n_steps::Int,
+    warmup_months::Int,
+    init_mode::Symbol,
+    checkpoint_path::Union{String, Nothing},
+)
     # Keep seeded runs deterministic even where model code touches global RNG.
     Random.seed!(seed)
     history, _economy = run_simulation_with_economy(
         runtime.params,
         n_steps;
+        init_mode = init_mode,
+        checkpoint_path = checkpoint_path,
         seed = seed,
         warmup_months = warmup_months,
         runtime.step_kwargs...,
@@ -97,8 +120,32 @@ function run_seed(seed::Int; runtime, n_steps::Int, warmup_months::Int)
 end
 
 function main()
-    n_households = resolve_households()
-    n_firms = resolve_firms(n_households)
+    init_mode = resolve_init_mode()
+    checkpoint_path = init_mode == :checkpoint ?
+        abspath(get(ENV, "CHECKPOINT_PATH", default_runtime_checkpoint_path())) :
+        nothing
+    use_checkpoint_households = init_mode == :checkpoint && !env_has_value("N_HOUSEHOLDS")
+    use_checkpoint_firms = init_mode == :checkpoint && !env_has_value("N_FIRMS")
+    checkpoint_scale = if init_mode == :checkpoint && (use_checkpoint_households || use_checkpoint_firms)
+        checkpoint = load_anchor_checkpoint(checkpoint_path)
+        (
+            n_households = checkpoint.params.n_households,
+            n_firms = checkpoint.params.n_firms,
+        )
+    else
+        nothing
+    end
+
+    n_households = if !isnothing(checkpoint_scale) && use_checkpoint_households
+        checkpoint_scale.n_households
+    else
+        resolve_households()
+    end
+    n_firms = if !isnothing(checkpoint_scale) && use_checkpoint_firms
+        checkpoint_scale.n_firms
+    else
+        resolve_firms(n_households)
+    end
     n_steps = parse(Int, get(ENV, "N_STEPS", "480"))
     warmup_months = parse(Int, get(ENV, "WARMUP_MONTHS", "0"))
     seeds = parse_seed_list(get(ENV, "SEEDS", "42"))
@@ -126,10 +173,26 @@ function main()
     println("Parameters file: $(isnothing(runtime.parameters_path) ? "none" : runtime.parameters_path)")
     println("Households/Firms: $n_households / $n_firms")
     println("Steps/Warmup: $n_steps / $warmup_months")
+    println("Init mode: $init_mode")
+    if init_mode == :checkpoint
+        println("Checkpoint path: $checkpoint_path")
+        if !isnothing(checkpoint_scale) && (use_checkpoint_households || use_checkpoint_firms)
+            println("Checkpoint scale defaults: $(checkpoint_scale.n_households) households, $(checkpoint_scale.n_firms) firms")
+        end
+    end
     println("Seeds: $(join(seeds, ", "))")
     println("-" ^ 84)
 
-    outcomes = [run_seed(seed; runtime = runtime, n_steps = n_steps, warmup_months = warmup_months) for seed in seeds]
+    outcomes = [
+        run_seed(
+            seed;
+            runtime = runtime,
+            n_steps = n_steps,
+            warmup_months = warmup_months,
+            init_mode = init_mode,
+            checkpoint_path = checkpoint_path,
+        ) for seed in seeds
+    ]
 
     for out in outcomes
         @printf(

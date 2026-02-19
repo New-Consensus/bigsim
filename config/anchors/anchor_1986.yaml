@@ -1,0 +1,76 @@
+schema_version: "anchor-target-v1"
+anchor_id: "1986_month_1"
+reference_date: "1986-01-01"
+description: >
+  Initial 1986 anchor contract for warmup-free baseline starts. Targets are
+  macro-consistency goals for candidate checkpoint scoring, with tolerances and
+  weights tuned for Phase 1 implementation.
+
+metrics:
+  unemployment_rate:
+    target: 0.070
+    tolerance: 0.020
+    weight: 3.0
+    unit: "share"
+    notes: "U3-style unemployment near 7% in the 1986 anchor month."
+
+  inflation:
+    target: 0.025
+    tolerance: 0.015
+    weight: 2.5
+    unit: "share"
+    notes: "Monthly state annualized to a low-stable inflation regime."
+
+  debt_to_gdp:
+    target: 0.45
+    tolerance: 0.12
+    weight: 2.5
+    unit: "ratio"
+    notes: "Government debt-to-annual-GDP anchor range."
+
+  avg_wage:
+    target: 2075.0
+    tolerance: 250.0
+    weight: 2.0
+    unit: "usd_per_month"
+    notes: "1986 median monthly household income scale baseline."
+
+  avg_price:
+    target: 2656.0
+    tolerance: 350.0
+    weight: 1.5
+    unit: "usd_indexed"
+    notes: "Price level consistent with default markup on base wage."
+
+  active_firm_ratio:
+    target: 1.00
+    tolerance: 0.12
+    weight: 2.0
+    unit: "ratio"
+    notes: "Active firms relative to configured initial firm count."
+
+  home_price_to_income:
+    target: 3.40
+    tolerance: 0.80
+    weight: 1.5
+    unit: "ratio"
+    notes: "Housing affordability anchor."
+
+  stock_pe_ratio:
+    target: 16.0
+    tolerance: 5.0
+    weight: 1.2
+    unit: "ratio"
+    notes: "Broad-market valuation anchor."
+
+  homeownership_rate:
+    target: 0.64
+    tolerance: 0.08
+    weight: 1.0
+    unit: "share"
+    notes: "Household homeownership level anchor."
+
+metadata:
+  owner: "beforeit-sim"
+  created: "2026-02-19"
+  intent: "checkpoint-anchor-contract"

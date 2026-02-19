@@ -337,6 +337,21 @@ export is_economy_stable
 export summarize_history
 
 #==============================================================================#
+# Anchor Checkpointing (warmup-free baseline initialization)
+#==============================================================================#
+
+include("checkpointing.jl")
+
+export AnchorMetricTarget
+export AnchorTargetSpec
+export AnchorCheckpointV1
+export default_anchor_target_path
+export load_anchor_target, validate_anchor_target!, required_anchor_metric_names
+export default_anchor_checkpoint_path
+export create_anchor_checkpoint
+export save_anchor_checkpoint, load_anchor_checkpoint, validate_anchor_checkpoint!
+
+#==============================================================================#
 # Step Phase Functions (extracted from step! for maintainability)
 #==============================================================================#
 
@@ -357,6 +372,7 @@ include("step.jl")
 export step!
 export run_simulation
 export run_simulation_with_economy
+export default_runtime_checkpoint_path
 export process_government_transfers!
 
 #==============================================================================#

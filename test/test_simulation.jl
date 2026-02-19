@@ -15,6 +15,60 @@ function std(x)
     return sqrt(sum((xi - μ)^2 for xi in x) / (n - 1))
 end
 
+function build_runtime_for_checkpoint(checkpoint::AnchorCheckpointV1)
+    return resolve_runtime_parameter_set(
+        preset = active_baseline_preset(),
+        parameters_path = default_parameters_yaml_path(),
+        explicit_overrides = Dict(
+            "economy" => Dict(
+                "n_households" => checkpoint.params.n_households,
+                "n_firms" => checkpoint.params.n_firms,
+            ),
+        ),
+    )
+end
+
+function run_checkpoint_segment(
+    checkpoint::AnchorCheckpointV1,
+    runtime,
+    n_steps::Int,
+)
+    segment_checkpoint = deepcopy(checkpoint)
+    economy = segment_checkpoint.economy
+    rng = segment_checkpoint.rng
+    last_metrics = segment_checkpoint.last_metrics
+    history = Vector{StepMetrics}(undef, n_steps)
+    identity_residuals = Vector{Float64}(undef, n_steps)
+
+    prev_debt = economy.government.debt
+
+    for step in 1:n_steps
+        metrics = step!(economy, runtime.params; runtime.step_kwargs..., rng = rng, last_metrics = last_metrics)
+        history[step] = metrics
+
+        actual_debt_change = economy.government.debt - prev_debt
+        implied_debt_change = metrics.government_spending - metrics.government_revenue
+        identity_residuals[step] = actual_debt_change - implied_debt_change
+
+        prev_debt = economy.government.debt
+        last_metrics = metrics
+    end
+
+    resumed_checkpoint = create_anchor_checkpoint(
+        anchor_id = segment_checkpoint.anchor_id,
+        source_mode = "adjusted",
+        generator = "test_simulation.run_checkpoint_segment",
+        economy = economy,
+        rng = rng,
+        params = runtime.params,
+        last_metrics = last_metrics,
+        summary = segment_checkpoint.summary,
+        metadata = segment_checkpoint.metadata,
+    )
+
+    return history, resumed_checkpoint, identity_residuals
+end
+
 @testset "Simulation Tests" begin
     
     @testset "run_simulation - basic" begin
@@ -323,6 +377,38 @@ end
                 @test m.total_production > 0
             end
         end
+    end
+
+    @testset "checkpoint replay and resume determinism" begin
+        checkpoint_path = default_runtime_checkpoint_path()
+        @test isfile(checkpoint_path)
+
+        checkpoint = load_anchor_checkpoint(checkpoint_path)
+        runtime = build_runtime_for_checkpoint(checkpoint)
+
+        # Full replay should be deterministic from the same checkpoint + RNG state.
+        Random.seed!(2026)
+        history_a, _next_a, residuals_a = run_checkpoint_segment(checkpoint, runtime, 24)
+        Random.seed!(2026)
+        history_b, _next_b, residuals_b = run_checkpoint_segment(checkpoint, runtime, 24)
+        @test history_a == history_b
+
+        # Resuming from a midpoint checkpoint should match a single continuous run.
+        Random.seed!(2026)
+        full_history, _full_next, residuals_full = run_checkpoint_segment(checkpoint, runtime, 24)
+        Random.seed!(2026)
+        first_half, mid_checkpoint, residuals_half1 = run_checkpoint_segment(checkpoint, runtime, 12)
+        second_half, _end_checkpoint, residuals_half2 = run_checkpoint_segment(mid_checkpoint, runtime, 12)
+        resumed_history = vcat(first_half, second_half)
+        resumed_residuals = vcat(residuals_half1, residuals_half2)
+
+        @test resumed_history == full_history
+
+        # Accounting residual consistency across replay and resumed runs:
+        # residual_t = Δgovernment_debt - (government_spending - government_revenue)
+        @test residuals_a == residuals_b
+        @test resumed_residuals == residuals_full
+        @test all(isfinite, residuals_full)
     end
 
 end

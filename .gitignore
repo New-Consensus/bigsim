@@ -15,5 +15,12 @@ data/*.csv
 data/*.json
 *.log
 
+# Generated anchor checkpoint artifacts (keep only production default direct checkpoint)
+data/checkpoints/anchor_1986/
+data/checkpoints/anchor_1986_direct/
+data/checkpoints/anchor_1986_default.jls
+data/checkpoints/anchor_1986_default_adjusted.jls
+!data/checkpoints/anchor_1986_default_direct.jls
+
 # Archive
 .archive/

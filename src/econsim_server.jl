@@ -95,6 +95,21 @@ function json_to_native(value)
     end
 end
 
+function normalize_init_mode(init_mode)::Symbol
+    mode = if init_mode isa Symbol
+        init_mode
+    elseif init_mode isa AbstractString
+        Symbol(lowercase(strip(String(init_mode))))
+    else
+        error("init_mode must be a string or symbol.")
+    end
+
+    if !(mode in (:scratch, :checkpoint))
+        error("Invalid init_mode='$mode'. Valid values are 'scratch' and 'checkpoint'.")
+    end
+    return mode
+end
+
 #==============================================================================#
 # Simulation Runner
 #==============================================================================#
@@ -105,6 +120,8 @@ function run_simulation_api(;
     periods::Int = 480,
     seed::Union{Int, Nothing} = nothing,
     preset::Union{String, Nothing} = nothing,
+    init_mode::Union{Symbol, String} = :checkpoint,
+    checkpoint_path::Union{String, Nothing} = nothing,
     warmup_months::Int = -1,  # -1 = auto (defaults to 240 regardless of preset)
     parameters_path::Union{String, Nothing} = nothing,
     parameter_overrides::Union{Dict{String, Any}, Nothing} = nothing,
@@ -167,12 +184,21 @@ function run_simulation_api(;
     )
     params = resolved.params
 
+    actual_init_mode = normalize_init_mode(init_mode)
+    actual_checkpoint_path = if actual_init_mode == :checkpoint
+        raw = isnothing(checkpoint_path) ? default_runtime_checkpoint_path() : checkpoint_path
+        abspath(String(raw))
+    else
+        nothing
+    end
+
     # Determine warmup independently of preset selection.
-    actual_warmup = if warmup_months >= 0
+    requested_warmup = if warmup_months >= 0
         warmup_months
     else
         240  # 20-year warmup default for baseline realism runs
     end
+    actual_warmup = actual_init_mode == :checkpoint ? 0 : requested_warmup
     
     # Set up AI Disruption params BEFORE simulation runs
     # (Must be set before run_simulation_with_economy so the step function can use them)
@@ -194,6 +220,8 @@ function run_simulation_api(;
     # Use run_simulation_with_economy for warmup + full feature support
     history, economy = run_simulation_with_economy(
         params, periods;
+        init_mode = actual_init_mode,
+        checkpoint_path = actual_checkpoint_path,
         warmup_months = actual_warmup,
         seed = seed,
         ai_disruption = ai_params,
@@ -211,6 +239,8 @@ function run_simulation_api(;
             :seed => seed,
             :preset => resolved.applied_preset,
             :parameters_path => resolved.parameters_path,
+            :init_mode => String(actual_init_mode),
+            :checkpoint_path => actual_checkpoint_path,
             :warmup_months => actual_warmup,
         ),
         :initial_valid => true,
@@ -279,6 +309,8 @@ function handle_simulate(req::HTTP.Request)
         periods = get(body, :periods, get(body, :steps, get(body, :months, 480)))
         seed = get(body, :seed, nothing)
         preset = get(body, :preset, nothing)
+        init_mode = get(body, :init_mode, "checkpoint")
+        checkpoint_path = get(body, :checkpoint_path, nothing)
         warmup_months = get(body, :warmup_months, -1)
         parameters_path = get(body, :parameters_path, nothing)
         raw_parameter_overrides = get(body, :parameter_overrides, nothing)
@@ -349,6 +381,8 @@ function handle_simulate(req::HTTP.Request)
             periods = periods,
             seed = seed,
             preset = isnothing(preset) ? nothing : String(preset),
+            init_mode = String(init_mode),
+            checkpoint_path = isnothing(checkpoint_path) ? nothing : String(checkpoint_path),
             warmup_months = warmup_months,
             parameters_path = isnothing(parameters_path) ? nothing : String(parameters_path),
             parameter_overrides = parameter_overrides,

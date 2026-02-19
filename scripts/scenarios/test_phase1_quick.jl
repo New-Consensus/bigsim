@@ -33,9 +33,46 @@ function warn_small_household_sample(n_households::Int)
     end
 end
 
+function env_has_value(key::String)::Bool
+    return haskey(ENV, key) && !isempty(strip(ENV[key]))
+end
+
+function resolve_init_mode()::Symbol
+    raw = lowercase(strip(get(ENV, "INIT_MODE", "checkpoint")))
+    if raw in ("", "checkpoint")
+        return :checkpoint
+    elseif raw == "scratch"
+        return :scratch
+    end
+    throw(ArgumentError("Invalid INIT_MODE='$raw'. Use 'scratch' or 'checkpoint'."))
+end
+
 seed = parse(Int, get(ENV, "SEED", "42"))
-n_households = resolve_households()
-n_firms = resolve_firms(n_households)
+init_mode = resolve_init_mode()
+checkpoint_path = init_mode == :checkpoint ?
+    abspath(get(ENV, "CHECKPOINT_PATH", default_runtime_checkpoint_path())) :
+    nothing
+use_checkpoint_households = init_mode == :checkpoint && !env_has_value("N_HOUSEHOLDS")
+use_checkpoint_firms = init_mode == :checkpoint && !env_has_value("N_FIRMS")
+checkpoint_scale = if init_mode == :checkpoint && (use_checkpoint_households || use_checkpoint_firms)
+    checkpoint = load_anchor_checkpoint(checkpoint_path)
+    (
+        n_households = checkpoint.params.n_households,
+        n_firms = checkpoint.params.n_firms,
+    )
+else
+    nothing
+end
+n_households = if !isnothing(checkpoint_scale) && use_checkpoint_households
+    checkpoint_scale.n_households
+else
+    resolve_households()
+end
+n_firms = if !isnothing(checkpoint_scale) && use_checkpoint_firms
+    checkpoint_scale.n_firms
+else
+    resolve_firms(n_households)
+end
 profile_name = strip(get(ENV, "PROFILE", ""))
 parameters_file = let explicit_file = strip(get(ENV, "PARAMETERS_FILE", ""))
     if !isempty(explicit_file)
@@ -55,7 +92,6 @@ println("=" ^ 80)
 println("Phase 1 Quick Test: $n_households HH, $n_firms firms, seed $seed")
 println("=" ^ 80)
 
-rng = Random.MersenneTwister(seed)
 runtime = resolve_runtime_parameter_set(
     preset = preset_name,
     parameters_path = parameters_file,
@@ -67,12 +103,28 @@ runtime = resolve_runtime_parameter_set(
     ),
 )
 params = runtime.params
-economy = initialize_economy(params, rng)
 
 println("Preset layer: $(isnothing(runtime.applied_preset) ? "none" : runtime.applied_preset)")
 println("Parameters file: $(isnothing(runtime.parameters_path) ? "none" : runtime.parameters_path)")
+println("Init mode: $init_mode")
+if init_mode == :checkpoint
+    println("Checkpoint path: $checkpoint_path")
+    if !isnothing(checkpoint_scale) && (use_checkpoint_households || use_checkpoint_firms)
+        println("Checkpoint scale defaults: $(checkpoint_scale.n_households) households, $(checkpoint_scale.n_firms) firms")
+    end
+end
 
-prev_metrics = collect_metrics(economy, nothing)
+if init_mode == :checkpoint
+    checkpoint = load_anchor_checkpoint(checkpoint_path)
+    economy = checkpoint.economy
+    rng = checkpoint.rng
+    prev_metrics = checkpoint.last_metrics
+else
+    rng = Random.MersenneTwister(seed)
+    economy = initialize_economy(params, rng)
+    prev_metrics = collect_metrics(economy, nothing)
+end
+
 for step in 1:480
     global prev_metrics
     metrics = step!(economy, params; runtime.step_kwargs..., rng=rng, last_metrics=prev_metrics)

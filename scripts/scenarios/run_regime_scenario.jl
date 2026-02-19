@@ -169,6 +169,31 @@ function maybe_env_int(key::String, fallback::Int)
     return isempty(raw) ? fallback : parse(Int, raw)
 end
 
+function env_has_value(key::String)::Bool
+    return haskey(ENV, key) && !isempty(strip(ENV[key]))
+end
+
+function resolve_init_mode(simulation::Dict{String, Any})::Symbol
+    default_mode = lowercase(strip(string(get(simulation, "init_mode", "checkpoint"))))
+    raw = lowercase(strip(get(ENV, "INIT_MODE", default_mode)))
+    if raw in ("", "checkpoint")
+        return :checkpoint
+    elseif raw == "scratch"
+        return :scratch
+    end
+    throw(ArgumentError("Invalid INIT_MODE='$raw'. Use 'scratch' or 'checkpoint'."))
+end
+
+function resolve_checkpoint_path(simulation::Dict{String, Any}, init_mode::Symbol)
+    if init_mode != :checkpoint
+        return nothing
+    end
+    default_path = haskey(simulation, "checkpoint_path") ?
+        string(simulation["checkpoint_path"]) :
+        default_runtime_checkpoint_path()
+    return abspath(get(ENV, "CHECKPOINT_PATH", default_path))
+end
+
 scaled_default_firms(n_households::Int) = max(1, round(Int, n_households * FIRM_SCALE_BASE_FIRMS / FIRM_SCALE_BASE_HOUSEHOLDS))
 
 function resolve_firms(n_households::Int, simulation::Dict{String, Any})
@@ -218,8 +243,23 @@ function main()
     seed = maybe_env_int("SEED", Int(get(simulation, "seed", 42)))
     n_steps = maybe_env_int("N_STEPS", Int(get(simulation, "n_steps", 480)))
     warmup_months = maybe_env_int("WARMUP_MONTHS", Int(get(simulation, "warmup_months", 0)))
-    n_households = maybe_env_int("N_HOUSEHOLDS", Int(get(simulation, "n_households", 1000)))
-    n_firms = resolve_firms(n_households, simulation)
+    init_mode = resolve_init_mode(simulation)
+    checkpoint_path = resolve_checkpoint_path(simulation, init_mode)
+    checkpoint = init_mode == :checkpoint ? load_anchor_checkpoint(checkpoint_path) : nothing
+    use_checkpoint_households = init_mode == :checkpoint && !env_has_value("N_HOUSEHOLDS")
+    use_checkpoint_firms = init_mode == :checkpoint && !env_has_value("N_FIRMS")
+
+    n_households = if !isnothing(checkpoint) && use_checkpoint_households
+        checkpoint.params.n_households
+    else
+        maybe_env_int("N_HOUSEHOLDS", Int(get(simulation, "n_households", 1000)))
+    end
+
+    n_firms = if !isnothing(checkpoint) && use_checkpoint_firms
+        checkpoint.params.n_firms
+    else
+        resolve_firms(n_households, simulation)
+    end
     verbose = parse_bool(get(simulation, "verbose", true), true)
     warn_small_household_sample(n_households)
 
@@ -239,9 +279,16 @@ function main()
     # Some model paths still consume global RNG; seed both global + local RNG
     # so repeated regime runs are reproducible for the same seed.
     Random.seed!(seed)
-    rng = Random.MersenneTwister(seed)
-    economy = initialize_economy(runtime.params, rng)
-    last_metrics = collect_metrics(economy, nothing)
+    if init_mode == :checkpoint
+        @assert !isnothing(checkpoint)
+        economy = checkpoint.economy
+        rng = checkpoint.rng
+        last_metrics = checkpoint.last_metrics
+    else
+        rng = Random.MersenneTwister(seed)
+        economy = initialize_economy(runtime.params, rng)
+        last_metrics = collect_metrics(economy, nothing)
+    end
 
     # Optional baseline AI configuration before any steps run.
     baseline_ai_patch = normalize_optional_dict(get(baseline, "ai_disruption", nothing), "baseline.ai_disruption")
@@ -259,17 +306,27 @@ function main()
     println("Preset layer: $(isnothing(runtime.applied_preset) ? "none" : runtime.applied_preset)")
     println("Parameters file: $(isnothing(runtime.parameters_path) ? "none" : runtime.parameters_path)")
     println("Households/Firms: $n_households / $n_firms")
+    println("Init mode: $init_mode")
+    if init_mode == :checkpoint
+        println("Checkpoint path: $checkpoint_path")
+        if use_checkpoint_households || use_checkpoint_firms
+            println("Checkpoint scale defaults: $(checkpoint.params.n_households) households, $(checkpoint.params.n_firms) firms")
+        end
+    end
     println("Steps/Warmup/Seed: $n_steps / $warmup_months / $seed")
     println("Scheduled events: $(length(events))")
     println("-" ^ 92)
 
     # Warmup (no scheduled regime events during warmup).
-    if warmup_months > 0
+    if init_mode == :scratch && warmup_months > 0
         for _ in 1:warmup_months
             metrics = step!(economy, runtime.params; runtime.step_kwargs..., rng = rng, last_metrics = last_metrics)
             last_metrics = metrics
         end
         println("Warmup complete: $warmup_months months")
+        println("-" ^ 92)
+    elseif init_mode == :checkpoint && warmup_months > 0
+        println("Checkpoint mode ignores warmup_months=$warmup_months")
         println("-" ^ 92)
     end
 
