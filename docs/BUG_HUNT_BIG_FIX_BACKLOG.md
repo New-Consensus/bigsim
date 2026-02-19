@@ -1,0 +1,128 @@
+# Bug Hunt Big-Fix Backlog (Sessions 1-8 First Pass)
+
+Date: 2026-02-19  
+Scale policy used: `N_HOUSEHOLDS=20000`, `N_FIRMS=920` for dynamics checks; `<1000` only for smoke/wiring.  
+Batch evidence file: `/tmp/bug_hunt_s2_s8_results.tsv`
+
+## Scope Completed
+
+- Session 1 (S1.1-S1.5): runtime merge/validation, runner scaling/warnings, regime runner safety.
+- Sessions 2-8 first-pass directional sweep: S2.1-S8.4 at dynamics scale using seeded baseline/up/down perturbations.
+- Session 8.5 (regime event loop): dedicated `run_regime_scenario.jl` baseline/up/down runs with unsorted events.
+
+## Fixed Already
+
+1. Deterministic seeded regime runs
+   - File: `/Users/zvxy/repos/beforeit-sim/scripts/scenarios/run_regime_scenario.jl:239`
+   - Change: seed global RNG (`Random.seed!(seed)`) in addition to local RNG.
+   - Commit: `b51069a`
+
+## High-Priority Big Fix Candidates
+
+1. [P1] Credit spread perturbation appears disconnected from observed unemployment response
+   - Path: `/Users/zvxy/repos/beforeit-sim/src/econsim/credit.jl:162`
+   - Evidence: S5.2 had identical unemployment in baseline/up/down (`0.081329...` each) despite changing `credit.spread`.
+   - Why this matters: intended transmission from borrowing cost -> firm stress -> labor market is not visible in terminal macro output.
+
+2. [P1] Banking default recovery and NIM perturbations appear disconnected from capital-ratio outcome
+   - Paths:
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/credit.jl:261`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/banking_sector.jl:533`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/banking_sector.jl:314`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/banking_sector.jl:679`
+   - Evidence:
+     - S5.3 `banking_capital_ratio` baseline/up/down all `0.10169193826122402`.
+     - S5.4 `banking_capital_ratio` baseline/up/down all `0.10169193826122402`.
+   - Why this matters: shocks to recovery and banking margins should materially shift aggregate capital dynamics.
+
+3. [P1] Fed/QE/bailout channels not activating under tested perturbations
+   - Paths:
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/federal_reserve.jl:328`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/federal_reserve.jl:439`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/federal_reserve.jl:543`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/federal_reserve.jl:484`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/federal_reserve.jl:677`
+   - Evidence:
+     - S8.1: `fed_funds_rate` baseline/up `0.0`, down `0.038...` (opposite of expected sign for chosen perturbation).
+     - S8.2: `fed_balance_sheet` baseline/up/down all `830000.0`.
+     - S8.3: `fed_bank_bailout_cost` baseline/up/down all `0.0`.
+   - Why this matters: monetary and crisis backstop policy channels are central to model behavior under stress.
+
+## Medium-Priority Big Fix Candidates
+
+1. [P2] Wage cap perturbation sign mismatch (S2.2)
+   - Path: `/Users/zvxy/repos/beforeit-sim/src/econsim/dynamics/wage_dynamics.jl:128`
+   - Evidence: `avg_wage` baseline `1706.44`, up `1806.54`, down `2135.44` (down > up).
+   - Note: may be nonlinear interaction with margin gating and labor-market state, but should be investigated.
+
+2. [P2] Inventory target perturbation sign mismatch (S3.4)
+   - Paths:
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/dynamics/inventory_dynamics.jl:67`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/dynamics/inventory_dynamics.jl:248`
+   - Evidence: `total_inventory` baseline `0`, up `0`, down `133491.26`.
+   - Note: indicates either saturation/stockout regime behavior or counterintuitive target dynamics.
+
+3. [P2] Firm insolvency sensitivity opposite sign in exit path (S4.2)
+   - Path: `/Users/zvxy/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl:216`
+   - Evidence: `active_firms` baseline `360`, up `368`, down `387` (down > up).
+
+4. [P2] Entry threshold perturbation appears insensitive (S4.3)
+   - Paths:
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl:279`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl:485`
+   - Evidence: `active_firms` baseline/up/down all `360`.
+
+5. [P2] LTV loosening test gave opposite GDP direction (S5.1)
+   - Path: `/Users/zvxy/repos/beforeit-sim/src/econsim/credit.jl:46`
+   - Evidence: GDP baseline `7.03e8`, up `7.94e8`, down `8.61e8` (down > up).
+
+6. [P2] Fiscal transfer/stabilizer perturbations showed opposite GDP sign in selected tests (S6.1-S6.3)
+   - Paths:
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/step_phases.jl:671`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/step.jl:127`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/step_phases.jl:2130`
+   - Evidence:
+     - S6.1: base `7.03e8`, up `7.87e8`, down `8.82e8`.
+     - S6.2: base `7.03e8`, up `6.96e8`, down `7.09e8`.
+     - S6.3: base `7.03e8`, up `6.49e8`, down `8.50e8`.
+   - Note: could be policy endogeneity or dominant debt/inflation feedback loops; requires targeted decomposition.
+
+7. [P2] Housing wealth-effect perturbation appears inactive at aggregate GDP endpoint (S7.4)
+   - Path: `/Users/zvxy/repos/beforeit-sim/src/econsim/types/housing_market.jl:825`
+   - Evidence: annual GDP baseline/up/down all identical `7.034030287860514e8`.
+
+8. [P2] Stock momentum perturbation sign mismatch at year-40 stock index (S7.5)
+   - Paths:
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/stock_market.jl:192`
+     - `/Users/zvxy/repos/beforeit-sim/src/econsim/types/stock_market.jl:614`
+   - Evidence: stock index baseline `1002.99`, up `1143.57`, down `1215.99` (down > up).
+
+9. [P2] Regime event intensity perturbation (stimulus_check_amount) did not show monotonic GDP response (S8.5)
+   - Paths:
+     - `/Users/zvxy/repos/beforeit-sim/scripts/scenarios/run_regime_scenario.jl:49`
+     - `/Users/zvxy/repos/beforeit-sim/scripts/scenarios/run_regime_scenario.jl:110`
+     - `/Users/zvxy/repos/beforeit-sim/scripts/scenarios/run_regime_scenario.jl:131`
+     - `/Users/zvxy/repos/beforeit-sim/scripts/scenarios/run_regime_scenario.jl:174`
+   - Evidence (`N_HOUSEHOLDS=20000`, auto `N_FIRMS=920`):
+     - baseline GDP `57112690`
+     - up GDP `56400876`
+     - down GDP `56702707`
+   - Note: event sorting and application are working, but macro response was non-monotonic.
+
+## Confirmed-Correct First-Pass Paths (Directional PASS)
+
+- S2.1, S2.3, S2.4, S2.5
+- S3.1, S3.2, S3.3, S3.5
+- S4.1, S4.4, S4.5
+- S5.5
+- S6.4, S6.5
+- S7.1, S7.2, S7.3
+- S8.4
+
+## Notes
+
+- Invariants passed across all batch checks (`finite`, bounded core rates, nonnegative core stocks).
+- Directional mismatch does not prove a logic bug by itself; it indicates either:
+  - parameter not wired/insufficiently activating the intended path,
+  - strong nonlinear feedback dominating the direct channel, or
+  - the chosen endpoint metric not sensitive to the local mechanism.
