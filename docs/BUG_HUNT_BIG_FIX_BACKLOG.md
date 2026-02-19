@@ -10,6 +10,14 @@ Batch evidence file: `/tmp/bug_hunt_s2_s8_results.tsv`
 - Sessions 2-8 first-pass directional sweep: S2.1-S8.4 at dynamics scale using seeded baseline/up/down perturbations.
 - Session 8.5 (regime event loop): dedicated `run_regime_scenario.jl` baseline/up/down runs with unsorted events.
 
+## Big Fix Execution Log
+
+| Item ID | Severity | Root Cause | Fix Summary | Evidence Command(s) | Commit | Residual Risk |
+|---|---|---|---|---|---|---|
+| P1-1 (S5.2 credit spread) | P1 | `credit.spread` was not wired into `CommercialBank.lending_rate`, so spread perturbations did not change working-capital debt service. | Synced `cbank.lending_rate = fed_funds_rate + credit.spread` before `process_loan_payments!` and kept runtime banking params bound each step. | `N_HOUSEHOLDS=20000 N_FIRMS=920 PARAMETERS_FILE=/tmp/p1_credit_spread_up.yaml julia --project=. /tmp/bh_probe.jl`; `.../p1_credit_spread_down.yaml ...` | `73ca34f` | Year-40 endpoint remains nonlinear; spread sensitivity should be monitored across seeds. |
+| P1-2 (S5.3/S5.4 banking sensitivity) | P1 | Phase-10 banking logic was using default `BankingParams` from initialization instead of runtime overrides; default-loss recovery was also double-counted into equity. | Rebound `economy.banking_sector.params = banking_params` each step; removed recovery double-counting in default/foreclosure paths; unified balance-sheet state updates and insolvency recalculation. | `N_HOUSEHOLDS=20000 N_FIRMS=920 PARAMETERS_FILE=/tmp/p1_recovery_up.yaml julia --project=. /tmp/bh_probe.jl`; `.../p1_recovery_down.yaml ...`; `.../p1_nim_up.yaml ...`; `.../p1_nim_down.yaml ...` | `73ca34f` | Some directions are still dominated by macro feedback loops; further decomposition may be needed for calibration-level sign expectations. |
+| P1-3 (S8.1-S8.3 Fed/QE/bailout activation) | P1 | Real-US preset QE values were unscaled (`100`, `10000`) versus scaled Fed balance sheet baseline (`830000`), keeping QE at cap; bailout trigger excluded insolvent banks. | Scaled QE preset values (`monthly_purchases`, `max_balance_sheet`), widened QE start gating to crisis mode, and fixed bailout eligibility/insolvency reset after recapitalization. | `N_HOUSEHOLDS=20000 N_FIRMS=920 PARAMETERS_FILE=/tmp/p1_qe_up.yaml julia --project=. /tmp/bh_probe.jl`; `.../p1_qe_down.yaml ...`; `.../p1_bailout_up.yaml ...`; `.../p1_bailout_down.yaml ...` | `73ca34f` | QE up/down endpoint at year 40 can saturate at cap; intermediate-path metrics should be used for monotonic checks. |
+
 ## Fixed Already
 
 1. Deterministic seeded regime runs
@@ -23,6 +31,7 @@ Batch evidence file: `/tmp/bug_hunt_s2_s8_results.tsv`
    - Path: `/Users/zvxy/repos/beforeit-sim/src/econsim/credit.jl:162`
    - Evidence: S5.2 had identical unemployment in baseline/up/down (`0.081329...` each) despite changing `credit.spread`.
    - Why this matters: intended transmission from borrowing cost -> firm stress -> labor market is not visible in terminal macro output.
+   - Status: **fixed** in `73ca34f` (post-fix 20000/920: unemployment moved with spread; up/down = `0.0511` / `0.0443`, pre-fix up/down were identical at `0.081329...`).
 
 2. [P1] Banking default recovery and NIM perturbations appear disconnected from capital-ratio outcome
    - Paths:
@@ -34,6 +43,7 @@ Batch evidence file: `/tmp/bug_hunt_s2_s8_results.tsv`
      - S5.3 `banking_capital_ratio` baseline/up/down all `0.10169193826122402`.
      - S5.4 `banking_capital_ratio` baseline/up/down all `0.10169193826122402`.
    - Why this matters: shocks to recovery and banking margins should materially shift aggregate capital dynamics.
+   - Status: **fixed** in `73ca34f` (runtime `banking.*` overrides now propagate; post-fix recovery and NIM perturbations produce distinct capital-ratio and credit-multiplier paths).
 
 3. [P1] Fed/QE/bailout channels not activating under tested perturbations
    - Paths:
@@ -47,6 +57,7 @@ Batch evidence file: `/tmp/bug_hunt_s2_s8_results.tsv`
      - S8.2: `fed_balance_sheet` baseline/up/down all `830000.0`.
      - S8.3: `fed_bank_bailout_cost` baseline/up/down all `0.0`.
    - Why this matters: monetary and crisis backstop policy channels are central to model behavior under stress.
+   - Status: **fixed** in `73ca34f` (QE now activates at scaled cap and bailouts trigger under stress; baseline fed balance sheet now reaches `2.075e6` vs pre-fix `830000.0`).
 
 ## Medium-Priority Big Fix Candidates
 
