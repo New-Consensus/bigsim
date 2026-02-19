@@ -5,6 +5,7 @@
     calculate_desired_consumption(h::Household, avg_wage::Float64,
                                    benefit_rate::Float64;
                                    market_params::MarketParams = MarketParams(),
+                                   housing_wealth_effect::Float64 = 0.0,
                                    ai_disruption = nothing) -> Float64
 
 Calculate how much a household wants to consume this period.
@@ -31,6 +32,7 @@ function calculate_desired_consumption(
     avg_wage::Float64,
     benefit_rate::Float64;
     market_params::MarketParams = MarketParams(),
+    housing_wealth_effect::Float64 = 0.0,
     ai_disruption = nothing
 )
     # Consumption floor: all households have minimum subsistence needs (food, utilities,
@@ -79,6 +81,9 @@ function calculate_desired_consumption(
             end
         end
         
+        # Housing wealth effect channel: positive home-equity shocks lift demand,
+        # negative shocks reduce demand. Clamp at zero to keep demand well-defined.
+        consumption = max(0.0, consumption + housing_wealth_effect)
         return consumption
     else
         # Unemployed: CONSUMPTION SMOOTHING
@@ -127,6 +132,9 @@ function calculate_desired_consumption(
             consumption *= (1.0 - shock_penalty)
         end
         
+        # Housing wealth effect channel: positive home-equity shocks lift demand,
+        # negative shocks reduce demand. Clamp at zero to keep demand well-defined.
+        consumption = max(0.0, consumption + housing_wealth_effect)
         return consumption
     end
 end
@@ -272,8 +280,11 @@ Execute market clearing with explicit rationing when supply ≠ demand.
 - `households`: Vector of all households
 - `params`: MarketParams with price_sensitivity
 - `unemployment_benefit_rate`: Fraction of avg wage paid to unemployed (default 0.4)
+- `housing_wealth_effect`: Aggregate monthly housing-wealth demand impulse (default 0.0).
+  Positive values boost homeowner consumption; negative values reduce it.
 - `baseline_avg_price`: Reference price level for demand elasticity (default 0.0 = disabled).
   When > 0, desired consumption is scaled by (avg_price / baseline)^elasticity.
+- `base_wage`: Fallback wage when no one is employed (default 2075.0)
 
 # Notes
 This is the core market clearing mechanism that handles both excess demand
@@ -284,7 +295,9 @@ function clear_goods_market!(
     households::Vector{Household},
     params::MarketParams;
     unemployment_benefit_rate::Float64 = 0.4,
+    housing_wealth_effect::Float64 = 0.0,
     baseline_avg_price::Float64 = 0.0,
+    base_wage::Float64 = 2075.0,
     ai_disruption = nothing
 )
     # Handle edge cases
@@ -321,16 +334,35 @@ function clear_goods_market!(
             _n_employed_gm += 1
         end
     end
-    avg_wage = _n_employed_gm > 0 ? _sum_wages_gm / _n_employed_gm : 10.0
+    avg_wage = _n_employed_gm > 0 ? _sum_wages_gm / _n_employed_gm : base_wage
     
     # Calculate desired consumption for each household
     desired_consumption = Vector{Float64}(undef, length(households))
     total_demand_money = 0.0
+
+    # Distribute aggregate housing wealth effect across homeowners so the
+    # goods-demand channel supports both positive and negative housing shocks.
+    homeowner_count = 0
+    if housing_wealth_effect != 0.0
+        for h in households
+            if h.home_value > 0
+                homeowner_count += 1
+            end
+        end
+    end
+    housing_effect_per_homeowner = homeowner_count > 0 ? housing_wealth_effect / homeowner_count : 0.0
     
     for (i, h) in enumerate(households)
-        desired = calculate_desired_consumption(h, avg_wage, unemployment_benefit_rate; market_params=params, ai_disruption=ai_disruption)
-        # Can't consume more than wealth allows
-        desired = min(desired, h.wealth)
+        hh_housing_effect = (h.home_value > 0 && homeowner_count > 0) ? housing_effect_per_homeowner : 0.0
+        desired = calculate_desired_consumption(
+            h, avg_wage, unemployment_benefit_rate;
+            market_params=params,
+            housing_wealth_effect=hh_housing_effect,
+            ai_disruption=ai_disruption
+        )
+        # Keep demand non-negative and cap spending at available wealth.
+        available_wealth = max(0.0, h.wealth)
+        desired = min(max(desired, 0.0), available_wealth)
         desired_consumption[i] = desired
         total_demand_money += desired
     end

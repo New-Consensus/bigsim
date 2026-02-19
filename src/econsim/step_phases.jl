@@ -1478,7 +1478,9 @@ clear_goods_market!(
     households,
     market_params;
     unemployment_benefit_rate = fund.benefit_rate,
+    housing_wealth_effect = housing_wealth_effect,
     baseline_avg_price = economy.baseline_avg_price,
+    base_wage = avg_wage_for_rent > 0.0 ? avg_wage_for_rent : 2075.0,
     ai_disruption = economy.ai_disruption
 )
 
