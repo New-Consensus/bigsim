@@ -324,9 +324,10 @@ function update_bank_balance_sheet!(bank::Bank, params::BankingParams)
     # Liabilities = Assets - Equity (residual to maintain identity)
     bank.liabilities = bank.assets - bank.equity
     
-    # Check for insolvency
-    if bank.capital_ratio < params.min_capital_ratio && !bank.is_insolvent
-        bank.is_insolvent = true
+    # Keep insolvency state consistent with current capital for active balance sheets.
+    # For zero-asset banks, preserve existing status (can represent resolved banks).
+    if bank.assets > 0
+        bank.is_insolvent = bank.capital_ratio < params.min_capital_ratio
     end
 end
 
@@ -483,22 +484,7 @@ function sync_loans_to_banks!(
     for bank in banking.banks
         bank.mortgage_loans = total_mortgages * bank.market_share
         bank.firm_loans = total_firm_debt * bank.market_share
-        bank.assets = total_bank_assets(bank)
-        
-        # Update capital ratio (equity is already tracked, just update ratio)
-        if bank.assets > 0
-            bank.capital_ratio = bank.equity / bank.assets
-        else
-            bank.capital_ratio = 1.0
-        end
-        
-        # Liabilities = Assets - Equity (residual to maintain identity)
-        bank.liabilities = max(0.0, bank.assets - bank.equity)
-        
-        # Check for insolvency
-        if bank.capital_ratio < banking.params.min_capital_ratio && !bank.is_insolvent
-            bank.is_insolvent = true
-        end
+        update_bank_balance_sheet!(bank, banking.params)
     end
     
     update_banking_aggregates!(banking)
@@ -526,9 +512,8 @@ Total bad debt recognized.
 # Balance Sheet Mechanics
 When a loan defaults:
 1. The loan is removed from assets (firm_loans decreases)
-2. Any recovery from collateral would add to cash, but we don't track bank cash
-3. The loss (full default amount) reduces equity
-4. Loan loss reserves absorb some of the loss before hitting equity
+2. Recovery from collateral reduces the realized credit loss
+3. Loan loss reserves absorb some of the realized loss before hitting equity
 """
 function process_firm_default!(
     banking::BankingSector,
@@ -562,10 +547,6 @@ function process_firm_default!(
         # Reduce firm loans on balance sheet (by full amount - asset is gone)
         loan_reduction = default_amount * bank.market_share
         bank.firm_loans = max(0.0, bank.firm_loans - loan_reduction)
-        
-        # Add recovery to equity (simulates selling collateral and receiving cash)
-        # This nets out so the equity change is just the net_loss portion
-        bank.equity += recovery * bank.market_share
     end
     
     # Update balance sheets
@@ -636,9 +617,6 @@ function process_foreclosure_loss!(
         # Remove mortgage from balance sheet
         mortgage_reduction = mortgage_balance * bank.market_share
         bank.mortgage_loans = max(0.0, bank.mortgage_loans - mortgage_reduction)
-        
-        # Add recovery to equity (simulates receiving proceeds from home sale)
-        bank.equity += min(recovery, mortgage_balance) * bank.market_share
     end
     
     # Update balance sheets
@@ -743,6 +721,10 @@ function process_interest_income!(banking::BankingSector)
             bank.dividends_paid = dividends
             total_dividends += dividends
         end
+
+        # Refresh derived balance-sheet state after equity changes from NIM, provisions,
+        # and dividends so capital-ratio perturbations propagate immediately.
+        update_bank_balance_sheet!(bank, params)
     end
     
     # NOTE: No automatic recapitalization here.

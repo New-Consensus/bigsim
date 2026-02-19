@@ -262,6 +262,10 @@ function production_phase!(
 # BUG 29 FIX: Route all lending through CommercialBank (was CentralBank).
 # CentralBank should be monetary policy / lender of last resort only.
 
+# Phase 3 (P1): Wire runtime credit spread into working-capital debt servicing.
+# Keep the servicing rate synced to current policy rate + configured spread.
+cbank.lending_rate = max(0.0, economy.federal_reserve.fed_funds_rate + credit_params.spread)
+
 # Process loan payments first (so firms know their obligations)
 process_loan_payments!(cbank, active_firms)
 

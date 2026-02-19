@@ -444,9 +444,10 @@ function should_start_qe(
     # QE triggers: rate near zero AND still in crisis
     rate_trigger = fed.fed_funds_rate <= params.trigger_rate
     unemployment_trigger = unemployment > params.trigger_unemployment
+    crisis_trigger = unemployment_trigger || fed.is_crisis_mode
     not_at_cap = fed.balance_sheet < params.max_balance_sheet
     
-    return rate_trigger && unemployment_trigger && not_at_cap && !fed.is_qe_active
+    return rate_trigger && crisis_trigger && not_at_cap && !fed.is_qe_active
 end
 
 """
@@ -598,7 +599,7 @@ end
 Check if a bank needs a bailout (equity below regulatory minimum).
 """
 function bank_needs_bailout(bank, params::BailoutParams)
-    return bank.capital_ratio < params.bailout_trigger_ratio && !bank.is_insolvent
+    return bank.assets > 0 && bank.capital_ratio < params.bailout_trigger_ratio
 end
 
 """
@@ -653,6 +654,9 @@ function execute_bank_bailout!(
     # Inject capital
     bank.equity += bailout_amount
     bank.capital_ratio = bank.equity / max(bank.assets, 1.0)
+    if bank.capital_ratio >= params.bailout_trigger_ratio
+        bank.is_insolvent = false
+    end
     
     # Track costs
     fed.total_bank_bailout_cost += bailout_amount

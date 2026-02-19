@@ -299,6 +299,11 @@ function step!(
     
     firms = economy.firms
     households = economy.households
+
+    # Ensure Phase 10 banking logic uses the active runtime/preset parameter surface.
+    # BankingSector is initialized with defaults, so we rebind each step to preserve
+    # merge order: defaults -> preset -> YAML -> explicit runtime overrides.
+    economy.banking_sector.params = banking_params
     
     # ===== Pre-compute filtered collections once per step =====
     active_firms = filter(f -> f.is_active, firms)

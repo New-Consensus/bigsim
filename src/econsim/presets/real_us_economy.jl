@@ -113,8 +113,8 @@ function real_us_economy_params()
         # QE: aggressive, supports asset prices
         qe_params = QEParams(
             trigger_rate = 0.005,            # Start QE at 0.5%
-            monthly_purchases = 100.0,       # $100B/month
-            max_balance_sheet = 10000.0,     # Can go to $10T
+            monthly_purchases = 20750.0,     # = old 100 × 207.5 scale ($100B/month at sim scale)
+            max_balance_sheet = 2075000.0,   # = old 10000 × 207.5 scale ($10T cap at sim scale)
             mbs_share = 0.60
         ),
         
