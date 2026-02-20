@@ -1,0 +1,367 @@
+# Realism Registry Implementation Plan
+
+Status: Active  
+Owner: Codex + user  
+Created: 2026-02-20
+
+## Objective
+Build a complete, enforceable registry system that makes model realism work systematic and reproducible.
+
+The registry system must:
+
+1. Keep code as the source of behavioral/default truth.
+2. Keep registries as the source of semantic, accounting, and evidence truth.
+3. Prevent drift with automated sync and CI gates.
+4. Support multi-session and multi-agent execution with explicit checklists and acceptance gates.
+
+## Architecture Decision (Locked)
+
+1. Hybrid truth model:
+   - Code truth: parameter defaults, runtime wiring, rule implementation.
+   - Registry truth: units, ranges, evidence links, stock-flow mappings, invariants, ownership.
+2. Registry artifacts are machine-readable first (`.yaml`/`.json`), human docs second (generated).
+3. Parameter defaults are auto-synced from runtime code, not manually duplicated.
+4. Rollout order is domain-based with fiscal/non-private as the first full vertical slice.
+5. CI enforcement is phased:
+   - Early phases: warning mode where needed.
+   - Promotion phases: hard-fail on sync/coverage/staleness.
+
+## Registry Set (v1)
+
+1. `parameter_registry`
+2. `rule_registry`
+3. `entity_registry`
+4. `flow_registry`
+5. `invariant_registry`
+6. `evidence_registry`
+
+## Planned File Layout
+
+### Registry data
+- `docs/registry/data/parameters.yaml`
+- `docs/registry/data/rules.yaml`
+- `docs/registry/data/entities.yaml`
+- `docs/registry/data/flows.yaml`
+- `docs/registry/data/invariants.yaml`
+- `docs/registry/data/evidence.yaml`
+
+### Schemas
+- `docs/registry/schemas/parameter_registry.schema.json`
+- `docs/registry/schemas/rule_registry.schema.json`
+- `docs/registry/schemas/entity_registry.schema.json`
+- `docs/registry/schemas/flow_registry.schema.json`
+- `docs/registry/schemas/invariant_registry.schema.json`
+- `docs/registry/schemas/evidence_registry.schema.json`
+
+### Tooling
+- `scripts/registry/sync_parameters.jl`
+- `scripts/registry/validate_registries.jl`
+- `scripts/registry/generate_registry_docs.jl`
+- `scripts/registry/check_registry_coverage.jl`
+- `scripts/registry/run_sensitivity_smoke.jl`
+
+### Tests
+- `test/test_registry_sync.jl`
+- `test/test_registry_schema.jl`
+- `test/test_registry_invariants.jl`
+- `test/test_registry_directionality.jl`
+
+### Generated docs
+- `docs/registry/README.md`
+- `docs/registry/REGISTRY_REFERENCE.md`
+- `docs/registry/REALISM_AUDIT_DASHBOARD.md`
+
+## Interface Contracts (Decision-Complete)
+
+### Parameter registry row (`parameters.yaml`)
+Each row must include:
+
+- `id`: stable ID, format `param.<group>.<path>`
+- `runtime_group`: one of runtime groups (`economy`, `wage`, `credit`, etc.)
+- `runtime_path`: dot path from runtime resolver (e.g. `economy.sector_params.govt_grants_share`)
+- `type`: `Bool|Int|Float64|String|Enum`
+- `default_source`: `code_generated`
+- `units`: required string (`usd_month`, `ratio`, `probability`, `months`, etc.)
+- `scaling_class`: `wage_scaled|dimensionless|population_scaled|derived`
+- `plausible_min`, `plausible_max`
+- `owner`
+- `status`: `active|deprecated|experimental`
+- `linked_rule_ids`: array of `rule.*`
+- `linked_invariant_ids`: array of `inv.*`
+- `evidence_ids`: array of `ev.*` or empty with `assumption_note`
+- `last_reviewed`
+
+### Rule registry row (`rules.yaml`)
+
+- `id`: format `rule.<domain>.<name>`
+- `phase`: simulation phase label
+- `function_path`: exact Julia path `src/...::function_name`
+- `intent`: one-sentence behavior intent
+- `inputs`: list of parameter IDs and state inputs
+- `outputs`: list of modified states/metrics
+- `touched_entities`: array of `entity.*`
+- `touched_flows`: array of `flow.*`
+- `expected_directions`: list of directional hypotheses (`param -> metric sign`)
+- `failure_modes`: list of known pathologies
+- `owner`
+
+### Entity registry row (`entities.yaml`)
+
+- `id`: format `entity.<sector>.<type>`
+- `class`: `household|firm|government|bank|fed|market`
+- `state_struct_paths`: paths to relevant structs
+- `stocks`: list of stock variable names
+- `allowed_inflows`: array of `flow.*`
+- `allowed_outflows`: array of `flow.*`
+- `constraints`: non-negativity, bounds, accounting rules
+- `objective`: `profit|max_survival|policy_service|utility`
+- `notes`
+
+### Flow registry row (`flows.yaml`)
+
+- `id`: format `flow.<source>_to_<sink>.<instrument>`
+- `source_entity_id`, `sink_entity_id`
+- `phase`
+- `instrument`: wage, transfer, tax, grant, contract, interest, dividend, etc.
+- `formula_summary`
+- `function_path`
+- `conservation_treatment`: `redistribution|money_creation|money_destruction|asset_swap`
+- `gdp_treatment`: `included|excluded|indirect`
+- `linked_param_ids`
+- `linked_rule_ids`
+
+### Invariant registry row (`invariants.yaml`)
+
+- `id`: format `inv.<domain>.<name>`
+- `scope`: `step|year|run|resume`
+- `severity`: `P0|P1|P2|P3`
+- `expression_description`
+- `test_path`
+- `tolerance`
+- `failure_message`
+- `linked_entity_ids`, `linked_flow_ids`, `linked_rule_ids`
+
+### Evidence registry row (`evidence.yaml`)
+
+- `id`: format `ev.<topic>.<year>.<slug>`
+- `title`
+- `source_type`: `dataset|paper|government_report|historical_series`
+- `geography`
+- `era_start`, `era_end`
+- `measurement_definition`
+- `value_or_range`
+- `confidence`: `high|medium|low`
+- `citation`
+- `mapped_param_ids`
+- `mapped_rule_ids`
+- `notes`
+
+## Naming and ID Rules
+
+1. IDs are immutable once published.
+2. Renames require deprecation aliases for one cycle.
+3. IDs must be unique across the entire registry namespace.
+4. Runtime paths must resolve to active code fields/functions.
+
+## Phase Plan
+
+### Phase 0: Foundation and Governance
+- [ ] Create `docs/registry/README.md` with purpose, truth model, update workflow.
+- [ ] Define ID conventions and registry ownership model.
+- [ ] Add update protocol for session handoff.
+
+Acceptance:
+- Registry governance is explicit and versioned.
+- New contributors can add rows without guessing conventions.
+
+### Phase 1: Schema Scaffolding
+- [ ] Create v1 JSON schemas for all six registries.
+- [ ] Implement schema validator (`scripts/registry/validate_registries.jl`).
+- [ ] Add schema tests (`test/test_registry_schema.jl`).
+
+Acceptance:
+- Invalid row shape fails with actionable messages.
+- All registry files validate against schemas.
+
+### Phase 2: Parameter Registry Bootstrap (100% coverage)
+- [ ] Implement `scripts/registry/sync_parameters.jl` to extract runtime keys/defaults.
+- [ ] Generate initial `parameters.yaml` skeleton from runtime resolver.
+- [ ] Add `check_registry_coverage.jl` to verify every runtime parameter has a row.
+- [ ] Add `test/test_registry_sync.jl` coverage test.
+
+Acceptance:
+- Runtime key coverage is 100%.
+- Default values come from code extraction, not manual copy.
+
+### Phase 3: Rule Registry Bootstrap
+- [ ] Seed `rules.yaml` from `docs/LOGIC_CATALOG.md` and source paths.
+- [ ] Ensure every major step phase has registered rules.
+- [ ] Add function-path resolver checks (rule path exists).
+
+Acceptance:
+- Every major phase has rule coverage.
+- Missing function path fails validation.
+
+### Phase 4: Entity + Flow Registries (Fiscal Vertical Slice)
+- [ ] Create entity definitions for households, private firms, government firms, nonprofits, religious orgs, contractors, government, banks.
+- [ ] Define full fiscal/non-private flow map (taxes, grants, donations, fees, transfers, payroll, contracts, overhead recirculation).
+- [ ] Link each flow to function path and accounting treatment.
+
+Acceptance:
+- Fiscal slice has complete entity/flow mapping with no orphan references.
+- Non-private flow graph is auditable end-to-end.
+
+### Phase 5: Invariant Registry + Executable Tests (Fiscal Slice)
+- [ ] Register stock-flow and accounting invariants for fiscal slice.
+- [ ] Implement invariant execution in `test/test_registry_invariants.jl`.
+- [ ] Add resume/replay invariants for checkpoint-start paths.
+
+Acceptance:
+- Invariant failures produce clear P-level severity and diagnostics.
+- Resume/replay invariants pass on baseline checkpoint workflow.
+
+### Phase 6: Evidence Registry (Fiscal + Core Labor)
+- [ ] Populate evidence rows for fiscal/non-private and high-impact labor metrics.
+- [ ] Link evidence IDs into parameter and rule rows.
+- [ ] Mark assumption rows explicitly where evidence is weak.
+
+Acceptance:
+- All high-impact fiscal rows have evidence or explicit assumption tags.
+- No silent “source-less” calibration-critical rows.
+
+### Phase 7: Sensitivity Harness (Directional Checks)
+- [ ] Implement `scripts/registry/run_sensitivity_smoke.jl` for `-20% / baseline / +20%` runs.
+- [ ] Add fixed seed list and output report format.
+- [ ] Add directional assertion tests for fiscal slice.
+
+Acceptance:
+- Directional checks are reproducible.
+- Failing directionality identifies specific rule/parameter IDs.
+
+### Phase 8: Generated Registry Docs and Dashboards
+- [ ] Implement `scripts/registry/generate_registry_docs.jl`.
+- [ ] Generate `docs/registry/REGISTRY_REFERENCE.md` and `docs/registry/REALISM_AUDIT_DASHBOARD.md`.
+- [ ] Add freshness check integration (same pattern as parameter-reference).
+
+Acceptance:
+- Registry docs are generated artifacts.
+- CI can detect stale generated registry docs.
+
+### Phase 9: Promotion Gates
+- [ ] Add composite gate script combining:
+  - Year-1 anchor closeness
+  - Year-40 stability
+  - registry schema/coverage
+  - invariant pass
+  - directional pass
+- [ ] Define pass/fail thresholds and release policy.
+
+Acceptance:
+- Single command produces promotion readiness result.
+- No calibration promotion without registry gate pass.
+
+### Phase 10: Domain Rollout Beyond Fiscal
+- [ ] Labor/wage domain completion.
+- [ ] Credit/debt domain completion.
+- [ ] Housing/wealth domain completion.
+- [ ] Firm entry/exit + inventory domain completion.
+
+Acceptance:
+- Each domain meets the same coverage/invariant/evidence/directionality bar.
+
+## Implementation Order (Session-Friendly)
+
+1. Phase 0 + Phase 1
+2. Phase 2
+3. Phase 3
+4. Phase 4 + Phase 5 (fiscal vertical slice)
+5. Phase 6
+6. Phase 7
+7. Phase 8
+8. Phase 9
+9. Phase 10 by domain
+
+## CI and Freshness Policy
+
+### Stage A (early rollout)
+- Schema validation: hard-fail.
+- Parameter coverage: hard-fail.
+- Directionality: warn-only.
+- Evidence completeness: warn-only.
+
+### Stage B (promotion-ready)
+- Schema validation: hard-fail.
+- Parameter/rule/entity/flow link integrity: hard-fail.
+- Invariant suite: hard-fail.
+- Directionality for high-impact rows: hard-fail.
+- Generated-doc freshness: hard-fail.
+
+## Required Verification Commands (Per Major Merge)
+
+1. `julia --project=. test/test_runtime_parameters.jl`
+2. `julia --project=. test/test_baseline_regression.jl`
+3. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+5. `julia --project=. scripts/registry/validate_registries.jl`
+6. `julia --project=. scripts/registry/check_registry_coverage.jl`
+7. `julia --project=. test/test_registry_sync.jl`
+8. `julia --project=. test/test_registry_invariants.jl`
+9. `julia --project=. test/test_registry_directionality.jl`
+
+## Rollout Risks and Mitigations
+
+- [ ] Drift risk: mitigated by auto-sync + coverage tests + doc freshness checks.
+- [ ] Over-documentation risk: every row must link to rule/test/invariant or be rejected.
+- [ ] Citation quality risk: confidence tags + explicit assumption tags.
+- [ ] Performance risk from new checks: keep smoke directional harness small; full sweeps optional.
+- [ ] Nonlinear endpoint confusion: prefer path metrics and invariant diagnostics, not only terminal values.
+
+## Optional Sub-Agent Orchestration Pattern (When Needed)
+
+1. Stream A: schemas + validator.
+2. Stream B: parameter sync and coverage tests.
+3. Stream C: fiscal entities/flows population.
+4. Stream D: invariants + directionality harness.
+5. Stream E: evidence ingestion and mapping.
+6. Coordinator: merge conflict resolution + acceptance-gate execution.
+
+Rule: only parallelize after schemas and ID conventions are locked.
+
+## Definition of Done (Program-Level)
+
+1. 100% runtime parameter coverage with semantic metadata.
+2. Major rules registered with valid function paths and linked flows/entities.
+3. Fiscal vertical slice fully mapped with executable invariants.
+4. Evidence coverage for all high-impact baseline controls or explicit assumptions.
+5. Directionality checks reproducible across fixed seeds.
+6. Promotion gate prevents unverified changes from becoming baseline defaults.
+
+## Session Handoff Protocol
+
+At end of each work session:
+
+1. Update this plan checkboxes.
+2. Append to Session Log with date, commands, and outcomes.
+3. Record first unchecked task as the next session start point.
+4. Note unresolved blockers and decisions.
+
+Next-session prompt template:
+
+`Read /Users/zvxy/repos/beforeit-sim/AGENTS.md and /Users/zvxy/repos/beforeit-sim/docs/REALISM_REGISTRY_IMPLEMENTATION_PLAN.md, continue from first unchecked task, update checkboxes and session log.`
+
+## Session Log
+
+### 2026-02-20
+- Plan created as canonical cross-session artifact for registry program.
+- Architecture decision locked: hybrid code-truth + registry-metadata model.
+- Execution order locked: full schema set first, fiscal vertical slice first.
+- CI policy locked: phased enforcement with hard-fail promotion gates.
+
+### Session Log Template
+- Date:
+- Scope:
+- Tasks completed:
+- Commands run:
+- Results:
+- Blockers:
+- Next unchecked task:
