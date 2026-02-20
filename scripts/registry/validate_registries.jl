@@ -36,6 +36,16 @@ const REGISTRY_SPECS = (
     (name = "evidence_registry", schema = "evidence_registry.schema.json", data = "evidence.yaml"),
 )
 
+const REQUIRED_MAJOR_STEP_PHASES = Set{String}([
+    "Step 1-2b Banking",
+    "Step 3-5f Production",
+    "Step 6-7b Wage/Labor",
+    "Step 8-9a3 Fiscal",
+    "Step 9b-12 Housing/Goods",
+    "Step 13-14 Profit/Investment",
+    "Step 15-17 Stabilizer/Accounting",
+])
+
 Base.@kwdef struct RegistryReport
     registry::String
     schema_path::String
@@ -400,7 +410,83 @@ function _validate_evidence_semantics!(errors::Vector{String}, row::Dict{String,
     end
 end
 
+function _escape_regex_literal(s::AbstractString)
+    return replace(s, r"([\\^$.|?*+(){}\[\]])" => s"\\\1")
+end
+
+function _resolve_function_path(function_path::AbstractString)
+    match_obj = match(r"^(src\/.+\.jl)::([A-Za-z_][A-Za-z0-9_!?]*)$", function_path)
+    if isnothing(match_obj)
+        return (false, "", "", "must match `src/... .jl::function_name` format")
+    end
+
+    relative_path = match_obj.captures[1]
+    function_name = match_obj.captures[2]
+    absolute_path = normpath(joinpath(ROOT_DIR, relative_path))
+
+    if !startswith(absolute_path, ROOT_DIR)
+        return (false, relative_path, function_name, "path escapes repository root")
+    end
+
+    return (true, relative_path, function_name, "")
+end
+
+function _function_name_present(file_content::AbstractString, function_name::AbstractString)::Bool
+    escaped = _escape_regex_literal(function_name)
+    pattern_blocks = (
+        Regex("function\\s+$escaped(?:\\b|\\s*\\()"),
+        Regex("(^|\\n)\\s*$escaped\\s*\\([^\\n]*\\)\\s*=", "m"),
+    )
+
+    for pattern in pattern_blocks
+        if occursin(pattern, file_content)
+            return true
+        end
+    end
+
+    return false
+end
+
+function _validate_rule_semantics!(
+    errors::Vector{String},
+    row::Dict{String, Any},
+    index::Int,
+    observed_phases::Set{String},
+)
+    row_path = "\$[$index]"
+
+    phase = get(row, "phase", nothing)
+    if phase isa AbstractString && !isempty(strip(phase))
+        push!(observed_phases, strip(phase))
+    end
+
+    function_path = get(row, "function_path", nothing)
+    if !(function_path isa AbstractString)
+        push!(errors, "$row_path.function_path: missing or non-string function_path")
+        return
+    end
+
+    ok, relative_path, function_name, reason = _resolve_function_path(function_path)
+    if !ok
+        push!(errors, "$row_path.function_path: $reason (`$function_path`)")
+        return
+    end
+
+    absolute_path = normpath(joinpath(ROOT_DIR, relative_path))
+    if !isfile(absolute_path)
+        push!(errors, "$row_path.function_path: file not found `$relative_path`")
+        return
+    end
+
+    file_content = read(absolute_path, String)
+    if !_function_name_present(file_content, function_name)
+        push!(errors, "$row_path.function_path: function `$function_name` not found in `$relative_path`")
+    end
+end
+
 function _run_registry_semantic_checks!(errors::Vector{String}, registry_name::String, rows::AbstractVector)
+    observed_rule_phases = Set{String}()
+
     for (idx, row_raw) in enumerate(rows)
         if !(row_raw isa AbstractDict)
             push!(errors, "\$[$idx]: row must be an object")
@@ -411,8 +497,17 @@ function _run_registry_semantic_checks!(errors::Vector{String}, registry_name::S
 
         if registry_name == "parameter_registry"
             _validate_parameter_semantics!(errors, row, idx)
+        elseif registry_name == "rule_registry"
+            _validate_rule_semantics!(errors, row, idx, observed_rule_phases)
         elseif registry_name == "evidence_registry"
             _validate_evidence_semantics!(errors, row, idx)
+        end
+    end
+
+    if registry_name == "rule_registry"
+        missing_major_phases = sort!(collect(setdiff(REQUIRED_MAJOR_STEP_PHASES, observed_rule_phases)))
+        for phase in missing_major_phases
+            push!(errors, "\$: missing rule coverage for required major step phase `$phase`")
         end
     end
 end
