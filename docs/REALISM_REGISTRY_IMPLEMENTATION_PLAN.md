@@ -166,18 +166,18 @@ Each row must include:
 ## Phase Plan
 
 ### Phase 0: Foundation and Governance
-- [ ] Create `docs/registry/README.md` with purpose, truth model, update workflow.
-- [ ] Define ID conventions and registry ownership model.
-- [ ] Add update protocol for session handoff.
+- [x] Create `docs/registry/README.md` with purpose, truth model, update workflow.
+- [x] Define ID conventions and registry ownership model.
+- [x] Add update protocol for session handoff.
 
 Acceptance:
 - Registry governance is explicit and versioned.
 - New contributors can add rows without guessing conventions.
 
 ### Phase 1: Schema Scaffolding
-- [ ] Create v1 JSON schemas for all six registries.
-- [ ] Implement schema validator (`scripts/registry/validate_registries.jl`).
-- [ ] Add schema tests (`test/test_registry_schema.jl`).
+- [x] Create v1 JSON schemas for all six registries.
+- [x] Implement schema validator (`scripts/registry/validate_registries.jl`).
+- [x] Add schema tests (`test/test_registry_schema.jl`).
 
 Acceptance:
 - Invalid row shape fails with actionable messages.
@@ -356,6 +356,28 @@ Next-session prompt template:
 - Architecture decision locked: hybrid code-truth + registry-metadata model.
 - Execution order locked: full schema set first, fiscal vertical slice first.
 - CI policy locked: phased enforcement with hard-fail promotion gates.
+
+### 2026-02-20 (Phase 0 + Phase 1 execution)
+- Date: 2026-02-20
+- Scope: Complete Phase 0 governance artifacts and Phase 1 schema/validator scaffolding from first unchecked task.
+- Tasks completed:
+  - Created `docs/registry/README.md` with governance, truth model, ID rules, ownership model, update protocol, and session handoff protocol.
+  - Added six registry schemas under `docs/registry/schemas/`.
+  - Added initial registry data placeholders under `docs/registry/data/` so validation can run in strict mode.
+  - Implemented `scripts/registry/validate_registries.jl` with actionable schema-path errors and semantic checks.
+  - Implemented `test/test_registry_schema.jl` with valid and invalid fixture coverage.
+- Commands run:
+  - `julia --project=. scripts/registry/validate_registries.jl`
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. test/test_registry_schema.jl`
+- Results:
+  - `scripts/registry/validate_registries.jl`: PASS (`Registry validation passed with 0 warning(s).`)
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS (`Registry validation passed with 0 warning(s).`)
+  - `test/test_registry_schema.jl`: PASS (`Registry Schema Validation | 13/13`)
+- Blockers:
+  - None.
+- Next unchecked task:
+  - Phase 2: Implement `scripts/registry/sync_parameters.jl` to extract runtime keys/defaults.
 
 ### Session Log Template
 - Date:
