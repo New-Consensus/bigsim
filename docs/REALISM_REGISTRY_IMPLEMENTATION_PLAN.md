@@ -221,9 +221,9 @@ Acceptance:
 - Resume/replay invariants pass on baseline checkpoint workflow.
 
 ### Phase 6: Evidence Registry (Fiscal + Core Labor)
-- [ ] Populate evidence rows for fiscal/non-private and high-impact labor metrics.
-- [ ] Link evidence IDs into parameter and rule rows.
-- [ ] Mark assumption rows explicitly where evidence is weak.
+- [x] Populate evidence rows for fiscal/non-private and high-impact labor metrics.
+- [x] Link evidence IDs into parameter and rule rows.
+- [x] Mark assumption rows explicitly where evidence is weak.
 
 Acceptance:
 - All high-impact fiscal rows have evidence or explicit assumption tags.
@@ -489,6 +489,38 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 6: Populate evidence rows for fiscal/non-private and high-impact labor metrics.
+
+### 2026-02-20 (Phase 6 execution)
+- Date: 2026-02-20
+- Scope: Build fiscal/core-labor evidence registry rows, wire evidence links into parameter/rule registries, and enforce rule-evidence integrity checks.
+- Tasks completed:
+  - Populated `docs/registry/data/evidence.yaml` with `11` fiscal and labor evidence rows (including explicit low-confidence/assumption-tagged rows).
+  - Linked evidence IDs into high-impact fiscal and labor parameter rows in `docs/registry/data/parameters.yaml`.
+  - Linked evidence IDs into fiscal/labor/backbone rule rows in `docs/registry/data/rules.yaml`.
+  - Extended `docs/registry/schemas/rule_registry.schema.json` to support optional `evidence_ids`.
+  - Extended cross-registry validation in `scripts/registry/validate_registries.jl` to fail unresolved `rule_registry.evidence_ids`.
+  - Added regression coverage in `test/test_registry_schema.jl` for orphaned rule-evidence links.
+  - Resolved `sync_parameters --check` compatibility by ensuring evidence-linked rows retain non-empty `assumption_note` strings.
+- Commands run:
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. scripts/registry/check_registry_coverage.jl`
+  - `julia --project=. scripts/registry/sync_parameters.jl --check`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+- Results:
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS (`Registry validation passed with 0 warning(s).`)
+  - `test/test_registry_schema.jl`: PASS (`Registry Schema Validation | 20/20`).
+  - `test/test_registry_sync.jl`: PASS (`Registry Parameter Sync | 13/13`).
+  - `scripts/registry/check_registry_coverage.jl`: PASS (`Runtime paths: 309`, `Registry rows: 309`, coverage passed).
+  - `scripts/registry/sync_parameters.jl --check`: PASS (`Parameter registry is up to date (309 runtime paths).`)
+  - `test/test_registry_invariants.jl`: PASS (`Registry Invariants | 10/10`).
+  - `test/test_runtime_parameters.jl`: PASS (`Runtime Parameter Resolution | 18/18`).
+- Blockers:
+  - None.
+- Next unchecked task:
+  - Phase 7: Implement `scripts/registry/run_sensitivity_smoke.jl` for `-20% / baseline / +20%` runs.
 
 ### Session Log Template
 - Date:
