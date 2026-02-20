@@ -103,6 +103,8 @@ Near-term expectation:
 1. Schema validation is hard-fail.
 2. Missing required row fields are hard-fail.
 3. Registry cross-link and coverage checks promote from warn to hard-fail by phase.
+4. Promotion readiness is evaluated by `scripts/registry/run_promotion_gate.jl`.
+   Thresholds and release policy are defined in `docs/registry/PROMOTION_GATE_POLICY.md`.
 
 ## Versioning and Deprecation
 
