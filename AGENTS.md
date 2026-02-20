@@ -4,6 +4,10 @@
 
 Agent-Based Model (ABM) economic simulator in Julia. Simulates ~10,000 households, ~1,000 firms, banking, government, housing, and labor markets at monthly time steps.
 
+Current repo includes both:
+- Julia simulation backend
+- Next.js dashboard (`dashboard/`)
+
 ## Setup & Running
 
 ```bash
@@ -105,3 +109,11 @@ Run these after relevant changes:
 2. `julia --project=. test/test_runtime_parameters.jl`
 3. `julia --project=. test/test_baseline_regression.jl`
 4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+
+## Git Discipline
+
+- Commit after each logical chunk of work (feature/fix/refactor).
+- Push regularly; avoid ending sessions with unpushed critical work.
+- Do not end a session with uncommitted simulator changes unless explicitly requested.
+- Use descriptive commit messages (`fix: ...`, `feat: ...`, `refactor: ...`, `docs: ...`).
+- If asked to "commit everything," still split into logically distinct commits when possible.
