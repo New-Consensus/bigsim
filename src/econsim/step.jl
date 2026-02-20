@@ -327,7 +327,7 @@ function step!(
     ctx = StepContext(
         active_firms, private_firms, govt_firms, nonprofit_firms,
         religious_firms, contractor_firms, firm_by_id, _hh_sort_buf,
-        0.0, 0.0, 0, 0.0, 0.0  # cross-phase values initialized to zero
+        0.0, 0.0, 0, 0.0, 0.0, 0.0  # cross-phase values initialized to zero
     )
     
     # Phase 1-2b: Banking (reset income, deposit interest, Fed rate flow-through)

@@ -31,6 +31,7 @@ mutable struct StepContext
     n_employed::Int                 # fiscal_phase! → housing_and_goods_phase!
     total_wages_paid::Float64       # fiscal_phase! → housing_and_goods_phase!
     current_unemployment::Float64   # fiscal_phase! → housing_and_goods_phase!
+    nonprivate_overhead_spending::Float64  # fiscal_phase! → housing_and_goods_phase!
 end
 
 """Refresh all firm collection caches after firm dynamics may have changed active status."""
@@ -57,6 +58,63 @@ All wealth deductions should go through this function rather than doing
     actual = min(amount, h.wealth)
     h.wealth -= actual
     return actual
+end
+
+@inline function nonprivate_required_cash(
+    firm::Firm,
+    reserve_target_months::Float64,
+    overhead_rate::Float64
+)
+    wage_bill = length(firm.employees) * firm.wage_offer
+    overhead_bill = wage_bill * overhead_rate
+    # Wages already paid in Phase 8, so pre-overhead requirement includes:
+    # 1) this month's overhead payment, plus
+    # 2) reserve target based on full monthly operating cost.
+    reserve_target = (wage_bill + overhead_bill) * reserve_target_months
+    return overhead_bill + reserve_target
+end
+
+function compute_funding_gaps(
+    firms::Vector{Firm},
+    reserve_target_months::Float64,
+    overhead_rate::Float64
+)
+    gaps = Vector{Float64}(undef, length(firms))
+    total_gap = 0.0
+    for i in eachindex(firms)
+        f = firms[i]
+        gap = max(0.0, nonprivate_required_cash(f, reserve_target_months, overhead_rate) - f.cash)
+        gaps[i] = gap
+        total_gap += gap
+    end
+    return gaps, total_gap
+end
+
+function distribute_funding_by_gap!(
+    firms::Vector{Firm},
+    gaps::Vector{Float64},
+    total_gap::Float64,
+    amount::Float64;
+    track_revenue::Bool = false
+)
+    if amount <= 0 || total_gap <= 0 || isempty(firms)
+        return 0.0
+    end
+
+    allocated_total = min(amount, total_gap)
+    for i in eachindex(firms)
+        gap = gaps[i]
+        if gap <= 0
+            continue
+        end
+        f = firms[i]
+        alloc = allocated_total * (gap / total_gap)
+        f.cash += alloc
+        if track_revenue
+            f.revenue += alloc
+        end
+    end
+    return allocated_total
 end
 
 #==============================================================================#
@@ -979,82 +1037,222 @@ end
 
 #==========================================================================
 # Phase 9a: GOVERNMENT SPENDING FLOW ALLOCATION
-# Split total government spending into channels per the proxy government model.
-# This is THE key mechanism for how government cuts become private-sector job losses.
-#
-# govt.spending (total)
-# ├── 40% → Direct payroll (government establishment wage bills)
-# ├── 25% → Grants (nonprofit establishment revenue)
-# ├── 20% → Contracts (contractor firm revenue — flows in Phase 11)
-# └── 15% → Transfer payments (direct to households)
+# Split government spending into channels, then fund non-private establishments
+# by operating need + reserve target instead of fixed unconditional payouts.
+# Any unused direct-payroll/grant budget follows hybrid handling:
+# - hold a small stabilization share (fiscal buffer),
+# - reallocate the rest to contracts/transfers.
 ==========================================================================#
 
 sp = params.sector_params
+overhead_rate = max(0.0, nonprofit_params.overhead_multiplier - 1.0)
 
 # Total spending available for allocation
 total_govt_spend = govt.spending
 
 # Channel allocation
 gf.total = total_govt_spend
-gf.direct_payroll = total_govt_spend * sp.govt_direct_payroll_share    # 40%
-gf.grants = total_govt_spend * sp.govt_grants_share                    # 25%
-gf.contracts = total_govt_spend * sp.govt_contracts_share              # 20%
-gf.transfers = total_govt_spend * sp.govt_transfers_share              # 15%
+gf.direct_payroll = total_govt_spend * sp.govt_direct_payroll_share
+gf.grants = total_govt_spend * sp.govt_grants_share
+gf.contracts = total_govt_spend * sp.govt_contracts_share
+gf.transfers = total_govt_spend * sp.govt_transfers_share
 
-# --- Direct Payroll: Budget allocated to government establishments ---
-# PERFORMANCE: Use cached govt_firms instead of filter()
-total_govt_workers_9a = sum(length(f.employees) for f in govt_firms_cached; init=1)
-for f in govt_firms_cached
-    worker_share = length(f.employees) / total_govt_workers_9a
-    f.cash += gf.direct_payroll * worker_share  # Budget allocation
-    
-    # BUG-13 FIX: Cap government firm cash to prevent unbounded accumulation.
-    # When firms lose workers, budget injection > wage bill, and slow hiring
-    # means excess cash piles up for months. Cap at N months of full-staff wages.
-    max_govt_cash = f.wage_offer * max(f.initial_employees, 1) * params.sector_params.govt_cash_cap_months
-    if f.cash > max_govt_cash
-        excess = f.cash - max_govt_cash
-        f.cash = max_govt_cash
-        govt.tax_revenue += excess  # Return excess to government
+# --- Direct payroll: fund government establishments by gap to required cash ---
+direct_payroll_budget = gf.direct_payroll
+govt_gaps, govt_gap_total = compute_funding_gaps(
+    govt_firms_cached,
+    sp.govt_reserve_target_months,
+    overhead_rate
+)
+direct_payroll_used = distribute_funding_by_gap!(
+    govt_firms_cached,
+    govt_gaps,
+    govt_gap_total,
+    direct_payroll_budget;
+    track_revenue = true
+)
+unused_direct_payroll = max(0.0, direct_payroll_budget - direct_payroll_used)
+gf.direct_payroll = direct_payroll_used
+
+# --- Nonprofit / Religious own-source funding capped by operating need ---
+nonprofit_firms_9a = nonprofit_firms_cached
+religious_firms_9a = religious_firms_cached
+
+# PERFORMANCE: Replaced filter(h -> h.employed, households) with inline checks.
+# Avoids allocating a ~20K employed_hh array every step.
+_any_employed = n_employed > 0
+
+# Nonprofit donations (cap aggregate inflow at remaining funding gap)
+nonprofit_gaps, nonprofit_gap_total = compute_funding_gaps(
+    nonprofit_firms_9a,
+    sp.nonprofit_reserve_target_months,
+    overhead_rate
+)
+if _any_employed && !isempty(nonprofit_firms_9a) && nonprofit_gap_total > 0
+    donation_intent_total = 0.0
+    for h in households
+        if !h.employed; continue; end
+        donation_intent = h.income * nonprofit_params.donation_rate
+        donation_intent = min(donation_intent, h.wealth * nonprofit_params.donation_safety_cap)
+        donation_intent_total += max(0.0, donation_intent)
+    end
+
+    if donation_intent_total > 0
+        donation_scale = min(1.0, nonprofit_gap_total / donation_intent_total)
+        donation_collected = 0.0
+        for h in households
+            if !h.employed; continue; end
+            donation_intent = h.income * nonprofit_params.donation_rate
+            donation_intent = min(donation_intent, h.wealth * nonprofit_params.donation_safety_cap)
+            donation = max(0.0, donation_intent * donation_scale)
+            actual_donation = debit_wealth!(h, donation)
+            h.income -= actual_donation
+            donation_collected += actual_donation
+        end
+
+        distribute_funding_by_gap!(
+            nonprofit_firms_9a,
+            nonprofit_gaps,
+            nonprofit_gap_total,
+            donation_collected;
+            track_revenue = true
+        )
     end
 end
 
-# --- Grants: Revenue allocated to nonprofit establishments ---
-# Phase 4 FIX: Grant sizing based on ACTUAL COSTS (wage bill x overhead factor).
-# Grants target 60% of nonprofit operating costs, scaling proportionally if 
-# the budget is insufficient. This tracks wage growth (from COLA) automatically,
-# preventing the slow cash drain where grants lag behind rising wages.
-# PERFORMANCE: Use cached nonprofit_firms instead of filter()
-nonprofit_firms_9a = nonprofit_firms_cached
-total_np_initial = sum(max(f.initial_employees, 1) for f in nonprofit_firms_9a; init=1)
+# Nonprofit service fees (cap by remaining funding gap)
+nonprofit_gaps, nonprofit_gap_total = compute_funding_gaps(
+    nonprofit_firms_9a,
+    sp.nonprofit_reserve_target_months,
+    overhead_rate
+)
+if _any_employed && !isempty(nonprofit_firms_9a) && nonprofit_gap_total > 0
+    desired_fee_total = 0.0
+    for f in nonprofit_firms_9a
+        operating_cost = length(f.employees) * f.wage_offer * nonprofit_params.overhead_multiplier
+        desired_fee_total += operating_cost * nonprofit_params.fee_coverage_rate
+    end
 
-# Calculate actual costs for proper grant sizing
-total_np_costs = sum(max(f.initial_employees, length(f.employees)) * f.wage_offer * nonprofit_params.overhead_multiplier for f in nonprofit_firms_9a; init=0.0)
-target_grants = total_np_costs * nonprofit_params.grant_coverage_rate
-grant_budget_avail = gf.grants
-grant_scale = min(1.0, grant_budget_avail / max(target_grants, 1.0))
+    if desired_fee_total > 0
+        fee_target_total = min(desired_fee_total, nonprofit_gap_total)
+        total_employed_income = 0.0
+        for h in households
+            if h.employed
+                total_employed_income += h.income
+            end
+        end
+        total_employed_income = max(total_employed_income, 1.0)
 
-for f in nonprofit_firms_9a
-    # Grant sized to cover target fraction of this firm's actual costs
-    f_costs = max(f.initial_employees, length(f.employees)) * f.wage_offer * nonprofit_params.overhead_multiplier
-    grant_amount = f_costs * nonprofit_params.grant_coverage_rate * grant_scale
-    f.grant_budget = grant_amount  # Track for reference
-    f.cash += grant_amount  # Budget allocation
-    f.revenue += grant_amount  # Counts as revenue for metrics
+        fee_collected = 0.0
+        for h in households
+            if h.employed
+                fee_share = h.income / total_employed_income
+                fee_payment = fee_target_total * fee_share
+                actual_fee = debit_wealth!(h, fee_payment)
+                h.income -= actual_fee
+                fee_collected += actual_fee
+            end
+        end
+
+        distribute_funding_by_gap!(
+            nonprofit_firms_9a,
+            nonprofit_gaps,
+            nonprofit_gap_total,
+            fee_collected;
+            track_revenue = true
+        )
+    end
 end
 
-# --- Contracts: Revenue to contractor firms ---
-# This flows through goods market in Phase 11 (replaces old govt spending distribution)
+# Nonprofit grants: only fill the residual gap after own-source funding.
+nonprofit_gaps, nonprofit_gap_total = compute_funding_gaps(
+    nonprofit_firms_9a,
+    sp.nonprofit_reserve_target_months,
+    overhead_rate
+)
+grants_budget = gf.grants
+grants_used = distribute_funding_by_gap!(
+    nonprofit_firms_9a,
+    nonprofit_gaps,
+    nonprofit_gap_total,
+    grants_budget;
+    track_revenue = true
+)
+unused_grants = max(0.0, grants_budget - grants_used)
+gf.grants = grants_used
+
+# Religious donations: cap inflow at remaining funding gap.
+religious_gaps, religious_gap_total = compute_funding_gaps(
+    religious_firms_9a,
+    sp.religious_reserve_target_months,
+    overhead_rate
+)
+if _any_employed && !isempty(religious_firms_9a) && religious_gap_total > 0
+    tithe_intent_total = 0.0
+    for h in households
+        if !h.employed; continue; end
+        if h.id % 5 <= 1  # ~40% of households (0 and 1 out of 0-4)
+            tithe_intent = h.income * nonprofit_params.tithe_rate
+            tithe_intent = min(tithe_intent, h.wealth * nonprofit_params.donation_safety_cap)
+            tithe_intent_total += max(0.0, tithe_intent)
+        end
+    end
+
+    if tithe_intent_total > 0
+        tithe_scale = min(1.0, religious_gap_total / tithe_intent_total)
+        tithe_collected = 0.0
+        for h in households
+            if !h.employed; continue; end
+            if h.id % 5 <= 1
+                tithe_intent = h.income * nonprofit_params.tithe_rate
+                tithe_intent = min(tithe_intent, h.wealth * nonprofit_params.donation_safety_cap)
+                tithe = max(0.0, tithe_intent * tithe_scale)
+                actual_tithe = debit_wealth!(h, tithe)
+                h.income -= actual_tithe
+                tithe_collected += actual_tithe
+            end
+        end
+
+        distribute_funding_by_gap!(
+            religious_firms_9a,
+            religious_gaps,
+            religious_gap_total,
+            tithe_collected;
+            track_revenue = true
+        )
+    end
+end
+
+# Hybrid handling for unused direct-payroll/grants budgets.
+unused_nonprivate_budget = unused_direct_payroll + unused_grants
+if unused_nonprivate_budget > 0
+    hold_share = clamp(sp.govt_excess_stabilization_hold_share, 0.0, 1.0)
+    stabilization_holdback = unused_nonprivate_budget * hold_share
+    reallocate_pool = unused_nonprivate_budget - stabilization_holdback
+
+    # Reallocate excess to contracts/transfers using configured channel proportions.
+    ct_share_total = sp.govt_contracts_share + sp.govt_transfers_share
+    if reallocate_pool > 0 && ct_share_total > 0
+        gf.contracts += reallocate_pool * (sp.govt_contracts_share / ct_share_total)
+        gf.transfers += reallocate_pool * (sp.govt_transfers_share / ct_share_total)
+    else
+        stabilization_holdback += reallocate_pool
+    end
+
+    # Holdback reduces current-period fiscal spending.
+    govt.spending = max(0.0, govt.spending - stabilization_holdback)
+end
+
+# Reconcile flow totals after needs-based allocation + hybrid rebalance.
+gf.total = gf.direct_payroll + gf.grants + gf.contracts + gf.transfers
+govt.spending = gf.total
 
 # --- Transfers: Direct to households ---
 # Social Security analog, supplemental income, etc.
-# Distribute to unemployed + bottom 50% of wealth (progressive targeting)
-# PERFORMANCE: Use pre-allocated sort buffer instead of collect() + sort()
-# Must copy NOW (after wealth has been modified by tax/transfers above)
+# Distribute to unemployed + bottom wealth share (progressive targeting)
 copyto!(_hh_sort_buf, households)
 sort!(_hh_sort_buf, by=h->h.wealth)
 n_recipients = max(1, round(Int, length(households) * nonprofit_params.transfer_bottom_pct))
-# Also include all unemployed
 recipient_set = Set{Int}()
 sizehint!(recipient_set, n_recipients + count(h -> !h.employed, households))
 for h in households
@@ -1073,109 +1271,32 @@ for h in households
     end
 end
 
-#==========================================================================
-# Phase 9a2: HOUSEHOLD DONATIONS (Phase 4: Nonprofit & Religious Funding)
-# - Employed households donate ~1.5% of disposable income to nonprofits
-# - ~40% of households donate ~3.5% to religious organizations (tithing)
-# - Donations are stable income that supplements grants/fees
-#
-# US charitable giving: ~2% of GDP total. Religious orgs receive ~31% of that.
-# Church-attending households (~40% of US) give 2-5% of income to their church.
-==========================================================================#
-
-# PERFORMANCE: Replaced filter(h -> h.employed, households) with inline checks.
-# Avoids allocating a ~20K employed_hh array every step.
-_any_employed = n_employed > 0
-
-if _any_employed && !isempty(nonprofit_firms_9a)
-    # --- Nonprofit donations: fraction of employed household disposable income ---
-    total_np_donations = 0.0
-    for h in households
-        if !h.employed; continue; end
-        donation = h.income * nonprofit_params.donation_rate
-        donation = min(donation, h.wealth * nonprofit_params.donation_safety_cap)
-        actual_donation = debit_wealth!(h, donation)
-        h.income -= actual_donation
-        total_np_donations += actual_donation
-    end
-    
-    # Distribute to nonprofits proportional to initial size
-    if total_np_donations > 0
-        for f in nonprofit_firms_9a
-            initial_share = max(f.initial_employees, 1) / total_np_initial
-            donation_income = total_np_donations * initial_share
-            f.cash += donation_income
-            f.revenue += donation_income
-        end
-    end
+# Pay non-private operating overhead as actual purchases from the tradable sector.
+# This creates realistic money circulation instead of silent reserve accumulation.
+nonprivate_overhead_spending = 0.0
+for f in govt_firms_cached
+    wage_bill = length(f.employees) * f.wage_offer
+    overhead_due = wage_bill * overhead_rate
+    overhead_paid = min(max(f.cash, 0.0), overhead_due)
+    f.cash -= overhead_paid
+    nonprivate_overhead_spending += overhead_paid
+end
+for f in nonprofit_firms_cached
+    wage_bill = length(f.employees) * f.wage_offer
+    overhead_due = wage_bill * overhead_rate
+    overhead_paid = min(max(f.cash, 0.0), overhead_due)
+    f.cash -= overhead_paid
+    nonprivate_overhead_spending += overhead_paid
+end
+for f in religious_firms_cached
+    wage_bill = length(f.employees) * f.wage_offer
+    overhead_due = wage_bill * overhead_rate
+    overhead_paid = min(max(f.cash, 0.0), overhead_due)
+    f.cash -= overhead_paid
+    nonprivate_overhead_spending += overhead_paid
 end
 
-# --- Religious donations: ~40% of households tithe ~3.5% of income ---
-# PERFORMANCE: Use cached religious_firms instead of filter()
-religious_firms_9a = religious_firms_cached
-if _any_employed && !isempty(religious_firms_9a)
-    total_rel_donations = 0.0
-    # ~40% of employed households are "congregation members"
-    # Use household ID mod for stable, deterministic subset
-    for h in households
-        if !h.employed; continue; end
-        if h.id % 5 <= 1  # ~40% of households (0 and 1 out of 0-4)
-            donation = h.income * nonprofit_params.tithe_rate
-            donation = min(donation, h.wealth * nonprofit_params.donation_safety_cap)
-            actual_donation = debit_wealth!(h, donation)
-            h.income -= actual_donation
-            total_rel_donations += actual_donation
-        end
-    end
-    
-    # Distribute evenly among religious organizations
-    if total_rel_donations > 0
-        per_org = total_rel_donations / length(religious_firms_9a)
-        for f in religious_firms_9a
-            f.cash += per_org
-            f.revenue += per_org
-        end
-    end
-end
-
-#==========================================================================
-# Phase 9a3: NONPROFIT FEE INCOME (Phase 4: Service Fees)
-# Nonprofits earn fees for services: hospital charges, clinic co-pays,
-# tuition, counseling fees, etc. In reality, ~50% of nonprofit revenue
-# comes from fees/charges (hospitals especially). We model fees as 25%
-# of operating costs, deducted from household spending.
-==========================================================================#
-
-# PERFORMANCE: replaced employed_hh references with inline checks
-if !isempty(nonprofit_firms_9a) && _any_employed
-    total_np_fees = 0.0
-    for f in nonprofit_firms_9a
-        f_costs = length(f.employees) * f.wage_offer * nonprofit_params.overhead_multiplier
-        fee_income = f_costs * nonprofit_params.fee_coverage_rate
-        f.cash += fee_income
-        f.revenue += fee_income
-        total_np_fees += fee_income
-    end
-    
-    # Deduct fee payments from employed households proportionally to income
-    if total_np_fees > 0
-        total_employed_income = 0.0
-        for h in households
-            if h.employed
-                total_employed_income += h.income
-            end
-        end
-        total_employed_income = max(total_employed_income, 1.0)
-        for h in households
-            if h.employed
-                fee_share = h.income / total_employed_income
-                fee_payment = total_np_fees * fee_share
-                actual_fee = debit_wealth!(h, fee_payment)
-                h.income -= actual_fee  # Reduces disposable income
-            end
-        end
-    end
-end
+ctx.nonprivate_overhead_spending = nonprivate_overhead_spending
 
 
     # Store cross-phase values for housing_and_goods_phase!
@@ -1618,6 +1739,26 @@ if housing_maintenance > 0 && !isempty(private_firms)
         f.sales += units_demanded
         f.revenue += maint_on_firm
         # NOTE: inventory NOT depleted (services, not physical goods)
+    end
+end
+
+# ========== NON-PRIVATE OVERHEAD SPENDING (Demand Recirculation) ==========
+# Government/nonprofit/religious overhead paid in fiscal_phase! should purchase
+# private-sector goods/services (office supplies, utilities, maintenance, etc.).
+# Route this cash outflow back into private-sector revenue here.
+nonprivate_overhead_spending = ctx.nonprivate_overhead_spending
+if nonprivate_overhead_spending > 0 && !isempty(private_firms)
+    total_capacity = sum(length(f.employees) * f.productivity for f in private_firms; init=1.0)
+
+    for f in private_firms
+        firm_capacity = length(f.employees) * f.productivity
+        firm_share = firm_capacity / total_capacity
+        overhead_on_firm = nonprivate_overhead_spending * firm_share
+
+        units_demanded = overhead_on_firm / max(f.price, 0.01)
+        # Service-style procurement: no retail inventory depletion.
+        f.sales += units_demanded
+        f.revenue += overhead_on_firm
     end
 end
 

@@ -1,6 +1,6 @@
 # CrashLab Parameter Reference
 
-> **Generated**: 2026-02-18 17:41:02
+> **Generated**: 2026-02-20 04:44:26
 > **Source of truth**: Julia defaults in `src/econsim/types/*.jl`
 > **Generator**: `scripts/generate_parameter_reference.jl`
 
@@ -39,7 +39,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `EconomyParams`
 
-- Source hint: `economy.jl:195`
+- Source hint: `economy.jl:204`
 
 | Field | Type | Default |
 |---|---|---|
@@ -100,6 +100,10 @@ Each table is code-derived from the no-arg constructor defaults.
 | `nonprofit_entry_rate` | `Float64` | `0.03` |
 | `nonprofit_exit_rate` | `Float64` | `0.02` |
 | `enable_sectors` | `Bool` | `true` |
+| `govt_reserve_target_months` | `Float64` | `1.0` |
+| `nonprofit_reserve_target_months` | `Float64` | `1.5` |
+| `religious_reserve_target_months` | `Float64` | `1.5` |
+| `govt_excess_stabilization_hold_share` | `Float64` | `0.2` |
 | `govt_cash_cap_months` | `Float64` | `3.0` |
 | `contract_smoothing_weight` | `Float64` | `0.85` |
 | `contract_revenue_cap` | `Float64` | `1.5` |
@@ -108,7 +112,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `WageParams`
 
-- Source hint: `economy.jl:231`
+- Source hint: `economy.jl:240`
 
 | Field | Type | Default |
 |---|---|---|
@@ -130,7 +134,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `InventoryParams`
 
-- Source hint: `economy.jl:263`
+- Source hint: `economy.jl:272`
 
 | Field | Type | Default |
 |---|---|---|
@@ -145,7 +149,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `MarketParams`
 
-- Source hint: `economy.jl:286`
+- Source hint: `economy.jl:295`
 
 | Field | Type | Default |
 |---|---|---|
@@ -159,7 +163,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `CreditParams`
 
-- Source hint: `economy.jl:315`
+- Source hint: `economy.jl:324`
 
 | Field | Type | Default |
 |---|---|---|
@@ -173,7 +177,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `InvestmentParams`
 
-- Source hint: `economy.jl:343`
+- Source hint: `economy.jl:352`
 
 | Field | Type | Default |
 |---|---|---|
@@ -191,7 +195,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `FirmDynamicsParams`
 
-- Source hint: `economy.jl:416`
+- Source hint: `economy.jl:425`
 
 | Field | Type | Default |
 |---|---|---|
@@ -209,7 +213,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `ProductivityParams`
 
-- Source hint: `economy.jl:367`
+- Source hint: `economy.jl:376`
 
 | Field | Type | Default |
 |---|---|---|
@@ -219,7 +223,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `PricingParams`
 
-- Source hint: `economy.jl:385`
+- Source hint: `economy.jl:394`
 
 | Field | Type | Default |
 |---|---|---|
@@ -235,7 +239,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `JobSearchParams`
 
-- Source hint: `economy.jl:495`
+- Source hint: `economy.jl:504`
 
 | Field | Type | Default |
 |---|---|---|
@@ -314,7 +318,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `Main.EconSim.FirmDebtParams`
 
-- Source hint: `economy.jl:462`
+- Source hint: `economy.jl:471`
 
 | Field | Type | Default |
 |---|---|---|
@@ -470,7 +474,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `TransferParams`
 
-- Source hint: `economy.jl:156`
+- Source hint: `economy.jl:165`
 
 | Field | Type | Default |
 |---|---|---|
@@ -492,7 +496,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `NonprofitParams`
 
-- Source hint: `economy.jl:135`
+- Source hint: `economy.jl:144`
 
 | Field | Type | Default |
 |---|---|---|

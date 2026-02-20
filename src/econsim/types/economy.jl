@@ -102,8 +102,17 @@ Parameters for multi-sector economy (private, contractor, nonprofit, government,
     # Enable/disable multi-sector (backward compat)
     enable_sectors::Bool = true
 
-    # Government firm cash management
-    govt_cash_cap_months::Float64 = 3.0     # Max cash = wage_offer × employees × this (prevents cash piling)
+    # Non-private sector reserve targeting (monthly operating-cost multiples)
+    govt_reserve_target_months::Float64 = 1.0       # Government establishments hold ~1 month reserve
+    nonprofit_reserve_target_months::Float64 = 1.5  # Nonprofits hold modest operating reserve
+    religious_reserve_target_months::Float64 = 1.5  # Religious orgs hold modest operating reserve
+
+    # Hybrid fiscal rebalance for unused direct-payroll/grants budgets.
+    # 0.0 = fully reallocate; 1.0 = fully hold back (austerity).
+    govt_excess_stabilization_hold_share::Float64 = 0.20
+
+    # Legacy cap knob (deprecated): retained for compatibility with old configs.
+    govt_cash_cap_months::Float64 = 3.0
 
     # Government contract params
     contract_smoothing_weight::Float64 = 0.85  # Weight on previous revenue in smoothing (1-this for new target)
