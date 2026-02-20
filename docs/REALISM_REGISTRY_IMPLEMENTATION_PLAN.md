@@ -184,10 +184,10 @@ Acceptance:
 - All registry files validate against schemas.
 
 ### Phase 2: Parameter Registry Bootstrap (100% coverage)
-- [ ] Implement `scripts/registry/sync_parameters.jl` to extract runtime keys/defaults.
-- [ ] Generate initial `parameters.yaml` skeleton from runtime resolver.
-- [ ] Add `check_registry_coverage.jl` to verify every runtime parameter has a row.
-- [ ] Add `test/test_registry_sync.jl` coverage test.
+- [x] Implement `scripts/registry/sync_parameters.jl` to extract runtime keys/defaults.
+- [x] Generate initial `parameters.yaml` skeleton from runtime resolver.
+- [x] Add `check_registry_coverage.jl` to verify every runtime parameter has a row.
+- [x] Add `test/test_registry_sync.jl` coverage test.
 
 Acceptance:
 - Runtime key coverage is 100%.
@@ -378,6 +378,35 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 2: Implement `scripts/registry/sync_parameters.jl` to extract runtime keys/defaults.
+
+### 2026-02-20 (Phase 2 execution)
+- Date: 2026-02-20
+- Scope: Complete Phase 2 parameter-registry bootstrap with runtime extraction, coverage enforcement, and tests.
+- Tasks completed:
+  - Implemented `scripts/registry/sync_parameters.jl` with runtime leaf extraction, metadata-preserving merge behavior, schema validation, and check mode.
+  - Generated initial `docs/registry/data/parameters.yaml` skeleton from runtime resolver (`309` rows).
+  - Implemented `scripts/registry/check_registry_coverage.jl` to enforce runtime-path coverage and ID/group consistency.
+  - Added `test/test_registry_sync.jl` for sync + check-mode + coverage validation.
+- Commands run:
+  - `julia --project=. scripts/registry/sync_parameters.jl`
+  - `julia --project=. scripts/registry/sync_parameters.jl --check`
+  - `julia --project=. scripts/registry/check_registry_coverage.jl`
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+- Results:
+  - `scripts/registry/sync_parameters.jl`: PASS (`Rows: 309 (runtime paths: 309)`).
+  - `scripts/registry/sync_parameters.jl --check`: PASS (`Parameter registry is up to date (309 runtime paths).`).
+  - `scripts/registry/check_registry_coverage.jl`: PASS (runtime paths `309`, registry rows `309`, no missing/extra).
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS (`0 warning(s)`).
+  - `test/test_registry_sync.jl`: PASS (`13/13`).
+  - `test/test_registry_schema.jl`: PASS (`13/13`).
+  - `test/test_runtime_parameters.jl`: PASS (`18/18`).
+- Blockers:
+  - None.
+- Next unchecked task:
+  - Phase 3: Seed `rules.yaml` from `docs/LOGIC_CATALOG.md` and source paths.
 
 ### Session Log Template
 - Date:
