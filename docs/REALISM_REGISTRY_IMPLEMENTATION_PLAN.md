@@ -203,9 +203,9 @@ Acceptance:
 - Missing function path fails validation.
 
 ### Phase 4: Entity + Flow Registries (Fiscal Vertical Slice)
-- [ ] Create entity definitions for households, private firms, government firms, nonprofits, religious orgs, contractors, government, banks.
-- [ ] Define full fiscal/non-private flow map (taxes, grants, donations, fees, transfers, payroll, contracts, overhead recirculation).
-- [ ] Link each flow to function path and accounting treatment.
+- [x] Create entity definitions for households, private firms, government firms, nonprofits, religious orgs, contractors, government, banks.
+- [x] Define full fiscal/non-private flow map (taxes, grants, donations, fees, transfers, payroll, contracts, overhead recirculation).
+- [x] Link each flow to function path and accounting treatment.
 
 Acceptance:
 - Fiscal slice has complete entity/flow mapping with no orphan references.
@@ -434,6 +434,33 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 4: Create entity definitions for households, private firms, government firms, nonprofits, religious orgs, contractors, government, banks.
+
+### 2026-02-20 (Phase 4 execution)
+- Date: 2026-02-20
+- Scope: Build fiscal vertical-slice entity/flow registries and enforce no-orphan link integrity checks.
+- Tasks completed:
+  - Populated `docs/registry/data/entities.yaml` with explicit entities for households, private firms, contractor firms, nonprofit firms, government firms, religious firms, government fiscal authority, and banks.
+  - Populated `docs/registry/data/flows.yaml` with fiscal/non-private flow map covering taxes, grants, donations, fees, transfers, payroll, contracts, and overhead recirculation.
+  - Added cross-registry integrity validation in `scripts/registry/validate_registries.jl` for unresolved links across parameter/rule/entity/flow/invariant/evidence registries.
+  - Added orphan-link regression test in `test/test_registry_schema.jl`.
+- Commands run:
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. scripts/registry/check_registry_coverage.jl`
+  - `julia --project=. scripts/registry/sync_parameters.jl --check`
+  - `julia --project=. test/test_runtime_parameters.jl`
+- Results:
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS (`0 warning(s)`).
+  - `test/test_registry_schema.jl`: PASS (`18/18`).
+  - `test/test_registry_sync.jl`: PASS (`13/13`).
+  - `scripts/registry/check_registry_coverage.jl`: PASS (`309` runtime paths, `309` registry rows).
+  - `scripts/registry/sync_parameters.jl --check`: PASS (up to date).
+  - `test/test_runtime_parameters.jl`: PASS (`18/18`).
+- Blockers:
+  - None.
+- Next unchecked task:
+  - Phase 5: Register stock-flow and accounting invariants for fiscal slice.
 
 ### Session Log Template
 - Date:
