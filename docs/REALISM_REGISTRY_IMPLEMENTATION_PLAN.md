@@ -239,9 +239,9 @@ Acceptance:
 - Failing directionality identifies specific rule/parameter IDs.
 
 ### Phase 8: Generated Registry Docs and Dashboards
-- [ ] Implement `scripts/registry/generate_registry_docs.jl`.
-- [ ] Generate `docs/registry/REGISTRY_REFERENCE.md` and `docs/registry/REALISM_AUDIT_DASHBOARD.md`.
-- [ ] Add freshness check integration (same pattern as parameter-reference).
+- [x] Implement `scripts/registry/generate_registry_docs.jl`.
+- [x] Generate `docs/registry/REGISTRY_REFERENCE.md` and `docs/registry/REALISM_AUDIT_DASHBOARD.md`.
+- [x] Add freshness check integration (same pattern as parameter-reference).
 
 Acceptance:
 - Registry docs are generated artifacts.
@@ -581,6 +581,48 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 8: Implement `scripts/registry/generate_registry_docs.jl`.
+
+### 2026-02-20 (Phase 8 execution)
+- Date: 2026-02-20
+- Scope: Implement generated registry docs tooling, generate registry reference/audit artifacts, integrate generated-doc freshness checks, and run validation suite.
+- Tasks completed:
+  - Implemented `scripts/registry/generate_registry_docs.jl` with deterministic table rendering for all six registry YAML files and `CHECK=1` stale-doc detection.
+  - Generated `docs/registry/REGISTRY_REFERENCE.md` as the machine-readable-to-human registry reference artifact.
+  - Generated `docs/registry/REALISM_AUDIT_DASHBOARD.md` with gate snapshot, linkage coverage metrics, hygiene signals, and per-registry validation breakdown.
+  - Integrated freshness checks in `scripts/ci/check_generated_docs.sh` for both parameter reference and generated registry docs.
+  - Extended `.github/workflows/docs-freshness.yml` path filters to include registry generation inputs/outputs and freshness tooling.
+- Commands run:
+  - `julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. scripts/registry/check_registry_coverage.jl`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Results:
+  - `scripts/registry/generate_registry_docs.jl`: PASS (wrote both generated docs).
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS (`Registry validation passed with 0 warning(s).`).
+  - `scripts/registry/check_registry_coverage.jl`: PASS (`Runtime paths: 309`, `Registry rows: 309`, coverage check passed).
+  - `test/test_registry_sync.jl`: PASS (`Registry Parameter Sync | 13/13`).
+  - `test/test_registry_schema.jl`: PASS (`Registry Schema Validation | 20/20`).
+  - `test/test_registry_invariants.jl`: PASS (`Registry Invariants | 10/10`).
+  - `test/test_registry_directionality.jl`: PASS (`Registry Directionality | 20/20`).
+  - `test/test_runtime_parameters.jl`: PASS (`Runtime Parameter Resolution | 18/18`).
+  - `test/test_baseline_regression.jl`: PASS (`Baseline 40-year Regression Bands | 19/19`).
+  - `scripts/scenarios/test_phase1_quick.jl`: PASS (completed full run and printed `✅ Done!` summary).
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: PASS (`Parameter reference is up to date.`).
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`: PASS (`Registry generated docs are up to date.`).
+  - `scripts/ci/check_generated_docs.sh`: PASS (parameter and registry generated-doc freshness checks both up to date).
+- Blockers:
+  - None.
+- Next unchecked task:
+  - Phase 9: Add composite promotion gate script and pass/fail thresholds.
 
 ### Session Log Template
 - Date:
