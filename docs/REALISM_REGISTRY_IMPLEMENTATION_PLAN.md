@@ -230,9 +230,9 @@ Acceptance:
 - No silent “source-less” calibration-critical rows.
 
 ### Phase 7: Sensitivity Harness (Directional Checks)
-- [ ] Implement `scripts/registry/run_sensitivity_smoke.jl` for `-20% / baseline / +20%` runs.
-- [ ] Add fixed seed list and output report format.
-- [ ] Add directional assertion tests for fiscal slice.
+- [x] Implement `scripts/registry/run_sensitivity_smoke.jl` for `-20% / baseline / +20%` runs.
+- [x] Add fixed seed list and output report format.
+- [x] Add directional assertion tests for fiscal slice.
 
 Acceptance:
 - Directional checks are reproducible.
@@ -521,6 +521,48 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 7: Implement `scripts/registry/run_sensitivity_smoke.jl` for `-20% / baseline / +20%` runs.
+
+### 2026-02-20 (Phase 7 execution)
+- Date: 2026-02-20
+- Scope: Implement fiscal directional sensitivity harness with fixed seeds/reporting, add executable directionality tests, and run the required validation suite.
+- Tasks completed:
+  - Implemented `scripts/registry/run_sensitivity_smoke.jl` as a module + CLI for `-20% / baseline / +20%` perturbation runs.
+  - Added fixed seed list (`[42, 123, 456]`) and standardized markdown report output with case-level and per-seed diagnostics.
+  - Added fiscal directional case coverage for:
+    - `param.transfer.snap_max_benefit` (`rule.fiscal.means_tested_transfers`).
+    - `param.transfer.eitc_max_benefit_rate` (`rule.fiscal.means_tested_transfers`).
+    - `param.economy.sector_params.govt_transfers_share` (`rule.fiscal.government_flow_allocation`).
+    - `param.economy.sector_params.govt_contracts_share` (`rule.fiscal.government_flow_allocation`).
+  - Added government-share rebalance logic so fiscal channel perturbations remain valid under runtime share-sum constraints.
+  - Added `test/test_registry_directionality.jl` with executable directional assertions and report-format checks.
+- Commands run:
+  - `julia --project=. scripts/registry/run_sensitivity_smoke.jl`
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. scripts/registry/check_registry_coverage.jl`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl` (re-run once to confirm determinism)
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- Results:
+  - `scripts/registry/run_sensitivity_smoke.jl`: PASS (`4/4` fiscal directional cases passed across seeds `42,123,456`).
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS (`Registry validation passed with 0 warning(s).`).
+  - `scripts/registry/check_registry_coverage.jl`: PASS (`Runtime paths: 309`, `Registry rows: 309`, coverage passed).
+  - `test/test_registry_sync.jl`: PASS (`Registry Parameter Sync | 13/13`).
+  - `test/test_registry_schema.jl`: PASS (`Registry Schema Validation | 20/20`).
+  - `test/test_registry_invariants.jl`: PASS (`Registry Invariants | 10/10`).
+  - `test/test_registry_directionality.jl`: PASS (`Registry Directionality | 20/20`).
+  - `test/test_runtime_parameters.jl`: PASS (`Runtime Parameter Resolution | 18/18`).
+  - `test/test_baseline_regression.jl`: FAIL (`Year-40 Stability` trailing unemployment check; evaluated `0.5006744384628224` against expected `<= 0.2` on both runs).
+  - `scripts/scenarios/test_phase1_quick.jl`: PASS (completed full 40-year run and printed final `✅ Done!` summary).
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: PASS (`Parameter reference is up to date.`).
+- Blockers:
+  - Baseline regression is currently red on a deterministic Year-40 unemployment stability assertion (`test/test_baseline_regression.jl`), which blocks claiming a fully green required-validation set for this session.
+- Next unchecked task:
+  - Phase 8: Implement `scripts/registry/generate_registry_docs.jl`.
 
 ### Session Log Template
 - Date:
