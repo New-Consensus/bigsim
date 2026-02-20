@@ -16,6 +16,15 @@ const EXPECTED_SCHEMA_FILES = [
     "evidence_registry.schema.json",
 ]
 
+const EXPECTED_DATA_FILES = [
+    "parameters.yaml",
+    "rules.yaml",
+    "entities.yaml",
+    "flows.yaml",
+    "invariants.yaml",
+    "evidence.yaml",
+]
+
 function write_json(path::AbstractString, payload)
     write(path, JSON3.write(payload))
 end
@@ -389,6 +398,45 @@ end
             @test !isempty(report.errors)
             @test any(occursin("not_a_real_function", err) for err in report.errors)
             @test any(occursin("function `not_a_real_function` not found", err) for err in report.errors)
+        end
+    end
+
+    @testset "Cross-registry orphan links fail validation" begin
+        source_schema_dir = joinpath(@__DIR__, "..", "docs", "registry", "schemas")
+        source_data_dir = joinpath(@__DIR__, "..", "docs", "registry", "data")
+
+        mktempdir() do tmp
+            tmp_schema_dir = joinpath(tmp, "schemas")
+            tmp_data_dir = joinpath(tmp, "data")
+            mkpath(tmp_schema_dir)
+            mkpath(tmp_data_dir)
+
+            for file_name in EXPECTED_SCHEMA_FILES
+                cp(joinpath(source_schema_dir, file_name), joinpath(tmp_schema_dir, file_name); force = true)
+            end
+
+            for file_name in EXPECTED_DATA_FILES
+                cp(joinpath(source_data_dir, file_name), joinpath(tmp_data_dir, file_name); force = true)
+            end
+
+            flows_path = joinpath(tmp_data_dir, "flows.yaml")
+            flows_text = read(flows_path, String)
+            broken_text = replace(
+                flows_text,
+                "entity.firm.contractor_establishment" => "entity.firm.missing_establishment",
+                count = 1,
+            )
+            write(flows_path, broken_text)
+
+            summary = validate_all_registries(
+                schema_dir = tmp_schema_dir,
+                data_dir = tmp_data_dir,
+                strict_data = true,
+            )
+
+            @test summary.total_errors > 0
+            flow_report = only([r for r in summary.reports if r.registry == "flow_registry"])
+            @test any(occursin("unresolved entity id `entity.firm.missing_establishment`", err) for err in flow_report.errors)
         end
     end
 end

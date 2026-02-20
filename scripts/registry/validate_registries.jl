@@ -591,6 +591,207 @@ function _resolve_data_path(data_dir::AbstractString, canonical_name::AbstractSt
     return nothing
 end
 
+function _normalize_rows(rows_raw, registry_name::String)::Vector{Dict{String, Any}}
+    if isnothing(rows_raw)
+        return Dict{String, Any}[]
+    end
+
+    rows_raw isa AbstractVector || error("$registry_name must be an array of rows")
+
+    normalized = Dict{String, Any}[]
+    for (idx, row_raw) in enumerate(rows_raw)
+        if !(row_raw isa AbstractDict)
+            error("$registry_name[$idx] must be an object row")
+        end
+        push!(normalized, Dict{String, Any}(string(k) => v for (k, v) in pairs(row_raw)))
+    end
+    return normalized
+end
+
+function _report_lookup(reports::Vector{RegistryReport})
+    lookup = Dict{String, RegistryReport}()
+    for report in reports
+        lookup[report.registry] = report
+    end
+    return lookup
+end
+
+function _append_report_error!(report_lookup::Dict{String, RegistryReport}, registry_name::String, message::String)
+    if haskey(report_lookup, registry_name)
+        push!(report_lookup[registry_name].errors, message)
+    end
+end
+
+function _extract_id_set(rows::Vector{Dict{String, Any}}, registry_name::String, report_lookup::Dict{String, RegistryReport})
+    seen = Set{String}()
+    duplicates = Set{String}()
+
+    for (idx, row) in enumerate(rows)
+        if !haskey(row, "id")
+            _append_report_error!(report_lookup, registry_name, "\$[$idx].id: missing id")
+            continue
+        end
+
+        id = string(row["id"])
+        if id in seen
+            push!(duplicates, id)
+        else
+            push!(seen, id)
+        end
+    end
+
+    for id in sort!(collect(duplicates))
+        _append_report_error!(report_lookup, registry_name, "\$: duplicate id `$id`")
+    end
+
+    return seen
+end
+
+function _as_string_vector(value)::Vector{String}
+    if value isa AbstractVector
+        return [string(v) for v in value]
+    end
+    return String[]
+end
+
+function _validate_id_refs!(
+    report_lookup::Dict{String, RegistryReport},
+    registry_name::String,
+    rows::Vector{Dict{String, Any}},
+    field_name::String,
+    valid_ids::Set{String},
+    target_label::String,
+)
+    for (idx, row) in enumerate(rows)
+        refs = _as_string_vector(get(row, field_name, String[]))
+        for ref in refs
+            if !(ref in valid_ids)
+                _append_report_error!(
+                    report_lookup,
+                    registry_name,
+                    "\$[$idx].$field_name: unresolved $target_label id `$ref`",
+                )
+            end
+        end
+    end
+end
+
+function _validate_cross_registry_integrity!(
+    reports::Vector{RegistryReport};
+    data_dir::AbstractString,
+    strict_data::Bool,
+)
+    report_lookup = _report_lookup(reports)
+    rows_by_registry = Dict{String, Vector{Dict{String, Any}}}()
+    path_by_registry = Dict{String, String}()
+
+    for spec in REGISTRY_SPECS
+        resolved = _resolve_data_path(data_dir, spec.data)
+        if isnothing(resolved)
+            strict_data && _append_report_error!(
+                report_lookup,
+                spec.name,
+                "registry data missing for integrity checks",
+            )
+            continue
+        end
+
+        path_by_registry[spec.name] = resolved
+        rows_by_registry[spec.name] = try
+            _normalize_rows(load_document(resolved), spec.name)
+        catch err
+            _append_report_error!(
+                report_lookup,
+                spec.name,
+                "failed to load rows for integrity checks: $(sprint(showerror, err))",
+            )
+            Dict{String, Any}[]
+        end
+    end
+
+    parameter_rows = get(rows_by_registry, "parameter_registry", Dict{String, Any}[])
+    rule_rows = get(rows_by_registry, "rule_registry", Dict{String, Any}[])
+    entity_rows = get(rows_by_registry, "entity_registry", Dict{String, Any}[])
+    flow_rows = get(rows_by_registry, "flow_registry", Dict{String, Any}[])
+    invariant_rows = get(rows_by_registry, "invariant_registry", Dict{String, Any}[])
+    evidence_rows = get(rows_by_registry, "evidence_registry", Dict{String, Any}[])
+
+    parameter_ids = _extract_id_set(parameter_rows, "parameter_registry", report_lookup)
+    rule_ids = _extract_id_set(rule_rows, "rule_registry", report_lookup)
+    entity_ids = _extract_id_set(entity_rows, "entity_registry", report_lookup)
+    flow_ids = _extract_id_set(flow_rows, "flow_registry", report_lookup)
+    invariant_ids = _extract_id_set(invariant_rows, "invariant_registry", report_lookup)
+    evidence_ids = _extract_id_set(evidence_rows, "evidence_registry", report_lookup)
+
+    global_seen = Dict{String, String}()
+    for (registry_name, id_set) in [
+        ("parameter_registry", parameter_ids),
+        ("rule_registry", rule_ids),
+        ("entity_registry", entity_ids),
+        ("flow_registry", flow_ids),
+        ("invariant_registry", invariant_ids),
+        ("evidence_registry", evidence_ids),
+    ]
+        for id in id_set
+            if haskey(global_seen, id)
+                _append_report_error!(
+                    report_lookup,
+                    registry_name,
+                    "\$: id `$id` collides with $(global_seen[id])",
+                )
+            else
+                global_seen[id] = registry_name
+            end
+        end
+    end
+
+    # Parameter links
+    _validate_id_refs!(report_lookup, "parameter_registry", parameter_rows, "linked_rule_ids", rule_ids, "rule")
+    _validate_id_refs!(report_lookup, "parameter_registry", parameter_rows, "linked_invariant_ids", invariant_ids, "invariant")
+    _validate_id_refs!(report_lookup, "parameter_registry", parameter_rows, "evidence_ids", evidence_ids, "evidence")
+
+    # Rule links
+    _validate_id_refs!(report_lookup, "rule_registry", rule_rows, "touched_entities", entity_ids, "entity")
+    _validate_id_refs!(report_lookup, "rule_registry", rule_rows, "touched_flows", flow_ids, "flow")
+
+    # Entity links
+    _validate_id_refs!(report_lookup, "entity_registry", entity_rows, "allowed_inflows", flow_ids, "flow")
+    _validate_id_refs!(report_lookup, "entity_registry", entity_rows, "allowed_outflows", flow_ids, "flow")
+
+    # Flow source/sink + links
+    for (idx, row) in enumerate(flow_rows)
+        source_id = string(get(row, "source_entity_id", ""))
+        sink_id = string(get(row, "sink_entity_id", ""))
+
+        if !(source_id in entity_ids)
+            _append_report_error!(
+                report_lookup,
+                "flow_registry",
+                "\$[$idx].source_entity_id: unresolved entity id `$source_id`",
+            )
+        end
+
+        if !(sink_id in entity_ids)
+            _append_report_error!(
+                report_lookup,
+                "flow_registry",
+                "\$[$idx].sink_entity_id: unresolved entity id `$sink_id`",
+            )
+        end
+    end
+    _validate_id_refs!(report_lookup, "flow_registry", flow_rows, "linked_param_ids", parameter_ids, "parameter")
+    _validate_id_refs!(report_lookup, "flow_registry", flow_rows, "linked_rule_ids", rule_ids, "rule")
+
+    # Invariant links
+    _validate_id_refs!(report_lookup, "invariant_registry", invariant_rows, "linked_entity_ids", entity_ids, "entity")
+    _validate_id_refs!(report_lookup, "invariant_registry", invariant_rows, "linked_flow_ids", flow_ids, "flow")
+    _validate_id_refs!(report_lookup, "invariant_registry", invariant_rows, "linked_rule_ids", rule_ids, "rule")
+
+    # Evidence links
+    _validate_id_refs!(report_lookup, "evidence_registry", evidence_rows, "mapped_param_ids", parameter_ids, "parameter")
+    _validate_id_refs!(report_lookup, "evidence_registry", evidence_rows, "mapped_rule_ids", rule_ids, "rule")
+end
+
 function validate_all_registries(; schema_dir::AbstractString = DEFAULT_SCHEMA_DIR,
                                   data_dir::AbstractString = DEFAULT_DATA_DIR,
                                   strict_data::Bool = false)::ValidationSummary
@@ -633,6 +834,8 @@ function validate_all_registries(; schema_dir::AbstractString = DEFAULT_SCHEMA_D
 
         push!(reports, validate_registry_file(spec.name, resolved_data, schema_path))
     end
+
+    _validate_cross_registry_integrity!(reports; data_dir = data_dir, strict_data = strict_data)
 
     total_errors = sum(length(report.errors) for report in reports)
     total_warnings = sum(length(report.warnings) for report in reports)

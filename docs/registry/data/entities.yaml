@@ -1,1 +1,207 @@
-[]
+- id: "entity.bank.commercial_bank"
+  class: "bank"
+  state_struct_paths:
+    - "src/econsim/types/banking_sector.jl::Bank"
+  stocks:
+    - "assets"
+    - "liabilities"
+    - "equity"
+    - "mortgage_loans"
+    - "firm_loans"
+    - "loan_loss_reserves"
+  allowed_inflows: []
+  allowed_outflows: []
+  constraints:
+    - "balance_sheet_identity_assets_equals_liabilities_plus_equity"
+    - "capital_ratio_non_negative"
+  objective: "profit"
+  notes: "Individual commercial bank balance-sheet entity (Phase 10 banking sector)."
+
+- id: "entity.bank.commercial_banking_sector"
+  class: "bank"
+  state_struct_paths:
+    - "src/econsim/types/banking_sector.jl::BankingSector"
+  stocks:
+    - "total_assets"
+    - "total_equity"
+    - "total_bank_dividends"
+    - "credit_multiplier"
+  allowed_inflows: []
+  allowed_outflows: []
+  constraints:
+    - "aggregate_assets_and_equity_non_negative"
+    - "credit_multiplier_clamped_between_zero_and_one_plus"
+  objective: "profit"
+  notes: "Aggregate banking sector entity used for credit-cycle transmission and recap tracking."
+
+- id: "entity.firm.contractor_establishment"
+  class: "firm"
+  state_struct_paths:
+    - "src/econsim/types/firm.jl::Firm"
+  stocks:
+    - "cash"
+    - "inventory"
+    - "capital_stock"
+    - "loan_balance"
+    - "investment_loan"
+  allowed_inflows:
+    - "flow.government_to_contractor_firm.contract"
+    - "flow.government_to_contractor_firm.grant"
+  allowed_outflows:
+    - "flow.contractor_firm_to_government.corporate_tax"
+    - "flow.contractor_firm_to_household.wage"
+  constraints:
+    - "inventory_non_negative"
+    - "employee_ids_reference_valid_households"
+  objective: "profit"
+  notes: "Contractor firms operate in tradable markets and receive government contract demand."
+
+- id: "entity.firm.government_establishment"
+  class: "firm"
+  state_struct_paths:
+    - "src/econsim/types/firm.jl::Firm"
+  stocks:
+    - "cash"
+    - "employees"
+    - "revenue"
+  allowed_inflows:
+    - "flow.government_to_gov_firm.payroll"
+  allowed_outflows:
+    - "flow.gov_firm_to_household.wage"
+    - "flow.gov_firm_to_private_firm.overhead_procurement"
+  constraints:
+    - "employees_vector_consistency"
+    - "nonprivate_budget_funded_via_gov_flow"
+  objective: "policy_service"
+  notes: "Government establishments are funded from direct-payroll allocations and provide non-tradable services."
+
+- id: "entity.firm.nonprofit_establishment"
+  class: "firm"
+  state_struct_paths:
+    - "src/econsim/types/firm.jl::Firm"
+  stocks:
+    - "cash"
+    - "employees"
+    - "revenue"
+  allowed_inflows:
+    - "flow.government_to_nonprofit_firm.grant"
+    - "flow.household_to_nonprofit_firm.donation"
+    - "flow.household_to_nonprofit_firm.fee"
+  allowed_outflows:
+    - "flow.nonprofit_firm_to_household.wage"
+    - "flow.nonprofit_firm_to_private_firm.overhead_procurement"
+  constraints:
+    - "grant_plus_ownsource_funding_capped_by_operating_need"
+    - "employees_vector_consistency"
+  objective: "policy_service"
+  notes: "Nonprofit establishments are funded by grants, donations, and fees under funding-gap caps."
+
+- id: "entity.firm.private_establishment"
+  class: "firm"
+  state_struct_paths:
+    - "src/econsim/types/firm.jl::Firm"
+  stocks:
+    - "cash"
+    - "inventory"
+    - "capital_stock"
+    - "loan_balance"
+    - "investment_loan"
+  allowed_inflows:
+    - "flow.gov_firm_to_private_firm.overhead_procurement"
+    - "flow.government_to_private_firm.grant"
+    - "flow.nonprofit_firm_to_private_firm.overhead_procurement"
+    - "flow.religious_firm_to_private_firm.overhead_procurement"
+  allowed_outflows:
+    - "flow.private_firm_to_government.corporate_tax"
+    - "flow.private_firm_to_household.wage"
+  constraints:
+    - "inventory_non_negative"
+    - "debt_service_consistency"
+  objective: "profit"
+  notes: "Private tradable-sector establishments receiving household, investment, contract-multiplier, and recirculation demand."
+
+- id: "entity.firm.religious_establishment"
+  class: "firm"
+  state_struct_paths:
+    - "src/econsim/types/firm.jl::Firm"
+  stocks:
+    - "cash"
+    - "employees"
+    - "revenue"
+  allowed_inflows:
+    - "flow.household_to_religious_firm.donation"
+  allowed_outflows:
+    - "flow.religious_firm_to_household.wage"
+    - "flow.religious_firm_to_private_firm.overhead_procurement"
+  constraints:
+    - "funding_capped_by_religious_gap"
+    - "employees_vector_consistency"
+  objective: "max_survival"
+  notes: "Religious establishments are funded primarily by household tithes/donations."
+
+- id: "entity.government.fiscal_authority"
+  class: "government"
+  state_struct_paths:
+    - "src/econsim/types/government.jl::Government"
+    - "src/econsim/types/economy.jl::GovtSpendingFlow"
+  stocks:
+    - "tax_revenue"
+    - "spending"
+    - "deficit"
+    - "debt"
+    - "monthly_eitc_spending"
+    - "monthly_snap_spending"
+    - "monthly_medicaid_spending"
+  allowed_inflows:
+    - "flow.contractor_firm_to_government.corporate_tax"
+    - "flow.household_to_government.income_tax"
+    - "flow.household_to_government.ui_payroll_tax"
+    - "flow.private_firm_to_government.corporate_tax"
+  allowed_outflows:
+    - "flow.government_to_contractor_firm.contract"
+    - "flow.government_to_contractor_firm.grant"
+    - "flow.government_to_gov_firm.payroll"
+    - "flow.government_to_household.stimulus_transfer"
+    - "flow.government_to_household.transfer"
+    - "flow.government_to_household.transfer_program"
+    - "flow.government_to_household.ui_benefit"
+    - "flow.government_to_nonprofit_firm.grant"
+    - "flow.government_to_private_firm.grant"
+  constraints:
+    - "deficit_equals_spending_minus_tax_revenue"
+    - "debt_evolves_from_deficit_with_floor_at_zero"
+    - "govt_flow_channel_shares_sum_to_one"
+  objective: "policy_service"
+  notes: "Fiscal authority collecting taxes and routing spending through payroll, grants, contracts, and transfers."
+
+- id: "entity.household.worker_household"
+  class: "household"
+  state_struct_paths:
+    - "src/econsim/types/household.jl::Household"
+  stocks:
+    - "wealth"
+    - "deposits"
+    - "income"
+    - "investment_wealth"
+    - "home_equity"
+  allowed_inflows:
+    - "flow.contractor_firm_to_household.wage"
+    - "flow.government_to_household.stimulus_transfer"
+    - "flow.government_to_household.transfer"
+    - "flow.government_to_household.transfer_program"
+    - "flow.government_to_household.ui_benefit"
+    - "flow.gov_firm_to_household.wage"
+    - "flow.nonprofit_firm_to_household.wage"
+    - "flow.private_firm_to_household.wage"
+    - "flow.religious_firm_to_household.wage"
+  allowed_outflows:
+    - "flow.household_to_government.income_tax"
+    - "flow.household_to_government.ui_payroll_tax"
+    - "flow.household_to_nonprofit_firm.donation"
+    - "flow.household_to_nonprofit_firm.fee"
+    - "flow.household_to_religious_firm.donation"
+  constraints:
+    - "wealth_non_negative_via_debit_wealth_guard"
+    - "labor_status_and_employment_flags_consistent"
+  objective: "utility"
+  notes: "Household sector receiving wages/transfers and paying taxes, donations, fees, and payroll contributions."
