@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beforeit-sim.local/registry/schemas/invariant_registry.schema.json",
+  "title": "BeforeIT Invariant Registry",
+  "description": "Registry of invariants and their executable enforcement paths.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/invariant_row"
+  },
+  "$defs": {
+    "invariant_id": {
+      "type": "string",
+      "pattern": "^inv\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)+$"
+    },
+    "entity_id": {
+      "type": "string",
+      "pattern": "^entity\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)+$"
+    },
+    "flow_id": {
+      "type": "string",
+      "pattern": "^flow\\.[a-z0-9_]+_to_[a-z0-9_]+\\.[a-z0-9_]+$"
+    },
+    "rule_id": {
+      "type": "string",
+      "pattern": "^rule\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)+$"
+    },
+    "invariant_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scope",
+        "severity",
+        "expression_description",
+        "test_path",
+        "tolerance",
+        "failure_message",
+        "linked_entity_ids",
+        "linked_flow_ids",
+        "linked_rule_ids"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/invariant_id"
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["step", "year", "run", "resume"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["P0", "P1", "P2", "P3"]
+        },
+        "expression_description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_path": {
+          "type": "string",
+          "pattern": "^test\\/.+\\.jl(?:::[A-Za-z_][A-Za-z0-9_!?]*)?$"
+        },
+        "tolerance": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "failure_message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linked_entity_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entity_id"
+          },
+          "uniqueItems": true
+        },
+        "linked_flow_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/flow_id"
+          },
+          "uniqueItems": true
+        },
+        "linked_rule_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule_id"
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}
