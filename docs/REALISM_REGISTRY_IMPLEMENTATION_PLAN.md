@@ -59,12 +59,14 @@ The registry system must:
 - `scripts/registry/generate_registry_docs.jl`
 - `scripts/registry/check_registry_coverage.jl`
 - `scripts/registry/run_sensitivity_smoke.jl`
+- `scripts/registry/run_promotion_gate.jl`
 
 ### Tests
 - `test/test_registry_sync.jl`
 - `test/test_registry_schema.jl`
 - `test/test_registry_invariants.jl`
 - `test/test_registry_directionality.jl`
+- `test/test_registry_promotion_gate.jl`
 
 ### Generated docs
 - `docs/registry/README.md`
@@ -248,13 +250,13 @@ Acceptance:
 - CI can detect stale generated registry docs.
 
 ### Phase 9: Promotion Gates
-- [ ] Add composite gate script combining:
+- [x] Add composite gate script combining:
   - Year-1 anchor closeness
   - Year-40 stability
   - registry schema/coverage
   - invariant pass
   - directional pass
-- [ ] Define pass/fail thresholds and release policy.
+- [x] Define pass/fail thresholds and release policy.
 
 Acceptance:
 - Single command produces promotion readiness result.
@@ -623,6 +625,41 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 9: Add composite promotion gate script and pass/fail thresholds.
+
+### 2026-02-20 (Phase 9 execution)
+- Date: 2026-02-20
+- Scope: Implement composite promotion gate command, codify hard-fail thresholds/release policy, and validate full gate execution.
+- Tasks completed:
+  - Implemented `scripts/registry/run_promotion_gate.jl` as a single-command composite gate for promotion readiness.
+  - Wired required gate checks for:
+    - Year-1 anchor closeness + Year-40 stability via `test/test_baseline_regression.jl`.
+    - registry schema/integrity via `scripts/registry/validate_registries.jl --strict-data`.
+    - runtime parameter coverage via `scripts/registry/check_registry_coverage.jl`.
+    - registry invariants via `test/test_registry_invariants.jl`.
+    - directional sensitivity via `test/test_registry_directionality.jl`.
+    - generated-doc freshness via `scripts/ci/check_generated_docs.sh`.
+  - Added `test/test_registry_promotion_gate.jl` to verify gate wiring and release-policy blocking behavior.
+  - Added `docs/registry/PROMOTION_GATE_POLICY.md` defining gate thresholds and release policy.
+  - Updated `docs/registry/README.md` to reference promotion-gate policy and command.
+  - Fixed an initial command-tokenization bug in the schema check (`validate_registries.jl --strict-data`) and revalidated.
+- Commands run:
+  - `julia --project=. test/test_registry_promotion_gate.jl`
+  - `julia --project=. scripts/registry/run_promotion_gate.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+- Results:
+  - `test/test_registry_promotion_gate.jl`: PASS (`Registry Promotion Gate | 32/32`).
+  - `scripts/registry/run_promotion_gate.jl`: PASS (`Promotion readiness: READY`; all required checks passed).
+  - `test/test_runtime_parameters.jl`: PASS (`Runtime Parameter Resolution | 18/18`).
+  - `scripts/scenarios/test_phase1_quick.jl`: PASS (completed full run and printed `✅ Done!` summary).
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: PASS (`Parameter reference is up to date.`).
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`: PASS (`Registry generated docs are up to date.`).
+- Blockers:
+  - None.
+- Next unchecked task:
+  - Phase 10: Labor/wage domain completion.
 
 ### Session Log Template
 - Date:
