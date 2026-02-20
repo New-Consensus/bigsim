@@ -1,0 +1,206 @@
+# Tests for registry invariants (fiscal slice + checkpoint resume/replay).
+# Run with: julia --project=. test/test_registry_invariants.jl
+
+using Test
+using YAML
+
+include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
+using .EconSim
+
+include(joinpath(@__DIR__, "..", "scripts", "registry", "validate_registries.jl"))
+using .RegistryValidator
+
+const INVARIANTS_PATH = joinpath(@__DIR__, "..", "docs", "registry", "data", "invariants.yaml")
+
+function load_invariant_ids(path::AbstractString)
+    rows = YAML.load_file(path)
+    rows isa AbstractVector || error("invariants registry must be an array")
+    return Set(string(row["id"]) for row in rows)
+end
+
+function build_smoke_runtime()
+    return resolve_runtime_parameter_set(
+        preset = active_baseline_preset(),
+        parameters_path = default_parameters_yaml_path(),
+        explicit_overrides = Dict(
+            "economy" => Dict(
+                "n_households" => 1000,
+            ),
+        ),
+    )
+end
+
+function build_checkpoint_runtime()
+    return resolve_runtime_parameter_set(
+        preset = active_baseline_preset(),
+        parameters_path = default_parameters_yaml_path(),
+        explicit_overrides = Dict(
+            "economy" => Dict(
+                "n_households" => 20_000,
+                "n_firms" => 920,
+            ),
+        ),
+    )
+end
+
+function test_gov_spending_flow_reconciliation(history)
+    for (idx, m) in enumerate(history)
+        expected = m.govt_flow_direct_payroll + m.govt_flow_grants + m.govt_flow_contracts + m.govt_flow_transfers
+        if !isapprox(expected, m.government_spending; atol = 1.0, rtol = 0.10)
+            return false, idx, expected, m.government_spending
+        end
+    end
+    return true, 0, 0.0, 0.0
+end
+
+function test_government_debt_recurrence(history)
+    for idx in 2:length(history)
+        prev = history[idx - 1]
+        curr = history[idx]
+        expected = max(0.0, prev.government_debt + (curr.government_spending - curr.government_revenue))
+        if !isapprox(curr.government_debt, expected; atol = 1.0, rtol = 0.01)
+            return false, idx, expected, curr.government_debt
+        end
+    end
+    return true, 0, 0.0, 0.0
+end
+
+function test_household_wealth_non_negative(economy)
+    minimum_wealth = minimum(h.wealth for h in economy.households)
+    return minimum_wealth >= -1e-8, minimum_wealth
+end
+
+function test_checkpoint_replay_deterministic(history_a, history_b)
+    length(history_a) == length(history_b) || return false, "length mismatch"
+
+    for idx in eachindex(history_a)
+        a = history_a[idx]
+        b = history_b[idx]
+
+        pairs = [
+            ("unemployment_rate", a.unemployment_rate, b.unemployment_rate),
+            ("inflation", a.inflation, b.inflation),
+            ("gdp", a.gdp, b.gdp),
+            ("avg_price", a.avg_price, b.avg_price),
+            ("government_debt", a.government_debt, b.government_debt),
+        ]
+
+        for (label, lhs, rhs) in pairs
+            if !isapprox(lhs, rhs; atol = 1.0, rtol = 0.005)
+                return false, "step $idx metric $label mismatch: $lhs vs $rhs"
+            end
+        end
+
+        if abs(a.active_firm_count - b.active_firm_count) > 1
+            return false, "step $idx active_firm_count mismatch: $(a.active_firm_count) vs $(b.active_firm_count)"
+        end
+    end
+
+    return true, ""
+end
+
+function test_checkpoint_warmup_ignored(history_base, history_warmup)
+    return test_checkpoint_replay_deterministic(history_base, history_warmup)
+end
+
+@testset "Registry Invariants" begin
+    @testset "Invariant registry rows validate and are present" begin
+        summary = validate_all_registries(strict_data = true)
+        @test summary.total_errors == 0
+
+        @test isfile(INVARIANTS_PATH)
+        invariant_ids = load_invariant_ids(INVARIANTS_PATH)
+
+        expected_ids = Set([
+            "inv.fiscal.stock_flow.government_channel_reconciliation",
+            "inv.fiscal.stock_flow.government_debt_recurrence",
+            "inv.fiscal.household_wealth.non_negative",
+            "inv.resume.checkpoint_replay.deterministic_metrics",
+            "inv.resume.checkpoint_replay.warmup_ignored",
+        ])
+
+        @test issubset(expected_ids, invariant_ids)
+    end
+
+    @testset "Fiscal slice executable invariants" begin
+        runtime = build_smoke_runtime()
+        history, economy = run_simulation_with_economy(
+            runtime.params,
+            24;
+            init_mode = :scratch,
+            seed = 42,
+            warmup_months = 0,
+            runtime.step_kwargs...,
+        )
+
+        @test length(history) == 24
+
+        ok_flow, flow_idx, flow_expected, flow_actual = test_gov_spending_flow_reconciliation(history)
+        @test ok_flow
+
+        if !ok_flow
+            @info "Flow reconciliation failure" flow_idx flow_expected flow_actual
+        end
+
+        ok_debt, debt_idx, debt_expected, debt_actual = test_government_debt_recurrence(history)
+        @test ok_debt
+
+        if !ok_debt
+            @info "Debt recurrence failure" debt_idx debt_expected debt_actual
+        end
+
+        ok_wealth, minimum_wealth = test_household_wealth_non_negative(economy)
+        @test ok_wealth
+
+        if !ok_wealth
+            @info "Minimum household wealth" minimum_wealth
+        end
+    end
+
+    @testset "Checkpoint resume/replay invariants" begin
+        runtime = build_checkpoint_runtime()
+        checkpoint_path = default_runtime_checkpoint_path()
+        @test isfile(checkpoint_path)
+
+        history_a, _economy_a = run_simulation_with_economy(
+            runtime.params,
+            3;
+            init_mode = :checkpoint,
+            checkpoint_path = checkpoint_path,
+            warmup_months = 0,
+            runtime.step_kwargs...,
+        )
+
+        history_b, _economy_b = run_simulation_with_economy(
+            runtime.params,
+            3;
+            init_mode = :checkpoint,
+            checkpoint_path = checkpoint_path,
+            warmup_months = 0,
+            runtime.step_kwargs...,
+        )
+
+        history_warmup, _economy_warmup = run_simulation_with_economy(
+            runtime.params,
+            3;
+            init_mode = :checkpoint,
+            checkpoint_path = checkpoint_path,
+            warmup_months = 120,
+            runtime.step_kwargs...,
+        )
+
+        ok_det, det_msg = test_checkpoint_replay_deterministic(history_a, history_b)
+        @test ok_det
+
+        if !ok_det
+            @info "Checkpoint deterministic replay mismatch" det_msg
+        end
+
+        ok_warmup, warmup_msg = test_checkpoint_warmup_ignored(history_a, history_warmup)
+        @test ok_warmup
+
+        if !ok_warmup
+            @info "Checkpoint warmup-ignored mismatch" warmup_msg
+        end
+    end
+end

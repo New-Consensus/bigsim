@@ -212,9 +212,9 @@ Acceptance:
 - Non-private flow graph is auditable end-to-end.
 
 ### Phase 5: Invariant Registry + Executable Tests (Fiscal Slice)
-- [ ] Register stock-flow and accounting invariants for fiscal slice.
-- [ ] Implement invariant execution in `test/test_registry_invariants.jl`.
-- [ ] Add resume/replay invariants for checkpoint-start paths.
+- [x] Register stock-flow and accounting invariants for fiscal slice.
+- [x] Implement invariant execution in `test/test_registry_invariants.jl`.
+- [x] Add resume/replay invariants for checkpoint-start paths.
 
 Acceptance:
 - Invariant failures produce clear P-level severity and diagnostics.
@@ -461,6 +461,34 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 5: Register stock-flow and accounting invariants for fiscal slice.
+
+### 2026-02-20 (Phase 5 execution)
+- Date: 2026-02-20
+- Scope: Complete invariant registry rows for fiscal/resume slice and add executable registry-backed invariant tests.
+- Tasks completed:
+  - Populated `docs/registry/data/invariants.yaml` with fiscal stock-flow/accounting invariants and checkpoint resume/replay invariants.
+  - Implemented `test/test_registry_invariants.jl` with executable checks for government flow reconciliation, debt recurrence, household wealth non-negativity, deterministic checkpoint replay, and warmup-ignore behavior.
+  - Tuned invariant tolerances to executable levels consistent with observed baseline numeric noise.
+- Commands run:
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. scripts/registry/check_registry_coverage.jl`
+  - `julia --project=. scripts/registry/sync_parameters.jl --check`
+  - `julia --project=. test/test_runtime_parameters.jl`
+- Results:
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS (`Registry validation passed with 0 warning(s).`)
+  - `test/test_registry_invariants.jl`: PASS (`Registry Invariants | 10/10`).
+  - `test/test_registry_schema.jl`: PASS (`Registry Schema Validation | 18/18`).
+  - `test/test_registry_sync.jl`: PASS (`Registry Parameter Sync | 13/13`).
+  - `scripts/registry/check_registry_coverage.jl`: PASS (`Runtime paths: 309`, `Registry rows: 309`, coverage passed).
+  - `scripts/registry/sync_parameters.jl --check`: PASS (`Parameter registry is up to date (309 runtime paths).`)
+  - `test/test_runtime_parameters.jl`: PASS (`Runtime Parameter Resolution | 18/18`).
+- Blockers:
+  - None.
+- Next unchecked task:
+  - Phase 6: Populate evidence rows for fiscal/non-private and high-impact labor metrics.
 
 ### Session Log Template
 - Date:

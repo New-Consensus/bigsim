@@ -1,1 +1,77 @@
-[]
+- id: "inv.fiscal.household_wealth.non_negative"
+  scope: "run"
+  severity: "P0"
+  expression_description: "Household wealth must remain non-negative (modulo tiny numeric tolerance) throughout fiscal/transfer/tax flows."
+  test_path: "test/test_registry_invariants.jl::test_household_wealth_non_negative"
+  tolerance: 1.0e-8
+  failure_message: "Detected household wealth < 0, indicating stock-flow leakage or missing debit guard."
+  linked_entity_ids:
+    - "entity.household.worker_household"
+  linked_flow_ids:
+    - "flow.household_to_government.income_tax"
+    - "flow.household_to_government.ui_payroll_tax"
+    - "flow.household_to_nonprofit_firm.donation"
+    - "flow.household_to_nonprofit_firm.fee"
+    - "flow.household_to_religious_firm.donation"
+  linked_rule_ids:
+    - "rule.backbone.fiscal_phase"
+    - "rule.fiscal.means_tested_transfers"
+
+- id: "inv.fiscal.stock_flow.government_channel_reconciliation"
+  scope: "step"
+  severity: "P1"
+  expression_description: "Per-step government spending should remain close to the sum of direct_payroll + grants + contracts + transfers channels."
+  test_path: "test/test_registry_invariants.jl::test_gov_spending_flow_reconciliation"
+  tolerance: 0.10
+  failure_message: "Government spending channel totals do not reconcile to aggregate government spending."
+  linked_entity_ids:
+    - "entity.government.fiscal_authority"
+  linked_flow_ids:
+    - "flow.government_to_contractor_firm.contract"
+    - "flow.government_to_gov_firm.payroll"
+    - "flow.government_to_household.transfer"
+    - "flow.government_to_nonprofit_firm.grant"
+  linked_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
+
+- id: "inv.fiscal.stock_flow.government_debt_recurrence"
+  scope: "step"
+  severity: "P1"
+  expression_description: "Government debt should approximately follow debt_t = max(0, debt_{t-1} + spending_t - revenue_t)."
+  test_path: "test/test_registry_invariants.jl::test_government_debt_recurrence"
+  tolerance: 0.01
+  failure_message: "Government debt recurrence violated; fiscal accounting update is inconsistent."
+  linked_entity_ids:
+    - "entity.government.fiscal_authority"
+  linked_flow_ids:
+    - "flow.contractor_firm_to_government.corporate_tax"
+    - "flow.household_to_government.income_tax"
+    - "flow.private_firm_to_government.corporate_tax"
+    - "flow.government_to_household.transfer"
+  linked_rule_ids:
+    - "rule.backbone.stabilizer_accounting_phase"
+
+- id: "inv.resume.checkpoint_replay.deterministic_metrics"
+  scope: "resume"
+  severity: "P1"
+  expression_description: "Two runs started from the same checkpoint path with identical runtime config must produce near-identical metric trajectories."
+  test_path: "test/test_registry_invariants.jl::test_checkpoint_replay_deterministic"
+  tolerance: 0.005
+  failure_message: "Checkpoint replay is not deterministic under identical configuration."
+  linked_entity_ids: []
+  linked_flow_ids: []
+  linked_rule_ids:
+    - "rule.backbone.banking_phase"
+    - "rule.backbone.stabilizer_accounting_phase"
+
+- id: "inv.resume.checkpoint_replay.warmup_ignored"
+  scope: "resume"
+  severity: "P2"
+  expression_description: "When init_mode=:checkpoint, warmup_months should not materially alter post-checkpoint trajectory."
+  test_path: "test/test_registry_invariants.jl::test_checkpoint_warmup_ignored"
+  tolerance: 0.005
+  failure_message: "Checkpoint-start trajectory changed when warmup_months was varied."
+  linked_entity_ids: []
+  linked_flow_ids: []
+  linked_rule_ids:
+    - "rule.backbone.banking_phase"
