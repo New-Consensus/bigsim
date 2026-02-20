@@ -753,14 +753,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.contract_revenue_cap"
   plausible_max: 4.5
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.contractor_stimulus_assumption"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Contractor revenue cap is a stabilization guardrail calibrated from procurement lag behavior, not a direct published target."
   id: "param.economy.sector_params.contract_revenue_cap"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.contractor_stimulus_channel"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -769,14 +771,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.contract_smoothing_weight"
   plausible_max: 2.55
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.contractor_stimulus_assumption"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Smoothing weight is a model translation of procurement execution lags and is not directly observable in one national statistic."
   id: "param.economy.sector_params.contract_smoothing_weight"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.contractor_stimulus_channel"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -785,14 +789,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.contract_stimulus_cap"
   plausible_max: 3.9000000000000004
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.contractor_stimulus_assumption"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Stimulus cap is an envelope chosen to keep contractor channel response in plausible multiplier ranges."
   id: "param.economy.sector_params.contract_stimulus_cap"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.contractor_stimulus_channel"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -801,14 +807,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.contract_stimulus_threshold"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.contractor_stimulus_assumption"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Unemployment trigger is calibrated to recession-onset behavior; no unique statutory threshold exists for this channel."
   id: "param.economy.sector_params.contract_stimulus_threshold"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.contractor_stimulus_channel"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -817,14 +825,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.contractor_employment_share"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.sector_employment_shares"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Contractor share uses procurement-heavy industry proxy because no canonical contractor-employment macro series exists."
   id: "param.economy.sector_params.contractor_employment_share"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.backbone.fiscal_phase"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -929,14 +939,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.government_employment_share"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.sector_employment_shares"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.economy.sector_params.government_employment_share"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.backbone.fiscal_phase"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1009,14 +1021,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.govt_contracts_share"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.govt_flow_channel_mix"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Government channel split is a model decomposition across payroll/grants/contracts/transfers rather than a single published ratio."
   id: "param.economy.sector_params.govt_contracts_share"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1025,14 +1039,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.govt_direct_payroll_share"
   plausible_max: 1.5
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.govt_flow_channel_mix"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Government channel split is a model decomposition across payroll/grants/contracts/transfers rather than a single published ratio."
   id: "param.economy.sector_params.govt_direct_payroll_share"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1041,14 +1057,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.govt_excess_stabilization_hold_share"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.govt_flow_channel_mix"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Holdback share is a policy buffer control without a direct one-to-one national benchmark."
   id: "param.economy.sector_params.govt_excess_stabilization_hold_share"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1057,14 +1075,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.govt_grants_share"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.govt_flow_channel_mix"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Government channel split is a model decomposition across payroll/grants/contracts/transfers rather than a single published ratio."
   id: "param.economy.sector_params.govt_grants_share"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1089,14 +1109,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.govt_transfers_share"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.govt_flow_channel_mix"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Government channel split is a model decomposition across payroll/grants/contracts/transfers rather than a single published ratio."
   id: "param.economy.sector_params.govt_transfers_share"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1105,14 +1127,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.nonprofit_employment_share"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.sector_employment_shares"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.economy.sector_params.nonprofit_employment_share"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.backbone.fiscal_phase"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1313,14 +1337,16 @@
 - runtime_group: "economy"
   runtime_path: "economy.sector_params.religious_employment_share"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.fiscal.2024.sector_employment_shares"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Religious employment share is anchored to nonprofit/church-employment studies and kept as a low-confidence slice."
   id: "param.economy.sector_params.religious_employment_share"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.backbone.fiscal_phase"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2929,14 +2955,16 @@
 - runtime_group: "labor_force"
   runtime_path: "labor_force.caregiver_to_unemployed"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.participation_transition_assumptions"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Caregiver re-entry is a calibrated transition rate; direct monthly micro-series is unavailable."
   id: "param.labor_force.caregiver_to_unemployed"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.participation_transitions"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2945,14 +2973,16 @@
 - runtime_group: "labor_force"
   runtime_path: "labor_force.contractor_layoff_dampening"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.layoff_rates_jolts"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Contractor dampening is a structural modifier layered on top of observed aggregate layoff rates."
   id: "param.labor_force.contractor_layoff_dampening"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.layoff_throttling"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -2961,14 +2991,16 @@
 - runtime_group: "labor_force"
   runtime_path: "labor_force.discouraged_to_unemployed_base"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.participation_transition_assumptions"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Discouraged-worker re-entry rates are calibrated to LFPR dynamics, not directly measured monthly transition probabilities."
   id: "param.labor_force.discouraged_to_unemployed_base"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.participation_transitions"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2977,14 +3009,16 @@
 - runtime_group: "labor_force"
   runtime_path: "labor_force.discouraged_to_unemployed_boom"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.participation_transition_assumptions"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Boom-state re-entry uplift is calibrated from historical labor-tightness episodes."
   id: "param.labor_force.discouraged_to_unemployed_boom"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.participation_transitions"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2993,14 +3027,16 @@
 - runtime_group: "labor_force"
   runtime_path: "labor_force.discouraged_to_unemployed_random"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.participation_transition_assumptions"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Random re-entry component is a residual term to prevent deterministic lock-in."
   id: "param.labor_force.discouraged_to_unemployed_random"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.participation_transitions"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -3057,14 +3093,16 @@
 - runtime_group: "labor_force"
   runtime_path: "labor_force.max_layoff_rate"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.layoff_rates_jolts"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.labor_force.max_layoff_rate"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.layoff_throttling"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -3073,14 +3111,16 @@
 - runtime_group: "labor_force"
   runtime_path: "labor_force.unemployed_to_discouraged_12mo"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.participation_transition_assumptions"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Long-duration discouragement escalation is behaviorally calibrated to long-term unemployment persistence."
   id: "param.labor_force.unemployed_to_discouraged_12mo"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.participation_transitions"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -3089,14 +3129,16 @@
 - runtime_group: "labor_force"
   runtime_path: "labor_force.unemployed_to_discouraged_6mo"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.participation_transition_assumptions"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Medium-duration discouragement escalation is behaviorally calibrated to long-term unemployment persistence."
   id: "param.labor_force.unemployed_to_discouraged_6mo"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.participation_transitions"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -3105,14 +3147,16 @@
 - runtime_group: "labor_force"
   runtime_path: "labor_force.unemployed_to_discouraged_base"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.participation_transition_assumptions"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Base discouragement rate is calibrated to match labor-force participation drawdowns in recessions."
   id: "param.labor_force.unemployed_to_discouraged_base"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.participation_transitions"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -3681,14 +3725,16 @@
 - runtime_group: "stimulus"
   runtime_path: "stimulus.ppp_eligibility_threshold"
   plausible_max: 1500.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.stimulus.2021.checks_ppp_crisis_programs"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.stimulus.ppp_eligibility_threshold"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.discretionary_checks_ppp"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -3713,14 +3759,16 @@
 - runtime_group: "stimulus"
   runtime_path: "stimulus.ppp_forgiveness_rate"
   plausible_max: 3.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.stimulus.2021.checks_ppp_crisis_programs"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.stimulus.ppp_forgiveness_rate"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.discretionary_checks_ppp"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -3745,14 +3793,16 @@
 - runtime_group: "stimulus"
   runtime_path: "stimulus.ppp_months_covered"
   plausible_max: 6.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.stimulus.2021.checks_ppp_crisis_programs"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.stimulus.ppp_months_covered"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.discretionary_checks_ppp"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -3793,14 +3843,16 @@
 - runtime_group: "stimulus"
   runtime_path: "stimulus.stimulus_check_amount"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.stimulus.2021.checks_ppp_crisis_programs"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.stimulus.stimulus_check_amount"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.discretionary_checks_ppp"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -3953,14 +4005,17 @@
 - runtime_group: "stimulus"
   runtime_path: "stimulus.stimulus_unemployment_trigger"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.stimulus.2024.ui_stabilizer_defaults"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.stimulus.stimulus_unemployment_trigger"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.ui_automatic_stabilizer"
+    - "rule.fiscal.discretionary_checks_ppp"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -4097,14 +4152,16 @@
 - runtime_group: "stimulus"
   runtime_path: "stimulus.ui_payroll_tax_rate"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.stimulus.2024.ui_stabilizer_defaults"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.stimulus.ui_payroll_tax_rate"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.ui_automatic_stabilizer"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4113,14 +4170,16 @@
 - runtime_group: "stimulus"
   runtime_path: "stimulus.ui_replacement_rate"
   plausible_max: 1.5
-  evidence_ids: []
+  evidence_ids:
+    - "ev.stimulus.2024.ui_stabilizer_defaults"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.stimulus.ui_replacement_rate"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.ui_automatic_stabilizer"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4129,14 +4188,16 @@
 - runtime_group: "stimulus"
   runtime_path: "stimulus.ui_weeks"
   plausible_max: 78.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.stimulus.2024.ui_stabilizer_defaults"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.stimulus.ui_weeks"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.ui_automatic_stabilizer"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -4481,14 +4542,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.eitc_income_threshold"
   plausible_max: 10.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.eitc_schedule"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.transfer.eitc_income_threshold"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4497,14 +4560,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.eitc_max_benefit_rate"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.eitc_schedule"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.transfer.eitc_max_benefit_rate"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4513,14 +4578,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.eitc_phase_in_rate"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.eitc_schedule"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.transfer.eitc_phase_in_rate"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4529,14 +4596,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.eitc_phase_out_rate"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.eitc_schedule"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.transfer.eitc_phase_out_rate"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4545,14 +4614,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.eitc_phase_out_start"
   plausible_max: 10.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.eitc_schedule"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.transfer.eitc_phase_out_start"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -4609,14 +4680,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.snap_baseline_unemployment"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.snap_program_design"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.transfer.snap_baseline_unemployment"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -4625,14 +4698,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.snap_benefit_reduction_rate"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.snap_program_design"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.transfer.snap_benefit_reduction_rate"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4657,14 +4732,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.snap_income_threshold"
   plausible_max: 10.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.snap_program_design"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.transfer.snap_income_threshold"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4673,14 +4750,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.snap_max_benefit"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.snap_program_design"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.transfer.snap_max_benefit"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -4689,14 +4768,16 @@
 - runtime_group: "transfer"
   runtime_path: "transfer.snap_recession_multiplier"
   plausible_max: 10.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.transfer.2024.snap_program_design"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Recession multiplier is a stylized response coefficient calibrated to counter-cyclical SNAP expansion patterns."
   id: "param.transfer.snap_recession_multiplier"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4817,14 +4898,17 @@
 - runtime_group: "wage"
   runtime_path: "wage.downward_stickiness"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.downward_wage_rigidity"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.wage.downward_stickiness"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.wage_pressure_from_slack"
+    - "rule.labor.reservation_wage_decay"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4849,14 +4933,16 @@
 - runtime_group: "wage"
   runtime_path: "wage.max_wage_increase"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.wage_growth_anchors"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.wage.max_wage_increase"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.wage_pressure_from_slack"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -4865,14 +4951,16 @@
 - runtime_group: "wage"
   runtime_path: "wage.min_wage"
   plausible_max: 1674.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.downward_wage_rigidity"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.wage.min_wage"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.reservation_wage_decay"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -4881,14 +4969,16 @@
 - runtime_group: "wage"
   runtime_path: "wage.reservation_decay_rate"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.downward_wage_rigidity"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Reservation-wage decay is behaviorally calibrated because micro-level monthly decay is not directly observed."
   id: "param.wage.reservation_decay_rate"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.reservation_wage_decay"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -4897,14 +4987,16 @@
 - runtime_group: "wage"
   runtime_path: "wage.reservation_premium"
   plausible_max: 10.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.downward_wage_rigidity"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "ASSUMPTION: Reservation premium is a stylized bargaining wedge calibrated to preserve realistic search frictions."
   id: "param.wage.reservation_premium"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.reservation_wage_decay"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -4913,14 +5005,16 @@
 - runtime_group: "wage"
   runtime_path: "wage.target_cola_monthly"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.wage_growth_anchors"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.wage.target_cola_monthly"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.cola_floor"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -4929,14 +5023,16 @@
 - runtime_group: "wage"
   runtime_path: "wage.wage_adjustment_speed"
   plausible_max: 1.0
-  evidence_ids: []
+  evidence_ids:
+    - "ev.labor.2024.wage_growth_anchors"
   linked_invariant_ids: []
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.wage.wage_adjustment_speed"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.wage_pressure_from_slack"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"

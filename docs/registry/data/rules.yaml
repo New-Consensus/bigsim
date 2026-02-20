@@ -1,74 +1,77 @@
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.households.income"
     - "state.banking_sector.capital"
     - "metric.bank_dividends"
-  touched_flows: []
   id: "rule.backbone.banking_phase"
-  phase: "Step 1-2b Banking"
   intent: "Reset household income, process banking income/expenses, and transmit policy-rate effects."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Income-reset regressions can silently inflate household income over time."
+  phase: "Step 1-2b Banking"
   expected_directions:
     - "Higher fed policy rates tighten borrowing conditions and slow credit-sensitive demand."
-  owner: "core-model"
   inputs:
     - "banking.*"
     - "fed.*"
   function_path: "src/econsim/step_phases.jl::banking_phase!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.fiscal.2024.sector_employment_shares"
+    - "ev.fiscal.2024.govt_flow_channel_mix"
   outputs:
     - "state.government.budget"
     - "state.households.transfers"
     - "metric.fiscal_impulse"
-  touched_flows: []
   id: "rule.backbone.fiscal_phase"
-  phase: "Step 8-9a3 Fiscal"
   intent: "Route taxes, transfers, grants, contracts, and payroll flows across sectors."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Flow-share accounting drift can break government-flow conservation semantics."
+  phase: "Step 8-9a3 Fiscal"
   expected_directions:
     - "Higher transfer/grant shares strengthen lower-income demand support in downturns."
-  owner: "core-model"
   inputs:
     - "economy.sector_params.*"
     - "transfer.*"
     - "nonprofit.*"
   function_path: "src/econsim/step_phases.jl::fiscal_phase!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "metric.home_price_to_income"
     - "metric.avg_price"
     - "state.firms.revenue"
-  touched_flows: []
   id: "rule.backbone.housing_goods_phase"
-  phase: "Step 9b-12 Housing/Goods"
   intent: "Couple housing dynamics with goods-market clearing and demand allocation."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Housing-demand feedback loops can amplify revenue volatility if unclamped."
+  phase: "Step 9b-12 Housing/Goods"
   expected_directions:
     - "Higher demand-price elasticity dampens inflation spikes from shortages."
-  owner: "core-model"
   inputs:
     - "housing_market.*"
     - "market.*"
     - "inventory.*"
     - "economy.sector_params.*"
   function_path: "src/econsim/step_phases.jl::housing_and_goods_phase!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.output"
     - "state.firms.inventory"
     - "metric.avg_price"
-  touched_flows: []
   id: "rule.backbone.production_phase"
-  phase: "Step 3-5f Production"
   intent: "Apply credit access, production, and near-term labor-demand dynamics."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Inventory-credit misalignment can generate unstable boom-bust production cycles."
+  phase: "Step 3-5f Production"
   expected_directions:
     - "Easier credit and higher productivity increase output and reduce short-run stockout risk."
-  owner: "core-model"
   inputs:
     - "credit.*"
     - "investment.*"
@@ -77,20 +80,20 @@
     - "inventory.*"
     - "job_search.*"
   function_path: "src/econsim/step_phases.jl::production_phase!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.cash"
     - "state.firms.capital"
     - "metric.active_firm_count"
-  touched_flows: []
   id: "rule.backbone.profit_investment_phase"
-  phase: "Step 13-14 Profit/Investment"
   intent: "Translate firm revenue into profits, investment, leverage evolution, and entry/exit."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Debt-financed expansion can create insolvency cascades under shocks."
+  phase: "Step 13-14 Profit/Investment"
   expected_directions:
     - "Lower investment thresholds raise capex frequency and medium-run capacity growth."
-  owner: "core-model"
   inputs:
     - "investment.*"
     - "firm_debt.*"
@@ -98,20 +101,23 @@
     - "firm_dynamics.*"
     - "banking.*"
   function_path: "src/econsim/step_phases.jl::profit_and_investment_phase!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.stimulus.2024.ui_stabilizer_defaults"
+    - "ev.stimulus.2021.checks_ppp_crisis_programs"
   outputs:
     - "state.government.debt"
     - "state.fed.balance_sheet"
     - "metric.inflation"
-  touched_flows: []
   id: "rule.backbone.stabilizer_accounting_phase"
-  phase: "Step 15-17 Stabilizer/Accounting"
   intent: "Apply stabilizers, Fed/QE actions, and period-close accounting updates."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Accounting close regressions can hide policy-flow inconsistencies."
+  phase: "Step 15-17 Stabilizer/Accounting"
   expected_directions:
     - "More forceful stabilizers reduce demand-collapse persistence in deep slumps."
-  owner: "core-model"
   inputs:
     - "stimulus.*"
     - "fed.*"
@@ -119,173 +125,176 @@
     - "bailout.*"
     - "foreclosure.*"
   function_path: "src/econsim/step_phases.jl::stabilizer_and_accounting_phase!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.labor.2024.wage_growth_anchors"
+    - "ev.labor.2024.participation_transition_assumptions"
   outputs:
     - "metric.unemployment_rate"
     - "metric.avg_wage"
     - "state.households.employed"
-  touched_flows: []
   id: "rule.backbone.wage_labor_phase"
-  phase: "Step 6-7b Wage/Labor"
   intent: "Update wage pressure, labor matching, and participation-state transitions."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Over-aggressive hiring/layoff dynamics can destabilize unemployment path continuity."
+  phase: "Step 6-7b Wage/Labor"
   expected_directions:
     - "Higher wage adjustment speeds increase wage responsiveness and inflation pressure."
-  owner: "core-model"
   inputs:
     - "wage.*"
     - "labor_force.*"
   function_path: "src/econsim/step_phases.jl::wage_and_labor_phase!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.banking_sector.credit_cycle_state"
-  touched_flows: []
   id: "rule.credit.credit_cycle_procyclicality"
-  phase: "Credit and Investment Rules"
   intent: "Updates credit-cycle stance used by lending and risk controls."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Credit-cycle overshoot can trigger abrupt lending contractions."
+  phase: "Credit and Investment Rules"
   expected_directions:
     - "Higher procyclicality amplifies boom-bust leverage dynamics."
-  owner: "core-model"
   inputs:
     - "banking.credit_procyclicality"
     - "banking.max_ltv_base"
   function_path: "src/econsim/presets/real_us_economy.jl::update_credit_cycle!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.cash"
     - "state.firms.default_flags"
-  touched_flows: []
   id: "rule.credit.loan_servicing_pressure"
-  phase: "Credit and Investment Rules"
   intent: "Processes monthly debt service and updates default pressure on borrowers."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Incorrect payment ordering can suppress realized default risk."
+  phase: "Credit and Investment Rules"
   expected_directions:
     - "Higher effective borrowing costs increase debt-service distress."
-  owner: "core-model"
   inputs:
     - "fed.*"
     - "credit.spread"
   function_path: "src/econsim/credit.jl::process_loan_payments!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.debt"
     - "state.banking_sector.loans"
-  touched_flows: []
   id: "rule.credit.working_capital_lending"
-  phase: "Credit and Investment Rules"
   intent: "Originates firm working-capital loans under collateral and size constraints."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Loose constraints can over-leverage weak firms before downturns."
+  phase: "Credit and Investment Rules"
   expected_directions:
     - "Easier lending constraints reduce liquidity-driven layoffs and exits."
-  owner: "core-model"
   inputs:
     - "credit.max_loan_to_value"
     - "credit.max_single_loan"
   function_path: "src/econsim/credit.jl::process_loan_requests!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.banking_sector.capital"
     - "state.government.debt"
-  touched_flows: []
   id: "rule.fed.bank_recap_failure_handling"
-  phase: "Fed and Financial Backstop Rules"
   intent: "Recapitalizes weak banks under configured tier thresholds and coverage rates."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Insufficient recap logic can prolong banking-sector insolvency spirals."
+  phase: "Fed and Financial Backstop Rules"
   expected_directions:
     - "More aggressive recap reduces credit-crunch duration in systemic stress."
-  owner: "core-model"
   inputs:
     - "bailout.tier1_threshold"
     - "bailout.tier2_threshold"
     - "bailout.tier3_coverage"
     - "banking.target_capital_ratio"
   function_path: "src/econsim/types/federal_reserve.jl::process_bank_bailouts!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.interest_rate"
-  touched_flows: []
   id: "rule.fed.corporate_rate_passthrough"
-  phase: "Fed and Financial Backstop Rules"
   intent: "Maps policy-rate stance plus risk premia to corporate borrowing rates."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Pass-through underestimation can mute credit-cycle stress signals."
+  phase: "Fed and Financial Backstop Rules"
   expected_directions:
     - "Higher spreads raise firm debt service and refinancing pressure."
-  owner: "core-model"
   inputs:
     - "fed.corporate_spread_base"
     - "fed.fed_funds_rate"
   function_path: "src/econsim/types/federal_reserve.jl::get_corporate_rate"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.housing_market.price_index"
     - "metric.home_price_to_income"
-  touched_flows: []
   id: "rule.fed.foreclosure_fire_sale_loop"
-  phase: "Fed and Financial Backstop Rules"
   intent: "Applies foreclosure-driven fire-sale price impacts to housing market valuations."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Uncapped fire-sale propagation can create unrealistic price crashes."
+  phase: "Fed and Financial Backstop Rules"
   expected_directions:
     - "Stronger fire-sale coefficients increase housing-bust persistence."
-  owner: "core-model"
   inputs:
     - "foreclosure.fire_sale_price_impact"
     - "foreclosure.max_monthly_price_impact"
   function_path: "src/econsim/types/federal_reserve.jl::apply_fire_sale_impact!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.housing_market.mortgage_rate"
-  touched_flows: []
   id: "rule.fed.mortgage_rate_passthrough"
-  phase: "Fed and Financial Backstop Rules"
   intent: "Maps policy-rate stance plus spreads to mortgage borrowing rates."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Spread pass-through bugs can break monetary transmission realism."
+  phase: "Fed and Financial Backstop Rules"
   expected_directions:
     - "Wider mortgage spreads tighten housing credit for the same policy rate."
-  owner: "core-model"
   inputs:
     - "fed.mortgage_spread"
     - "fed.fed_funds_rate"
   function_path: "src/econsim/types/federal_reserve.jl::get_mortgage_rate"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.fed.qe_state"
     - "state.fed.balance_sheet"
-  touched_flows: []
   id: "rule.fed.qe_activation_taper"
-  phase: "Fed and Financial Backstop Rules"
   intent: "Transitions QE state machine based on unemployment/rate triggers and taper logic."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "QE state-transition bugs can trap policy in unintended regimes."
+  phase: "Fed and Financial Backstop Rules"
   expected_directions:
     - "More aggressive QE activation supports liquidity in crisis states."
-  owner: "core-model"
   inputs:
     - "qe.trigger_rate"
     - "qe.trigger_unemployment"
     - "qe.taper_*"
   function_path: "src/econsim/types/federal_reserve.jl::update_qe_state!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.fed.fed_funds_rate"
     - "metric.inflation"
-  touched_flows: []
   id: "rule.fed.taylor_emergency_policy"
-  phase: "Fed and Financial Backstop Rules"
   intent: "Updates policy rate using Taylor-style and emergency cut conditions."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Delayed cuts can deepen downturn unemployment and defaults."
+  phase: "Fed and Financial Backstop Rules"
   expected_directions:
     - "Faster emergency cuts improve liquidity and reduce crisis persistence."
-  owner: "core-model"
   inputs:
     - "fed.normal_rate"
     - "fed.rate_floor"
@@ -295,434 +304,457 @@
     - "fed.inflation_target"
     - "fed.neutral_unemployment"
   function_path: "src/econsim/types/federal_reserve.jl::update_fed_rate!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.fiscal.2024.contractor_stimulus_assumption"
   outputs:
     - "state.contractor_firms.revenue"
     - "metric.unemployment_rate"
-  touched_flows: []
   id: "rule.fiscal.contractor_stimulus_channel"
-  phase: "Fiscal and Transfer Rules"
   intent: "Adds contractor-demand stimulus when unemployment exceeds configured thresholds."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Stimulus overshoot can overheat contractor revenue under mild shocks."
+  phase: "Fiscal and Transfer Rules"
   expected_directions:
     - "Stronger contractor stimulus dampens recessionary employment losses."
-  owner: "core-model"
   inputs:
     - "economy.sector_params.contract_stimulus_threshold"
     - "economy.sector_params.contract_stimulus_cap"
     - "economy.sector_params.contract_smoothing_weight"
   function_path: "src/econsim/step_phases.jl::housing_and_goods_phase!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.stimulus.2021.checks_ppp_crisis_programs"
   outputs:
     - "state.households.income"
     - "state.firms.cash"
     - "state.government.debt"
-  touched_flows: []
   id: "rule.fiscal.discretionary_checks_ppp"
-  phase: "Fiscal and Transfer Rules"
   intent: "Applies discretionary checks and PPP-style support during crisis periods."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Poor targeting can increase debt cost with limited stabilization benefit."
+  phase: "Fiscal and Transfer Rules"
   expected_directions:
     - "Larger discretionary support offsets deep demand collapses."
-  owner: "core-model"
   inputs:
     - "stimulus.stimulus_check_amount"
     - "stimulus.enhanced_ui_*"
     - "stimulus.ppp_*"
   function_path: "src/econsim/step_phases.jl::stabilizer_and_accounting_phase!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.fiscal.2024.govt_flow_channel_mix"
+    - "ev.fiscal.2024.sector_employment_shares"
   outputs:
     - "state.government.spending_flows"
-  touched_flows: []
   id: "rule.fiscal.government_flow_allocation"
-  phase: "Fiscal and Transfer Rules"
   intent: "Allocates government spending across payroll, grants, contracts, and transfers."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Share normalization drift can misstate effective fiscal impulse composition."
+  phase: "Fiscal and Transfer Rules"
   expected_directions:
     - "Reweighting government shares changes demand transmission channels."
-  owner: "core-model"
   inputs:
     - "economy.sector_params.govt_*_share"
   function_path: "src/econsim/step_phases.jl::fiscal_phase!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.transfer.2024.eitc_schedule"
+    - "ev.transfer.2024.snap_program_design"
   outputs:
     - "state.households.transfer_income"
     - "metric.transfer_outlays"
-  touched_flows: []
   id: "rule.fiscal.means_tested_transfers"
-  phase: "Fiscal and Transfer Rules"
   intent: "Computes EITC/SNAP/Medicaid-style means-tested transfers."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Eligibility logic regressions can silently misallocate transfer support."
+  phase: "Fiscal and Transfer Rules"
   expected_directions:
     - "More generous transfers raise low-income consumption floors."
-  owner: "core-model"
   inputs:
     - "transfer.eitc_*"
     - "transfer.snap_*"
     - "transfer.medicaid_*"
   function_path: "src/econsim/step.jl::process_government_transfers!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.stimulus.2024.ui_stabilizer_defaults"
   outputs:
     - "state.households.ui_income"
     - "state.government.debt"
-  touched_flows: []
   id: "rule.fiscal.ui_automatic_stabilizer"
-  phase: "Fiscal and Transfer Rules"
   intent: "Applies UI stabilizer settings as part of recession response pipeline."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "UI accounting drift can understate fiscal burden during long slumps."
+  phase: "Fiscal and Transfer Rules"
   expected_directions:
     - "Higher UI replacement dampens income shocks for unemployed households."
-  owner: "core-model"
   inputs:
     - "stimulus.ui_enabled"
     - "stimulus.ui_replacement_rate"
     - "stimulus.ui_weeks"
     - "stimulus.ui_payroll_tax_rate"
   function_path: "src/econsim/step_phases.jl::stabilizer_and_accounting_phase!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.households.desired_consumption"
     - "metric.consumption"
-  touched_flows: []
   id: "rule.goods.desired_consumption"
-  phase: "Goods and Demand Rules"
   intent: "Compute household desired consumption from income, wealth, and MPC controls."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Excessive wealth draw can destabilize household balance-sheet paths."
+  phase: "Goods and Demand Rules"
   expected_directions:
     - "Higher consumption-floor settings support demand during recessions."
-  owner: "core-model"
   inputs:
     - "market.consumption_floor_pct"
     - "market.wealth_draw_rate"
     - "market.mpc_investment_floor"
     - "market.mpc_investment_offset"
   function_path: "src/econsim/markets/goods_market.jl::calculate_desired_consumption"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.inventory"
     - "metric.inventory_months"
-  touched_flows: []
   id: "rule.goods.inventory_replenishment"
-  phase: "Goods and Demand Rules"
   intent: "Coordinate inventory target replenishment with production and financing decisions."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Over-replenishment can absorb excessive working capital and increase fragility."
+  phase: "Goods and Demand Rules"
   expected_directions:
     - "Higher target inventory months raise buffer stocks against demand shocks."
-  owner: "core-model"
   inputs:
     - "inventory.target_months"
     - "inventory.replenishment_speed"
     - "inventory.production_buffer"
     - "inventory.min_demand_fraction"
   function_path: "src/econsim/step_phases.jl::production_phase!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.revenue"
     - "state.firms.inventory"
-  touched_flows: []
   id: "rule.goods.price_based_allocation"
-  phase: "Goods and Demand Rules"
   intent: "Allocate household demand across firms based on relative prices."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Allocation pathologies can starve viable firms despite available demand."
+  phase: "Goods and Demand Rules"
   expected_directions:
     - "Higher price sensitivity intensifies competitive pressure on markups."
-  owner: "core-model"
   inputs:
     - "market.price_sensitivity"
   function_path: "src/econsim/markets/goods_market.jl::allocate_demand_by_price!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "metric.avg_price"
     - "state.firms.sales"
-  touched_flows: []
   id: "rule.goods.price_elasticity_scaling"
-  phase: "Goods and Demand Rules"
   intent: "Clear goods market using elasticity-aware demand and firm supply constraints."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Incorrect elasticity sign can invert price-quantity response."
+  phase: "Goods and Demand Rules"
   expected_directions:
     - "More negative elasticity reduces inflation amplitude under supply stress."
-  owner: "core-model"
   inputs:
     - "market.demand_price_elasticity"
   function_path: "src/econsim/markets/goods_market.jl::clear_goods_market!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.households.actual_consumption"
     - "metric.stockout_rate"
-  touched_flows: []
   id: "rule.goods.rationing_threshold"
-  phase: "Goods and Demand Rules"
   intent: "Switch between unconstrained and rationed clearing regimes during shortages."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Misconfigured thresholds can hide chronic supply shortages."
+  phase: "Goods and Demand Rules"
   expected_directions:
     - "Lower rationing thresholds trigger shortage rationing earlier."
-  owner: "core-model"
   inputs:
     - "market.rationing_threshold"
   function_path: "src/econsim/markets/goods_market.jl::clear_goods_market!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.households.mortgage_balance"
     - "metric.delinquency_rate"
-  touched_flows: []
   id: "rule.housing.mortgage_burden_and_delinquency"
-  phase: "Housing Rules"
   intent: "Processes mortgage payments and delinquency progression for owner households."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Payment handling bugs can mask distress in housing-finance channels."
+  phase: "Housing Rules"
   expected_directions:
     - "Higher mortgage burden raises delinquency and foreclosure risk."
-  owner: "core-model"
   inputs:
     - "housing_market.mortgage_rate"
     - "housing_market.foreclosure_months"
   function_path: "src/econsim/types/housing_market.jl::process_mortgage_payment!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.housing_market.total_mortgage_debt"
-  touched_flows: []
   id: "rule.housing.mortgage_pool_refresh"
-  phase: "Housing Rules"
   intent: "Refreshes housing turnover and associated mortgage-stock continuity."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Turnover underflow can cause unrealistic mortgage-stock decay."
+  phase: "Housing Rules"
   expected_directions:
     - "Higher turnover stabilizes mortgage-stock refresh dynamics."
-  owner: "core-model"
   inputs:
     - "housing_market.housing_turnover_rate"
   function_path: "src/econsim/types/housing_market.jl::process_housing_turnover!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "metric.home_price_to_income"
     - "state.housing_market.price_index"
-  touched_flows: []
   id: "rule.housing.price_bubble_crash_dynamics"
-  phase: "Housing Rules"
   intent: "Evolves housing prices, bubble state, and crash dynamics from market signals."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Unbounded momentum can produce non-credible housing trajectories."
+  phase: "Housing Rules"
   expected_directions:
     - "Higher momentum and weaker crash brakes increase boom-bust amplitude."
-  owner: "core-model"
   inputs:
     - "housing_market.base_appreciation"
     - "housing_market.bubble_*"
     - "housing_market.crash_*"
     - "housing_market.speculation_momentum"
   function_path: "src/econsim/types/housing_market.jl::update_housing_market!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "metric.homeownership_rate"
     - "state.households.homeowner"
-  touched_flows: []
   id: "rule.housing.renter_to_owner_flow"
-  phase: "Housing Rules"
   intent: "Transitions eligible renters into homeownership under credit and affordability limits."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Loose entry criteria can overstate ownership transitions in stress states."
+  phase: "Housing Rules"
   expected_directions:
     - "Higher purchase rates increase ownership and mortgage origination flow."
-  owner: "core-model"
   inputs:
     - "housing_market.home_purchase_rate"
     - "housing_market.homeownership_rate"
     - "housing_market.min_employment_months_to_buy"
     - "housing_market.base_price_to_income"
   function_path: "src/econsim/types/housing_market.jl::process_home_purchases!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "metric.consumption"
     - "state.housing_market.wealth_effect"
-  touched_flows: []
   id: "rule.housing.wealth_effect_on_demand"
-  phase: "Housing Rules"
   intent: "Converts housing wealth changes into consumption-demand effects."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Asymmetric-loss handling bugs can distort crash transmission severity."
+  phase: "Housing Rules"
   expected_directions:
     - "Stronger wealth effects increase demand cyclicality through housing channel."
-  owner: "core-model"
   inputs:
     - "housing_market.wealth_effect_mpc"
     - "housing_market.wealth_effect_loss_mult"
   function_path: "src/econsim/types/housing_market.jl::calculate_housing_wealth_effect"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.capital"
     - "metric.productivity_growth"
-  touched_flows: []
   id: "rule.investment.capital_accumulation"
-  phase: "Credit and Investment Rules"
   intent: "Executes investment and depreciation updates to firm capital stock."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Depreciation/investment mis-ordering can overstate long-run capacity."
+  phase: "Credit and Investment Rules"
   expected_directions:
     - "Higher net investment improves medium-run productive capacity."
-  owner: "core-model"
   inputs:
     - "investment.investment_rate"
     - "investment.depreciation_rate"
     - "investment.capital_cost_base"
   function_path: "src/econsim/dynamics/investment.jl::run_investment_phase!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.cash"
     - "state.firms.debt"
-  touched_flows: []
   id: "rule.investment.financing_mix"
-  phase: "Credit and Investment Rules"
   intent: "Splits investment financing between internal cash and external borrowing."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Financing mix errors can violate leverage constraints and accounting consistency."
+  phase: "Credit and Investment Rules"
   expected_directions:
     - "Higher leverage ceilings expand debt-financed investment share."
-  owner: "core-model"
   inputs:
     - "investment.internal_finance_rate"
     - "investment.max_leverage"
   function_path: "src/econsim/dynamics/investment.jl::calculate_financing"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.investment_intent"
-  touched_flows: []
   id: "rule.investment.trigger_logic"
-  phase: "Credit and Investment Rules"
   intent: "Determines whether firms trigger investment from profitability and capacity gaps."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Threshold bugs can stall investment despite persistent excess demand."
+  phase: "Credit and Investment Rules"
   expected_directions:
     - "Lower investment thresholds increase capex trigger frequency."
-  owner: "core-model"
   inputs:
     - "investment.profit_threshold"
     - "investment.capacity_gap_threshold"
     - "investment.capital_productivity"
   function_path: "src/econsim/dynamics/investment.jl::should_invest"
-- touched_entities: []
+- evidence_ids:
+    - "ev.labor.2024.wage_growth_anchors"
   outputs:
     - "state.firms.wage_offer"
     - "metric.avg_wage"
-  touched_flows: []
   id: "rule.labor.cola_floor"
-  phase: "Labor Rules"
   intent: "Apply COLA-style wage floor logic for baseline institutional wage inertia."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Overly rigid COLA floors can impede labor-market clearing in downturns."
+  phase: "Labor Rules"
   expected_directions:
     - "Higher COLA floors stabilize nominal demand while tightening firm margins."
-  owner: "core-model"
   inputs:
     - "wage.target_cola_monthly"
     - "wage.cola_*"
   function_path: "src/econsim/step_phases.jl::wage_and_labor_phase!"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.firms.target_employees"
-  touched_flows: []
   id: "rule.labor.demand_targeted_staffing"
-  phase: "Labor Rules"
   intent: "Compute target firm staffing from demand signals and capacity buffers."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Target-staffing overshoot can drive excessive hiring volatility."
+  phase: "Labor Rules"
   expected_directions:
     - "Higher output buffers increase target staffing and demand responsiveness."
-  owner: "core-model"
   inputs:
     - "economy.output_buffer"
     - "state.firms.demand"
   function_path: "src/econsim/markets/labor_market.jl::calculate_target_employees"
-- touched_entities: []
-  outputs:
+- outputs:
     - "state.households.employed"
     - "state.firms.employees"
-  touched_flows: []
   id: "rule.labor.hiring_frictions"
-  phase: "Labor Rules"
   intent: "Match unemployed households to open roles subject to hiring frictions."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Low-friction matching can unrealistically collapse unemployment to zero."
+  phase: "Labor Rules"
   expected_directions:
     - "Stronger frictions preserve a frictional unemployment floor."
-  owner: "core-model"
   inputs:
     - "wage.*"
     - "state.households.job_search"
   function_path: "src/econsim/markets/labor_market.jl::process_hiring!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.labor.2024.layoff_rates_jolts"
   outputs:
     - "state.households.employed"
     - "metric.unemployment_rate"
-  touched_flows: []
   id: "rule.labor.layoff_throttling"
-  phase: "Labor Rules"
   intent: "Apply layoff decisions with policy dampening and labor-force constraints."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Layoff throttles that are too strict can delay required reallocation."
+  phase: "Labor Rules"
   expected_directions:
     - "Lower layoff caps damp unemployment spikes during negative shocks."
-  owner: "core-model"
   inputs:
     - "labor_force.max_layoff_rate"
     - "labor_force.contractor_layoff_dampening"
   function_path: "src/econsim/markets/labor_market.jl::process_layoffs!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.labor.2024.participation_transition_assumptions"
   outputs:
     - "state.households.labor_status"
     - "metric.labor_force_participation"
-  touched_flows: []
   id: "rule.labor.participation_transitions"
-  phase: "Labor Rules"
   intent: "Transition households across employed, unemployed, caregiver, and discouraged states."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Transition-probability drift can decouple measured and true labor slack."
+  phase: "Labor Rules"
   expected_directions:
     - "Higher discouraged-worker transition rates lower measured labor-force participation."
-  owner: "core-model"
   inputs:
     - "labor_force.*"
   function_path: "src/econsim/step.jl::process_labor_transitions!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.labor.2024.downward_wage_rigidity"
   outputs:
     - "state.households.reservation_wage"
     - "metric.unemployment_rate"
-  touched_flows: []
   id: "rule.labor.reservation_wage_decay"
-  phase: "Labor Rules"
   intent: "Update household reservation wages as unemployment spells evolve."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Incorrect decay bounds can trap agents above feasible wage offers."
+  phase: "Labor Rules"
   expected_directions:
     - "Slower reservation-wage decay increases unemployment persistence."
-  owner: "core-model"
   inputs:
     - "wage.reservation_premium"
     - "wage.reservation_decay_rate"
     - "wage.min_wage"
   function_path: "src/econsim/dynamics/wage_dynamics.jl::update_reservation_wages!"
-- touched_entities: []
+- evidence_ids:
+    - "ev.labor.2024.wage_growth_anchors"
+    - "ev.labor.2024.downward_wage_rigidity"
   outputs:
     - "state.firms.wage_offer"
     - "metric.avg_wage"
-  touched_flows: []
   id: "rule.labor.wage_pressure_from_slack"
-  phase: "Labor Rules"
   intent: "Adjust offered wages based on labor-market tightness and wage policy parameters."
+  owner: "core-model"
+  touched_entities: []
+  touched_flows: []
   failure_modes:
     - "Unbounded wage responses can create unstable wage-price dynamics."
+  phase: "Labor Rules"
   expected_directions:
     - "Faster wage adjustment raises nominal wage responsiveness to labor tightness."
-  owner: "core-model"
   inputs:
     - "wage.wage_adjustment_speed"
     - "wage.max_wage_increase"

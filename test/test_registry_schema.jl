@@ -439,4 +439,43 @@ end
             @test any(occursin("unresolved entity id `entity.firm.missing_establishment`", err) for err in flow_report.errors)
         end
     end
+
+    @testset "Rule evidence links fail validation when orphaned" begin
+        source_schema_dir = joinpath(@__DIR__, "..", "docs", "registry", "schemas")
+        source_data_dir = joinpath(@__DIR__, "..", "docs", "registry", "data")
+
+        mktempdir() do tmp
+            tmp_schema_dir = joinpath(tmp, "schemas")
+            tmp_data_dir = joinpath(tmp, "data")
+            mkpath(tmp_schema_dir)
+            mkpath(tmp_data_dir)
+
+            for file_name in EXPECTED_SCHEMA_FILES
+                cp(joinpath(source_schema_dir, file_name), joinpath(tmp_schema_dir, file_name); force = true)
+            end
+
+            for file_name in EXPECTED_DATA_FILES
+                cp(joinpath(source_data_dir, file_name), joinpath(tmp_data_dir, file_name); force = true)
+            end
+
+            rules_path = joinpath(tmp_data_dir, "rules.yaml")
+            rules_text = read(rules_path, String)
+            broken_text = replace(
+                rules_text,
+                "ev.fiscal.2024.sector_employment_shares" => "ev.fiscal.2024.missing_series",
+                count = 1,
+            )
+            write(rules_path, broken_text)
+
+            summary = validate_all_registries(
+                schema_dir = tmp_schema_dir,
+                data_dir = tmp_data_dir,
+                strict_data = true,
+            )
+
+            @test summary.total_errors > 0
+            rule_report = only([r for r in summary.reports if r.registry == "rule_registry"])
+            @test any(occursin("unresolved evidence id `ev.fiscal.2024.missing_series`", err) for err in rule_report.errors)
+        end
+    end
 end

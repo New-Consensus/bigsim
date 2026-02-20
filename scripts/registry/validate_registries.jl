@@ -753,6 +753,7 @@ function _validate_cross_registry_integrity!(
     # Rule links
     _validate_id_refs!(report_lookup, "rule_registry", rule_rows, "touched_entities", entity_ids, "entity")
     _validate_id_refs!(report_lookup, "rule_registry", rule_rows, "touched_flows", flow_ids, "flow")
+    _validate_id_refs!(report_lookup, "rule_registry", rule_rows, "evidence_ids", evidence_ids, "evidence")
 
     # Entity links
     _validate_id_refs!(report_lookup, "entity_registry", entity_rows, "allowed_inflows", flow_ids, "flow")

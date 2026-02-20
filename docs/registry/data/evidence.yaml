@@ -1,1 +1,209 @@
-[]
+- value_or_range: "Government ~13-15%; nonprofit ~8-11%; religious establishments ~1-2%; contractor proxy ~4-8%."
+  mapped_rule_ids:
+    - "rule.backbone.fiscal_phase"
+    - "rule.fiscal.government_flow_allocation"
+  confidence: "medium"
+  source_type: "dataset"
+  id: "ev.fiscal.2024.sector_employment_shares"
+  measurement_definition: "Share of payroll employment by sector used to initialize non-private labor slices."
+  notes: "Contractor share is proxy-based because national contractor headcount is not directly reported as a single macro series."
+  geography: "US"
+  mapped_param_ids:
+    - "param.economy.sector_params.contractor_employment_share"
+    - "param.economy.sector_params.government_employment_share"
+    - "param.economy.sector_params.nonprofit_employment_share"
+    - "param.economy.sector_params.religious_employment_share"
+  citation: "U.S. BLS CES/QCEW ownership-sector tables and nonprofit workforce summaries."
+  era_start: 2019
+  era_end: 2024
+  title: "US employment shares for government, nonprofit, and religious sectors"
+- value_or_range: "Payroll-dominant mix with shares roughly in ranges payroll 40-60%, grants/contracts 20-45% combined, transfers 10-30%."
+  mapped_rule_ids:
+    - "rule.backbone.fiscal_phase"
+    - "rule.fiscal.government_flow_allocation"
+  confidence: "low"
+  source_type: "government_report"
+  id: "ev.fiscal.2024.govt_flow_channel_mix"
+  measurement_definition: "Model channel split benchmark translating public outlays into operational spending flows."
+  notes: "This split is an accounting decomposition for simulator flow routing, not a single directly published government statistic."
+  geography: "US"
+  mapped_param_ids:
+    - "param.economy.sector_params.govt_contracts_share"
+    - "param.economy.sector_params.govt_direct_payroll_share"
+    - "param.economy.sector_params.govt_excess_stabilization_hold_share"
+    - "param.economy.sector_params.govt_grants_share"
+    - "param.economy.sector_params.govt_transfers_share"
+  citation: "U.S. BEA NIPA fiscal tables, CBO outlay categories, and USAspending contract-obligation summaries."
+  era_start: 2010
+  era_end: 2024
+  title: "Government spending channel mix for payroll, grants, contracts, and transfers"
+- value_or_range: "Activation around recession unemployment regimes (~6-8%) with capped uplift to avoid implausible procurement spikes."
+  mapped_rule_ids:
+    - "rule.fiscal.contractor_stimulus_channel"
+  confidence: "low"
+  source_type: "paper"
+  id: "ev.fiscal.2024.contractor_stimulus_assumption"
+  measurement_definition: "Unemployment-triggered fiscal support intensity for contractor demand channels."
+  notes: "Explicitly assumption-heavy: no single empirical series maps one-to-one to this simulated contractor stimulus control surface."
+  geography: "US"
+  mapped_param_ids:
+    - "param.economy.sector_params.contract_revenue_cap"
+    - "param.economy.sector_params.contract_smoothing_weight"
+    - "param.economy.sector_params.contract_stimulus_cap"
+    - "param.economy.sector_params.contract_stimulus_threshold"
+  citation: "CBO automatic stabilizer analyses and fiscal-multiplier literature on implementation lags."
+  era_start: 2001
+  era_end: 2024
+  title: "Contractor stimulus response under high unemployment"
+- value_or_range: "Phase-in and phase-out rates vary by filing status/children (roughly high single-digit to low-40% rates)."
+  mapped_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
+  confidence: "medium"
+  source_type: "government_report"
+  id: "ev.transfer.2024.eitc_schedule"
+  measurement_definition: "EITC eligibility and benefit-schedule structure used for transfer-policy calibration."
+  notes: "Model compresses household heterogeneity into median-wage-scaled thresholds for tractability."
+  geography: "US"
+  mapped_param_ids:
+    - "param.transfer.eitc_income_threshold"
+    - "param.transfer.eitc_max_benefit_rate"
+    - "param.transfer.eitc_phase_in_rate"
+    - "param.transfer.eitc_phase_out_rate"
+    - "param.transfer.eitc_phase_out_start"
+  citation: "IRS Publication 596 and Treasury SOI EITC summary tables."
+  era_start: 2018
+  era_end: 2024
+  title: "EITC phase-in and phase-out schedule anchors"
+- value_or_range: "Eligibility near low-income thresholds (around 130% FPL policy basis) and benefit reductions near 24-30% effective taper."
+  mapped_rule_ids:
+    - "rule.fiscal.means_tested_transfers"
+  confidence: "medium"
+  source_type: "government_report"
+  id: "ev.transfer.2024.snap_program_design"
+  measurement_definition: "SNAP income eligibility and benefit reduction behavior under baseline and recession conditions."
+  notes: "Recession multiplier is a model-side elasticity to reproduce stronger automatic-stabilizer behavior in downturns."
+  geography: "US"
+  mapped_param_ids:
+    - "param.transfer.snap_baseline_unemployment"
+    - "param.transfer.snap_benefit_reduction_rate"
+    - "param.transfer.snap_income_threshold"
+    - "param.transfer.snap_max_benefit"
+    - "param.transfer.snap_recession_multiplier"
+  citation: "USDA Food and Nutrition Service SNAP policy manuals and program statistics."
+  era_start: 2018
+  era_end: 2024
+  title: "SNAP eligibility and benefit-reduction policy anchors"
+- value_or_range: "Replacement commonly ~40-55%; standard duration around 26 weeks; federal payroll tax baseline around 0.6% plus state components."
+  mapped_rule_ids:
+    - "rule.backbone.stabilizer_accounting_phase"
+    - "rule.fiscal.ui_automatic_stabilizer"
+  confidence: "medium"
+  source_type: "government_report"
+  id: "ev.stimulus.2024.ui_stabilizer_defaults"
+  measurement_definition: "Core unemployment insurance stabilizer settings (replacement rate, duration, payroll funding)."
+  notes: "Trigger threshold remains a calibrated recession-activation control rather than a legislated constant."
+  geography: "US"
+  mapped_param_ids:
+    - "param.stimulus.stimulus_unemployment_trigger"
+    - "param.stimulus.ui_payroll_tax_rate"
+    - "param.stimulus.ui_replacement_rate"
+    - "param.stimulus.ui_weeks"
+  citation: "U.S. Department of Labor UI program data and FUTA tax documentation."
+  era_start: 2000
+  era_end: 2024
+  title: "UI replacement, duration, and payroll-tax anchors"
+- value_or_range: "Direct checks in four-digit USD per household and PPP disbursements in high hundreds of billions overall."
+  mapped_rule_ids:
+    - "rule.backbone.stabilizer_accounting_phase"
+    - "rule.fiscal.discretionary_checks_ppp"
+  confidence: "medium"
+  source_type: "government_report"
+  id: "ev.stimulus.2021.checks_ppp_crisis_programs"
+  measurement_definition: "Pandemic-era direct payments and payroll-protection support used as discretionary-response anchors."
+  notes: "Used as episodic calibration envelope for discretionary shocks, not as permanent baseline policy."
+  geography: "US"
+  mapped_param_ids:
+    - "param.stimulus.ppp_eligibility_threshold"
+    - "param.stimulus.ppp_forgiveness_rate"
+    - "param.stimulus.ppp_months_covered"
+    - "param.stimulus.stimulus_check_amount"
+  citation: "U.S. Treasury and CBO summaries of CARES/ARP and PPP disbursements."
+  era_start: 2020
+  era_end: 2021
+  title: "Crisis-era direct checks and PPP policy envelope"
+- value_or_range: "Typical nominal wage growth bands around 2-6% YoY; model baseline targets low-to-mid single-digit annual growth."
+  mapped_rule_ids:
+    - "rule.backbone.wage_labor_phase"
+    - "rule.labor.cola_floor"
+    - "rule.labor.wage_pressure_from_slack"
+  confidence: "medium"
+  source_type: "historical_series"
+  id: "ev.labor.2024.wage_growth_anchors"
+  measurement_definition: "Observed nominal wage growth distribution used to bound monthly wage-adjustment and COLA parameters."
+  notes: "Model converts annual empirical ranges into monthly bounds for simulation stability."
+  geography: "US"
+  mapped_param_ids:
+    - "param.wage.max_wage_increase"
+    - "param.wage.target_cola_monthly"
+    - "param.wage.wage_adjustment_speed"
+  citation: "BLS Average Hourly Earnings and Employment Cost Index series."
+  era_start: 2000
+  era_end: 2024
+  title: "Nominal wage-growth anchors for wage adjustment and COLA"
+- value_or_range: "Typical monthly layoff/discharge rates near 1-2%, with recession spikes above that range."
+  mapped_rule_ids:
+    - "rule.labor.layoff_throttling"
+  confidence: "medium"
+  source_type: "dataset"
+  id: "ev.labor.2024.layoff_rates_jolts"
+  measurement_definition: "Observed monthly layoff and discharge rates used to set upper bounds on layoff dynamics."
+  notes: "Contractor dampening is a structural assumption layered on top of aggregate layoff evidence."
+  geography: "US"
+  mapped_param_ids:
+    - "param.labor_force.contractor_layoff_dampening"
+    - "param.labor_force.max_layoff_rate"
+  citation: "BLS JOLTS layoff and discharge rate series."
+  era_start: 2001
+  era_end: 2024
+  title: "Layoff-rate anchors for labor-market shock throttling"
+- value_or_range: "Calibrated monthly transitions chosen to reproduce recession-era LFPR drawdowns and recovery lags."
+  mapped_rule_ids:
+    - "rule.backbone.wage_labor_phase"
+    - "rule.labor.participation_transitions"
+  confidence: "low"
+  source_type: "historical_series"
+  id: "ev.labor.2024.participation_transition_assumptions"
+  measurement_definition: "Transition-rate assumptions linking unemployment duration, discouragement, and re-entry behavior."
+  notes: "Explicit assumption row: CPS aggregates do not identify all month-to-month state-transition probabilities required by the model."
+  geography: "US"
+  mapped_param_ids:
+    - "param.labor_force.caregiver_to_unemployed"
+    - "param.labor_force.discouraged_to_unemployed_base"
+    - "param.labor_force.discouraged_to_unemployed_boom"
+    - "param.labor_force.discouraged_to_unemployed_random"
+    - "param.labor_force.unemployed_to_discouraged_12mo"
+    - "param.labor_force.unemployed_to_discouraged_6mo"
+    - "param.labor_force.unemployed_to_discouraged_base"
+  citation: "BLS CPS labor-force participation and long-term unemployment tables."
+  era_start: 1990
+  era_end: 2024
+  title: "Labor-force participation transition assumptions"
+- value_or_range: "Wage cuts are infrequent relative to raises; downward adjustment is slower and often incomplete."
+  mapped_rule_ids:
+    - "rule.labor.reservation_wage_decay"
+    - "rule.labor.wage_pressure_from_slack"
+  confidence: "medium"
+  source_type: "paper"
+  id: "ev.labor.2024.downward_wage_rigidity"
+  measurement_definition: "Empirical wage-rigidity findings used to constrain downward wage flexibility and reservation-wage decay settings."
+  notes: "Reservation-wage parameters remain partially structural assumptions because direct micro estimates vary widely by cohort and cycle."
+  geography: "US"
+  mapped_param_ids:
+    - "param.wage.downward_stickiness"
+    - "param.wage.min_wage"
+    - "param.wage.reservation_decay_rate"
+    - "param.wage.reservation_premium"
+  citation: "Federal Reserve and academic wage-rigidity studies plus BLS wage-change distributions."
+  era_start: 1990
+  era_end: 2024
+  title: "Downward wage rigidity and reservation-wage behavior"
