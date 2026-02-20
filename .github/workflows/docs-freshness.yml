@@ -5,8 +5,16 @@ on:
     paths:
       - "src/econsim/**"
       - "scripts/generate_parameter_reference.jl"
+      - "scripts/registry/generate_registry_docs.jl"
+      - "scripts/registry/check_registry_coverage.jl"
+      - "scripts/registry/sync_parameters.jl"
+      - "scripts/registry/validate_registries.jl"
       - "scripts/ci/check_generated_docs.sh"
       - "docs/parameter-reference.md"
+      - "docs/registry/data/**"
+      - "docs/registry/schemas/**"
+      - "docs/registry/REGISTRY_REFERENCE.md"
+      - "docs/registry/REALISM_AUDIT_DASHBOARD.md"
       - ".github/workflows/docs-freshness.yml"
   push:
     branches:
@@ -14,8 +22,16 @@ on:
     paths:
       - "src/econsim/**"
       - "scripts/generate_parameter_reference.jl"
+      - "scripts/registry/generate_registry_docs.jl"
+      - "scripts/registry/check_registry_coverage.jl"
+      - "scripts/registry/sync_parameters.jl"
+      - "scripts/registry/validate_registries.jl"
       - "scripts/ci/check_generated_docs.sh"
       - "docs/parameter-reference.md"
+      - "docs/registry/data/**"
+      - "docs/registry/schemas/**"
+      - "docs/registry/REGISTRY_REFERENCE.md"
+      - "docs/registry/REALISM_AUDIT_DASHBOARD.md"
       - ".github/workflows/docs-freshness.yml"
 
 jobs:
