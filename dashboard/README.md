@@ -6,53 +6,58 @@ Visual dashboard for the BeforeIT economic simulation.
 
 1. **Start the Julia server** (in one terminal):
    ```bash
-   cd ~/repos/exzackley/beforeit-sim
-   ./start-server.sh
-   # Or manually:
+   cd ~/repos/beforeit-sim
    julia --project=. -e 'using Pkg; Pkg.instantiate()'
-   julia --project=. src/server.jl
+   julia --project=. src/econsim_server.jl
    ```
 
 2. **Start the dashboard** (in another terminal):
    ```bash
-   cd ~/repos/exzackley/beforeit-sim/dashboard
+   cd ~/repos/beforeit-sim/dashboard
    npm run dev
    ```
 
-3. Open http://localhost:3000
+3. Open http://localhost:3876
 
 ## Features
 
-- **Single run visualization**: GDP, unemployment, government debt, policy settings over time
-- **Batch runs**: Statistical analysis across multiple runs with percentile bands
-- **Policy interventions**: Toggle simple rule-based policy to see its effects
-- **Intervention markers**: Red dashed lines show when policies were applied
+- **Single run visualization**: full macro, housing, banking, policy, and distribution charts
+- **Simulation Health panel**: per-seed `TARGET / ACCEPTABLE / OUTLIER / HARD_FAIL` status + batch gates
+- **Run tiers**:
+  - `quick-smoke`: `1000` households, auto-scaled firms, `1` seed
+  - `scale-smoke`: `20000 / 920`, `1` seed
+  - `real-batch`: `20000 / 920`, `20` seeds
+- **Batch gates**:
+  - target pass fraction `>= 80%`
+  - acceptable outliers `<= 1`
+  - hard-limit violations `<= 0`
+- **Outlier-first diagnostics**: severity-ordered seed table + outlier spotlight + recent-run comparison cards
+- **New health indicators surfaced at-a-glance**: U-3/U-6 spread, firms in distress, bank stress/insolvency, foreclosures, Fed crisis-mode seed count
 
 ## Architecture
 
 ```
 dashboard/          # Next.js frontend
 ├── src/
-│   ├── app/page.tsx           # Main dashboard
-│   ├── lib/api.ts             # API client
+│   ├── app/simulate/page.tsx                # Simulator + Simulation Health UI
+│   ├── components/SimulationHealthPanel.tsx # Health section
+│   ├── lib/econsim-api.ts                   # API client (EconSim)
+│   ├── lib/simulation-health.ts             # Tier/gate evaluation logic
 │   └── components/
-│       ├── TimeSeriesChart.tsx
-│       ├── PolicyPanel.tsx
-│       ├── SimulationControls.tsx
-│       └── BatchSummary.tsx
+│       └── ... chart components
 
-src/server.jl       # Julia HTTP API
+src/econsim_server.jl       # Julia HTTP API
 ```
 
 ## API Endpoints
 
-- `GET /health` - Server health check
-- `POST /simulate` - Run single simulation
-- `POST /batch` - Run multiple simulations
+- `GET /api/health` - Server health check
+- `POST /api/simulate` - Run a simulation (single seed; health batches are composed client-side)
+- `GET /api/presets` - List available presets
 
 ## Tech Stack
 
-- Next.js 15 + TypeScript
+- Next.js 16 + TypeScript
 - Recharts for visualization
 - Tailwind CSS for styling
 - Julia HTTP.jl + JSON3.jl for backend

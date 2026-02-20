@@ -59,8 +59,8 @@ interface TabConfig {
 const tabs: TabConfig[] = [
   {
     id: 'baseline',
-    label: 'Mad Max: Do Nothing',
-    shortLabel: 'Mad Max',
+    label: 'Do Nothing',
+    shortLabel: 'Do Nothing',
     icon: AlertTriangle,
     color: 'text-red-400',
     bgColor: 'bg-red-500/20',
@@ -69,8 +69,8 @@ const tabs: TabConfig[] = [
   },
   {
     id: 'ubi',
-    label: 'Elysium: Tax & Redistribute',
-    shortLabel: 'Elysium',
+    label: 'Tax & Redistribute',
+    shortLabel: 'Tax & Redist.',
     icon: Banknote,
     color: 'text-amber-400',
     bgColor: 'bg-amber-500/20',
@@ -79,8 +79,8 @@ const tabs: TabConfig[] = [
   },
   {
     id: 'public',
-    label: 'Star Trek: Shared Ownership',
-    shortLabel: 'Star Trek',
+    label: 'Shared Ownership',
+    shortLabel: 'Shared Own.',
     icon: Building2,
     color: 'text-green-400',
     bgColor: 'bg-green-500/20',
@@ -223,22 +223,22 @@ function BaselineTab() {
 
   return (
     <div className="space-y-8">
-      {/* Movie Analogy */}
+      {/* What This Future Looks Like */}
       <div className="bg-red-900/30 rounded-xl p-6 border border-red-500/30 mb-8">
-        <div className="flex items-start gap-4">
-          <div className="text-5xl">💀</div>
-          <div>
-            <h3 className="text-xl font-bold text-red-400 mb-2">
-              The Mad Max Scenario
-            </h3>
-            <p className="text-gray-300 text-sm">
-              Like the post-apocalyptic wasteland of <em>Mad Max</em>, this future 
-              emerges from doing nothing. The old systems break down, resources 
-              concentrate in fewer hands, and most people are left fighting over 
-              scraps. Not because anyone planned it — but because no one planned 
-              the alternative.
-            </p>
-          </div>
+        <h3 className="text-xl font-bold text-red-400 mb-4">What This Future Looks Like</h3>
+        <div className="space-y-4 text-gray-300 text-sm">
+          <p>
+            What makes this future terrifying isn&apos;t the final collapse. It&apos;s how normal
+            everything still looks while it&apos;s falling apart. There are still roads. Still stores.
+            Still courtrooms. But the institutions can&apos;t keep up. The social fabric is tearing,
+            and you can feel it in every interaction.
+          </p>
+          <p>
+            That&apos;s what the early stages of a demand spiral look like in human terms. Things hold
+            together — barely, barely, barely — and then one bad year, one shock, one crisis,
+            and the whole thing comes apart. Because all the buffers are gone. All the institutions
+            are hollowed out. There&apos;s nothing left to absorb the hit.
+          </p>
         </div>
       </div>
 
@@ -357,23 +357,21 @@ function UBITab() {
 
   return (
     <div className="space-y-8">
-      {/* Movie Analogy */}
+      {/* What This Future Looks Like */}
       <div className="bg-amber-900/30 rounded-xl p-6 border border-amber-500/30 mb-8">
-        <div className="flex items-start gap-4">
-          <div className="text-5xl">🏰</div>
-          <div>
-            <h3 className="text-xl font-bold text-amber-400 mb-2">
-              The Elysium Scenario
-            </h3>
-            <p className="text-gray-300 text-sm">
-              In the film <em>Elysium</em>, the wealthy live on a pristine space 
-              station while everyone else struggles on a ruined Earth. The elites 
-              have the technology to fix everything — they just don&apos;t share it. 
-              UBI is the political equivalent: acknowledge the problem, write 
-              checks, but never change the underlying structure. It&apos;s a band-aid 
-              on a severed artery.
-            </p>
-          </div>
+        <h3 className="text-xl font-bold text-amber-400 mb-4">What This Future Looks Like</h3>
+        <div className="space-y-4 text-gray-300 text-sm">
+          <p>
+            Healthcare: you wait days for terrible care. Education: barely exists.
+            Housing: crumbling. But there are food credits. There IS a hospital to go to.
+            Nobody&apos;s starving to death. It&apos;s purgatory.
+          </p>
+          <p>
+            This is what UBI actually delivers. Not a world where people make their old salaries
+            and live well. The bare minimum. Because that&apos;s all the government can afford, and
+            that&apos;s all the political system will be willing to give. When the economy doesn&apos;t
+            need you, the people who run the economy don&apos;t have to listen to you.
+          </p>
         </div>
       </div>
 
@@ -737,12 +735,67 @@ function UBITab() {
         </div>
       </div>
 
+      {/* The Killer Example */}
+      <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border border-amber-500/30">
+        <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
+          <Users className="w-7 h-7 text-amber-400" />
+          The accountant and the construction worker
+        </h3>
+        <div className="space-y-4 text-gray-300">
+          <p>
+            Let&apos;s say some genius cracks the tax code. Figures out a way to fund full salary
+            replacement. You were an accountant making $95,000. Your job got automated. You&apos;re
+            now sitting at home collecting $95,000 a year from the government. Watching
+            AI-generated TV. Maybe you take up pottery.
+          </p>
+          <p>
+            Meanwhile, your neighbor is a construction worker. Her job hasn&apos;t been automated yet,
+            because robots still can&apos;t hang drywall in a crooked 90-year-old house. She&apos;s hauling
+            materials in the July heat. Getting up at 5 AM. Wrecking her knees. Making $45,000.
+          </p>
+          <p className="text-amber-400 font-semibold text-lg">
+            In what universe does she accept that?
+          </p>
+          <p>
+            And then there&apos;s the kids. When the accountant&apos;s kids grow up, do THEY also get
+            $95,000 a year to sit at home? You&apos;ve just created a hereditary leisure class
+            funded by the people who are still actually working. Every solution creates two
+            new problems. The whole thing is economic whack-a-mole.
+          </p>
+        </div>
+      </div>
+
+      {/* The Price Collapse Argument */}
+      <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border border-amber-500/30">
+        <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
+          <TrendingDown className="w-7 h-7 text-amber-400" />
+          When AI does all the work, prices collapse to nearly zero.
+        </h3>
+        <div className="space-y-4 text-gray-300">
+          <p>
+            Think about translation. Companies used to pay huge sums to professional translators
+            for every document, every manual, every contract. Now AI does it for free. An entire
+            profession hollowed out. The cost went from real money to zero. That&apos;s the preview
+            of everything.
+          </p>
+          <p>
+            Marketing, entertainment, legal services, accounting — without human labor, the cost
+            to provide these things drops to nearly zero. Prices drop to nearly zero. Profits
+            drop to nearly zero.
+          </p>
+          <p className="text-amber-400 font-semibold text-lg">
+            And here&apos;s the question that blows up the entire UBI model: if profits are nearly
+            zero, where does the tax revenue come from?
+          </p>
+        </div>
+      </div>
+
       {/* Chart Placeholder */}
       <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border-2 border-dashed border-amber-500/30">
         <div className="text-center py-12">
           <TrendingDown className="w-12 h-12 text-amber-400/50 mx-auto mb-4" />
           <p className="text-gray-500 text-sm">Interactive simulation chart coming soon</p>
-          <p className="text-gray-600 text-xs mt-1">See how UBI delays but doesn't prevent collapse</p>
+          <p className="text-gray-600 text-xs mt-1">See how UBI delays but doesn&apos;t prevent collapse</p>
         </div>
       </div>
     </div>
@@ -766,22 +819,29 @@ function PublicOwnershipTab() {
 
   return (
     <div className="space-y-8">
-      {/* Movie Analogy */}
+      {/* What This Future Looks Like */}
       <div className="bg-green-900/30 rounded-xl p-6 border border-green-500/30 mb-8">
-        <div className="flex items-start gap-4">
-          <div className="text-5xl">🚀</div>
-          <div>
-            <h3 className="text-xl font-bold text-green-400 mb-2">
-              The Star Trek Scenario
-            </h3>
-            <p className="text-gray-300 text-sm">
-              In <em>Star Trek</em>, humanity figured it out. Technology made 
-              abundance possible, and society restructured so everyone benefited. 
-              Nobody works because they <em>have</em> to — they work because they 
-              <em>want</em> to. This isn&apos;t science fiction economics. It&apos;s the 
-              logical outcome when productivity gains are shared instead of hoarded.
-            </p>
-          </div>
+        <h3 className="text-xl font-bold text-green-400 mb-4">What This Future Looks Like</h3>
+        <div className="space-y-4 text-gray-300 text-sm">
+          <p>
+            Remember how prices dropping to zero was a catastrophe in the UBI model? Because it
+            destroyed the tax base, and there was nothing left to redistribute?
+          </p>
+          <p>
+            In the public ownership model, prices dropping to zero is the whole point.
+          </p>
+          <p>
+            If the public owns the AI that produces everything, and the cost of producing
+            everything is nearly zero — then the cost of everything to you is nearly zero.
+            Housing maintenance? Your publicly-owned AI construction system handles it.
+            Healthcare? AI diagnostics and robot-assisted surgery, available to everyone.
+            Education? The best AI tutors ever created, personalized for every kid, free —
+            because they belong to all of us.
+          </p>
+          <p>
+            This isn&apos;t a fantasy. It&apos;s the logical outcome when the productivity gains from AI
+            are shared instead of hoarded. It&apos;s what abundance actually looks like.
+          </p>
         </div>
       </div>
 
@@ -908,6 +968,43 @@ function PublicOwnershipTab() {
         </div>
       </div>
 
+      {/* We Already Do This */}
+      <div className="bg-[var(--nc-dark-80)] rounded-xl p-6 border border-green-500/30">
+        <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
+          <CheckCircle className="w-7 h-7 text-green-400" />
+          We already do this. All the time.
+        </h3>
+        <div className="space-y-4 text-gray-300">
+          <p>
+            <strong className="text-white">Public roads.</strong> Nobody argues we should
+            privatize the Interstate Highway System and charge people per mile. We built the
+            roads publicly because it was the obviously efficient thing to do. Transportation
+            is basically free at the point of use, and it makes everything else work better.
+          </p>
+          <p>
+            <strong className="text-white">GPS.</strong> Built by the military. Given to the
+            public for free. If GPS had been kept private, you&apos;d be paying a monthly subscription
+            just to know where you are. Instead, it&apos;s free, and it generated trillions in
+            economic value for everyone.
+          </p>
+          <p>
+            <strong className="text-white">The Internet itself.</strong> Started as a publicly
+            funded research project.
+          </p>
+          <p>
+            AI is about to become more fundamental than all of them. More fundamental than roads.
+            More fundamental than electricity. It&apos;s going to be the thing that does all the work,
+            makes all the stuff, provides all the services. It&apos;s going to be the means of making
+            a living for the entire human species.
+          </p>
+          <p className="text-green-400 font-semibold">
+            So the question is pretty simple. Are we going to make the same smart choice with AI
+            that we made with roads and GPS and the Internet? Or are we going to let five companies
+            own the infrastructure of all human civilization and hope they&apos;re feeling generous?
+          </p>
+        </div>
+      </div>
+
       {/* Timeline */}
       <div>
         <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-3">
@@ -944,8 +1041,8 @@ function PublicOwnershipTab() {
           <div className="flex-1">
             <h4 className="text-white font-bold text-lg mb-2">This is "The Mission for America"</h4>
             <p className="text-gray-300 text-sm">
-              This scenario isn't science fiction. It's the policy framework developed by New Consensus. 
-              Public ownership of commanding heights has historical precedent and modern applications worldwide.
+              This scenario is the policy framework developed by New Consensus.
+              Public ownership of key infrastructure has historical precedent and modern applications worldwide.
             </p>
           </div>
           <a 
@@ -999,23 +1096,21 @@ export default function ScenariosPage() {
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium mb-6 bg-white/10">
               <FlaskConical className="w-4 h-4" />
-              <span>Three Futures</span>
+              <span>The Three Futures</span>
             </div>
             
             <h1 className="heading-display text-4xl md:text-5xl lg:text-6xl mb-6 text-white">
-              Three Futures for the <span className="text-[var(--nc-yellow)]">AI Economy</span>
+              Three Futures. <span className="text-[var(--nc-yellow)]">Only One of Them Is Good.</span>
             </h1>
-            
+
             <p className="text-xl text-gray-300 mb-6 max-w-3xl mx-auto">
-              When AI can do most knowledge work, the economy doesn&apos;t just slow down — it breaks. 
-              The circular flow of wages and spending that keeps society running snaps. 
-              <strong className="text-white">What happens next depends entirely on what we do about it.</strong>
+              Very soon, AI will be able to do a huge share of all jobs — better and cheaper than humans. What happens next depends on one question: <strong className="text-white">who owns the machines that do the work?</strong>
             </p>
 
             <div className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-300">
               <AlertCircle className="w-5 h-5" />
               <span className="text-sm font-medium">
-                These scenarios assume <strong>25% of ALL workers permanently replaced</strong> over Years 1-5, with additional demand spiral effects
+                These scenarios model what happens when AI permanently displaces <strong>a large share of all workers</strong>, with additional demand spiral effects
               </span>
             </div>
           </div>

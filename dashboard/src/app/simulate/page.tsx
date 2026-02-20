@@ -23,6 +23,7 @@ import {
 
 import {
   FirmBirthDeathChart,
+  GiniWealthChart,
   RealWageChart,
   HousingChart,
   LaborTightnessChart,
@@ -31,6 +32,8 @@ import {
 
 import {
   GDPGrowthRateChart,
+  RealGDPChart,
+  AnnualInflationChart,
   BadDebtRatioChart,
   CreditGrowthChart,
   WealthIncomeChart,
@@ -78,22 +81,25 @@ import {
   GovernmentTransfersChart,
   FiscalRatiosEnhancedChart,
 } from '@/components/NewIndicatorCharts';
+import { SimulationHealthPanel } from '@/components/SimulationHealthPanel';
+import {
+  RunTier,
+  SeedHealthResult,
+  SimulationHealthReport,
+  buildSimulationHealthReport,
+  evaluateSeedHealth,
+  getRunTierConfig,
+  RUN_TIER_CONFIGS,
+} from '@/lib/simulation-health';
 
 import { 
-  TrendingUp, 
-  TrendingDown, 
-  Users, 
-  Zap, 
   Github, 
   Beaker,
   ArrowRight,
   ExternalLink,
-  BookOpen,
-  AlertTriangle,
-  CheckCircle,
-  Banknote,
-  Building2,
 } from 'lucide-react';
+
+const BASELINE_PRESET = 'real_us_economy';
 
 export default function SimulatorPage() {
   const [serverConnected, setServerConnected] = useState(false);
@@ -108,7 +114,6 @@ export default function SimulatorPage() {
   const [years, setYears] = useState(40);
   const [seed, setSeed] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [preset, setPreset] = useState<string>('real_us_economy');
   const [warmupMonths, setWarmupMonths] = useState(240);
 
   // Advanced init params (undefined = use server defaults)
@@ -124,6 +129,18 @@ export default function SimulatorPage() {
   const [initBorrowerCash, setInitBorrowerCash] = useState<string>('');
   const [outputBuffer, setOutputBuffer] = useState<string>('');
   const [wealthInequality, setWealthInequality] = useState<string>('');
+
+  // Simulation health state
+  const [runTier, setRunTier] = useState<RunTier>('quick-smoke');
+  const [healthReport, setHealthReport] = useState<SimulationHealthReport | null>(null);
+  const [healthRunHistory, setHealthRunHistory] = useState<SimulationHealthReport[]>([]);
+  const [healthError, setHealthError] = useState<string | null>(null);
+  const [isHealthLoading, setIsHealthLoading] = useState(false);
+  const [healthProgress, setHealthProgress] = useState<{
+    completed: number;
+    total: number;
+    currentSeed: number | null;
+  } | null>(null);
 
   // Load cached simulation result on mount (so visitors see charts immediately)
   useEffect(() => {
@@ -173,6 +190,34 @@ export default function SimulatorPage() {
     return () => clearInterval(interval);
   }, []);
 
+  const buildTuningOverrides = useCallback((): Partial<EconSimConfig> => ({
+    ...(initialWealth ? { initial_wealth: parseFloat(initialWealth) } : {}),
+    ...(initialFirmCash ? { initial_firm_cash: parseFloat(initialFirmCash) } : {}),
+    ...(baseMarkup ? { base_markup: parseFloat(baseMarkup) } : {}),
+    ...(wealthInequality ? { wealth_inequality: parseFloat(wealthInequality) } : {}),
+    ...(outputBuffer ? { output_buffer: parseFloat(outputBuffer) } : {}),
+    ...(initEmploymentRate ? { init_employment_rate: parseFloat(initEmploymentRate) } : {}),
+    ...(initInventoryMonths ? { init_inventory_months: parseFloat(initInventoryMonths) } : {}),
+    ...(initDebtMultiplier ? { init_debt_multiplier: parseFloat(initDebtMultiplier) } : {}),
+    ...(initLoanFraction ? { init_loan_fraction: parseFloat(initLoanFraction) } : {}),
+    ...(initLoanMonths ? { init_loan_months: parseFloat(initLoanMonths) } : {}),
+    ...(initRetainedEarnings ? { init_retained_earnings: parseFloat(initRetainedEarnings) } : {}),
+    ...(initBorrowerCash ? { init_borrower_cash: parseFloat(initBorrowerCash) } : {}),
+  }), [
+    baseMarkup,
+    initialFirmCash,
+    initialWealth,
+    initBorrowerCash,
+    initDebtMultiplier,
+    initEmploymentRate,
+    initInventoryMonths,
+    initLoanFraction,
+    initLoanMonths,
+    initRetainedEarnings,
+    outputBuffer,
+    wealthInequality,
+  ]);
+
   const handleRun = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -183,20 +228,9 @@ export default function SimulatorPage() {
         n_firms: firms,
         periods: years * 12,
         seed: seed ? parseInt(seed, 10) : undefined,
-        preset: preset || undefined,
+        preset: BASELINE_PRESET,
         warmup_months: warmupMonths,
-        ...(initialWealth ? { initial_wealth: parseFloat(initialWealth) } : {}),
-        ...(initialFirmCash ? { initial_firm_cash: parseFloat(initialFirmCash) } : {}),
-        ...(baseMarkup ? { base_markup: parseFloat(baseMarkup) } : {}),
-        ...(wealthInequality ? { wealth_inequality: parseFloat(wealthInequality) } : {}),
-        ...(outputBuffer ? { output_buffer: parseFloat(outputBuffer) } : {}),
-        ...(initEmploymentRate ? { init_employment_rate: parseFloat(initEmploymentRate) } : {}),
-        ...(initInventoryMonths ? { init_inventory_months: parseFloat(initInventoryMonths) } : {}),
-        ...(initDebtMultiplier ? { init_debt_multiplier: parseFloat(initDebtMultiplier) } : {}),
-        ...(initLoanFraction ? { init_loan_fraction: parseFloat(initLoanFraction) } : {}),
-        ...(initLoanMonths ? { init_loan_months: parseFloat(initLoanMonths) } : {}),
-        ...(initRetainedEarnings ? { init_retained_earnings: parseFloat(initRetainedEarnings) } : {}),
-        ...(initBorrowerCash ? { init_borrower_cash: parseFloat(initBorrowerCash) } : {}),
+        ...buildTuningOverrides(),
       };
       const res = await runEconSimulation(config);
       setResult(res);
@@ -205,7 +239,67 @@ export default function SimulatorPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [households, firms, years, seed]);
+  }, [
+    buildTuningOverrides,
+    firms,
+    households,
+    seed,
+    warmupMonths,
+    years,
+  ]);
+
+  const handleRunHealthCheck = useCallback(async () => {
+    setHealthError(null);
+    setIsHealthLoading(true);
+    setHealthProgress(null);
+    const tierConfig = getRunTierConfig(runTier);
+
+    try {
+      const seedResults: SeedHealthResult[] = [];
+      const totalSeeds = tierConfig.seeds.length;
+      const tuningOverrides = buildTuningOverrides();
+
+      for (let i = 0; i < totalSeeds; i++) {
+        const currentSeed = tierConfig.seeds[i];
+        setHealthProgress({
+          completed: i,
+          total: totalSeeds,
+          currentSeed,
+        });
+
+        const simResult = await runEconSimulation({
+          n_households: tierConfig.nHouseholds,
+          n_firms: tierConfig.nFirms,
+          periods: tierConfig.periods,
+          seed: currentSeed,
+          preset: BASELINE_PRESET,
+          warmup_months: tierConfig.warmupMonths,
+          ...tuningOverrides,
+        });
+
+        const finalStep = simResult.history[simResult.history.length - 1];
+        if (!finalStep) {
+          throw new Error(`No history returned for seed ${currentSeed}.`);
+        }
+        seedResults.push(evaluateSeedHealth(currentSeed, finalStep));
+      }
+
+      setHealthProgress({
+        completed: totalSeeds,
+        total: totalSeeds,
+        currentSeed: null,
+      });
+
+      const nextReport = buildSimulationHealthReport(runTier, tierConfig, seedResults);
+      setHealthReport(nextReport);
+      setHealthRunHistory((previousRuns) => [nextReport, ...previousRuns].slice(0, 6));
+    } catch (e) {
+      setHealthError(e instanceof Error ? e.message : 'Simulation health check failed');
+    } finally {
+      setIsHealthLoading(false);
+      setHealthProgress(null);
+    }
+  }, [buildTuningOverrides, runTier]);
 
   return (
     <div className="min-h-screen bg-[var(--nc-cream)]">
@@ -250,8 +344,8 @@ export default function SimulatorPage() {
               <span className="text-[var(--nc-blue)]">In Your Browser</span>
             </h2>
             <p className="text-xl text-[var(--nc-dark-70)] mb-6">
-              Limited to 1,000 households to save server resources, but featuring the same 
-              economic dynamics as our full model. Watch feedback loops unfold in real-time.
+              Configure household and firm scale directly, then run either a single simulation
+              or a tiered health batch. Watch feedback loops unfold in real time.
             </p>
             
             {/* GitHub callout */}
@@ -313,49 +407,54 @@ export default function SimulatorPage() {
                 
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
                   <p className="text-sm text-blue-700 font-medium">
-                    🖥️ 10,000 households default • 40 years • Presets with warmup
+                    🖥️ 20,000 households default • 40 years • baseline dynamics
                   </p>
                 </div>
                 
                 <div className="space-y-4">
-                  {/* Preset Selector */}
+                  {/* Social Response Selector */}
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">
-                      Scenario Preset
+                      Social Response
                     </label>
                     <div className="space-y-2">
-                      <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${preset === 'neolib_utopia' ? 'bg-green-50 border-green-300' : 'bg-slate-50 border-slate-200'}`}>
-                        <input type="radio" name="preset" value="neolib_utopia" checked={preset === 'neolib_utopia'} onChange={() => setPreset('neolib_utopia')} className="text-green-600" />
+                      <label className="flex items-center gap-3 p-3 border rounded-lg bg-blue-50 border-blue-300">
+                        <input type="radio" name="social_response" value="normal" checked readOnly className="text-blue-600" />
                         <div className="flex-1">
-                          <p className="font-medium text-sm">Neolib Utopia</p>
-                          <p className="text-xs text-slate-500">Stable, self-correcting markets</p>
+                          <p className="font-medium text-sm">Normal</p>
+                          <p className="text-xs text-slate-500">Same scale as 2008 and COVID response</p>
                         </div>
-                        <CheckCircle className="w-4 h-4 text-green-600" />
                       </label>
-                      <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${preset === 'real_us_economy' ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-200'}`}>
-                        <input type="radio" name="preset" value="real_us_economy" checked={preset === 'real_us_economy'} onChange={() => setPreset('real_us_economy')} className="text-blue-600" />
+                      <label className="flex items-center gap-3 p-3 border rounded-lg bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed">
+                        <input type="radio" name="social_response" value="weak" disabled className="text-slate-400" />
                         <div className="flex-1">
-                          <p className="font-medium text-sm">Real US Economy</p>
-                          <p className="text-xs text-slate-500">Bubbles, crashes, bank bailouts</p>
+                          <p className="font-medium text-sm">Weak</p>
+                          <p className="text-xs text-slate-500">Less than past-crash intervention</p>
                         </div>
-                        <AlertTriangle className="w-4 h-4 text-blue-600" />
                       </label>
-                      <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${preset === 'homeowner_bailout' ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'}`}>
-                        <input type="radio" name="preset" value="homeowner_bailout" checked={preset === 'homeowner_bailout'} onChange={() => setPreset('homeowner_bailout')} className="text-amber-600" />
+                      <label className="flex items-center gap-3 p-3 border rounded-lg bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed">
+                        <input type="radio" name="social_response" value="ubi_moderate" disabled className="text-slate-400" />
                         <div className="flex-1">
-                          <p className="font-medium text-sm">Homeowner Bailout</p>
-                          <p className="text-xs text-slate-500">Counterfactual: bail out homeowners</p>
+                          <p className="font-medium text-sm">UBI Moderate</p>
+                          <p className="text-xs text-slate-500">Sliding support by income, wealth, and employment</p>
                         </div>
-                        <Building2 className="w-4 h-4 text-amber-600" />
                       </label>
-                      <label className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${preset === '' ? 'bg-purple-50 border-purple-300' : 'bg-slate-50 border-slate-200'}`}>
-                        <input type="radio" name="preset" value="" checked={preset === ''} onChange={() => { setPreset(''); setWarmupMonths(0); }} className="text-purple-600" />
+                      <label className="flex items-center gap-3 p-3 border rounded-lg bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed">
+                        <input type="radio" name="social_response" value="ubi_extreme" disabled className="text-slate-400" />
                         <div className="flex-1">
-                          <p className="font-medium text-sm">Custom (No Preset)</p>
-                          <p className="text-xs text-slate-500">Use default parameters</p>
+                          <p className="font-medium text-sm">UBI Extreme</p>
+                          <p className="text-xs text-slate-500">Replace past salaries for the full scenario window</p>
+                        </div>
+                      </label>
+                      <label className="flex items-center gap-3 p-3 border rounded-lg bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed">
+                        <input type="radio" name="social_response" value="public_ownership" disabled className="text-slate-400" />
+                        <div className="flex-1">
+                          <p className="font-medium text-sm">Public Ownership</p>
+                          <p className="text-xs text-slate-500">Share output broadly and keep automating toward abundance</p>
                         </div>
                       </label>
                     </div>
+                    <p className="text-xs text-slate-500 mt-2">Only `Normal` is active right now; other social-response modes are staged for a later simulator pass.</p>
                   </div>
 
                   {/* Warmup Months */}
@@ -483,7 +582,7 @@ export default function SimulatorPage() {
 
                   <button
                     onClick={handleRun}
-                    disabled={isLoading || !serverConnected}
+                    disabled={isLoading || isHealthLoading || !serverConnected}
                     className="w-full bg-[var(--nc-blue)] hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2"
                   >
                     {isLoading ? (
@@ -545,7 +644,20 @@ export default function SimulatorPage() {
             </div>
 
             {/* Results Area */}
-            <div className="lg:col-span-3">
+            <div className="lg:col-span-3 space-y-6">
+              <SimulationHealthPanel
+                runTier={runTier}
+                onRunTierChange={setRunTier}
+                runTierConfigs={RUN_TIER_CONFIGS}
+                report={healthReport}
+                runHistory={healthRunHistory}
+                isLoading={isHealthLoading}
+                progress={healthProgress}
+                error={healthError}
+                canRun={serverConnected && !isLoading}
+                onRun={handleRunHealthCheck}
+              />
+
               {isLoading && (
                 <div className="flex items-center justify-center h-96 bg-white rounded-2xl shadow-lg border border-[var(--color-border)]">
                   <div className="text-center">
@@ -624,8 +736,10 @@ export default function SimulatorPage() {
                       <UnemploymentChart data={result.history} />
                       <LaborForceStatusChart data={result.history} />
                       <GDPOverviewChart data={result.history} />
+                      <RealGDPChart data={result.history} />
                       <GDPGrowthRateChart data={result.history} />
                       <InflationOverviewChart data={result.history} />
+                      <AnnualInflationChart data={result.history} />
                       <ConsumptionVsProductionChart data={result.history} />
                     </div>
                   </div>
@@ -689,6 +803,7 @@ export default function SimulatorPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <RealWageChart data={result.history} />
                       <WealthOverviewChart data={result.history} />
+                      <GiniWealthChart data={result.history} />
                       <WealthIncomeChart data={result.history} />
                       <ConsumptionRateChart data={result.history} />
                       <WealthInequalityChart data={result.history} />

@@ -45,10 +45,9 @@ export default function ExplainedPage() {
             <FlaskConical className="w-4 h-4" />
             <span>How It Works</span>
           </div>
-          <h1 className="heading-display text-4xl md:text-5xl mb-6 text-white">Simulate the Crash<br />Before It Happens</h1>
+          <h1 className="heading-display text-4xl md:text-5xl mb-6 text-white">How the Economy Actually Works —<br />and How AI Breaks It</h1>
           <p className="text-xl text-gray-300 max-w-2xl">
-            A plain-English guide to CrashLab's economic model. Understand how money flows, 
-            what can go wrong, and why AI makes everything more urgent.
+            A plain-English explanation of why AI displacement is different from every other economic disruption in history, and why the usual answers won&apos;t work. We&apos;ll keep the jargon to a minimum — but where technical concepts matter, we&apos;ll name them.
           </p>
         </div>
       </div>
@@ -58,11 +57,14 @@ export default function ExplainedPage() {
           
           {/* Section 1: The Circular Flow */}
           <Section icon={<RefreshCcw className="w-6 h-6" />} title="The economy is a circle" color="blue">
-            <p className="text-lg text-[var(--nc-dark-70)] mb-8">
-              Think of the economy as a big loop. Money changes hands as a means of 
-              facilitating economic relationships and making things happen. Money is a tool 
-              for collaboration and creation, as well as a means of exercising power.
-            </p>
+            <div className="text-lg text-[var(--nc-dark-70)] mb-8 space-y-4">
+              <p>
+                The economy is simpler than economists want you to believe. You work. You get paid. You buy stuff. That money becomes someone else&apos;s paycheck. They buy stuff. The money keeps moving.
+              </p>
+              <p>
+                Your spending is someone else&apos;s income. When you buy a coffee, that money becomes wages for the barista, rent for the shop, and profits for the owner — who then spend it on other things. Economists call this the circular flow of income. Break this loop, and everything falls apart.
+              </p>
+            </div>
 
             <div className="bg-white rounded-2xl shadow-lg p-8 mb-8 border border-[var(--color-border)]">
               <CircularFlowDiagram />
@@ -89,10 +91,7 @@ export default function ExplainedPage() {
             </div>
 
             <CalloutBox color="blue" icon={<Lightbulb className="w-6 h-6" />}>
-              <strong>The key insight:</strong> Your spending is someone else's income. 
-              When you buy a coffee, that money becomes wages for the barista, rent for 
-              the shop, and profits for the owner, who then spend it on other things. 
-              The money keeps moving.
+              <strong>The key insight:</strong> This is what economists call the &quot;circular flow of income.&quot; Every dollar circulates multiple times. When the flow stops, the damage multiplies.
             </CalloutBox>
           </Section>
 
@@ -283,11 +282,17 @@ flowchart TD
 
           {/* Section 4: The AI Challenge */}
           <Section icon={<Bot className="w-6 h-6" />} title="Why AI makes this harder" color="violet">
-            <p className="text-lg text-[var(--nc-dark-70)] mb-8">
-              AI creates a new kind of problem: massive productivity gains that may 
-              happen faster than our stabilizers can handle; and that will replace human 
-              workers and leave them without any means of future employment.
-            </p>
+            <div className="text-lg text-[var(--nc-dark-70)] mb-8 space-y-4">
+              <p>
+                Very soon, an AI is going to be able to do your job. All of it. Better than you do it. Maybe it already can. And not just your job — any job that can be done with a keyboard and a screen, plus many machine-operating jobs. Accounting, marketing, customer service, legal research, graphic design, software engineering, driving.
+              </p>
+              <p>
+                We&apos;ve seen automation before. This time is different. The Great Depression eventually bottomed out because rebuilding still required human workers at every level. With AI, the professional managerial class will never work in the jobs they were trained for again. Neither will drivers, huge chunks of factory workers, and tons of service workers. And it never stops. The automation gets more powerful every year, eliminating whole new categories of workers.
+              </p>
+              <p>
+                Our existing economic stabilizers — unemployment insurance, stimulus spending, job retraining programs — were designed for cyclical downturns. This is a permanent structural change. That&apos;s why we need to actually model what happens, instead of assuming the old tools will work.
+              </p>
+            </div>
 
             <Scenario 
               title="The AI displacement scenario"
@@ -327,7 +332,7 @@ flowchart TD
                 See the Three Futures →
               </Link>
               <p className="text-sm text-[var(--nc-dark-50)] mt-2">
-                What happens under each policy response? Mad Max, Elysium, or Star Trek.
+                What happens under each policy response? Collapse, purgatory, or abundance.
               </p>
             </div>
           </Section>

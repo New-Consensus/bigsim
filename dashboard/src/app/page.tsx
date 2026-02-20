@@ -31,86 +31,21 @@ export default function LandingPage() {
               A New Consensus Project
             </div>
             <h1 className="heading-display text-4xl md:text-6xl mb-6 leading-tight text-white">
-              AI will replace most workers.<br />
-              <span className="text-[var(--nc-yellow)]">What happens next?</span>
+              AI is coming for our jobs.<br />
+              <span className="text-[var(--nc-yellow)]">What will we do about it?</span>
             </h1>
             <p className="text-xl text-gray-300 mb-4 leading-relaxed max-w-3xl mx-auto">
-              CrashLab is an economic simulator that models what happens when AI displaces 
-              25% of all workers. The answer depends entirely on policy. 
-              We found <strong className="text-white">three possible futures</strong>.
+              We built an economic simulator to test whether UBI can save us. It can&apos;t. The math doesn&apos;t work, the politics don&apos;t hold, and what you actually get isn&apos;t prosperity — it&apos;s purgatory. The bare minimum forever.
+            </p>
+            <p className="text-lg text-gray-400 leading-relaxed max-w-3xl mx-auto">
+              But there is a path that works. And it&apos;s simpler than you think.
             </p>
           </div>
 
-          {/* Three Futures Cards */}
-          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            {/* Mad Max Card */}
-            <Link href="/scenarios" className="group">
-              <div className="bg-gradient-to-br from-red-900/80 to-red-950/90 rounded-2xl p-6 border border-red-500/30 hover:border-red-500/60 transition-all duration-300 hover:-translate-y-1 h-full">
-                <div className="text-4xl mb-4">💀</div>
-                <div className="text-red-400 text-xs font-bold uppercase tracking-wider mb-2">
-                  Do Nothing
-                </div>
-                <h3 className="text-xl font-bold text-white mb-3">
-                  Mad Max
-                </h3>
-                <p className="text-gray-300 text-sm mb-4">
-                  Business as usual. AI replaces workers, demand collapses, 
-                  and the economy enters a permanent depression. No policy can reverse it.
-                </p>
-                <div className="flex items-center gap-4 text-xs">
-                  <span className="text-red-400 font-bold">50% unemployment</span>
-                  <span className="text-red-400 font-bold">-50% GDP</span>
-                </div>
-              </div>
-            </Link>
-
-            {/* Elysium Card */}
-            <Link href="/scenarios" className="group">
-              <div className="bg-gradient-to-br from-amber-900/80 to-amber-950/90 rounded-2xl p-6 border border-amber-500/30 hover:border-amber-500/60 transition-all duration-300 hover:-translate-y-1 h-full">
-                <div className="text-4xl mb-4">🏰</div>
-                <div className="text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
-                  Tax &amp; Redistribute
-                </div>
-                <h3 className="text-xl font-bold text-white mb-3">
-                  Elysium
-                </h3>
-                <p className="text-gray-300 text-sm mb-4">
-                  UBI funded by taxing AI profits. Sounds logical — but profits collapse 
-                  under competition, and you can&apos;t tax what doesn&apos;t exist.
-                </p>
-                <div className="flex items-center gap-4 text-xs">
-                  <span className="text-amber-400 font-bold">$6T/yr needed</span>
-                  <span className="text-amber-400 font-bold">Debt spiral</span>
-                </div>
-              </div>
-            </Link>
-
-            {/* Star Trek Card */}
-            <Link href="/scenarios" className="group">
-              <div className="bg-gradient-to-br from-blue-900/80 to-blue-950/90 rounded-2xl p-6 border border-blue-500/30 hover:border-blue-500/60 transition-all duration-300 hover:-translate-y-1 h-full">
-                <div className="text-4xl mb-4">🚀</div>
-                <div className="text-blue-400 text-xs font-bold uppercase tracking-wider mb-2">
-                  Shared Ownership
-                </div>
-                <h3 className="text-xl font-bold text-white mb-3">
-                  Star Trek
-                </h3>
-                <p className="text-gray-300 text-sm mb-4">
-                  Public ownership of AI and key industries. Productivity gains 
-                  benefit everyone. 25-hour work weeks. Stable prosperity.
-                </p>
-                <div className="flex items-center gap-4 text-xs">
-                  <span className="text-blue-400 font-bold">4% unemployment</span>
-                  <span className="text-blue-400 font-bold">+40% GDP/capita</span>
-                </div>
-              </div>
-            </Link>
-          </div>
-
           {/* Sub-CTA */}
-          <div className="text-center mt-10">
-            <Link 
-              href="/scenarios" 
+          <div className="text-center mb-10">
+            <Link
+              href="/scenarios"
               className="btn btn-primary text-lg inline-flex items-center gap-2"
             >
               Explore the Three Futures
@@ -120,59 +55,164 @@ export default function LandingPage() {
               Or <Link href="/simulate" className="text-[var(--nc-yellow)] hover:underline">jump straight to the simulator</Link>
             </p>
           </div>
+
+          {/* Three Futures Cards */}
+          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            {/* Do Nothing Card */}
+            <Link href="/scenarios" className="group">
+              <div className="bg-gradient-to-br from-red-900/80 to-red-950/90 rounded-2xl p-6 border border-red-500/30 hover:border-red-500/60 transition-all duration-300 hover:-translate-y-1 h-full">
+                <div className="text-4xl mb-4">💀</div>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  Laissez-Faire
+                </h3>
+                <p className="text-gray-300 text-sm mb-4">
+                  AI replaces workers. Those workers were also customers. They stop spending.
+                  Businesses that depended on that spending fail. Their workers get laid off too.
+                  It feeds on itself and accelerates. This is the demand spiral — and unlike the
+                  Great Depression, the jobs never come back.
+                </p>
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-red-400 font-bold">50% unemployment</span>
+                  <span className="text-red-400 font-bold">-50% GDP</span>
+                </div>
+              </div>
+            </Link>
+
+            {/* Tax & Redistribute Card */}
+            <Link href="/scenarios" className="group">
+              <div className="bg-gradient-to-br from-amber-900/80 to-amber-950/90 rounded-2xl p-6 border border-amber-500/30 hover:border-amber-500/60 transition-all duration-300 hover:-translate-y-1 h-full">
+                <div className="text-4xl mb-4">🏰</div>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  UBI
+                </h3>
+                <p className="text-gray-300 text-sm mb-4">
+                  The plan everyone&apos;s pushing: tax the AI companies, send everyone a check.
+                  Sounds smart. But when AI makes everything nearly free, profits collapse to
+                  nearly zero. You can&apos;t tax what doesn&apos;t exist. And even if you could — people
+                  with no jobs have no bargaining power. They&apos;ll get scraps, not salaries.
+                  This is purgatory.
+                </p>
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-amber-400 font-bold">$6T/yr needed</span>
+                  <span className="text-amber-400 font-bold">Debt spiral</span>
+                </div>
+              </div>
+            </Link>
+
+            {/* Shared Ownership Card */}
+            <Link href="/scenarios" className="group">
+              <div className="bg-gradient-to-br from-blue-900/80 to-blue-950/90 rounded-2xl p-6 border border-blue-500/30 hover:border-blue-500/60 transition-all duration-300 hover:-translate-y-1 h-full">
+                <div className="text-4xl mb-4">🚀</div>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  Utopia
+                </h3>
+                <p className="text-gray-300 text-sm mb-4">
+                  What if the public owned the AI? Not Soviet-style central planning — more like
+                  public roads, GPS, the Internet. When the public owns the thing that does all
+                  the work, prices dropping to zero isn&apos;t a catastrophe. It&apos;s the whole point.
+                  That&apos;s abundance. That&apos;s how you get 25-hour work weeks and stable prosperity.
+                </p>
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-blue-400 font-bold">4% unemployment</span>
+                  <span className="text-blue-400 font-bold">+40% GDP/capita</span>
+                </div>
+              </div>
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Problem Section */}
+      {/* Core Concepts Section */}
       <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ backgroundColor: 'rgba(238, 57, 46, 0.1)', color: '#ee392e' }}>
-              <TrendingDown className="w-4 h-4" />
-              Why This Matters
-            </div>
             <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
-              The demand death spiral
+              Core concepts for understanding the crisis of mass replacement
             </h2>
-            <p className="text-xl text-[var(--nc-dark-70)]">
-              Our economy depends on workers earning wages and spending them. 
-              AI threatens to break this fundamental cycle. How we respond to this spiral determines which future we get.
-            </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-16 items-center">
-            <div className="space-y-6">
-              <FlowStep 
-                number={1}
-                icon={<Bot className="w-5 h-5" />}
-                title="AI Replaces Workers"
-                description="Firms adopt AI to reduce labor costs. Fewer workers are needed."
-                color="red"
-              />
-              <FlowStep 
-                number={2}
-                icon={<TrendingDown className="w-5 h-5" />}
-                title="Incomes Collapse"
-                description="Displaced workers lose their wages. Unemployment rises."
-                color="orange"
-              />
-              <FlowStep 
-                number={3}
-                icon={<TrendingDown className="w-5 h-5" />}
-                title="Spending Falls"
-                description="Without income, households cut consumption dramatically."
-                color="yellow"
-              />
-              <FlowStep 
-                number={4}
-                icon={<Zap className="w-5 h-5" />}
-                title="Demand Collapses"
-                description="Businesses see falling revenue. They cut more workers. Repeat."
-                color="red"
-              />
+          {/* Concept 1: The Scalable Human Equivalent */}
+          <div className="max-w-5xl mx-auto mb-24">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6' }}>
+              <Bot className="w-4 h-4" />
+              Concept 1
             </div>
-            <div className="bg-[var(--nc-smoke)] rounded-3xl p-10 border border-[var(--color-border)]">
-              <CircularFlowDiagram />
+            <h3 className="text-2xl md:text-4xl font-bold mb-8 text-[var(--nc-dark)]">
+              The Scalable Human Equivalent
+            </h3>
+
+            <div className="text-xl text-[var(--nc-dark-70)] space-y-4 max-w-3xl">
+              <p>
+                AI doesn&apos;t need to be smarter than you to replace you. It just needs to be good enough — able to operate a keyboard and screen, read and write, follow instructions, handle context. Once it crosses that threshold for a given job, something dramatic happens.
+              </p>
+              <p>
+                A single AI that can do your job is impressive. But it&apos;s not just one. It&apos;s thousands of copies running in parallel, 24 hours a day, 7 days a week, never taking a break, never calling in sick. The value isn&apos;t in being better than a human — it&apos;s in being <em>scalable</em>.
+              </p>
+              <p>
+                One bot that can do what a person does is a curiosity. That same bot running in a thousand parallel processes around the clock is a workforce replacement. And unlike every previous technology, this one doesn&apos;t create new jobs that require humans. The AI that replaces you can also do the new jobs.
+              </p>
+            </div>
+          </div>
+
+          {/* Concept 2: Demand Spiral */}
+          <div className="max-w-5xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wider mb-6" style={{ backgroundColor: 'rgba(238, 57, 46, 0.1)', color: '#ee392e' }}>
+              <TrendingDown className="w-4 h-4" />
+              Concept 2
+            </div>
+            <h3 className="text-2xl md:text-4xl font-bold mb-8 text-[var(--nc-dark)]">
+              The downward demand-employment doom spiral
+            </h3>
+
+            <div className="text-xl text-[var(--nc-dark-70)] space-y-4 max-w-3xl mb-12">
+              <p>
+                Our economy is a loop. You work, you get paid, you buy stuff. That money becomes someone else&apos;s paycheck. They buy stuff. The money keeps moving.
+              </p>
+              <p>
+                AI breaks this loop. Companies replace workers with AI. Costs plummet. Profits soar — temporarily. But those millions of people who just lost their jobs? They were also customers. They were buying things. Paying rent. Going to restaurants. Getting their cars fixed.
+              </p>
+              <p>
+                When they stop spending, the businesses that depended on that spending start failing. Those businesses lay off their workers. Who stop spending. Which causes more businesses to fail.
+              </p>
+              <p>
+                This isn&apos;t speculation. It&apos;s what happened in the Great Depression. But here&apos;s the critical difference: the Great Depression eventually bottomed out because rebuilding still required human workers. With AI, the jobs are gone forever.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-16 items-center">
+              <div className="space-y-6">
+                <FlowStep
+                  number={1}
+                  icon={<Bot className="w-5 h-5" />}
+                  title="AI Replaces Workers"
+                  description="Firms adopt AI to reduce labor costs. Fewer workers are needed."
+                  color="red"
+                />
+                <FlowStep
+                  number={2}
+                  icon={<TrendingDown className="w-5 h-5" />}
+                  title="Incomes Collapse"
+                  description="Displaced workers lose their wages. Unemployment rises."
+                  color="orange"
+                />
+                <FlowStep
+                  number={3}
+                  icon={<TrendingDown className="w-5 h-5" />}
+                  title="Spending Falls"
+                  description="Without income, households cut consumption dramatically."
+                  color="yellow"
+                />
+                <FlowStep
+                  number={4}
+                  icon={<Zap className="w-5 h-5" />}
+                  title="Demand Collapses"
+                  description="Businesses see falling revenue. They cut more workers. Repeat."
+                  color="red"
+                />
+              </div>
+              <div className="bg-[var(--nc-smoke)] rounded-3xl p-10 border border-[var(--color-border)]">
+                <CircularFlowDiagram />
+              </div>
             </div>
           </div>
         </div>
@@ -187,13 +227,19 @@ export default function LandingPage() {
               Backed by a Serious Model
             </div>
             <h2 className="text-3xl md:text-5xl font-bold mb-6 text-[var(--nc-dark)]">
-              Agent-based economics
+              We did the math. Nobody else was doing it.
             </h2>
-            <p className="text-xl text-[var(--nc-dark-70)] mb-4">
-              This isn&apos;t speculation. CrashLab simulates 1 million households making individual 
-              decisions, and watches what emerges. Unlike traditional models, we simulate individual 
-              households and firms, then watch macroeconomic patterns emerge.
-            </p>
+            <div className="text-xl text-[var(--nc-dark-70)] mb-4 space-y-4 text-left max-w-3xl mx-auto">
+              <p>
+                Everyone&apos;s talking about AI replacing jobs. Tech leaders say &quot;we&apos;ll figure it out.&quot; Politicians propose UBI. Economists wave their hands about &quot;creative destruction.&quot; But nobody was actually simulating what happens to the economy when a large share of workers are permanently displaced.
+              </p>
+              <p>
+                So we did. CrashLab is an agent-based economic simulator — 1 million households and 50,000 firms making their own decisions, hiring, firing, spending, saving, going bankrupt. No hand-waving. No assumptions about equilibrium. Just the math.
+              </p>
+              <p>
+                The results are stark. But you don&apos;t have to take our word for it. CrashLab is an open tool — run the scenarios yourself. Try to make UBI work. Try to make business-as-usual hold. See what the numbers say.
+              </p>
+            </div>
             <p className="text-lg text-[var(--nc-dark-50)]">
               <strong>Full simulation:</strong> 1 million households • 50,000 firms • 3 banks • 1 government
             </p>
@@ -236,15 +282,22 @@ export default function LandingPage() {
       <section className="py-24 bg-gradient-to-br from-[var(--nc-dark)] to-[var(--nc-dark-80)] text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="heading-display text-3xl md:text-5xl mb-6 text-white">
-            The future isn&apos;t written yet.
+            The people who own the AI companies are already making their choice.
           </h2>
-          <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
-            Which future we get depends on the policy choices we make in the next 5 years. 
-            CrashLab shows you what&apos;s at stake — and what works.
-          </p>
+          <div className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto space-y-4">
+            <p>
+              They&apos;re lobbying for UBI. You know why? Because UBI keeps them in charge. They own the machines and you get the scraps. Same structure as every other time some jerks seized control of the means of making a living and said, &quot;Don&apos;t worry, we&apos;ll take care of you.&quot;
+            </p>
+            <p>
+              We know how that goes. We&apos;ve known for ten thousand years.
+            </p>
+            <p className="text-white font-semibold">
+              The question is whether we&apos;re going to let them make this choice for us — or whether we&apos;re going to make it ourselves.
+            </p>
+          </div>
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/scenarios" className="btn btn-primary text-lg">
-              See the Three Futures
+              See The Three Futures
             </Link>
             <Link href="/simulate" className="btn btn-outline-light text-lg">
               Run the Simulator

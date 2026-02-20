@@ -18,13 +18,13 @@ import { NavLinks } from "./NavLinks";
 import { MobileMenu } from "./MobileMenu";
 
 export const metadata: Metadata = {
-  title: "CrashLab — Three Futures for the AI Economy",
-  description: "AI will replace most knowledge workers. What happens next depends on policy. CrashLab simulates three futures: collapse, stagnation, or shared prosperity. An open-source economic simulator from New Consensus.",
-  keywords: "AI economy, economic simulation, agent-based modeling, unemployment, UBI, public ownership, three futures, New Consensus, Mission for America",
+  title: "CrashLab — AI Is Coming for Jobs. We Did the Math.",
+  description: "CrashLab is an open economic simulator that tests what happens when AI displaces a large share of all workers. UBI can't work. Doing nothing leads to collapse. Shared ownership is the only path. Run the scenarios yourself.",
+  keywords: "AI economy, economic simulation, agent-based modeling, unemployment, UBI, public ownership, shared ownership, three futures, New Consensus, Mission for America",
   authors: [{ name: "New Consensus" }],
   openGraph: {
-    title: "CrashLab — Three Futures for the AI Economy",
-    description: "AI will replace most knowledge workers. CrashLab simulates what happens next — and what we can do about it.",
+    title: "CrashLab — AI Is Coming for Jobs. We Did the Math.",
+    description: "An open economic simulator that tests what happens when AI displaces a large share of all workers. Run the scenarios yourself.",
     type: "website",
     url: "https://crashlab.newconsensus.com",
   },
@@ -81,9 +81,10 @@ function Footer() {
               <span>CrashLab</span>
             </div>
             <p className="text-gray-400 text-sm max-w-md mb-6">
-              CrashLab simulates what happens when AI replaces most knowledge workers.
-              Three scenarios. Three very different outcomes. The policy choices we make now
-              determine which future we get.
+              CrashLab is an open economic simulator that tests what happens when AI displaces
+              a large share of all workers. Our findings: UBI can&apos;t work, doing nothing leads
+              to collapse, and shared ownership is the only path to shared prosperity. Run the
+              scenarios yourself. Built by New Consensus.
             </p>
             <p className="text-gray-500 text-sm">
               A project of <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="text-[var(--nc-blue)] hover:text-white transition">New Consensus</a>
@@ -97,13 +98,13 @@ function Footer() {
               <li>
                 <Link href="/scenarios" className="hover:text-white transition flex items-center gap-2">
                   <FlaskRound className="w-4 h-4" />
-                  Three Futures
+                  The Three Futures
                 </Link>
               </li>
               <li>
                 <Link href="/simulate" className="hover:text-white transition flex items-center gap-2">
                   <Beaker className="w-4 h-4" />
-                  Simulator
+                  Run the Simulator
                 </Link>
               </li>
               <li>
@@ -115,7 +116,7 @@ function Footer() {
               <li>
                 <Link href="/methodology" className="hover:text-white transition flex items-center gap-2">
                   <FileText className="w-4 h-4" />
-                  Methodology
+                  The Evidence
                 </Link>
               </li>
               <li>

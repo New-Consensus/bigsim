@@ -11,17 +11,15 @@ import {
   FileText,
   Info,
   FlaskRound,
-  Coins,
   Github,
   ExternalLink,
 } from "lucide-react";
 
 const navItems = [
-  { href: "/scenarios", label: "Three Futures", icon: FlaskRound },
-  { href: "/simulate", label: "Simulator", icon: Beaker },
-  { href: "/replicator", label: "Replicator", icon: Coins },
+  { href: "/scenarios", label: "The Three Futures", icon: FlaskRound },
+  { href: "/simulate", label: "Run the Simulator", icon: Beaker },
   { href: "/explained", label: "How It Works", icon: BookOpen },
-  { href: "/methodology", label: "Methodology", icon: FileText },
+  { href: "/methodology", label: "The Evidence", icon: FileText },
   { href: "/about", label: "About", icon: Info },
 ];
 

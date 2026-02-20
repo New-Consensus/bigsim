@@ -23,8 +23,7 @@ export default function AboutPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <h1 className="heading-display text-4xl md:text-5xl mb-6 text-white">About CrashLab</h1>
           <p className="text-xl text-gray-300 max-w-2xl">
-            We built an economic simulator because nobody was doing the math on AI displacement. 
-            The results changed how we think about policy.
+            Everyone&apos;s talking about AI and jobs. Nobody was running the numbers. So we did. The results are stark: UBI can&apos;t work, doing nothing leads to collapse, and the only path to shared prosperity is shared ownership. But CrashLab is an open tool — test our conclusions yourself.
           </p>
         </div>
       </div>
@@ -43,31 +42,57 @@ export default function AboutPage() {
             
             <div className="prose prose-lg max-w-none">
               <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
-                <strong className="text-[var(--nc-dark)]">We built CrashLab because nobody 
+                <strong className="text-[var(--nc-dark)]">We built CrashLab because nobody
                 was doing the math.</strong>
               </p>
-              
+
               <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
-                Everyone&apos;s talking about AI replacing jobs. Tech leaders say &quot;we&apos;ll 
-                figure it out.&quot; Politicians propose UBI. Economists wave their hands 
-                about &quot;creative destruction.&quot; But nobody was actually simulating what 
-                happens to the economy when 25% of workers are permanently displaced.
+                Everyone has opinions about AI and the economy. Tech leaders say
+                &quot;we&apos;ll figure it out.&quot; Politicians propose UBI. Economists wave their
+                hands about &quot;creative destruction.&quot; But nobody was actually building
+                rigorous simulations of what happens when a large share of all workers are
+                permanently displaced.
               </p>
-              
+
               <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
-                So we did. And the results are stark: without structural change, the 
-                economy doesn&apos;t recover. UBI can&apos;t work because profits collapse under 
-                competition. The only path to shared prosperity is shared ownership of 
-                the AI systems that create the abundance.
+                When you run the simulation, three things become clear:
               </p>
-              
+
+              <ol className="text-lg leading-relaxed text-[var(--nc-dark-70)] space-y-3 list-decimal list-inside">
+                <li>
+                  <strong className="text-[var(--nc-dark)]">Without intervention, the economy
+                  collapses.</strong> The demand spiral — layoffs causing less spending causing
+                  more layoffs — is mathematically inevitable.
+                </li>
+                <li>
+                  <strong className="text-[var(--nc-dark)]">UBI can&apos;t stop it.</strong> When
+                  AI makes everything nearly free, profits collapse. You can&apos;t tax what
+                  doesn&apos;t exist. And even if you could, people with no jobs have no bargaining
+                  power. They&apos;ll get the bare minimum.
+                </li>
+                <li>
+                  <strong className="text-[var(--nc-dark)]">Public ownership is the only path
+                  that works.</strong> When the public owns the AI, prices dropping to zero
+                  isn&apos;t a catastrophe — it&apos;s abundance. That&apos;s how you get 25-hour
+                  work weeks, fully funded public services, and stable prosperity.
+                </li>
+              </ol>
+
               <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
-                CrashLab is part of <a href="https://newconsensus.com" target="_blank" 
-                rel="noopener noreferrer" className="link-bold">New Consensus</a>, a 
-                think tank that doesn&apos;t just analyze problems — we propose solutions. 
-                Our <a href="https://newconsensus.com/mfa" target="_blank" 
-                rel="noopener noreferrer" className="link-bold">Mission for America</a> is 
-                the policy framework. CrashLab is the evidence.
+                Those are our findings. But CrashLab isn&apos;t a black box that only outputs our
+                conclusions. It&apos;s an open simulator — anyone can run their own scenarios, adjust
+                the policy parameters, and see what the model produces. If you think UBI can work,
+                test it. If you think business-as-usual government response is enough, run that
+                scenario. We&apos;re confident in our results because we&apos;ve stress-tested them.
+                We want you to do the same.
+              </p>
+
+              <p className="text-lg leading-relaxed text-[var(--nc-dark-70)]">
+                CrashLab is the evidence. New Consensus&apos;s{' '}
+                <a href="https://newconsensus.com/mfa" target="_blank" rel="noopener noreferrer"
+                   className="link-bold">Mission for America</a> is the policy framework. Together,
+                they&apos;re an answer to the question everyone is asking and nobody has been
+                willing to do the hard work to answer.
               </p>
             </div>
           </section>
