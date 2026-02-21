@@ -1,32 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
-import { 
-  FlaskConical, 
-  Beaker, 
-  BookOpen, 
-  FileText, 
-  Info,
+import {
+  FlaskConical,
+  Beaker,
+  FileText,
   Github,
   Mail,
   ExternalLink,
   Rocket,
-  FlaskRound
 } from "lucide-react";
-// Note: Beaker, BookOpen, FileText, Info, FlaskRound also used in Footer
 import { NavLinks } from "./NavLinks";
 import { MobileMenu } from "./MobileMenu";
 
 export const metadata: Metadata = {
-  title: "CrashLab — AI Is Coming for Jobs. We Did the Math.",
-  description: "CrashLab is an open economic simulator that tests what happens when AI displaces a large share of all workers. UBI can't work. Doing nothing leads to collapse. Shared ownership is the only path. Run the scenarios yourself.",
-  keywords: "AI economy, economic simulation, agent-based modeling, unemployment, UBI, public ownership, shared ownership, three futures, New Consensus, Mission for America",
+  title: "CrashLab Simulator — An Open Economic Simulator for the Age of AI",
+  description: "Run an agent-based economic simulation to explore what happens when AI displaces a large share of workers. Test policy responses yourself.",
+  keywords: "AI economy, economic simulation, agent-based modeling, unemployment, UBI, public ownership, New Consensus",
   authors: [{ name: "New Consensus" }],
   openGraph: {
-    title: "CrashLab — AI Is Coming for Jobs. We Did the Math.",
-    description: "An open economic simulator that tests what happens when AI displaces a large share of all workers. Run the scenarios yourself.",
+    title: "CrashLab Simulator — An Open Economic Simulator for the Age of AI",
+    description: "Run an agent-based economic simulation to explore what happens when AI displaces a large share of workers. Test policy responses yourself.",
     type: "website",
-    url: "https://crashlab.newconsensus.com",
+    url: "https://sim.crashlab.newconsensus.com",
   },
 };
 
@@ -43,16 +39,16 @@ function Navigation() {
             <NavLinks />
           </div>
           <div className="hidden md:flex items-center gap-4">
-            <a 
-              href="https://newconsensus.com" 
+            <a
+              href="https://newconsensus.com"
               target="_blank"
               rel="noopener noreferrer"
               className="text-gray-400 hover:text-white text-sm transition"
             >
               New Consensus
             </a>
-            <a 
-              href="https://github.com/New-Consensus/crashlab-simulator" 
+            <a
+              href="https://github.com/New-Consensus/crashlab-simulator"
               target="_blank"
               rel="noopener noreferrer"
               className="btn-primary px-4 py-2 rounded-lg text-sm flex items-center gap-2"
@@ -78,29 +74,21 @@ function Footer() {
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center gap-2.5 font-bold text-xl mb-4">
               <FlaskConical className="w-7 h-7 text-[var(--nc-yellow)]" />
-              <span>CrashLab</span>
+              <span>CrashLab Simulator</span>
             </div>
             <p className="text-gray-400 text-sm max-w-md mb-6">
-              CrashLab is an open economic simulator that tests what happens when AI displaces
-              a large share of all workers. Our findings: UBI can&apos;t work, doing nothing leads
-              to collapse, and shared ownership is the only path to shared prosperity. Run the
-              scenarios yourself. Built by New Consensus.
+              An open-source agent-based economic simulator. Explore what happens when AI displaces
+              a large share of workers. Test policy responses yourself. Built by New Consensus.
             </p>
             <p className="text-gray-500 text-sm">
               A project of <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="text-[var(--nc-blue)] hover:text-white transition">New Consensus</a>
             </p>
           </div>
-          
+
           {/* Resources */}
           <div>
             <h4 className="font-semibold mb-4 text-[var(--nc-yellow)] uppercase tracking-wider text-sm">Resources</h4>
             <ul className="space-y-3 text-sm text-gray-400">
-              <li>
-                <Link href="/scenarios" className="hover:text-white transition flex items-center gap-2">
-                  <FlaskRound className="w-4 h-4" />
-                  The Three Futures
-                </Link>
-              </li>
               <li>
                 <Link href="/simulate" className="hover:text-white transition flex items-center gap-2">
                   <Beaker className="w-4 h-4" />
@@ -108,26 +96,14 @@ function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/explained" className="hover:text-white transition flex items-center gap-2">
-                  <BookOpen className="w-4 h-4" />
-                  How It Works
-                </Link>
-              </li>
-              <li>
                 <Link href="/methodology" className="hover:text-white transition flex items-center gap-2">
                   <FileText className="w-4 h-4" />
-                  The Evidence
-                </Link>
-              </li>
-              <li>
-                <Link href="/about" className="hover:text-white transition flex items-center gap-2">
-                  <Info className="w-4 h-4" />
-                  About
+                  Methodology
                 </Link>
               </li>
             </ul>
           </div>
-          
+
           {/* Connect */}
           <div>
             <h4 className="font-semibold mb-4 text-[var(--nc-yellow)] uppercase tracking-wider text-sm">Connect</h4>
@@ -159,15 +135,15 @@ function Footer() {
             </ul>
             <div className="mt-4 p-3 bg-[var(--nc-dark-80)] rounded-lg">
               <a href="https://discord.gg/aNRd2cu5" target="_blank" rel="noopener noreferrer" className="text-xs text-gray-400 hover:text-white transition flex items-center gap-2">
-                💬 <span className="text-[var(--nc-blue)]">Join our Discord community →</span>
+                <span className="text-[var(--nc-blue)]">Join our Discord community</span>
               </a>
             </div>
           </div>
         </div>
-        
+
         {/* Bottom bar */}
         <div className="border-t border-gray-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-gray-500 text-sm">
-          <p>© {new Date().getFullYear()} New Consensus. Open source under MIT License.</p>
+          <p>&copy; {new Date().getFullYear()} New Consensus. Open source under MIT License.</p>
           <div className="flex items-center gap-6">
             <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition">
               newconsensus.com

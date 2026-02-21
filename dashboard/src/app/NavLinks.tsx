@@ -4,18 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Beaker,
-  BookOpen,
   FileText,
-  Info,
-  FlaskRound,
 } from "lucide-react";
 
 const navItems = [
-  { href: "/scenarios", label: "The Three Futures", icon: FlaskRound },
   { href: "/simulate", label: "Run the Simulator", icon: Beaker },
-  { href: "/explained", label: "How It Works", icon: BookOpen },
-  { href: "/methodology", label: "The Evidence", icon: FileText },
-  { href: "/about", label: "About", icon: Info },
+  { href: "/methodology", label: "Methodology", icon: FileText },
 ];
 
 export function NavLinks() {

@@ -95,7 +95,6 @@ import {
 import { 
   Github, 
   Beaker,
-  ArrowRight,
   ExternalLink,
 } from 'lucide-react';
 
@@ -324,7 +323,11 @@ export default function SimulatorPage() {
               dynamics unfold in real time.
             </p>
             <p className="text-gray-500 text-sm">
-              Want the narrative first? <Link href="/scenarios" className="text-[var(--nc-yellow)] hover:underline">Read the Three Futures →</Link>
+              For model assumptions and scenario design, see{' '}
+              <Link href="/methodology" className="text-[var(--nc-yellow)] hover:underline">
+                Methodology
+              </Link>
+              .
             </p>
           </div>
         </div>
@@ -631,14 +634,14 @@ export default function SimulatorPage() {
 
               {/* Key Insight */}
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5">
-                <h4 className="font-semibold text-amber-800 mb-2">💡 Key Insight</h4>
+                <h4 className="font-semibold text-amber-800 mb-2">💡 How to Read Results</h4>
                 <p className="text-sm text-amber-700">
-                  Without government intervention, the economy naturally settles 
-                  into high unemployment. This demonstrates why fiscal policy and 
-                  automatic stabilizers are essential.
+                  Compare scenarios by holding seed and run length constant, then changing one
+                  policy block at a time. Track unemployment, GDP path, inflation, debt dynamics,
+                  and firm survival together instead of relying on a single metric.
                 </p>
-                <Link href="/explained" className="text-amber-800 text-sm font-medium mt-3 inline-flex items-center gap-1 hover:underline">
-                  Learn more <ArrowRight className="w-3 h-3" />
+                <Link href="/methodology" className="text-amber-800 text-sm font-medium mt-3 inline-flex items-center gap-1 hover:underline">
+                  Scenario design guide
                 </Link>
               </div>
             </div>
@@ -855,127 +858,57 @@ export default function SimulatorPage() {
                     </div>
                   </div>
 
-                  {/* ===== NARRATIVE: WHAT THE MODEL TELLS US ===== */}
+                  {/* ===== SCENARIO TESTING GUIDE ===== */}
                   <section className="mt-16 py-16 bg-[var(--nc-dark)] rounded-2xl">
                     <div className="max-w-4xl mx-auto px-6">
                       <h2 className="text-3xl font-bold text-white text-center mb-4">
-                        What the Model Tells Us
+                        Policy Scenario Tests
                       </h2>
                       <p className="text-gray-400 text-center mb-12 max-w-2xl mx-auto">
-                        We haven&apos;t yet run the full AI displacement scenarios in our 1M household model. 
-                        But based on the economic dynamics the model consistently demonstrates, here&apos;s 
-                        what we expect to see.
+                        Use a common baseline, then change one policy family at a time to compare
+                        paths across employment, output, prices, public balance sheet health, and
+                        firm survival.
                       </p>
 
-                      <div className="space-y-12">
-                        {/* Mad Max */}
-                        <div className="border-l-4 border-red-500 pl-6">
-                          <h3 className="text-xl font-bold text-red-400 mb-2">💀 Mad Max: Business as Usual</h3>
-                          <p className="text-gray-300 text-sm mb-4">
-                            When we remove 25% of workers from the simulation without policy intervention, 
-                            the model&apos;s demand spiral kicks in hard. Here&apos;s what we&apos;d expect:
-                          </p>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
-                              <p className="text-red-400 font-bold">40-50%</p>
-                              <p className="text-gray-500 text-xs">Peak unemployment</p>
-                            </div>
-                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
-                              <p className="text-red-400 font-bold">-50%</p>
-                              <p className="text-gray-500 text-xs">GDP collapse</p>
-                            </div>
-                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
-                              <p className="text-red-400 font-bold">Mass</p>
-                              <p className="text-gray-500 text-xs">Firm bankruptcies</p>
-                            </div>
-                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
-                              <p className="text-red-400 font-bold">Permanent</p>
-                              <p className="text-gray-500 text-xs">No recovery</p>
-                            </div>
-                          </div>
-                          <p className="text-gray-400 text-sm">
-                            The model already shows that without stabilizers, even moderate shocks spiral 
-                            into high-unemployment equilibria. A 25% permanent labor force reduction would 
-                            trigger cascading firm failures, bank stress, and a self-reinforcing demand 
-                            collapse. The economy doesn&apos;t bounce back because the jobs are gone forever.
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div className="rounded-xl border border-blue-900/40 bg-blue-900/20 p-5">
+                          <h3 className="text-lg font-semibold text-blue-300 mb-2">1. Baseline Reference</h3>
+                          <p className="text-sm text-gray-300">
+                            Start from the default baseline to establish reference trajectories for
+                            unemployment, inflation, GDP, debt, and firm counts.
                           </p>
                         </div>
-
-                        {/* Elysium */}
-                        <div className="border-l-4 border-amber-500 pl-6">
-                          <h3 className="text-xl font-bold text-amber-400 mb-2">🏰 Elysium: Tax &amp; UBI</h3>
-                          <p className="text-gray-300 text-sm mb-4">
-                            UBI acts as a massive stabilizer — initially. The model would show a brief period 
-                            of maintained demand, followed by fiscal collapse:
-                          </p>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                            <div className="bg-amber-900/20 rounded-lg p-3 text-center">
-                              <p className="text-amber-400 font-bold">Temporary</p>
-                              <p className="text-gray-500 text-xs">Stabilization</p>
-                            </div>
-                            <div className="bg-amber-900/20 rounded-lg p-3 text-center">
-                              <p className="text-amber-400 font-bold">$6T/yr</p>
-                              <p className="text-gray-500 text-xs">Required transfers</p>
-                            </div>
-                            <div className="bg-amber-900/20 rounded-lg p-3 text-center">
-                              <p className="text-amber-400 font-bold">300%+</p>
-                              <p className="text-gray-500 text-xs">Debt/GDP ratio</p>
-                            </div>
-                            <div className="bg-red-900/20 rounded-lg p-3 text-center">
-                              <p className="text-red-400 font-bold">Yr 7-8</p>
-                              <p className="text-gray-500 text-xs">System failure</p>
-                            </div>
-                          </div>
-                          <p className="text-gray-400 text-sm">
-                            The government spending charts would show an unsustainable ramp. The model&apos;s 
-                            debt ceiling mechanisms would trigger austerity, collapsing the UBI payments 
-                            just when they&apos;re needed most. Worse: as AI competition destroys corporate 
-                            profits, the tax base to fund UBI evaporates. You can see this dynamic already 
-                            in the model&apos;s fiscal ratios.
+                        <div className="rounded-xl border border-amber-900/40 bg-amber-900/20 p-5">
+                          <h3 className="text-lg font-semibold text-amber-300 mb-2">2. Stabilizer Strength</h3>
+                          <p className="text-sm text-gray-300">
+                            Compare weaker versus stronger automatic stabilizers to test recovery speed,
+                            output volatility, and debt tradeoffs under identical shocks.
                           </p>
                         </div>
-
-                        {/* Star Trek */}
-                        <div className="border-l-4 border-green-500 pl-6">
-                          <h3 className="text-xl font-bold text-green-400 mb-2">🚀 Star Trek: Shared Ownership</h3>
-                          <p className="text-gray-300 text-sm mb-4">
-                            Public ownership changes the fundamental dynamics. Instead of taxing profits 
-                            (which vanish), the public captures value directly:
+                        <div className="rounded-xl border border-indigo-900/40 bg-indigo-900/20 p-5">
+                          <h3 className="text-lg font-semibold text-indigo-300 mb-2">3. Transfer Mixes</h3>
+                          <p className="text-sm text-gray-300">
+                            Evaluate targeted transfer mixes, income support, and public spending composition
+                            to see which combinations stabilize demand with the lowest fiscal stress.
                           </p>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                            <div className="bg-green-900/20 rounded-lg p-3 text-center">
-                              <p className="text-green-400 font-bold">4%</p>
-                              <p className="text-gray-500 text-xs">Unemployment</p>
-                            </div>
-                            <div className="bg-green-900/20 rounded-lg p-3 text-center">
-                              <p className="text-green-400 font-bold">25 hrs</p>
-                              <p className="text-gray-500 text-xs">Work week</p>
-                            </div>
-                            <div className="bg-green-900/20 rounded-lg p-3 text-center">
-                              <p className="text-green-400 font-bold">+40%</p>
-                              <p className="text-gray-500 text-xs">GDP per capita</p>
-                            </div>
-                            <div className="bg-green-900/20 rounded-lg p-3 text-center">
-                              <p className="text-green-400 font-bold">Stable</p>
-                              <p className="text-gray-500 text-xs">Sustainable</p>
-                            </div>
-                          </div>
-                          <p className="text-gray-400 text-sm">
-                            In this scenario, the model&apos;s circular flow stays intact. Revenue from 
-                            publicly-owned AI enterprises flows directly to public services and reduced 
-                            work hours rather than needing to be taxed. The consumption rate stays healthy, 
-                            firms see stable demand, and the economy reaches a new, higher-productivity 
-                            equilibrium with shorter work weeks.
+                        </div>
+                        <div className="rounded-xl border border-green-900/40 bg-green-900/20 p-5">
+                          <h3 className="text-lg font-semibold text-green-300 mb-2">4. Ownership and Revenue Design</h3>
+                          <p className="text-sm text-gray-300">
+                            Test alternative revenue architectures, including shared-ownership style channels,
+                            and compare long-run employment, productivity, and distribution outcomes.
                           </p>
                         </div>
                       </div>
 
-                      <div className="text-center mt-12">
-                        <p className="text-gray-500 text-sm mb-4">
-                          Full AI scenario simulations coming soon. 
-                          <Link href="/scenarios" className="text-[var(--nc-yellow)] hover:underline ml-1">
-                            Read the full analysis →
+                      <div className="text-center mt-10">
+                        <p className="text-gray-400 text-sm">
+                          The current UI exposes the baseline run controls. For full scenario setup via
+                          parameter profiles and runtime overrides, use{' '}
+                          <Link href="/methodology" className="text-[var(--nc-yellow)] hover:underline">
+                            Methodology
                           </Link>
+                          .
                         </p>
                       </div>
                     </div>
