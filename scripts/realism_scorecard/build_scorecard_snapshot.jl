@@ -160,7 +160,47 @@ function _periods_per_year(freq::String)::Int
     freq == "monthly" && return 12
     freq == "quarterly" && return 4
     freq == "weekly" && return 52
+    freq == "annual" && return 1
     return 1
+end
+
+function _annualized_growth_values(values::Vector{Float64}, freq::String)::Vector{Float64}
+    length(values) > 1 || return Float64[]
+    raw_growth = Float64[]
+    for i in 2:length(values)
+        prev = values[i - 1]
+        prev == 0.0 && continue
+        push!(raw_growth, (values[i] / prev) - 1.0)
+    end
+    isempty(raw_growth) && return Float64[]
+    ppy = _periods_per_year(freq)
+    return [(((1.0 + g)^ppy) - 1.0) * 100.0 for g in raw_growth]
+end
+
+function _compute_slope_annualized(values::Vector{Float64}, freq::String)::Union{Nothing, Float64}
+    n = length(values)
+    n > 1 || return nothing
+    ppy = _periods_per_year(freq)
+    t = [Float64(i - 1) / ppy for i in 1:n]
+    mean_t = mean(t)
+    mean_v = mean(values)
+    var_t = sum((ti - mean_t)^2 for ti in t)
+    var_t > 0.0 || return nothing
+    cov_tv = sum((t[i] - mean_t) * (values[i] - mean_v) for i in 1:n)
+    return cov_tv / var_t
+end
+
+function _compute_drawdown_max_pct(values::Vector{Float64})::Union{Nothing, Float64}
+    isempty(values) && return nothing
+    peak = values[1]
+    max_drawdown = 0.0
+    for v in values
+        peak = max(peak, v)
+        peak <= 0.0 && continue
+        drawdown = ((peak - v) / peak) * 100.0
+        max_drawdown = max(max_drawdown, drawdown)
+    end
+    return max_drawdown
 end
 
 function _compute_stat(values::Vector{Float64}, stat::String; freq::String = "monthly")::Union{Nothing, Float64}
@@ -170,24 +210,33 @@ function _compute_stat(values::Vector{Float64}, stat::String; freq::String = "mo
     stat == "min" && return minimum(values)
     stat == "last" && return last(values)
     stat == "std" && return length(values) > 1 ? std(values) : 0.0
-    if stat == "growth_annualized_mean"
-        length(values) > 1 || return nothing
-        raw_growth = Float64[]
-        for i in 2:length(values)
-            prev = values[i - 1]
-            prev == 0.0 && continue
-            push!(raw_growth, (values[i] / prev) - 1.0)
+    if startswith(stat, "percentile_")
+        pct_str = replace(stat, "percentile_" => "")
+        p = try
+            parse(Float64, pct_str)
+        catch
+            return nothing
         end
-        isempty(raw_growth) && return nothing
-        ppy = _periods_per_year(freq)
-        annualized = [((1.0 + g)^ppy) - 1.0 for g in raw_growth]
-        return mean(annualized) * 100.0
+        (0.0 <= p <= 100.0) || return nothing
+        return quantile(values, p / 100.0)
+    end
+    stat == "slope_annualized" && return _compute_slope_annualized(values, freq)
+    stat == "drawdown_max_pct" && return _compute_drawdown_max_pct(values)
+    if stat == "growth_annualized_mean"
+        annualized = _annualized_growth_values(values, freq)
+        isempty(annualized) && return nothing
+        return mean(annualized)
+    end
+    if stat == "growth_annualized_std"
+        annualized = _annualized_growth_values(values, freq)
+        isempty(annualized) && return nothing
+        return length(annualized) > 1 ? std(annualized) : 0.0
     end
     return nothing
 end
 
-function _compute_yoy_mean(series)::Union{Nothing, Float64}
-    length(series) > 12 || return nothing
+function _compute_yoy_values(series)::Vector{Float64}
+    length(series) > 12 || return Float64[]
     index_by_date = Dict(row.date => row.value for row in series)
     yoy_values = Float64[]
     for row in series
@@ -197,8 +246,15 @@ function _compute_yoy_mean(series)::Union{Nothing, Float64}
         prev == 0.0 && continue
         push!(yoy_values, ((row.value / prev) - 1.0) * 100.0)
     end
-    isempty(yoy_values) && return nothing
-    return mean(yoy_values)
+    return yoy_values
+end
+
+function _compute_yoy_stat(series, stat::String)::Union{Nothing, Float64}
+    yoy_values = _compute_yoy_values(series)
+    (yoy_values isa Vector{Float64} && !isempty(yoy_values)) || return nothing
+    stat == "yoy_mean" && return mean(yoy_values)
+    stat == "yoy_std" && return (length(yoy_values) > 1 ? std(yoy_values) : 0.0)
+    return nothing
 end
 
 function _build_derived_ratio(metric::Dict{String, Any}, input_dir::String)
@@ -231,10 +287,25 @@ end
 function _resolve_metric_series(metric::Dict{String, Any}, input_dir::String)
     source_id = String(get(metric, "source_id", ""))
     isempty(source_id) && error("Metric missing source_id: $(get(metric, "id", "unknown"))")
-    if startswith(source_id, "derived.")
-        return _build_derived_ratio(metric, input_dir)
+    base_series = if startswith(source_id, "derived.")
+        _build_derived_ratio(metric, input_dir)
+    else
+        _load_series(source_id, input_dir)
     end
-    return _load_series(source_id, input_dir)
+
+    transform = get(metric, "transform", nothing)
+    if transform isa AbstractDict
+        tdict = Dict{String, Any}(string(k) => v for (k, v) in pairs(transform))
+        ttype = lowercase(String(get(tdict, "type", "")))
+        if ttype == "affine"
+            scale = Float64(get(tdict, "scale", 1.0))
+            offset = Float64(get(tdict, "offset", 0.0))
+            return [(date = row.date, value = row.value * scale + offset) for row in base_series]
+        else
+            error("Unsupported transform type `$ttype` for metric `$(get(metric, "id", "unknown"))`")
+        end
+    end
+    return base_series
 end
 
 function _evaluate_metric(metric::Dict{String, Any}, source_meta::Dict{String, Dict{String, Any}}, input_dir::String)
@@ -262,8 +333,8 @@ function _evaluate_metric(metric::Dict{String, Any}, source_meta::Dict{String, D
         end
     elseif haskey(metric, "statistic")
         statistic = String(metric["statistic"])
-        if statistic == "yoy_mean"
-            observed = _compute_yoy_mean(windowed)
+        if startswith(statistic, "yoy_")
+            observed = _compute_yoy_stat(windowed, statistic)
         else
             values = [row.value for row in windowed]
             observed = _compute_stat(values, statistic; freq = freq)

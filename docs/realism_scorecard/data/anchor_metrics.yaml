@@ -3,10 +3,10 @@ contract_name: historical_anchor_1986
 created_at: "2026-02-21"
 reference_year: 1986
 notes: >
-  First-pass anchor metric table for Phase 1C execution. Targets come from
-  script-generated historical snapshots (FRED pull + deterministic transforms).
-  Bands are intentionally broad first-pass contract bands and should be narrowed
-  only after multi-seed calibration evidence.
+  Expanded Phase 1C anchor metric table covering all required anchor domains.
+  Targets come from script-generated historical snapshots (FRED pull + deterministic
+  transforms/proxies). Bands remain first-pass and should be tightened after
+  multi-seed calibration evidence.
 
 metrics:
   - id: anchor.labor.unemployment_u3
@@ -24,11 +24,48 @@ metrics:
     confidence: high
     severity: P0
     registry_links:
-      rule_ids: []
-      param_ids: []
-      invariant_ids: []
-      evidence_ids: []
-    notes: "Target from snapshot annual mean; first-pass band allows +/-0.7pp."
+      rule_ids:
+        - rule.backbone.wage_labor_phase
+        - rule.labor.participation_transitions
+      param_ids:
+        - param.stimulus.stimulus_unemployment_trigger
+        - param.transfer.snap_baseline_unemployment
+      invariant_ids:
+        - inv.labor.metrics.unemployment_consistency
+      evidence_ids:
+        - ev.labor.2024.layoff_rates_jolts
+    notes: "Direct historical anchor from UNRATE annual mean."
+
+  - id: anchor.labor.unemployment_u6_like
+    label: U-6-like underutilization proxy (1986 backcast)
+    source_id: src.fred.unrate
+    aggregation: annual_mean
+    transform:
+      type: affine
+      scale: 1.0
+      offset: 4.4781
+    window:
+      start: "1986-01-01"
+      end: "1986-12-31"
+    target_value: 11.4781
+    acceptable_min: 9.5
+    acceptable_max: 13.5
+    units: percent
+    simulator_metric: history.unemployment_rate_u6
+    confidence: low
+    severity: P1
+    registry_links:
+      rule_ids:
+        - rule.backbone.wage_labor_phase
+        - rule.labor.participation_transitions
+      param_ids:
+        - param.labor_force.unemployed_to_discouraged_base
+        - param.labor_force.discouraged_to_unemployed_base
+      invariant_ids:
+        - inv.labor.metrics.unemployment_consistency
+      evidence_ids:
+        - ev.labor.2024.participation_transition_assumptions
+    notes: "Backcast proxy: 1986 U3 plus mean 1994-2025 U6-U3 spread (4.4781pp)."
 
   - id: anchor.labor.participation
     label: Labor force participation (1986 annual average)
@@ -45,32 +82,43 @@ metrics:
     confidence: high
     severity: P0
     registry_links:
-      rule_ids: []
-      param_ids: []
-      invariant_ids: []
-      evidence_ids: []
-    notes: "1986 annual mean from CIVPART; rounded target to 4 decimals."
+      rule_ids:
+        - rule.backbone.wage_labor_phase
+        - rule.labor.participation_transitions
+      param_ids:
+        - param.labor_force.unemployed_to_discouraged_base
+        - param.labor_force.discouraged_to_unemployed_base
+      invariant_ids:
+        - inv.labor.metrics.participation_identity
+      evidence_ids:
+        - ev.labor.2024.participation_transition_assumptions
+    notes: "Direct historical anchor from CIVPART annual mean."
 
-  - id: anchor.prices.cpi_level
-    label: CPI level (1986 annual average index)
+  - id: anchor.prices.inflation_yoy
+    label: CPI YoY inflation (1986 annual mean)
     source_id: src.fred.cpi
-    aggregation: annual_mean
+    statistic: yoy_mean
     window:
-      start: "1986-01-01"
+      start: "1985-01-01"
       end: "1986-12-31"
-    target_value: 109.6917
-    acceptable_min: 105.0
-    acceptable_max: 115.0
-    units: index_1982_84_100
-    simulator_metric: derived.price_index_proxy
+    target_value: 1.9503
+    acceptable_min: 1.0
+    acceptable_max: 3.2
+    units: percent
+    simulator_metric: derived.inflation_yoy_from_history_avg_price
     confidence: medium
     severity: P1
     registry_links:
-      rule_ids: []
-      param_ids: []
+      rule_ids:
+        - rule.backbone.housing_goods_phase
+        - rule.goods.price_elasticity_scaling
+      param_ids:
+        - param.market.demand_price_elasticity
+        - param.wage.target_cola_monthly
       invariant_ids: []
-      evidence_ids: []
-    notes: "Simulator uses internal price proxy; keep wider first-pass index band."
+      evidence_ids:
+        - ev.labor.2024.wage_growth_anchors
+    notes: "YoY inflation anchor from CPI transform, with one-year lookback window for 1986 observations."
 
   - id: anchor.output.real_gdp_level
     label: Real GDP level (1986 annual average)
@@ -83,15 +131,44 @@ metrics:
     acceptable_min: 8200.0
     acceptable_max: 9500.0
     units: chained_2017_usd_billions
-    simulator_metric: derived.real_gdp_proxy
+    simulator_metric: history.gdp_real_proxy
     confidence: medium
     severity: P1
     registry_links:
-      rule_ids: []
-      param_ids: []
+      rule_ids:
+        - rule.backbone.production_phase
+        - rule.backbone.housing_goods_phase
+      param_ids:
+        - param.stimulus.stimulus_gdp_decline_trigger
       invariant_ids: []
-      evidence_ids: []
-    notes: "Quarterly GDPC1 annual mean for 1986; proxy mapping is low directness."
+      evidence_ids:
+        - ev.fiscal.2024.govt_flow_channel_mix
+    notes: "Quarterly GDPC1 annual mean for 1986; mapped to simulator real-activity proxy."
+
+  - id: anchor.output.nominal_gdp_level
+    label: Nominal GDP level (1986 annual average)
+    source_id: src.fred.nominal_gdp
+    aggregation: annual_mean
+    window:
+      start: "1986-01-01"
+      end: "1986-12-31"
+    target_value: 4579.6325
+    acceptable_min: 4300.0
+    acceptable_max: 4850.0
+    units: current_usd_billions
+    simulator_metric: history.gdp_nominal_proxy
+    confidence: medium
+    severity: P1
+    registry_links:
+      rule_ids:
+        - rule.backbone.production_phase
+        - rule.backbone.stabilizer_accounting_phase
+      param_ids:
+        - param.stimulus.stimulus_gdp_share
+      invariant_ids: []
+      evidence_ids:
+        - ev.fiscal.2024.govt_flow_channel_mix
+    notes: "Quarterly GDP annual mean for 1986; nominal-output proxy for simulator GDP flow."
 
   - id: anchor.fiscal.debt_to_gdp
     label: Federal debt-to-GDP ratio (1986 annual average)
@@ -114,11 +191,69 @@ metrics:
     confidence: medium
     severity: P0
     registry_links:
-      rule_ids: []
-      param_ids: []
-      invariant_ids: []
-      evidence_ids: []
+      rule_ids:
+        - rule.backbone.stabilizer_accounting_phase
+        - rule.fiscal.government_flow_allocation
+      param_ids:
+        - param.stimulus.stimulus_gdp_share
+      invariant_ids:
+        - inv.fiscal.stock_flow.government_debt_recurrence
+      evidence_ids:
+        - ev.fiscal.2024.govt_flow_channel_mix
     notes: "Units normalized with explicit scale fields to produce ratio units."
+
+  - id: anchor.labor.nominal_hourly_wage
+    label: Nominal hourly wage proxy (1986 annual average)
+    source_id: src.fred.nominal_hourly_wage
+    aggregation: annual_mean
+    window:
+      start: "1986-01-01"
+      end: "1986-12-31"
+    target_value: 8.9242
+    acceptable_min: 8.0
+    acceptable_max: 9.8
+    units: current_usd_per_hour
+    simulator_metric: history.avg_wage
+    confidence: medium
+    severity: P1
+    registry_links:
+      rule_ids:
+        - rule.backbone.wage_labor_phase
+        - rule.labor.wage_pressure_from_slack
+      param_ids:
+        - param.wage.wage_adjustment_speed
+        - param.wage.target_cola_monthly
+      invariant_ids:
+        - inv.labor.wage.avg_wage_floor
+      evidence_ids:
+        - ev.labor.2024.wage_growth_anchors
+    notes: "Average hourly earnings proxy for nominal wage level alignment."
+
+  - id: anchor.firm.establishment_count_proxy
+    label: Establishment count proxy (1986 annual level)
+    source_id: src.fred.business_count_proxy
+    aggregation: annual_mean
+    window:
+      start: "1986-01-01"
+      end: "1986-12-31"
+    target_value: 14170.25
+    acceptable_min: 13000.0
+    acceptable_max: 15500.0
+    units: establishments_thousands
+    simulator_metric: history.active_firm_count
+    confidence: low
+    severity: P1
+    registry_links:
+      rule_ids:
+        - rule.backbone.profit_investment_phase
+      param_ids:
+        - param.firm_dynamics.entry_rate
+        - param.firm_dynamics.exit_loss_months
+      invariant_ids:
+        - inv.firm.metrics.active_firm_count_sector_consistency
+      evidence_ids:
+        - ev.firm.2024.business_dynamics_entry_exit
+    notes: "USNUM annual enterprise stock used as low-confidence firm-count proxy."
 
   - id: anchor.housing.homeownership_rate
     label: Homeownership rate (1986 annual average)
@@ -135,8 +270,74 @@ metrics:
     confidence: high
     severity: P1
     registry_links:
-      rule_ids: []
-      param_ids: []
-      invariant_ids: []
-      evidence_ids: []
-    notes: "1986 annual mean from RHORUSQ156N."
+      rule_ids:
+        - rule.backbone.housing_goods_phase
+        - rule.housing.renter_to_owner_flow
+      param_ids:
+        - param.housing_market.homeownership_rate
+        - param.housing_market.base_price_to_income
+      invariant_ids:
+        - inv.housing.metrics.homeownership_bounds
+      evidence_ids:
+        - ev.housing.2024.homeownership_affordability
+    notes: "Direct anchor level from RHORUSQ156N annual mean."
+
+  - id: anchor.housing.price_to_income_proxy
+    label: Housing price-to-income proxy (1986 annual mean)
+    source_id: derived.house_price_to_compensation_ratio
+    aggregation: annual_mean
+    components:
+      numerator_source_id: src.fred.house_price_index
+      denominator_source_id: src.fred.compensation_per_hour
+      numerator_scale: 1.0
+      denominator_scale: 1.0
+      formula: "house_price_index / compensation_per_hour_index"
+    window:
+      start: "1986-01-01"
+      end: "1986-12-31"
+    target_value: 1.8183
+    acceptable_min: 1.4
+    acceptable_max: 2.3
+    units: ratio
+    simulator_metric: history.home_price_to_income
+    confidence: low
+    severity: P1
+    registry_links:
+      rule_ids:
+        - rule.backbone.housing_goods_phase
+        - rule.housing.price_bubble_crash_dynamics
+      param_ids:
+        - param.housing_market.base_price_to_income
+        - param.housing_market.price_to_income_bubble
+      invariant_ids:
+        - inv.housing.metrics.homeownership_bounds
+      evidence_ids:
+        - ev.housing.2024.price_cycle_dynamics
+    notes: "Proxy affordability ratio using house-price index over compensation index."
+
+  - id: anchor.credit.bank_loans_stock
+    label: Bank loan stock proxy (1986 annual mean)
+    source_id: src.fred.bank_loans
+    aggregation: annual_mean
+    window:
+      start: "1986-01-01"
+      end: "1986-12-31"
+    target_value: 513.3189
+    acceptable_min: 430.0
+    acceptable_max: 600.0
+    units: current_usd_billions
+    simulator_metric: history.bank_loans
+    confidence: medium
+    severity: P1
+    registry_links:
+      rule_ids:
+        - rule.credit.working_capital_lending
+        - rule.credit.credit_cycle_procyclicality
+      param_ids:
+        - param.credit.max_loan_to_value
+        - param.banking.credit_procyclicality
+      invariant_ids:
+        - inv.credit.stock_flow.bank_loan_portfolio_sync
+      evidence_ids:
+        - ev.credit.2024.sme_working_capital_terms
+    notes: "C&I loan stock proxy for private-credit anchor level."

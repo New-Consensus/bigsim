@@ -52,9 +52,12 @@ tiers:
 
 critical_metric_ids:
   - anchor.labor.unemployment_u3
+  - anchor.labor.participation
   - anchor.fiscal.debt_to_gdp
   - path.labor.unemployment_u3_mean
   - path.labor.unemployment_u3_peak
+  - path.prices.inflation_yoy_mean
+  - path.output.real_gdp_growth_mean
   - path.fiscal.debt_to_gdp_level
 
 escalation_policy:

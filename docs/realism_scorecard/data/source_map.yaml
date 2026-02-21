@@ -45,6 +45,26 @@ sources:
     value_notes: "Use transforms for inflation rates."
     citation: "FRED/BLS CPIAUCSL"
 
+  - id: src.fred.nominal_hourly_wage
+    provider: fred
+    series_id: AHETPI
+    title: Average Hourly Earnings of Production and Nonsupervisory Employees, Total Private
+    frequency: monthly
+    units: current_usd_per_hour
+    default_start: "1964-01-01"
+    value_notes: "Nominal hourly wage proxy for broad private-sector pay levels."
+    citation: "FRED/BLS AHETPI"
+
+  - id: src.fred.compensation_per_hour
+    provider: fred
+    series_id: COMPRNFB
+    title: "Nonfarm Business Sector: Real Compensation Per Hour"
+    frequency: quarterly
+    units: index_2017_100
+    default_start: "1947-01-01"
+    value_notes: "Quarterly compensation index used as an income-denominator proxy for affordability transforms."
+    citation: "FRED/BLS COMPRNFB"
+
   - id: src.fred.real_gdp
     provider: fred
     series_id: GDPC1
@@ -75,6 +95,26 @@ sources:
     value_notes: "Use with nominal GDP for debt/GDP."
     citation: "FRED/Treasury GFDEBTN"
 
+  - id: src.fred.business_count_proxy
+    provider: fred
+    series_id: USNUM
+    title: Business Population for United States
+    frequency: annual
+    units: establishments_thousands
+    default_start: "1984-01-01"
+    value_notes: "Annual establishment/enterprise stock proxy for firm-count realism checks."
+    citation: "FRED/OECD USNUM"
+
+  - id: src.fred.business_applications
+    provider: fred
+    series_id: BABATOTALSAUS
+    title: Business Applications for the United States
+    frequency: monthly
+    units: count
+    default_start: "2004-07-01"
+    value_notes: "Entry-flow proxy for post-2004 firm dynamism checks."
+    citation: "FRED/Census BABATOTALSAUS"
+
   - id: src.fred.homeownership
     provider: fred
     series_id: RHORUSQ156N
@@ -95,6 +135,16 @@ sources:
     value_notes: "Broad US house price index."
     citation: "FRED/FHFA USSTHPI"
 
+  - id: src.fred.bank_loans
+    provider: fred
+    series_id: BUSLOANS
+    title: Commercial and Industrial Loans, All Commercial Banks
+    frequency: monthly
+    units: current_usd_billions
+    default_start: "1947-01-01"
+    value_notes: "Private-credit stock proxy aligned with C&I lending."
+    citation: "FRED/H.8 BUSLOANS"
+
   - id: src.fred.bank_credit
     provider: fred
     series_id: TOTBKCR
@@ -104,3 +154,13 @@ sources:
     default_start: "1973-01-01"
     value_notes: "Can be downsampled to monthly/quarterly."
     citation: "FRED/H.8 TOTBKCR"
+
+  - id: src.fred.mortgage_rate_30y
+    provider: fred
+    series_id: MORTGAGE30US
+    title: 30-Year Fixed Rate Mortgage Average in the United States
+    frequency: weekly
+    units: percent
+    default_start: "1971-04-01"
+    value_notes: "Mortgage-stress proxy for housing affordability path checks."
+    citation: "FRED/Freddie Mac MORTGAGE30US"
