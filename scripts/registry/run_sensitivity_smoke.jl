@@ -17,6 +17,7 @@ module RegistrySensitivitySmoke
 using Dates
 using Logging
 using Printf
+using Random
 using Statistics
 
 include(joinpath(@__DIR__, "..", "..", "src", "econsim", "EconSim.jl"))
@@ -26,6 +27,8 @@ export DEFAULT_SEEDS,
        DEFAULT_FISCAL_CASES,
        DEFAULT_LABOR_CASES,
        DEFAULT_CREDIT_CASES,
+       DEFAULT_HOUSING_CASES,
+       DEFAULT_FIRM_CASES,
        SensitivityCase,
        SensitivityRunConfig,
        SeedCaseResult,
@@ -165,6 +168,57 @@ const DEFAULT_CREDIT_CASES = SensitivityCase[
         metric_field = :banking_credit_multiplier,
         expected_direction = :negative,
         description = "Higher target bank capital ratio should reduce effective credit multiplier while banks rebuild buffers.",
+    ),
+]
+
+const DEFAULT_HOUSING_CASES = SensitivityCase[
+    SensitivityCase(
+        case_id = "housing.homeownership_target_rate",
+        rule_id = "rule.housing.renter_to_owner_flow",
+        parameter_id = "param.housing_market.homeownership_rate",
+        runtime_path = "housing_market.homeownership_rate",
+        metric_field = :homeownership_rate,
+        expected_direction = :positive,
+        description = "Higher homeownership target should lift realized homeownership rate.",
+    ),
+    SensitivityCase(
+        case_id = "housing.home_purchase_rate",
+        rule_id = "rule.housing.renter_to_owner_flow",
+        parameter_id = "param.housing_market.home_purchase_rate",
+        runtime_path = "housing_market.home_purchase_rate",
+        metric_field = :homeownership_rate,
+        expected_direction = :positive,
+        description = "Higher renter purchase intensity should increase homeownership rate.",
+    ),
+]
+
+const DEFAULT_FIRM_CASES = SensitivityCase[
+    SensitivityCase(
+        case_id = "firm.startup_cash_total_firm_cash",
+        rule_id = "rule.firm.entry_exit_dynamics",
+        parameter_id = "param.firm_dynamics.startup_cash",
+        runtime_path = "firm_dynamics.startup_cash",
+        metric_field = :total_firm_cash,
+        expected_direction = :positive,
+        description = "Higher startup cash should raise aggregate firm cash positions in the entry/exit slice.",
+    ),
+    SensitivityCase(
+        case_id = "firm.startup_capital_total_firm_debt",
+        rule_id = "rule.firm.entry_exit_dynamics",
+        parameter_id = "param.firm_dynamics.startup_capital",
+        runtime_path = "firm_dynamics.startup_capital",
+        metric_field = :total_firm_debt,
+        expected_direction = :negative,
+        description = "Higher startup capital lowers debt-reliant balance-sheet expansion in the firm dynamics slice.",
+    ),
+    SensitivityCase(
+        case_id = "inventory.target_months_inventory_months",
+        rule_id = "rule.goods.inventory_replenishment",
+        parameter_id = "param.inventory.target_months",
+        runtime_path = "inventory.target_months",
+        metric_field = :inventory_months,
+        expected_direction = :positive,
+        description = "Higher inventory target should increase realized inventory coverage months.",
     ),
 ]
 
@@ -403,6 +457,9 @@ function _resolve_runtime_value(runtime, runtime_path::String)
 end
 
 function _run_history(runtime, config::SensitivityRunConfig, seed::Int)
+    # Some model paths still draw from global RNG; reset for reproducibility per seed/scenario.
+    Random.seed!(seed)
+
     history, _economy = Logging.with_logger(Logging.NullLogger()) do
         run_simulation_with_economy(
             runtime.params,

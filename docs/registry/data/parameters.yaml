@@ -1844,14 +1844,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.entry_profit_threshold"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.entry_profit_threshold"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1860,14 +1864,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.entry_rate"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.entry_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1876,14 +1884,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.exit_loss_months"
   plausible_max: 72.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.exit_loss_months"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -1892,14 +1904,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.insolvency_recovery_rate"
   plausible_max: 6.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.insolvency_recovery_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1908,14 +1924,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.insolvency_recovery_threshold"
   plausible_max: 18.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.insolvency_recovery_threshold"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1924,14 +1944,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.max_firms"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "population_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.max_firms"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "count"
@@ -1940,14 +1964,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.min_entry_credit"
   plausible_max: 300000.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.min_entry_credit"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -1956,14 +1984,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.min_firm_employees"
   plausible_max: 15.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.min_firm_employees"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -1972,14 +2004,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.min_unemployment_for_entry"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.min_unemployment_for_entry"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -1988,14 +2024,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.startup_capital"
   plausible_max: 90000.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.startup_capital"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2004,14 +2044,18 @@
 - runtime_group: "firm_dynamics"
   runtime_path: "firm_dynamics.startup_cash"
   plausible_max: 90000.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  linked_invariant_ids:
+    - "inv.firm.metrics.active_firm_count_sector_consistency"
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Firm population controls are calibrated to preserve plausible entry/exit churn while preventing demand-fragmentation pathologies."
   id: "param.firm_dynamics.startup_cash"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -2084,14 +2128,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.appreciation_volatility"
   plausible_max: 5.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.appreciation_volatility"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2100,14 +2154,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.base_appreciation"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.base_appreciation"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2116,14 +2180,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.base_price_to_income"
   plausible_max: 9.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.base_price_to_income"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -2132,14 +2206,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.bubble_growth_threshold"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.bubble_growth_threshold"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2148,14 +2232,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.bubble_years_trigger"
   plausible_max: 12.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.bubble_years_trigger"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2164,14 +2258,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.crash_duration_years_max"
   plausible_max: 15.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.crash_duration_years_max"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2180,14 +2284,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.crash_duration_years_min"
   plausible_max: 9.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.crash_duration_years_min"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2196,14 +2310,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.crash_floor"
   plausible_max: 0.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.crash_floor"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: -1.0
   units: "ratio"
@@ -2212,14 +2336,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.crash_magnitude_mean"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.crash_magnitude_mean"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: -1.0
   units: "index"
@@ -2228,14 +2362,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.crash_magnitude_std"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.crash_magnitude_std"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2244,14 +2388,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.crash_prob_base"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.crash_prob_base"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2260,14 +2414,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.foreclosure_months"
   plausible_max: 36.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.foreclosure_months"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -2276,14 +2440,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.home_purchase_rate"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.home_purchase_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2292,14 +2466,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.homeownership_rate"
   plausible_max: 1.9500000000000002
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.homeownership_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2308,14 +2492,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.housing_turnover_rate"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.housing_turnover_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2324,14 +2518,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.initial_ltv_mean"
   plausible_max: 2.4000000000000004
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.initial_ltv_mean"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2340,14 +2544,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.initial_ltv_std"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.initial_ltv_std"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2356,14 +2570,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.ltv_seasoning_rate"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.ltv_seasoning_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2372,14 +2596,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.min_down_payment_pct"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.min_down_payment_pct"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2388,14 +2622,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.min_employment_months_to_buy"
   plausible_max: 18.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.min_employment_months_to_buy"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -2404,14 +2648,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.momentum_persistence"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.momentum_persistence"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2420,14 +2674,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.mortgage_rate"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.mortgage_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2436,14 +2700,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.mortgage_term_years"
   plausible_max: 90.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.mortgage_term_years"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2452,14 +2726,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.price_to_income_bubble"
   plausible_max: 16.5
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.price_to_income_bubble"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -2468,14 +2752,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.recovery_years"
   plausible_max: 15.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.recovery_years"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2484,14 +2778,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.speculation_momentum"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.speculation_momentum"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2500,14 +2804,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.wealth_effect_loss_mult"
   plausible_max: 3.9000000000000004
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.wealth_effect_loss_mult"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -2516,14 +2830,24 @@
 - runtime_group: "housing_market"
   runtime_path: "housing_market.wealth_effect_mpc"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
+    - "ev.housing.2024.price_cycle_dynamics"
+  linked_invariant_ids:
+    - "inv.housing.metrics.homeownership_bounds"
+    - "inv.housing.stock_flow.mortgage_debt_sync"
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Housing-market control calibrated to US housing-cycle dynamics, mortgage underwriting, and ownership-transition behavior."
   id: "param.housing_market.wealth_effect_mpc"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -2532,14 +2856,18 @@
 - runtime_group: "inventory"
   runtime_path: "inventory.depreciation_rate"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
+  linked_invariant_ids:
+    - "inv.firm.inventory.non_negative"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Inventory buffer controls map to observed inventory-to-sales behavior and should damp stockouts without runaway accumulation."
   id: "param.inventory.depreciation_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.goods.inventory_replenishment"
+    - "rule.goods.inventory_depreciation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2548,14 +2876,18 @@
 - runtime_group: "inventory"
   runtime_path: "inventory.max_months"
   plausible_max: 12.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
+  linked_invariant_ids:
+    - "inv.firm.inventory.non_negative"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Inventory buffer controls map to observed inventory-to-sales behavior and should damp stockouts without runaway accumulation."
   id: "param.inventory.max_months"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.goods.inventory_replenishment"
+    - "rule.goods.inventory_depreciation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -2564,14 +2896,18 @@
 - runtime_group: "inventory"
   runtime_path: "inventory.min_demand_fraction"
   plausible_max: 1.5
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
+  linked_invariant_ids:
+    - "inv.firm.inventory.non_negative"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Inventory buffer controls map to observed inventory-to-sales behavior and should damp stockouts without runaway accumulation."
   id: "param.inventory.min_demand_fraction"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.goods.inventory_replenishment"
+    - "rule.goods.inventory_depreciation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2580,14 +2916,18 @@
 - runtime_group: "inventory"
   runtime_path: "inventory.min_months"
   plausible_max: 1.5
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
+  linked_invariant_ids:
+    - "inv.firm.inventory.non_negative"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Inventory buffer controls map to observed inventory-to-sales behavior and should damp stockouts without runaway accumulation."
   id: "param.inventory.min_months"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.goods.inventory_replenishment"
+    - "rule.goods.inventory_depreciation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -2596,14 +2936,18 @@
 - runtime_group: "inventory"
   runtime_path: "inventory.production_adjustment_speed"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
+  linked_invariant_ids:
+    - "inv.firm.inventory.non_negative"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Inventory buffer controls map to observed inventory-to-sales behavior and should damp stockouts without runaway accumulation."
   id: "param.inventory.production_adjustment_speed"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.goods.inventory_replenishment"
+    - "rule.goods.inventory_depreciation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2612,14 +2956,18 @@
 - runtime_group: "inventory"
   runtime_path: "inventory.production_buffer"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
+  linked_invariant_ids:
+    - "inv.firm.inventory.non_negative"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Inventory buffer controls map to observed inventory-to-sales behavior and should damp stockouts without runaway accumulation."
   id: "param.inventory.production_buffer"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.goods.inventory_replenishment"
+    - "rule.goods.inventory_depreciation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2628,14 +2976,18 @@
 - runtime_group: "inventory"
   runtime_path: "inventory.replenishment_speed"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
+  linked_invariant_ids:
+    - "inv.firm.inventory.non_negative"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Inventory buffer controls map to observed inventory-to-sales behavior and should damp stockouts without runaway accumulation."
   id: "param.inventory.replenishment_speed"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.goods.inventory_replenishment"
+    - "rule.goods.inventory_depreciation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2644,14 +2996,18 @@
 - runtime_group: "inventory"
   runtime_path: "inventory.target_months"
   plausible_max: 4.5
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
+  linked_invariant_ids:
+    - "inv.firm.inventory.non_negative"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Inventory buffer controls map to observed inventory-to-sales behavior and should damp stockouts without runaway accumulation."
   id: "param.inventory.target_months"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.goods.inventory_replenishment"
+    - "rule.goods.inventory_depreciation"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"

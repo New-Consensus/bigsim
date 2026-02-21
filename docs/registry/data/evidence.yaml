@@ -326,3 +326,166 @@
   era_start: 1990
   era_end: 2024
   title: "Corporate default recovery and debt-service stress envelope"
+
+- value_or_range: "US homeownership has typically ranged around the mid-60% band, while owner-entry affordability is tightly linked to house-price-to-income ratios."
+  mapped_rule_ids:
+    - "rule.backbone.housing_goods_phase"
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.price_bubble_crash_dynamics"
+  confidence: "medium"
+  source_type: "dataset"
+  id: "ev.housing.2024.homeownership_affordability"
+  measurement_definition: "Owner-occupancy and affordability envelope used to anchor renter-to-owner transition controls."
+  notes: "Model compresses heterogeneous mortgage underwriting into reduced-form home-purchase and affordability controls."
+  geography: "US"
+  mapped_param_ids:
+    - "param.housing_market.base_price_to_income"
+    - "param.housing_market.home_purchase_rate"
+    - "param.housing_market.homeownership_rate"
+    - "param.housing_market.min_employment_months_to_buy"
+    - "param.housing_market.price_to_income_bubble"
+  citation: "US Census homeownership series, FHFA affordability indicators, and NAR affordability snapshots."
+  era_start: 2000
+  era_end: 2024
+  title: "Homeownership and affordability anchors"
+
+- value_or_range: "30-year mortgage rates have cycled roughly 3-8%, while foreclosure resolution commonly spans about 9-15 months depending on legal regime."
+  mapped_rule_ids:
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.renter_to_owner_flow"
+  confidence: "medium"
+  source_type: "government_report"
+  id: "ev.housing.2024.mortgage_foreclosure_pipeline"
+  measurement_definition: "Mortgage pricing, LTV, and foreclosure-timeline evidence supporting household mortgage stress and turnover controls."
+  notes: "Foreclosure timing is jurisdiction-sensitive; registry row captures broad national envelope for simulation calibration."
+  geography: "US"
+  mapped_param_ids:
+    - "param.housing_market.foreclosure_months"
+    - "param.housing_market.housing_turnover_rate"
+    - "param.housing_market.initial_ltv_mean"
+    - "param.housing_market.initial_ltv_std"
+    - "param.housing_market.ltv_seasoning_rate"
+    - "param.housing_market.min_down_payment_pct"
+    - "param.housing_market.mortgage_rate"
+    - "param.housing_market.mortgage_term_years"
+  citation: "Mortgage Bankers Association survey data, HUD/FHFA mortgage market reports, and CFPB foreclosure-timeline summaries."
+  era_start: 2005
+  era_end: 2024
+  title: "Mortgage-rate and foreclosure-pipeline envelope"
+
+- value_or_range: "Nominal home-price growth is usually low-to-mid single digits, with occasional boom-bust episodes featuring multi-year drawdowns near 20-30%."
+  mapped_rule_ids:
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.wealth_effect_on_demand"
+    - "rule.backbone.housing_goods_phase"
+  confidence: "medium"
+  source_type: "historical_series"
+  id: "ev.housing.2024.price_cycle_dynamics"
+  measurement_definition: "House-price appreciation, bubble/crash persistence, and housing-wealth transmission envelope."
+  notes: "Crash-probability and momentum controls are stylized reduced-form levers fit to broad cycle behavior, not direct structural estimates."
+  geography: "US"
+  mapped_param_ids:
+    - "param.housing_market.appreciation_volatility"
+    - "param.housing_market.base_appreciation"
+    - "param.housing_market.bubble_growth_threshold"
+    - "param.housing_market.bubble_years_trigger"
+    - "param.housing_market.crash_duration_years_max"
+    - "param.housing_market.crash_duration_years_min"
+    - "param.housing_market.crash_floor"
+    - "param.housing_market.crash_magnitude_mean"
+    - "param.housing_market.crash_magnitude_std"
+    - "param.housing_market.crash_prob_base"
+    - "param.housing_market.momentum_persistence"
+    - "param.housing_market.recovery_years"
+    - "param.housing_market.speculation_momentum"
+    - "param.housing_market.wealth_effect_loss_mult"
+    - "param.housing_market.wealth_effect_mpc"
+  citation: "S&P CoreLogic Case-Shiller, FHFA house-price indices, and Federal Reserve housing wealth-effect research."
+  era_start: 1987
+  era_end: 2024
+  title: "Housing price-cycle dynamics and wealth effects"
+
+- value_or_range: "Rental burden commonly sits around 25-35% of household income, and a large share of rental receipts is recirculated through maintenance/operations."
+  mapped_rule_ids:
+    - "rule.backbone.housing_goods_phase"
+    - "rule.housing.landlord_profit_distribution"
+    - "rule.housing.maintenance_recirculation"
+    - "rule.housing.rent_collection"
+  confidence: "low"
+  source_type: "paper"
+  id: "ev.housing.2024.rent_maintenance_recirculation"
+  measurement_definition: "Rent-burden and landlord operating-cost share assumptions used for housing-demand recirculation channels."
+  notes: "Operating-cost recirculation share is a stylized simulator channel informed by rental-housing cost-structure studies."
+  geography: "US"
+  mapped_param_ids: []
+  citation: "Harvard JCHS rental housing reports, BLS consumer expenditure data, and landlord operating-cost studies."
+  era_start: 2000
+  era_end: 2024
+  title: "Rent burden and maintenance-recirculation assumptions"
+
+- value_or_range: "Business dynamics data show ongoing churn with entry and exit rates typically in the high-single-digit to low-double-digit annual range."
+  mapped_rule_ids:
+    - "rule.backbone.profit_investment_phase"
+    - "rule.firm.entry_exit_dynamics"
+  confidence: "medium"
+  source_type: "dataset"
+  id: "ev.firm.2024.business_dynamics_entry_exit"
+  measurement_definition: "Firm entry/exit churn envelope used for population-stability and bankruptcy/entry controls."
+  notes: "Model entry rules include crisis-response and sector-composition constraints beyond what aggregate churn tables directly report."
+  geography: "US"
+  mapped_param_ids:
+    - "param.firm_dynamics.entry_rate"
+    - "param.firm_dynamics.exit_loss_months"
+    - "param.firm_dynamics.insolvency_recovery_rate"
+    - "param.firm_dynamics.insolvency_recovery_threshold"
+    - "param.firm_dynamics.max_firms"
+    - "param.firm_dynamics.min_firm_employees"
+    - "param.firm_dynamics.min_unemployment_for_entry"
+  citation: "US Census Business Dynamics Statistics and BLS Business Employment Dynamics churn tables."
+  era_start: 2000
+  era_end: 2024
+  title: "Firm entry-exit churn and population stability anchors"
+
+- value_or_range: "Startup financing needs and underwriting constraints imply meaningful credit thresholds for small-firm formation."
+  mapped_rule_ids:
+    - "rule.firm.entry_exit_dynamics"
+  confidence: "medium"
+  source_type: "dataset"
+  id: "ev.firm.2024.startup_financing_constraints"
+  measurement_definition: "Startup cash/capital and minimum credit-availability envelope for firm-entry gating."
+  notes: "Emergency-entry financing in the model is a policy-response abstraction layered on top of private startup-financing evidence."
+  geography: "US"
+  mapped_param_ids:
+    - "param.firm_dynamics.entry_profit_threshold"
+    - "param.firm_dynamics.min_entry_credit"
+    - "param.firm_dynamics.startup_capital"
+    - "param.firm_dynamics.startup_cash"
+  citation: "Federal Reserve Small Business Credit Survey, Kauffman startup-financing studies, and SBA lending summaries."
+  era_start: 2010
+  era_end: 2024
+  title: "Startup financing constraints for new-firm formation"
+
+- value_or_range: "Inventory-to-sales ratios for private production/distribution commonly span around one to a few months, with downturn and supply-shock excursions."
+  mapped_rule_ids:
+    - "rule.goods.inventory_replenishment"
+    - "rule.goods.inventory_depreciation"
+  confidence: "medium"
+  source_type: "historical_series"
+  id: "ev.inventory.2024.inventory_to_sales_buffers"
+  measurement_definition: "Inventory coverage and adjustment-speed envelope for production-buffer controls."
+  notes: "Inventory adjustment-speed and depreciation controls are reduced-form translation of aggregate inventory-to-sales dynamics."
+  geography: "US"
+  mapped_param_ids:
+    - "param.inventory.depreciation_rate"
+    - "param.inventory.max_months"
+    - "param.inventory.min_demand_fraction"
+    - "param.inventory.min_months"
+    - "param.inventory.production_adjustment_speed"
+    - "param.inventory.production_buffer"
+    - "param.inventory.replenishment_speed"
+    - "param.inventory.target_months"
+  citation: "US Census Manufacturing and Trade Inventories/Sales ratios and Federal Reserve inventory-cycle analyses."
+  era_start: 1992
+  era_end: 2024
+  title: "Inventory buffer and inventory-to-sales calibration envelope"

@@ -24,6 +24,7 @@
   linked_rule_ids:
     - "rule.backbone.fiscal_phase"
     - "rule.backbone.wage_labor_phase"
+    - "rule.firm.entry_exit_dynamics"
     - "rule.labor.cola_floor"
     - "rule.labor.hiring_frictions"
     - "rule.labor.job_search_matching"
@@ -210,6 +211,19 @@
   linked_rule_ids:
     - "rule.backbone.fiscal_phase"
 
+- id: "flow.household_to_housing_sector.rent"
+  source_entity_id: "entity.household.worker_household"
+  sink_entity_id: "entity.market.housing_sector"
+  phase: "Step 9b-12 Housing/Goods"
+  instrument: "rent"
+  formula_summary: "Renter households pay vacancy-sensitive rent to the housing sector with delinquency and arrears handling."
+  function_path: "src/econsim/types/housing.jl::collect_rent!"
+  conservation_treatment: "redistribution"
+  gdp_treatment: "included"
+  linked_param_ids: []
+  linked_rule_ids:
+    - "rule.housing.rent_collection"
+
 - id: "flow.household_to_government.ui_payroll_tax"
   source_entity_id: "entity.household.worker_household"
   sink_entity_id: "entity.government.fiscal_authority"
@@ -269,6 +283,48 @@
   linked_rule_ids:
     - "rule.backbone.fiscal_phase"
 
+- id: "flow.household_to_banking_sector.mortgage_payment"
+  source_entity_id: "entity.household.worker_household"
+  sink_entity_id: "entity.bank.commercial_banking_sector"
+  phase: "Step 9b-12 Housing/Goods"
+  instrument: "debt_service"
+  formula_summary: "Owner households service mortgages, reducing household liquid wealth and amortizing banking-sector mortgage assets."
+  function_path: "src/econsim/types/housing_market.jl::process_mortgage_payment!"
+  conservation_treatment: "money_destruction"
+  gdp_treatment: "excluded"
+  linked_param_ids:
+    - "param.housing_market.mortgage_rate"
+    - "param.housing_market.mortgage_term_years"
+  linked_rule_ids:
+    - "rule.housing.mortgage_burden_and_delinquency"
+    - "rule.housing.mortgage_pool_refresh"
+
+- id: "flow.housing_sector_to_household.profit_distribution"
+  source_entity_id: "entity.market.housing_sector"
+  sink_entity_id: "entity.household.worker_household"
+  phase: "Step 9b-12 Housing/Goods"
+  instrument: "profit_distribution"
+  formula_summary: "Housing-sector net landlord profits are distributed to wealthier households as rental-asset income."
+  function_path: "src/econsim/types/housing.jl::distribute_landlord_profits!"
+  conservation_treatment: "redistribution"
+  gdp_treatment: "excluded"
+  linked_param_ids: []
+  linked_rule_ids:
+    - "rule.housing.landlord_profit_distribution"
+
+- id: "flow.housing_sector_to_private_firm.maintenance"
+  source_entity_id: "entity.market.housing_sector"
+  sink_entity_id: "entity.firm.private_establishment"
+  phase: "Step 9b-12 Housing/Goods"
+  instrument: "contract"
+  formula_summary: "Housing operating costs are recirculated as private-sector maintenance and property-service demand."
+  function_path: "src/econsim/step_phases.jl::housing_and_goods_phase!"
+  conservation_treatment: "redistribution"
+  gdp_treatment: "included"
+  linked_param_ids: []
+  linked_rule_ids:
+    - "rule.housing.maintenance_recirculation"
+
 - id: "flow.nonprofit_firm_to_household.wage"
   source_entity_id: "entity.firm.nonprofit_establishment"
   sink_entity_id: "entity.household.worker_household"
@@ -323,6 +379,7 @@
   linked_rule_ids:
     - "rule.backbone.fiscal_phase"
     - "rule.backbone.wage_labor_phase"
+    - "rule.firm.entry_exit_dynamics"
     - "rule.labor.cola_floor"
     - "rule.labor.hiring_frictions"
     - "rule.labor.job_search_matching"
@@ -375,6 +432,7 @@
     - "param.credit.reserve_ratio"
   linked_rule_ids:
     - "rule.credit.working_capital_lending"
+    - "rule.firm.entry_exit_dynamics"
 
 - id: "flow.banking_sector_to_contractor_firm.working_capital_loan"
   source_entity_id: "entity.bank.commercial_banking_sector"
@@ -392,6 +450,45 @@
     - "param.credit.reserve_ratio"
   linked_rule_ids:
     - "rule.credit.working_capital_lending"
+    - "rule.firm.entry_exit_dynamics"
+
+- id: "flow.banking_sector_to_household.mortgage_credit"
+  source_entity_id: "entity.bank.commercial_banking_sector"
+  sink_entity_id: "entity.household.worker_household"
+  phase: "Step 9b-12 Housing/Goods"
+  instrument: "loan_principal"
+  formula_summary: "Banks originate and refresh household mortgage balances during home purchases and turnover."
+  function_path: "src/econsim/types/housing_market.jl::process_home_purchases!"
+  conservation_treatment: "asset_swap"
+  gdp_treatment: "indirect"
+  linked_param_ids:
+    - "param.housing_market.home_purchase_rate"
+    - "param.housing_market.homeownership_rate"
+    - "param.housing_market.base_price_to_income"
+    - "param.housing_market.housing_turnover_rate"
+    - "param.housing_market.initial_ltv_mean"
+    - "param.housing_market.min_down_payment_pct"
+  linked_rule_ids:
+    - "rule.housing.renter_to_owner_flow"
+    - "rule.housing.mortgage_pool_refresh"
+
+- id: "flow.banking_sector_to_self_employed_firm.working_capital_loan"
+  source_entity_id: "entity.bank.commercial_banking_sector"
+  sink_entity_id: "entity.firm.self_employed_establishment"
+  phase: "Step 3-5f Production"
+  instrument: "loan_principal"
+  formula_summary: "Commercial-bank working-capital credit is available to self-employed establishments under the same collateral constraints."
+  function_path: "src/econsim/credit.jl::process_loan_requests!"
+  conservation_treatment: "money_creation"
+  gdp_treatment: "indirect"
+  linked_param_ids:
+    - "param.credit.capital_requirement"
+    - "param.credit.max_loan_to_value"
+    - "param.credit.max_single_loan"
+    - "param.credit.reserve_ratio"
+  linked_rule_ids:
+    - "rule.credit.working_capital_lending"
+    - "rule.firm.entry_exit_dynamics"
 
 - id: "flow.private_firm_to_banking_sector.working_capital_debt_service"
   source_entity_id: "entity.firm.private_establishment"
@@ -408,6 +505,7 @@
     - "param.firm_debt.principal_repayment_rate"
   linked_rule_ids:
     - "rule.credit.loan_servicing_pressure"
+    - "rule.firm.entry_exit_dynamics"
 
 - id: "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
   source_entity_id: "entity.firm.contractor_establishment"
@@ -424,6 +522,39 @@
     - "param.firm_debt.principal_repayment_rate"
   linked_rule_ids:
     - "rule.credit.loan_servicing_pressure"
+    - "rule.firm.entry_exit_dynamics"
+
+- id: "flow.self_employed_firm_to_banking_sector.working_capital_debt_service"
+  source_entity_id: "entity.firm.self_employed_establishment"
+  sink_entity_id: "entity.bank.commercial_banking_sector"
+  phase: "Step 3-5f Production"
+  instrument: "debt_service"
+  formula_summary: "Self-employed establishments service working-capital debt, with distress behavior governed by the shared debt-service pipeline."
+  function_path: "src/econsim/credit.jl::process_loan_payments!"
+  conservation_treatment: "money_destruction"
+  gdp_treatment: "excluded"
+  linked_param_ids:
+    - "param.credit.spread"
+    - "param.firm_debt.distress_cash_threshold"
+    - "param.firm_debt.principal_repayment_rate"
+  linked_rule_ids:
+    - "rule.credit.loan_servicing_pressure"
+    - "rule.firm.entry_exit_dynamics"
+
+- id: "flow.self_employed_firm_to_household.wage"
+  source_entity_id: "entity.firm.self_employed_establishment"
+  sink_entity_id: "entity.household.worker_household"
+  phase: "Step 8-9a3 Fiscal"
+  instrument: "wage"
+  formula_summary: "Self-employed establishments pay owner-labor wages through the same fiscal wage pipeline as other private firms."
+  function_path: "src/econsim/step_phases.jl::fiscal_phase!"
+  conservation_treatment: "redistribution"
+  gdp_treatment: "included"
+  linked_param_ids: []
+  linked_rule_ids:
+    - "rule.backbone.fiscal_phase"
+    - "rule.backbone.wage_labor_phase"
+    - "rule.firm.entry_exit_dynamics"
 
 - id: "flow.government_to_banking_sector.recapitalization"
   source_entity_id: "entity.government.fiscal_authority"

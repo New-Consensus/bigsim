@@ -102,6 +102,51 @@ function test_labor_avg_wage_floor(history, min_wage::Float64)
     return true, 0, 0.0, min_wage
 end
 
+function test_housing_homeownership_bounds(history)
+    for (idx, m) in enumerate(history)
+        if m.homeownership_rate < -1e-10 || m.homeownership_rate > 1.0 + 1e-10
+            return false, idx, m.homeownership_rate
+        end
+    end
+    return true, 0, 0.0
+end
+
+function test_housing_mortgage_debt_sync(economy)
+    expected_mortgage_debt = economy.housing_market.total_mortgage_debt
+    actual_bank_mortgages = sum(bank.mortgage_loans for bank in economy.banking_sector.banks)
+    ok = isapprox(actual_bank_mortgages, expected_mortgage_debt; atol = 1e-6, rtol = 1e-6)
+    return ok, expected_mortgage_debt, actual_bank_mortgages
+end
+
+function test_housing_rent_growth_bounds(history)
+    for (idx, m) in enumerate(history)
+        if m.housing_rent_growth < -0.02 - 1e-10 || m.housing_rent_growth > 0.05 + 1e-10
+            return false, idx, m.housing_rent_growth
+        end
+    end
+    return true, 0, 0.0
+end
+
+function test_active_firm_count_sector_consistency(history)
+    for (idx, m) in enumerate(history)
+        sector_sum = m.private_firm_count + m.nonprofit_firm_count + m.government_firm_count +
+                     m.religious_firm_count + m.contractor_firm_count + m.self_employed_count
+        if m.active_firm_count != sector_sum
+            return false, idx, m.active_firm_count, sector_sum
+        end
+    end
+    return true, 0, 0, 0
+end
+
+function test_inventory_non_negative(history)
+    for (idx, m) in enumerate(history)
+        if m.total_inventory < -1e-8 || m.inventory_months < -1e-8
+            return false, idx, m.total_inventory, m.inventory_months
+        end
+    end
+    return true, 0, 0.0, 0.0
+end
+
 function test_credit_multiplier_bounds(history)
     for (idx, m) in enumerate(history)
         if m.banking_credit_multiplier < -1e-10 || m.banking_credit_multiplier > 1.0 + 1e-10
@@ -176,6 +221,11 @@ end
             "inv.labor.metrics.participation_identity",
             "inv.labor.metrics.unemployment_consistency",
             "inv.labor.wage.avg_wage_floor",
+            "inv.housing.metrics.homeownership_bounds",
+            "inv.housing.stock_flow.mortgage_debt_sync",
+            "inv.housing.metrics.rent_growth_bounds",
+            "inv.firm.metrics.active_firm_count_sector_consistency",
+            "inv.firm.inventory.non_negative",
             "inv.credit.metrics.credit_multiplier_bounds",
             "inv.credit.stock_flow.bank_loan_portfolio_sync",
             "inv.credit.balance_sheet.bank_identity_consistency",
@@ -240,6 +290,41 @@ end
 
         if !ok_wage_floor
             @info "Labor average wage floor failure" wage_floor_idx wage_floor_actual wage_floor_expected
+        end
+
+        ok_homeownership, homeownership_idx, homeownership_value = test_housing_homeownership_bounds(history)
+        @test ok_homeownership
+
+        if !ok_homeownership
+            @info "Housing homeownership bounds failure" homeownership_idx homeownership_value
+        end
+
+        ok_mortgage_sync, expected_mortgage_debt, actual_bank_mortgage = test_housing_mortgage_debt_sync(economy)
+        @test ok_mortgage_sync
+
+        if !ok_mortgage_sync
+            @info "Housing mortgage debt sync failure" expected_mortgage_debt actual_bank_mortgage
+        end
+
+        ok_rent_growth, rent_growth_idx, rent_growth_value = test_housing_rent_growth_bounds(history)
+        @test ok_rent_growth
+
+        if !ok_rent_growth
+            @info "Housing rent growth clamp failure" rent_growth_idx rent_growth_value
+        end
+
+        ok_firm_count_identity, firm_count_idx, active_count, sector_count_sum = test_active_firm_count_sector_consistency(history)
+        @test ok_firm_count_identity
+
+        if !ok_firm_count_identity
+            @info "Firm sector-count consistency failure" firm_count_idx active_count sector_count_sum
+        end
+
+        ok_inventory_non_negative, inventory_idx, total_inventory, inventory_months = test_inventory_non_negative(history)
+        @test ok_inventory_non_negative
+
+        if !ok_inventory_non_negative
+            @info "Inventory non-negative failure" inventory_idx total_inventory inventory_months
         end
 
         ok_credit_multiplier, credit_multiplier_idx, credit_multiplier_value = test_credit_multiplier_bounds(history)

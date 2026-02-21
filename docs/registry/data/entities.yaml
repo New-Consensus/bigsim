@@ -28,11 +28,15 @@
     - "credit_multiplier"
   allowed_inflows:
     - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.household_to_banking_sector.mortgage_payment"
     - "flow.government_to_banking_sector.recapitalization"
     - "flow.private_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.self_employed_firm_to_banking_sector.working_capital_debt_service"
   allowed_outflows:
+    - "flow.banking_sector_to_household.mortgage_credit"
     - "flow.banking_sector_to_contractor_firm.working_capital_loan"
     - "flow.banking_sector_to_private_firm.working_capital_loan"
+    - "flow.banking_sector_to_self_employed_firm.working_capital_loan"
   constraints:
     - "aggregate_assets_and_equity_non_negative"
     - "credit_multiplier_clamped_between_zero_and_one_plus"
@@ -117,6 +121,7 @@
     - "flow.banking_sector_to_private_firm.working_capital_loan"
     - "flow.gov_firm_to_private_firm.overhead_procurement"
     - "flow.government_to_private_firm.grant"
+    - "flow.housing_sector_to_private_firm.maintenance"
     - "flow.nonprofit_firm_to_private_firm.overhead_procurement"
     - "flow.religious_firm_to_private_firm.overhead_procurement"
   allowed_outflows:
@@ -128,6 +133,27 @@
     - "debt_service_consistency"
   objective: "profit"
   notes: "Private tradable-sector establishments receiving household, investment, contract-multiplier, and recirculation demand."
+
+- id: "entity.firm.self_employed_establishment"
+  class: "firm"
+  state_struct_paths:
+    - "src/econsim/types/firm.jl::Firm"
+  stocks:
+    - "cash"
+    - "inventory"
+    - "capital_stock"
+    - "loan_balance"
+    - "investment_loan"
+  allowed_inflows:
+    - "flow.banking_sector_to_self_employed_firm.working_capital_loan"
+  allowed_outflows:
+    - "flow.self_employed_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.self_employed_firm_to_household.wage"
+  constraints:
+    - "inventory_non_negative"
+    - "sole_proprietor_minimum_one_worker"
+  objective: "max_survival"
+  notes: "Self-employed establishments are small owner-operated firms with one-worker staffing and tighter survival constraints."
 
 - id: "entity.firm.religious_establishment"
   class: "firm"
@@ -183,6 +209,48 @@
   objective: "policy_service"
   notes: "Fiscal authority collecting taxes and routing spending through payroll, grants, contracts, and transfers."
 
+- id: "entity.market.housing_market"
+  class: "market"
+  state_struct_paths:
+    - "src/econsim/types/housing_market.jl::HousingMarket"
+  stocks:
+    - "price_index"
+    - "homeownership_rate"
+    - "total_home_equity"
+    - "total_mortgage_debt"
+    - "foreclosures_this_month"
+    - "avg_ltv"
+    - "wealth_effect"
+  allowed_inflows: []
+  allowed_outflows: []
+  constraints:
+    - "price_index_floor_enforced"
+    - "homeownership_rate_in_unit_interval"
+  objective: "policy_service"
+  notes: "Aggregate housing-market state carrier for price cycle, leverage, and foreclosure metrics."
+
+- id: "entity.market.housing_sector"
+  class: "market"
+  state_struct_paths:
+    - "src/econsim/types/housing.jl::HousingSector"
+  stocks:
+    - "current_rent"
+    - "vacancy_rate"
+    - "landlord_income"
+    - "operating_costs_this_period"
+    - "landlord_profit"
+    - "construction_spending"
+  allowed_inflows:
+    - "flow.household_to_housing_sector.rent"
+  allowed_outflows:
+    - "flow.housing_sector_to_household.profit_distribution"
+    - "flow.housing_sector_to_private_firm.maintenance"
+  constraints:
+    - "rent_growth_clamped_between_minus2_and_plus5_pct_monthly"
+    - "landlord_profit_plus_operating_costs_equals_landlord_income"
+  objective: "policy_service"
+  notes: "Rental-housing sector that collects rents, tracks vacancy/rent growth, and recirculates maintenance demand."
+
 - id: "entity.household.worker_household"
   class: "household"
   state_struct_paths:
@@ -194,18 +262,23 @@
     - "investment_wealth"
     - "home_equity"
   allowed_inflows:
+    - "flow.banking_sector_to_household.mortgage_credit"
     - "flow.contractor_firm_to_household.wage"
     - "flow.government_to_household.stimulus_transfer"
     - "flow.government_to_household.transfer"
     - "flow.government_to_household.transfer_program"
     - "flow.government_to_household.ui_benefit"
     - "flow.gov_firm_to_household.wage"
+    - "flow.housing_sector_to_household.profit_distribution"
     - "flow.nonprofit_firm_to_household.wage"
     - "flow.private_firm_to_household.wage"
     - "flow.religious_firm_to_household.wage"
+    - "flow.self_employed_firm_to_household.wage"
   allowed_outflows:
     - "flow.household_to_government.income_tax"
     - "flow.household_to_government.ui_payroll_tax"
+    - "flow.household_to_housing_sector.rent"
+    - "flow.household_to_banking_sector.mortgage_payment"
     - "flow.household_to_nonprofit_firm.donation"
     - "flow.household_to_nonprofit_firm.fee"
     - "flow.household_to_religious_firm.donation"

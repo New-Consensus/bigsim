@@ -42,11 +42,29 @@
     - "metric.home_price_to_income"
     - "metric.avg_price"
     - "state.firms.revenue"
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.rent_maintenance_recirculation"
   id: "rule.backbone.housing_goods_phase"
   intent: "Couple housing dynamics with goods-market clearing and demand allocation."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.market.housing_sector"
+    - "entity.market.housing_market"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
+  touched_flows:
+    - "flow.household_to_housing_sector.rent"
+    - "flow.housing_sector_to_private_firm.maintenance"
+    - "flow.housing_sector_to_household.profit_distribution"
+    - "flow.banking_sector_to_household.mortgage_credit"
+    - "flow.household_to_banking_sector.mortgage_payment"
+    - "flow.government_to_contractor_firm.contract"
+    - "flow.gov_firm_to_private_firm.overhead_procurement"
+    - "flow.nonprofit_firm_to_private_firm.overhead_procurement"
+    - "flow.religious_firm_to_private_firm.overhead_procurement"
   failure_modes:
     - "Housing-demand feedback loops can amplify revenue volatility if unclamped."
   phase: "Step 9b-12 Housing/Goods"
@@ -84,11 +102,25 @@
     - "state.firms.cash"
     - "state.firms.capital"
     - "metric.active_firm_count"
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
   id: "rule.backbone.profit_investment_phase"
   intent: "Translate firm revenue into profits, investment, leverage evolution, and entry/exit."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
+    - "entity.bank.commercial_banking_sector"
+    - "entity.household.worker_household"
+  touched_flows:
+    - "flow.banking_sector_to_private_firm.working_capital_loan"
+    - "flow.banking_sector_to_contractor_firm.working_capital_loan"
+    - "flow.banking_sector_to_self_employed_firm.working_capital_loan"
+    - "flow.private_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.self_employed_firm_to_banking_sector.working_capital_debt_service"
   failure_modes:
     - "Debt-financed expansion can create insolvency cascades under shocks."
   phase: "Step 13-14 Profit/Investment"
@@ -139,12 +171,14 @@
     - "entity.household.worker_household"
     - "entity.firm.private_establishment"
     - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
     - "entity.firm.nonprofit_establishment"
     - "entity.firm.government_establishment"
     - "entity.firm.religious_establishment"
   touched_flows:
     - "flow.private_firm_to_household.wage"
     - "flow.contractor_firm_to_household.wage"
+    - "flow.self_employed_firm_to_household.wage"
     - "flow.nonprofit_firm_to_household.wage"
     - "flow.gov_firm_to_household.wage"
     - "flow.religious_firm_to_household.wage"
@@ -168,11 +202,14 @@
     - "entity.bank.commercial_banking_sector"
     - "entity.firm.private_establishment"
     - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
   touched_flows:
     - "flow.banking_sector_to_private_firm.working_capital_loan"
     - "flow.banking_sector_to_contractor_firm.working_capital_loan"
+    - "flow.banking_sector_to_self_employed_firm.working_capital_loan"
     - "flow.private_firm_to_banking_sector.working_capital_debt_service"
     - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.self_employed_firm_to_banking_sector.working_capital_debt_service"
   failure_modes:
     - "Credit-cycle overshoot can trigger abrupt lending contractions."
   phase: "Credit and Investment Rules"
@@ -195,9 +232,11 @@
     - "entity.bank.commercial_banking_sector"
     - "entity.firm.private_establishment"
     - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
   touched_flows:
     - "flow.private_firm_to_banking_sector.working_capital_debt_service"
     - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.self_employed_firm_to_banking_sector.working_capital_debt_service"
   failure_modes:
     - "Incorrect payment ordering can suppress realized default risk."
   phase: "Credit and Investment Rules"
@@ -221,9 +260,11 @@
     - "entity.bank.commercial_banking_sector"
     - "entity.firm.private_establishment"
     - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
   touched_flows:
     - "flow.banking_sector_to_private_firm.working_capital_loan"
     - "flow.banking_sector_to_contractor_firm.working_capital_loan"
+    - "flow.banking_sector_to_self_employed_firm.working_capital_loan"
   failure_modes:
     - "Loose constraints can over-leverage weak firms before downturns."
   phase: "Credit and Investment Rules"
@@ -473,11 +514,17 @@
 - outputs:
     - "state.firms.inventory"
     - "metric.inventory_months"
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
   id: "rule.goods.inventory_replenishment"
   intent: "Coordinate inventory target replenishment with production and financing decisions."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
+  touched_flows:
+    - "flow.housing_sector_to_private_firm.maintenance"
   failure_modes:
     - "Over-replenishment can absorb excessive working capital and increase fragility."
   phase: "Goods and Demand Rules"
@@ -488,7 +535,33 @@
     - "inventory.replenishment_speed"
     - "inventory.production_buffer"
     - "inventory.min_demand_fraction"
-  function_path: "src/econsim/step_phases.jl::production_phase!"
+    - "inventory.production_adjustment_speed"
+    - "inventory.min_months"
+    - "inventory.max_months"
+  function_path: "src/econsim/dynamics/inventory_dynamics.jl::update_all_production_targets!"
+
+- outputs:
+    - "state.firms.inventory"
+    - "metric.inventory_months"
+  evidence_ids:
+    - "ev.inventory.2024.inventory_to_sales_buffers"
+  id: "rule.goods.inventory_depreciation"
+  intent: "Apply inventory spoilage/obsolescence so stock buffers decay when replenishment is insufficient."
+  owner: "core-model"
+  touched_entities:
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
+  touched_flows: []
+  failure_modes:
+    - "Missing depreciation can hide carrying-cost pressure and overstate durable stock buffers."
+  phase: "Goods and Demand Rules"
+  expected_directions:
+    - "Higher inventory depreciation lowers steady-state inventory months unless replenishment rises."
+  inputs:
+    - "inventory.depreciation_rate"
+    - "inventory.target_months"
+  function_path: "src/econsim/dynamics/inventory_dynamics.jl::apply_inventory_depreciation!"
 - outputs:
     - "state.firms.revenue"
     - "state.firms.inventory"
@@ -538,13 +611,89 @@
     - "market.rationing_threshold"
   function_path: "src/econsim/markets/goods_market.jl::clear_goods_market!"
 - outputs:
+    - "state.housing.landlord_income"
+    - "metric.housing_rent"
+    - "metric.housing_vacancy"
+  evidence_ids:
+    - "ev.housing.2024.rent_maintenance_recirculation"
+  id: "rule.housing.rent_collection"
+  intent: "Collects renter payments, updates rent growth, and records landlord income under vacancy-sensitive pricing."
+  owner: "core-model"
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.market.housing_sector"
+  touched_flows:
+    - "flow.household_to_housing_sector.rent"
+  failure_modes:
+    - "Rent over-collection or delinquency handling bugs can silently drain household wealth."
+  phase: "Housing Rules"
+  expected_directions:
+    - "Higher effective rent burden raises landlord-income capture and reduces renter disposable income."
+  inputs:
+    - "state.households.wealth"
+    - "state.households.rent_tier"
+    - "state.housing.vacancy_rate"
+  function_path: "src/econsim/types/housing.jl::collect_rent!"
+- outputs:
+    - "state.households.wealth"
+    - "metric.landlord_profit"
+  evidence_ids:
+    - "ev.housing.2024.rent_maintenance_recirculation"
+  id: "rule.housing.landlord_profit_distribution"
+  intent: "Distributes housing-sector net profits to wealthier households as landlord income."
+  owner: "core-model"
+  touched_entities:
+    - "entity.market.housing_sector"
+    - "entity.household.worker_household"
+  touched_flows:
+    - "flow.housing_sector_to_household.profit_distribution"
+  failure_modes:
+    - "Distribution bugs can create or destroy wealth outside registered stock-flow channels."
+  phase: "Housing Rules"
+  expected_directions:
+    - "Higher landlord-profit share increases top-wealth household income concentration."
+  inputs:
+    - "state.housing.landlord_profit"
+    - "state.households.wealth"
+  function_path: "src/econsim/types/housing.jl::distribute_landlord_profits!"
+- outputs:
+    - "state.firms.revenue"
+    - "state.housing.operating_costs_this_period"
+  evidence_ids:
+    - "ev.housing.2024.rent_maintenance_recirculation"
+  id: "rule.housing.maintenance_recirculation"
+  intent: "Recirculates housing operating costs into private-sector maintenance demand in housing/goods phase."
+  owner: "core-model"
+  touched_entities:
+    - "entity.market.housing_sector"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
+  touched_flows:
+    - "flow.housing_sector_to_private_firm.maintenance"
+  failure_modes:
+    - "Dropped maintenance recirculation creates artificial demand leakage from rent payments."
+  phase: "Housing Rules"
+  expected_directions:
+    - "Higher housing operating-cost recirculation increases private-sector service demand."
+  inputs:
+    - "state.housing.operating_costs_this_period"
+    - "state.firms.capacity"
+  function_path: "src/econsim/step_phases.jl::housing_and_goods_phase!"
+- outputs:
     - "state.households.mortgage_balance"
     - "metric.delinquency_rate"
+  evidence_ids:
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
   id: "rule.housing.mortgage_burden_and_delinquency"
   intent: "Processes mortgage payments and delinquency progression for owner households."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.bank.commercial_banking_sector"
+    - "entity.market.housing_market"
+  touched_flows:
+    - "flow.household_to_banking_sector.mortgage_payment"
   failure_modes:
     - "Payment handling bugs can mask distress in housing-finance channels."
   phase: "Housing Rules"
@@ -556,11 +705,17 @@
   function_path: "src/econsim/types/housing_market.jl::process_mortgage_payment!"
 - outputs:
     - "state.housing_market.total_mortgage_debt"
+  evidence_ids:
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
   id: "rule.housing.mortgage_pool_refresh"
   intent: "Refreshes housing turnover and associated mortgage-stock continuity."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.bank.commercial_banking_sector"
+    - "entity.market.housing_market"
+  touched_flows:
+    - "flow.banking_sector_to_household.mortgage_credit"
   failure_modes:
     - "Turnover underflow can cause unrealistic mortgage-stock decay."
   phase: "Housing Rules"
@@ -572,10 +727,14 @@
 - outputs:
     - "metric.home_price_to_income"
     - "state.housing_market.price_index"
+  evidence_ids:
+    - "ev.housing.2024.price_cycle_dynamics"
   id: "rule.housing.price_bubble_crash_dynamics"
   intent: "Evolves housing prices, bubble state, and crash dynamics from market signals."
   owner: "core-model"
-  touched_entities: []
+  touched_entities:
+    - "entity.market.housing_market"
+    - "entity.household.worker_household"
   touched_flows: []
   failure_modes:
     - "Unbounded momentum can produce non-credible housing trajectories."
@@ -591,11 +750,18 @@
 - outputs:
     - "metric.homeownership_rate"
     - "state.households.homeowner"
+  evidence_ids:
+    - "ev.housing.2024.homeownership_affordability"
+    - "ev.housing.2024.mortgage_foreclosure_pipeline"
   id: "rule.housing.renter_to_owner_flow"
   intent: "Transitions eligible renters into homeownership under credit and affordability limits."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.bank.commercial_banking_sector"
+    - "entity.market.housing_market"
+  touched_flows:
+    - "flow.banking_sector_to_household.mortgage_credit"
   failure_modes:
     - "Loose entry criteria can overstate ownership transitions in stress states."
   phase: "Housing Rules"
@@ -610,11 +776,16 @@
 - outputs:
     - "metric.consumption"
     - "state.housing_market.wealth_effect"
+  evidence_ids:
+    - "ev.housing.2024.price_cycle_dynamics"
   id: "rule.housing.wealth_effect_on_demand"
   intent: "Converts housing wealth changes into consumption-demand effects."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.market.housing_market"
+  touched_flows:
+    - "flow.housing_sector_to_household.profit_distribution"
   failure_modes:
     - "Asymmetric-loss handling bugs can distort crash transmission severity."
   phase: "Housing Rules"
@@ -676,6 +847,45 @@
     - "investment.capacity_gap_threshold"
     - "investment.capital_productivity"
   function_path: "src/econsim/dynamics/investment.jl::should_invest"
+- outputs:
+    - "metric.active_firm_count"
+    - "state.firms.cash"
+    - "state.firms.insolvency_flags"
+  evidence_ids:
+    - "ev.firm.2024.business_dynamics_entry_exit"
+    - "ev.firm.2024.startup_financing_constraints"
+  id: "rule.firm.entry_exit_dynamics"
+  intent: "Runs bankruptcy/entry logic, including emergency startup financing when firm-population collapse risks emerge."
+  owner: "core-model"
+  touched_entities:
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+    - "entity.firm.self_employed_establishment"
+    - "entity.bank.commercial_banking_sector"
+    - "entity.government.fiscal_authority"
+    - "entity.household.worker_household"
+  touched_flows:
+    - "flow.banking_sector_to_private_firm.working_capital_loan"
+    - "flow.banking_sector_to_contractor_firm.working_capital_loan"
+    - "flow.banking_sector_to_self_employed_firm.working_capital_loan"
+    - "flow.private_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.self_employed_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.self_employed_firm_to_household.wage"
+  failure_modes:
+    - "Overly loose entry gating can fragment demand and destabilize firm-population dynamics."
+    - "Overly strict entry gating can lock in recessionary firm shortages."
+  phase: "Firm Dynamics Rules"
+  expected_directions:
+    - "Higher entry_rate raises active firm counts, while higher min_entry_credit suppresses entry."
+  inputs:
+    - "firm_dynamics.entry_rate"
+    - "firm_dynamics.min_entry_credit"
+    - "firm_dynamics.min_unemployment_for_entry"
+    - "firm_dynamics.exit_loss_months"
+    - "firm_dynamics.startup_cash"
+    - "firm_dynamics.startup_capital"
+  function_path: "src/econsim/dynamics/firm_dynamics.jl::run_firm_dynamics!"
 - evidence_ids:
     - "ev.labor.2024.wage_growth_anchors"
   outputs:

@@ -11,11 +11,15 @@ using .RegistrySensitivitySmoke
     @test length(RegistrySensitivitySmoke.DEFAULT_FISCAL_CASES) >= 4
     @test length(RegistrySensitivitySmoke.DEFAULT_LABOR_CASES) >= 4
     @test length(RegistrySensitivitySmoke.DEFAULT_CREDIT_CASES) >= 3
+    @test length(RegistrySensitivitySmoke.DEFAULT_HOUSING_CASES) >= 2
+    @test length(RegistrySensitivitySmoke.DEFAULT_FIRM_CASES) >= 3
 
     for (label, cases, n_steps) in [
         ("fiscal", copy(RegistrySensitivitySmoke.DEFAULT_FISCAL_CASES), 12),
         ("labor", copy(RegistrySensitivitySmoke.DEFAULT_LABOR_CASES), 24),
         ("credit", copy(RegistrySensitivitySmoke.DEFAULT_CREDIT_CASES), 24),
+        ("housing", copy(RegistrySensitivitySmoke.DEFAULT_HOUSING_CASES), 24),
+        ("firm", copy(RegistrySensitivitySmoke.DEFAULT_FIRM_CASES), 24),
     ]
         config = SensitivityRunConfig(
             seeds = [42],
@@ -40,7 +44,9 @@ using .RegistrySensitivitySmoke
         @test occursin(
             label == "fiscal" ? "fiscal.transfer_snap_max_benefit" :
             label == "labor" ? "labor.wage_target_cola_monthly" :
-            "credit.target_capital_ratio_avg_capital_ratio",
+            label == "credit" ? "credit.target_capital_ratio_avg_capital_ratio" :
+            label == "housing" ? "housing.homeownership_target_rate" :
+            "firm.startup_cash_total_firm_cash",
             report
         )
 
