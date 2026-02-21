@@ -264,7 +264,7 @@ Acceptance:
 
 ### Phase 10: Domain Rollout Beyond Fiscal
 - [x] Labor/wage domain completion.
-- [ ] Credit/debt domain completion.
+- [x] Credit/debt domain completion.
 - [ ] Housing/wealth domain completion.
 - [ ] Firm entry/exit + inventory domain completion.
 
@@ -707,6 +707,59 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 10: Credit/debt domain completion.
+
+### 2026-02-21 (Phase 10 credit/debt execution)
+- Date: 2026-02-21
+- Scope: Complete credit/debt registry rollout (flows/entities/rules/evidence/parameters), add executable credit invariants, add credit directionality slice, regenerate registry docs, and run merge-gate validations.
+- Tasks completed:
+  - Added credit/debt flow mappings in `docs/registry/data/flows.yaml` for working-capital loan origination, debt service, and government-to-bank recapitalization.
+  - Extended entity flow permissions in `docs/registry/data/entities.yaml` for banking-sector, private-firm, and contractor-firm credit/debt channels.
+  - Completed credit rule linkages in `docs/registry/data/rules.yaml` (touched entities/flows + evidence wiring) for:
+    - `rule.credit.credit_cycle_procyclicality`
+    - `rule.credit.loan_servicing_pressure`
+    - `rule.credit.working_capital_lending`
+    - `rule.fed.bank_recap_failure_handling`
+  - Added credit evidence rows in `docs/registry/data/evidence.yaml` and wired them into high-impact credit/banking/firm-debt parameters in `docs/registry/data/parameters.yaml`.
+  - Added credit invariants in `docs/registry/data/invariants.yaml` and executable tests in `test/test_registry_invariants.jl` for:
+    - credit-multiplier bounds,
+    - bank-loan portfolio sync to active firm debt,
+    - bank balance-sheet identity consistency.
+  - Added credit directionality defaults in `scripts/registry/run_sensitivity_smoke.jl` and wired directionality test coverage in `test/test_registry_directionality.jl`.
+  - Regenerated registry docs:
+    - `docs/registry/REGISTRY_REFERENCE.md`
+    - `docs/registry/REALISM_AUDIT_DASHBOARD.md`
+- Commands run:
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. scripts/registry/check_registry_coverage.jl`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Results:
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS (`Registry validation passed with 0 warning(s).`)
+  - `scripts/registry/check_registry_coverage.jl`: PASS (`Runtime paths: 309`, `Registry rows: 309`, coverage passed).
+  - `test/test_registry_sync.jl`: PASS (`Registry Parameter Sync | 13/13`).
+  - `test/test_registry_schema.jl`: PASS (`Registry Schema Validation | 20/20`).
+  - `test/test_registry_invariants.jl`: PASS (`Registry Invariants | 16/16`).
+  - `test/test_registry_directionality.jl`: PASS (`Registry Directionality | 58/58`).
+  - `scripts/registry/generate_registry_docs.jl`: PASS (registry generated docs written successfully).
+  - `test/test_runtime_parameters.jl`: PASS (`Runtime Parameter Resolution | 18/18`).
+  - `test/test_baseline_regression.jl`: PASS (`Baseline 40-year Regression Bands | 19/19`).
+  - `scripts/scenarios/test_phase1_quick.jl`: PASS (completed full 40-year run, final summary printed `✅ Done!`).
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: PASS (`Parameter reference is up to date.`).
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`: PASS (`Registry generated docs are up to date.`).
+  - `scripts/ci/check_generated_docs.sh`: PASS (parameter + registry generated docs freshness up to date).
+- Blockers:
+  - None.
+- Next unchecked task:
+  - Phase 10: Housing/wealth domain completion.
 
 ### Session Log Template
 - Date:
