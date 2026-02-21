@@ -265,8 +265,8 @@ Acceptance:
 ### Phase 10: Domain Rollout Beyond Fiscal
 - [x] Labor/wage domain completion.
 - [x] Credit/debt domain completion.
-- [ ] Housing/wealth domain completion.
-- [ ] Firm entry/exit + inventory domain completion.
+- [x] Housing/wealth domain completion.
+- [x] Firm entry/exit + inventory domain completion.
 
 Acceptance:
 - Each domain meets the same coverage/invariant/evidence/directionality bar.
@@ -312,11 +312,11 @@ Acceptance:
 
 ## Rollout Risks and Mitigations
 
-- [ ] Drift risk: mitigated by auto-sync + coverage tests + doc freshness checks.
-- [ ] Over-documentation risk: every row must link to rule/test/invariant or be rejected.
-- [ ] Citation quality risk: confidence tags + explicit assumption tags.
-- [ ] Performance risk from new checks: keep smoke directional harness small; full sweeps optional.
-- [ ] Nonlinear endpoint confusion: prefer path metrics and invariant diagnostics, not only terminal values.
+- [x] Drift risk: mitigated by auto-sync + coverage tests + doc freshness checks.
+- [x] Over-documentation risk: every row must link to rule/test/invariant or be rejected.
+- [x] Citation quality risk: confidence tags + explicit assumption tags.
+- [x] Performance risk from new checks: keep smoke directional harness small; full sweeps optional.
+- [x] Nonlinear endpoint confusion: prefer path metrics and invariant diagnostics, not only terminal values.
 
 ## Optional Sub-Agent Orchestration Pattern (When Needed)
 
@@ -760,6 +760,67 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 10: Housing/wealth domain completion.
+
+### 2026-02-21 (Phase 10 housing/wealth + firm/inventory completion)
+- Date: 2026-02-21
+- Scope: Complete remaining Phase 10 domains (housing/wealth, firm entry/exit + inventory), wire full cross-registry links, add executable invariants and directionality slices, regenerate registry docs, and run the required 12-command validation set.
+- Tasks completed:
+  - Completed housing/wealth registry slice by updating all six registry data files with:
+    - housing-market parameter linkage coverage (`param.housing_market.*`) in `docs/registry/data/parameters.yaml`.
+    - new housing entities (`entity.market.housing_market`, `entity.market.housing_sector`) and updated household/banking flow permissions in `docs/registry/data/entities.yaml`.
+    - new housing flows for rent, landlord profit distribution, maintenance recirculation, and mortgage credit/payment channels in `docs/registry/data/flows.yaml`.
+    - expanded housing rules (rent collection, landlord distribution, maintenance recirculation) and linkage wiring for existing housing rules in `docs/registry/data/rules.yaml`.
+    - new housing invariants for homeownership bounds, mortgage debt sync, and rent-growth clamp in `docs/registry/data/invariants.yaml`.
+    - new housing evidence rows and mapping (`ev.housing.2024.*`) in `docs/registry/data/evidence.yaml`.
+  - Completed firm entry/exit + inventory registry slice by updating all six registry data files with:
+    - firm/inventory parameter linkage coverage (`param.firm_dynamics.*`, `param.inventory.*`) in `docs/registry/data/parameters.yaml`.
+    - new self-employed firm entity (`entity.firm.self_employed_establishment`) and linked banking/household permissions in `docs/registry/data/entities.yaml`.
+    - new self-employed credit/debt/wage flows in `docs/registry/data/flows.yaml`.
+    - new firm dynamics rule (`rule.firm.entry_exit_dynamics`) and inventory depreciation rule (`rule.goods.inventory_depreciation`) plus expanded touched-flow/entity coverage in `docs/registry/data/rules.yaml`.
+    - new firm/inventory invariants for sector-count identity and non-negative inventory in `docs/registry/data/invariants.yaml`.
+    - new firm/inventory evidence rows (`ev.firm.2024.*`, `ev.inventory.2024.*`) in `docs/registry/data/evidence.yaml`.
+  - Extended executable checks:
+    - Added new invariant test helpers/assertions and expected invariant IDs in `test/test_registry_invariants.jl`.
+    - Extended sensitivity harness with housing and firm/inventory case sets in `scripts/registry/run_sensitivity_smoke.jl`.
+    - Stabilized directionality reproducibility by resetting global RNG per seeded scenario in sensitivity harness (`Random.seed!` in `_run_history`).
+    - Added housing + firm/inventory directionality coverage in `test/test_registry_directionality.jl`.
+  - Regenerated registry docs:
+    - `docs/registry/REGISTRY_REFERENCE.md`
+    - `docs/registry/REALISM_AUDIT_DASHBOARD.md`
+  - Marked remaining Phase 10 and rollout-risk checklist items complete in this plan.
+- Commands run:
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. scripts/registry/check_registry_coverage.jl`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+  - (on stale-doc failure) `julia --project=. scripts/registry/generate_registry_docs.jl`, then reran:
+    - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+    - `scripts/ci/check_generated_docs.sh`
+- Results:
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS (`Registry validation passed with 0 warning(s).`)
+  - `scripts/registry/check_registry_coverage.jl`: PASS (`Runtime paths: 309`, `Registry rows: 309`, coverage passed.)
+  - `test/test_registry_sync.jl`: PASS (`Registry Parameter Sync | 13/13`)
+  - `test/test_registry_schema.jl`: PASS (`Registry Schema Validation | 20/20`)
+  - `test/test_registry_invariants.jl`: PASS (`Registry Invariants | 21/21`)
+  - `test/test_registry_directionality.jl`: PASS (`Registry Directionality | 89/89`)
+  - `test/test_runtime_parameters.jl`: PASS (`Runtime Parameter Resolution | 18/18`)
+  - `test/test_baseline_regression.jl`: PASS (`Baseline 40-year Regression Bands | 19/19`)
+  - `scripts/scenarios/test_phase1_quick.jl`: PASS (completed full 40-year run and printed final `✅ Done!` summary)
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: PASS (`Parameter reference is up to date.`)
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`: FAIL initially (`registry generated docs are stale`), then PASS after regeneration (`Registry generated docs are up to date.`)
+  - `scripts/ci/check_generated_docs.sh`: PASS after regeneration (`Generated docs are up to date`)
+- Blockers:
+  - None.
+- Next unchecked task:
+  - None (plan checkboxes complete).
 
 ### Session Log Template
 - Date:
