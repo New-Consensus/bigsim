@@ -205,9 +205,8 @@ Practices:
 
 ## Immediate Next Action
 
-Start Phase 1 and define the historical scorecard contract:
+Start Phase 2 anchor calibration execution via:
 
-1. 1986 anchor targets and bands.
-2. 40-year path targets and bands.
-3. Seed-batch pass thresholds.
-4. Data-source mapping for every tracked metric.
+1. `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+2. Anchor gate harness implementation (`scripts/realism_scorecard/evaluate_anchor_gate.jl`)
+3. Baseline anchor gap report and bounded domain calibration loop.
