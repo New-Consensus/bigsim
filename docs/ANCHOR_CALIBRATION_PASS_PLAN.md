@@ -63,19 +63,19 @@ Anchor pass rule for this phase:
 
 ## Phase 2A: Anchor Gate Harness
 
-- [ ] Create executable evaluator script:
+- [x] Create executable evaluator script:
   - `scripts/realism_scorecard/evaluate_anchor_gate.jl`
-- [ ] Load `anchor_metrics.yaml` and evaluate each metric against simulation outputs per seed.
-- [ ] Support metric transforms used by anchor contract (`affine`, ratio, annual mean, inflation transform).
-- [ ] Emit machine-readable outputs:
+- [x] Load `anchor_metrics.yaml` and evaluate each metric against simulation outputs per seed.
+- [x] Support metric transforms used by anchor contract (`affine`, ratio, annual mean, inflation transform).
+- [x] Emit machine-readable outputs:
   - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
   - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
   - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
-- [ ] Add strict mode (`--strict`) that fails on unsupported metric mapping or missing data.
+- [x] Add strict mode (`--strict`) that fails on unsupported metric mapping or missing data.
 
 Acceptance:
 
-- [ ] Script runs deterministically for fixed seed set and returns per-seed/per-metric PASS/FAIL.
+- [x] Script runs deterministically for fixed seed set and returns per-seed/per-metric PASS/FAIL.
 
 ## Phase 2B: Baseline Anchor Gap Report
 
@@ -128,22 +128,22 @@ Acceptance:
 
 Required checks each tuning cycle:
 
-- [ ] `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
-- [ ] `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
-- [ ] `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
-- [ ] `julia --project=. test/test_registry_sync.jl`
-- [ ] `julia --project=. test/test_registry_schema.jl`
-- [ ] `julia --project=. test/test_registry_invariants.jl`
-- [ ] `julia --project=. test/test_registry_directionality.jl`
-- [ ] `julia --project=. test/test_runtime_parameters.jl`
-- [ ] `julia --project=. test/test_baseline_regression.jl`
-- [ ] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
-- [ ] `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
-- [ ] `scripts/ci/check_generated_docs.sh`
+- [x] `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+- [x] `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+- [x] `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- [x] `julia --project=. test/test_registry_sync.jl`
+- [x] `julia --project=. test/test_registry_schema.jl`
+- [x] `julia --project=. test/test_registry_invariants.jl`
+- [x] `julia --project=. test/test_registry_directionality.jl`
+- [x] `julia --project=. test/test_runtime_parameters.jl`
+- [x] `julia --project=. test/test_baseline_regression.jl`
+- [x] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- [x] `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+- [x] `scripts/ci/check_generated_docs.sh`
 
 Acceptance:
 
-- [ ] No new regressions introduced by anchor tuning cycle.
+- [x] No new regressions introduced by anchor tuning cycle.
 
 ## Phase 2E: Decision Gate (Tune vs Structure Gap)
 
@@ -190,6 +190,55 @@ Phase 2 is done when:
 
 - Created Phase 2 execution plan.
 - Next task: Phase 2A anchor gate harness implementation.
+
+### 2026-02-21 (Session 2)
+
+- Date: 2026-02-21
+- Scope: Phase 2A anchor gate harness implementation and validation.
+- Tasks completed:
+  - Implemented `scripts/realism_scorecard/evaluate_anchor_gate.jl`.
+  - Wired calibration-tier seed policy loading (`seed_batch_policy.yaml`) and anchor contract loading (`anchor_metrics.yaml`).
+  - Added deterministic per-seed simulation evaluation at calibration scale.
+  - Added strict mode (`--strict`) checks for unsupported mapping / missing data.
+  - Added hard-fail condition evaluation (`labor_state_impossible`, `participation_state_impossible`, `debt_explosion`).
+  - Emitted required artifacts under `docs/realism_scorecard/artifacts/anchor_gate/`.
+  - Ran full required validation command set.
+- Files changed:
+  - `scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+  - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+  - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL` and `0` strict errors; outputs written.
+  - `test_registry_sync.jl`: PASS (`13/13`).
+  - `test_registry_schema.jl`: PASS (`20/20`).
+  - `test_registry_invariants.jl`: PASS (`21/21`).
+  - `test_registry_directionality.jl`: PASS (`89/89`).
+  - `test_runtime_parameters.jl`: PASS (`18/18`).
+  - `test_baseline_regression.jl`: PASS (`19/19`).
+  - `generate_parameter_reference.jl` (`CHECK=1`): PASS (`Parameter reference is up to date.`).
+  - `generate_registry_docs.jl` (`CHECK=1`): PASS (`Registry generated docs are up to date.`).
+  - `check_generated_docs.sh`: PASS (`Generated docs are up to date`).
+- Blockers:
+  - None for Phase 2A harness completion.
+- Next task:
+  - Phase 2B baseline anchor gap report (`docs/realism_scorecard/ANCHOR_GAP_REPORT.md`) with ranked domain misses and remediation tags.
 
 ### Session Log Template
 
