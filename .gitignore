@@ -15,6 +15,17 @@ data/*.csv
 data/*.json
 *.log
 
+# Node / frontend generated artifacts
+node_modules/
+**/node_modules/
+.npm/
+.pnpm-store/
+.turbo/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
 # Generated anchor checkpoint artifacts (keep only production default direct checkpoint)
 data/checkpoints/anchor_1986/
 data/checkpoints/anchor_1986_direct/
