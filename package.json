@@ -1,8 +1,10 @@
 {
   "name": "beforeit-sim",
   "private": true,
+  "workspaces": [
+    "dashboard"
+  ],
   "scripts": {
-    "postinstall": "cd dashboard && bun install",
     "dev": "cd dashboard && bun run dev",
     "build": "cd dashboard && bun run build",
     "start": "cd dashboard && bun run start",
