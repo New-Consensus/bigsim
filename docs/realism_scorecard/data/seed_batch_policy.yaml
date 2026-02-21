@@ -1,0 +1,64 @@
+version: 1
+policy_name: historical_realism_seed_batch_policy
+created_at: "2026-02-21"
+notes: >
+  First-pass seed-batch policy template. Threshold values are placeholders pending
+  scorecard contract review.
+
+tiers:
+  - id: smoke
+    description: Fast confidence check on reduced scale.
+    households: 1000
+    firms: auto
+    years: 40
+    warmup_months: 240
+    seeds: [42]
+    pass_fraction_min: 1.0
+    max_noncritical_outliers: 0
+    critical_metric_failures_allowed: 0
+    verdict:
+      pass: "all critical metrics pass"
+      fail: "any critical metric fails"
+
+  - id: calibration
+    description: Primary calibration tier for development loops.
+    households: 20000
+    firms: 920
+    years: 40
+    warmup_months: 240
+    seeds: [42, 123, 456, 789, 101112]
+    pass_fraction_min: 0.8
+    max_noncritical_outliers: 1
+    critical_metric_failures_allowed: 0
+    verdict:
+      pass: "pass fraction and critical constraints satisfied"
+      pass_with_warnings: "critical constraints pass but noncritical outliers exceed preferred level"
+      fail: "critical failures or pass fraction below threshold"
+
+  - id: promotion
+    description: Release-gating batch tier.
+    households: 20000
+    firms: 920
+    years: 40
+    warmup_months: 240
+    seeds: [11, 29, 42, 73, 101, 123, 211, 307, 456, 509, 677, 709, 811, 907, 1009, 1201, 1409, 1601, 1801, 2003]
+    pass_fraction_min: 0.9
+    max_noncritical_outliers: 1
+    critical_metric_failures_allowed: 0
+    verdict:
+      pass: "promotion-ready"
+      fail: "not promotion-ready"
+
+critical_metric_ids:
+  - anchor.labor.unemployment_u3
+  - anchor.fiscal.debt_to_gdp
+  - path.labor.unemployment_u3_mean
+  - path.labor.unemployment_u3_peak
+  - path.fiscal.debt_to_gdp_level
+
+escalation_policy:
+  parameter_tuning_allowed_when:
+    - "critical metrics fail within plausible parameter ranges and directionality remains coherent"
+  structure_gap_candidate_when:
+    - "critical metrics fail repeatedly unless implausible ranges are used"
+    - "directionality or invariants conflict with required historical behavior"

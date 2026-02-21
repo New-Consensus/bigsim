@@ -1,0 +1,110 @@
+version: 1
+contract_name: historical_path_40y
+created_at: "2026-02-21"
+default_window:
+  start: "1986-01-01"
+  end: "2025-12-31"
+notes: >
+  First-pass path metric template. Fill target bands after empirical extraction and
+  team review. Keep statistic definitions explicit.
+
+metrics:
+  - id: path.labor.unemployment_u3_mean
+    label: U-3 mean over historical window
+    source_id: src.fred.unrate
+    statistic: mean
+    window:
+      start: "1986-01-01"
+      end: "2025-12-31"
+    target_value: null
+    acceptable_min: null
+    acceptable_max: null
+    units: percent
+    simulator_metric: history.unemployment_rate_u3
+    confidence: high
+    severity: P0
+    notes: ""
+
+  - id: path.labor.unemployment_u3_peak
+    label: U-3 crisis peak (max) over historical window
+    source_id: src.fred.unrate
+    statistic: max
+    window:
+      start: "1986-01-01"
+      end: "2025-12-31"
+    target_value: null
+    acceptable_min: null
+    acceptable_max: null
+    units: percent
+    simulator_metric: history.unemployment_rate_u3
+    confidence: high
+    severity: P0
+    notes: "Use with crash-shape diagnostics; do not require date alignment."
+
+  - id: path.prices.inflation_yoy_mean
+    label: CPI YoY inflation mean
+    source_id: src.fred.cpi
+    statistic: yoy_mean
+    window:
+      start: "1986-01-01"
+      end: "2025-12-31"
+    target_value: null
+    acceptable_min: null
+    acceptable_max: null
+    units: percent
+    simulator_metric: derived.inflation_yoy_proxy
+    confidence: medium
+    severity: P1
+    notes: "YoY derived from CPI index."
+
+  - id: path.output.real_gdp_growth_mean
+    label: Real GDP growth mean (annualized)
+    source_id: src.fred.real_gdp
+    statistic: growth_annualized_mean
+    window:
+      start: "1986-01-01"
+      end: "2025-12-31"
+    target_value: null
+    acceptable_min: null
+    acceptable_max: null
+    units: percent
+    simulator_metric: derived.real_gdp_growth_annualized
+    confidence: medium
+    severity: P1
+    notes: ""
+
+  - id: path.fiscal.debt_to_gdp_level
+    label: Debt-to-GDP level band over window
+    source_id: derived.debt_to_gdp.federal
+    statistic: mean
+    components:
+      numerator_source_id: src.fred.federal_debt
+      denominator_source_id: src.fred.nominal_gdp
+      formula: "debt_millions / (gdp_billions * 1000.0)"
+    window:
+      start: "1986-01-01"
+      end: "2025-12-31"
+    target_value: null
+    acceptable_min: null
+    acceptable_max: null
+    units: ratio
+    simulator_metric: history.government_debt_to_gdp
+    confidence: medium
+    severity: P0
+    notes: ""
+
+  - id: path.housing.homeownership_mean
+    label: Homeownership mean over window
+    source_id: src.fred.homeownership
+    statistic: mean
+    window:
+      start: "1986-01-01"
+      end: "2025-12-31"
+    target_value: null
+    acceptable_min: null
+    acceptable_max: null
+    units: percent
+    simulator_metric: history.homeownership_rate
+    confidence: medium
+    severity: P1
+    notes: ""

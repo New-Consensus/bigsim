@@ -1,0 +1,371 @@
+#!/usr/bin/env julia
+"""
+Build historical scorecard snapshots from fetched source artifacts.
+
+Usage:
+  julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl
+  julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict
+  julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --input-dir PATH --output-dir PATH
+"""
+
+module ScorecardSnapshotBuilder
+
+using Dates
+using JSON3
+using Statistics
+using YAML
+
+const ROOT_DIR = normpath(joinpath(@__DIR__, "..", ".."))
+const DEFAULT_SOURCE_MAP = joinpath(ROOT_DIR, "docs", "realism_scorecard", "data", "source_map.yaml")
+const DEFAULT_ANCHOR_METRICS = joinpath(ROOT_DIR, "docs", "realism_scorecard", "data", "anchor_metrics.yaml")
+const DEFAULT_PATH_METRICS = joinpath(ROOT_DIR, "docs", "realism_scorecard", "data", "path_metrics.yaml")
+const DEFAULT_INPUT_DIR = joinpath(ROOT_DIR, "docs", "realism_scorecard", "artifacts", "historical_sources", "normalized")
+const DEFAULT_OUTPUT_DIR = joinpath(ROOT_DIR, "docs", "realism_scorecard", "artifacts", "scorecard_snapshots")
+
+Base.@kwdef struct SnapshotConfig
+    source_map::String = DEFAULT_SOURCE_MAP
+    anchor_metrics::String = DEFAULT_ANCHOR_METRICS
+    path_metrics::String = DEFAULT_PATH_METRICS
+    input_dir::String = DEFAULT_INPUT_DIR
+    output_dir::String = DEFAULT_OUTPUT_DIR
+    strict::Bool = false
+    help::Bool = false
+end
+
+function _print_usage()
+    println("Build realism scorecard snapshots from source artifacts")
+    println()
+    println("Usage:")
+    println("  julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl")
+    println("  julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict")
+    println("  julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --input-dir PATH --output-dir PATH")
+end
+
+function _parse_args(args::Vector{String})::SnapshotConfig
+    source_map = DEFAULT_SOURCE_MAP
+    anchor_metrics = DEFAULT_ANCHOR_METRICS
+    path_metrics = DEFAULT_PATH_METRICS
+    input_dir = DEFAULT_INPUT_DIR
+    output_dir = DEFAULT_OUTPUT_DIR
+    strict = false
+    help = false
+    i = 1
+    while i <= length(args)
+        arg = args[i]
+        if arg == "--source-map"
+            i += 1
+            i > length(args) && error("--source-map requires a path")
+            source_map = abspath(args[i])
+        elseif arg == "--anchor-metrics"
+            i += 1
+            i > length(args) && error("--anchor-metrics requires a path")
+            anchor_metrics = abspath(args[i])
+        elseif arg == "--path-metrics"
+            i += 1
+            i > length(args) && error("--path-metrics requires a path")
+            path_metrics = abspath(args[i])
+        elseif arg == "--input-dir"
+            i += 1
+            i > length(args) && error("--input-dir requires a path")
+            input_dir = abspath(args[i])
+        elseif arg == "--output-dir"
+            i += 1
+            i > length(args) && error("--output-dir requires a path")
+            output_dir = abspath(args[i])
+        elseif arg == "--strict"
+            strict = true
+        elseif arg == "--help" || arg == "-h"
+            help = true
+        else
+            error("Unknown argument: $arg")
+        end
+        i += 1
+    end
+    return SnapshotConfig(;
+        source_map = source_map,
+        anchor_metrics = anchor_metrics,
+        path_metrics = path_metrics,
+        input_dir = input_dir,
+        output_dir = output_dir,
+        strict = strict,
+        help = help,
+    )
+end
+
+function _to_plain(value)
+    if value isa AbstractDict
+        return Dict{String, Any}(string(k) => _to_plain(v) for (k, v) in pairs(value))
+    elseif value isa AbstractVector
+        return [_to_plain(v) for v in value]
+    else
+        return value
+    end
+end
+
+function _sanitize_id(id::String)::String
+    return replace(id, "." => "__")
+end
+
+function _load_yaml(path::String)::Dict{String, Any}
+    isfile(path) || error("File not found: $path")
+    return _to_plain(YAML.load_file(path))
+end
+
+function _load_source_map(path::String)::Dict{String, Dict{String, Any}}
+    root = _load_yaml(path)
+    items = get(root, "sources", Any[])
+    out = Dict{String, Dict{String, Any}}()
+    for item in items
+        item isa AbstractDict || continue
+        row = Dict{String, Any}(string(k) => v for (k, v) in pairs(item))
+        id = String(get(row, "id", ""))
+        isempty(id) && continue
+        out[id] = row
+    end
+    return out
+end
+
+function _load_series(source_id::String, input_dir::String)::Vector{NamedTuple{(:date, :value), Tuple{Date, Float64}}}
+    path = joinpath(input_dir, "$(_sanitize_id(source_id)).json")
+    isfile(path) || error("Missing normalized source artifact for `$source_id` at $path")
+    payload = _to_plain(JSON3.read(read(path, String)))
+    observations = get(payload, "observations", Any[])
+    rows = NamedTuple{(:date, :value), Tuple{Date, Float64}}[]
+    for obs in observations
+        obs isa AbstractDict || continue
+        try
+            date_val = Date(String(obs["date"]))
+            value_val = Float64(obs["value"])
+            push!(rows, (date = date_val, value = value_val))
+        catch
+            # Skip malformed observations.
+        end
+    end
+    sort!(rows, by = row -> row.date)
+    return rows
+end
+
+function _windowed(series, metric::Dict{String, Any})
+    window = get(metric, "window", Dict{String, Any}())
+    start_date = haskey(window, "start") ? Date(String(window["start"])) : first(series).date
+    end_date = haskey(window, "end") ? Date(String(window["end"])) : last(series).date
+    return [row for row in series if start_date <= row.date <= end_date]
+end
+
+function _source_frequency(source_meta::Dict{String, Any})::String
+    return lowercase(String(get(source_meta, "frequency", "monthly")))
+end
+
+function _periods_per_year(freq::String)::Int
+    freq == "monthly" && return 12
+    freq == "quarterly" && return 4
+    freq == "weekly" && return 52
+    return 1
+end
+
+function _compute_stat(values::Vector{Float64}, stat::String; freq::String = "monthly")::Union{Nothing, Float64}
+    isempty(values) && return nothing
+    stat == "mean" && return mean(values)
+    stat == "max" && return maximum(values)
+    stat == "min" && return minimum(values)
+    stat == "last" && return last(values)
+    stat == "std" && return length(values) > 1 ? std(values) : 0.0
+    if stat == "growth_annualized_mean"
+        length(values) > 1 || return nothing
+        raw_growth = Float64[]
+        for i in 2:length(values)
+            prev = values[i - 1]
+            prev == 0.0 && continue
+            push!(raw_growth, (values[i] / prev) - 1.0)
+        end
+        isempty(raw_growth) && return nothing
+        ppy = _periods_per_year(freq)
+        annualized = [((1.0 + g)^ppy) - 1.0 for g in raw_growth]
+        return mean(annualized) * 100.0
+    end
+    return nothing
+end
+
+function _compute_yoy_mean(series)::Union{Nothing, Float64}
+    length(series) > 12 || return nothing
+    index_by_date = Dict(row.date => row.value for row in series)
+    yoy_values = Float64[]
+    for row in series
+        prev_date = row.date - Year(1)
+        haskey(index_by_date, prev_date) || continue
+        prev = index_by_date[prev_date]
+        prev == 0.0 && continue
+        push!(yoy_values, ((row.value / prev) - 1.0) * 100.0)
+    end
+    isempty(yoy_values) && return nothing
+    return mean(yoy_values)
+end
+
+function _build_derived_ratio(metric::Dict{String, Any}, input_dir::String)
+    components = get(metric, "components", Dict{String, Any}())
+    num_id = String(get(components, "numerator_source_id", ""))
+    den_id = String(get(components, "denominator_source_id", ""))
+    isempty(num_id) && error("Derived metric missing numerator source")
+    isempty(den_id) && error("Derived metric missing denominator source")
+
+    numerator = _load_series(num_id, input_dir)
+    denominator = _load_series(den_id, input_dir)
+    den_by_date = Dict(row.date => row.value for row in denominator)
+
+    out = NamedTuple{(:date, :value), Tuple{Date, Float64}}[]
+    for row in numerator
+        haskey(den_by_date, row.date) || continue
+        den_val = den_by_date[row.date]
+        den_val == 0.0 && continue
+        push!(out, (date = row.date, value = row.value / den_val))
+    end
+    return out
+end
+
+function _resolve_metric_series(metric::Dict{String, Any}, input_dir::String)
+    source_id = String(get(metric, "source_id", ""))
+    isempty(source_id) && error("Metric missing source_id: $(get(metric, "id", "unknown"))")
+    if startswith(source_id, "derived.")
+        return _build_derived_ratio(metric, input_dir)
+    end
+    return _load_series(source_id, input_dir)
+end
+
+function _evaluate_metric(metric::Dict{String, Any}, source_meta::Dict{String, Dict{String, Any}}, input_dir::String)
+    metric_id = String(get(metric, "id", "unknown"))
+    series = _resolve_metric_series(metric, input_dir)
+    isempty(series) && return Dict("id" => metric_id, "observed_value" => nothing, "status" => "no_data")
+
+    windowed = _windowed(series, metric)
+    isempty(windowed) && return Dict("id" => metric_id, "observed_value" => nothing, "status" => "window_empty")
+
+    source_id = String(get(metric, "source_id", ""))
+    freq = startswith(source_id, "derived.") ? "quarterly" : _source_frequency(get(source_meta, source_id, Dict{String, Any}()))
+    observed = nothing
+
+    if haskey(metric, "aggregation")
+        aggregation = String(metric["aggregation"])
+        if aggregation == "annual_mean" || aggregation == "mean"
+            observed = mean(row.value for row in windowed)
+        elseif aggregation == "last"
+            observed = last(windowed).value
+        elseif aggregation == "max"
+            observed = maximum(row.value for row in windowed)
+        elseif aggregation == "min"
+            observed = minimum(row.value for row in windowed)
+        end
+    elseif haskey(metric, "statistic")
+        statistic = String(metric["statistic"])
+        if statistic == "yoy_mean"
+            observed = _compute_yoy_mean(windowed)
+        else
+            values = [row.value for row in windowed]
+            observed = _compute_stat(values, statistic; freq = freq)
+        end
+    end
+
+    observed === nothing && return Dict("id" => metric_id, "observed_value" => nothing, "status" => "unsupported_statistic")
+
+    target = get(metric, "target_value", nothing)
+    min_val = get(metric, "acceptable_min", nothing)
+    max_val = get(metric, "acceptable_max", nothing)
+    pass = if min_val !== nothing && max_val !== nothing
+        min_val <= observed <= max_val
+    else
+        nothing
+    end
+
+    return Dict(
+        "id" => metric_id,
+        "label" => get(metric, "label", metric_id),
+        "source_id" => source_id,
+        "observed_value" => observed,
+        "target_value" => target,
+        "acceptable_min" => min_val,
+        "acceptable_max" => max_val,
+        "pass" => pass,
+        "units" => get(metric, "units", nothing),
+        "status" => "ok",
+    )
+end
+
+function _evaluate_set(metric_root::Dict{String, Any}, source_meta::Dict{String, Dict{String, Any}}, input_dir::String)
+    items = get(metric_root, "metrics", Any[])
+    out = Dict{String, Any}[]
+    for item in items
+        item isa AbstractDict || continue
+        metric = Dict{String, Any}(string(k) => v for (k, v) in pairs(item))
+        try
+            push!(out, _evaluate_metric(metric, source_meta, input_dir))
+        catch err
+            push!(out, Dict(
+                "id" => get(metric, "id", "unknown"),
+                "status" => "error",
+                "error" => sprint(showerror, err),
+            ))
+        end
+    end
+    return out
+end
+
+function run_snapshot(cfg::SnapshotConfig)
+    source_meta = _load_source_map(cfg.source_map)
+    anchor_root = _load_yaml(cfg.anchor_metrics)
+    path_root = _load_yaml(cfg.path_metrics)
+
+    anchor_results = _evaluate_set(anchor_root, source_meta, cfg.input_dir)
+    path_results = _evaluate_set(path_root, source_meta, cfg.input_dir)
+
+    mkpath(cfg.output_dir)
+    anchor_path = joinpath(cfg.output_dir, "anchor_snapshot.json")
+    path_path = joinpath(cfg.output_dir, "path_snapshot.json")
+    summary_path = joinpath(cfg.output_dir, "scorecard_snapshot_summary.json")
+
+    write(anchor_path, JSON3.write(Dict(
+        "generated_at" => string(now(UTC)),
+        "contract" => get(anchor_root, "contract_name", "anchor_contract"),
+        "results" => anchor_results,
+    )))
+
+    write(path_path, JSON3.write(Dict(
+        "generated_at" => string(now(UTC)),
+        "contract" => get(path_root, "contract_name", "path_contract"),
+        "results" => path_results,
+    )))
+
+    failures = count(row -> get(row, "status", "") != "ok", vcat(anchor_results, path_results))
+    summary = Dict(
+        "generated_at" => string(now(UTC)),
+        "anchor_result_count" => length(anchor_results),
+        "path_result_count" => length(path_results),
+        "failure_count" => failures,
+        "anchor_snapshot_path" => anchor_path,
+        "path_snapshot_path" => path_path,
+    )
+    write(summary_path, JSON3.write(summary))
+
+    @info "Wrote anchor snapshot: $anchor_path"
+    @info "Wrote path snapshot: $path_path"
+    @info "Wrote summary: $summary_path"
+
+    if cfg.strict && failures > 0
+        error("Strict snapshot build failed: $failures metric(s) produced non-ok status")
+    end
+
+    println("Scorecard snapshot build complete: $(length(anchor_results)) anchor metrics, $(length(path_results)) path metrics.")
+end
+
+function main(args::Vector{String} = ARGS)
+    cfg = _parse_args(args)
+    if cfg.help
+        _print_usage()
+        return
+    end
+    run_snapshot(cfg)
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    main()
+end
+
+end # module ScorecardSnapshotBuilder

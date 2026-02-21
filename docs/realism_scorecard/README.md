@@ -1,0 +1,39 @@
+# Realism Scorecard Scaffold
+
+This folder hosts the machine-readable realism scorecard contract data and generated snapshots.
+
+## Purpose
+
+The scorecard defines historical targets for:
+
+1. 1986 anchor realism.
+2. 40-year path realism.
+3. Seed-batch acceptance policy.
+
+## Directory Layout
+
+- `data/source_map.yaml`
+  - Canonical mapping from scorecard metrics to external historical data series.
+- `data/anchor_metrics.yaml`
+  - Anchor metrics and target bands.
+- `data/path_metrics.yaml`
+  - Path metrics and target bands/statistics.
+- `data/seed_batch_policy.yaml`
+  - Batch pass/fail policy for stochastic runs.
+- `artifacts/`
+  - Generated output snapshots and manifests.
+
+## First-Pass Scripts
+
+- `scripts/realism_scorecard/fetch_historical_series.jl`
+  - Fetches historical source series defined in `source_map.yaml`.
+  - Saves raw CSV + normalized JSON artifacts.
+- `scripts/realism_scorecard/build_scorecard_snapshot.jl`
+  - Computes observed historical values/statistics against anchor/path templates.
+  - Emits JSON snapshots for review and future gate integration.
+
+## Notes
+
+1. This scaffold is intentionally lightweight and deterministic.
+2. Extend source providers over time (FRED is implemented first).
+3. Keep formulas and assumptions explicit in YAML fields.
