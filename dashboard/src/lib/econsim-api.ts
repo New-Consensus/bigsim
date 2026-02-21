@@ -1,8 +1,34 @@
 // API client for EconSim Julia server (NEW circular flow economy model)
 
-// Local dev: .env.local sets NEXT_PUBLIC_ECONSIM_API_URL=http://localhost:8181
-// Production: nginx proxies /api/* to Julia, so leave unset (defaults to relative URL)
-const API_BASE = process.env.NEXT_PUBLIC_ECONSIM_API_URL || '';
+// Local dev: .env.local can set NEXT_PUBLIC_ECONSIM_API_URL=http://localhost:8181
+// Production: nginx can proxy /api/* to Julia, so base may remain empty.
+const CONFIGURED_API_BASE = process.env.NEXT_PUBLIC_ECONSIM_API_URL?.trim();
+const LOCAL_API_FALLBACK = 'http://localhost:8181';
+
+function getApiBase(): string {
+  if (CONFIGURED_API_BASE && CONFIGURED_API_BASE.length > 0) {
+    return CONFIGURED_API_BASE.replace(/\/+$/, '');
+  }
+
+  // Browser-side localhost fallback for local runs without .env.local
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return LOCAL_API_FALLBACK;
+    }
+  }
+
+  // Dev fallback for non-browser contexts (tests/build-time usage)
+  if (process.env.NODE_ENV === 'development') {
+    return LOCAL_API_FALLBACK;
+  }
+
+  return '';
+}
+
+function apiUrl(path: string): string {
+  return `${getApiBase()}${path}`;
+}
 
 export interface EconSimConfig {
   n_households: number;
@@ -237,7 +263,7 @@ export async function runEconSimulation(config: Partial<EconSimConfig> = {}): Pr
     }
   }
 
-  const response = await fetch(`${API_BASE}/api/simulate`, {
+  const response = await fetch(apiUrl('/api/simulate'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -252,7 +278,7 @@ export async function runEconSimulation(config: Partial<EconSimConfig> = {}): Pr
 }
 
 export async function fetchPresets(): Promise<PresetInfo[]> {
-  const response = await fetch(`${API_BASE}/api/presets`);
+  const response = await fetch(apiUrl('/api/presets'));
   if (!response.ok) {
     throw new Error('Failed to fetch presets');
   }
@@ -261,7 +287,7 @@ export async function fetchPresets(): Promise<PresetInfo[]> {
 
 export async function checkEconSimHealth(): Promise<boolean> {
   try {
-    const response = await fetch(`${API_BASE}/api/health`);
+    const response = await fetch(apiUrl('/api/health'));
     return response.ok;
   } catch {
     return false;
