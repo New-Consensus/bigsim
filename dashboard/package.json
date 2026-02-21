@@ -1,5 +1,5 @@
 {
-  "name": "dashboard",
+  "name": "crashlab-simulator",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -13,12 +13,10 @@
     "@tailwindcss/typography": "^0.5.19",
     "katex": "^0.16.28",
     "lucide-react": "^0.563.0",
-    "mermaid": "^11.12.2",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-katex": "^3.1.0",
-    "react-zoom-pan-pinch": "^3.7.0",
     "recharts": "^3.7.0"
   },
   "devDependencies": {
