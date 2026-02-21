@@ -207,6 +207,9 @@ function _build_derived_ratio(metric::Dict{String, Any}, input_dir::String)
     den_id = String(get(components, "denominator_source_id", ""))
     isempty(num_id) && error("Derived metric missing numerator source")
     isempty(den_id) && error("Derived metric missing denominator source")
+    numerator_scale = Float64(get(components, "numerator_scale", 1.0))
+    denominator_scale = Float64(get(components, "denominator_scale", 1.0))
+    denominator_scale == 0.0 && error("Derived metric denominator_scale cannot be zero")
 
     numerator = _load_series(num_id, input_dir)
     denominator = _load_series(den_id, input_dir)
@@ -217,7 +220,10 @@ function _build_derived_ratio(metric::Dict{String, Any}, input_dir::String)
         haskey(den_by_date, row.date) || continue
         den_val = den_by_date[row.date]
         den_val == 0.0 && continue
-        push!(out, (date = row.date, value = row.value / den_val))
+        scaled_num = row.value * numerator_scale
+        scaled_den = den_val * denominator_scale
+        scaled_den == 0.0 && continue
+        push!(out, (date = row.date, value = scaled_num / scaled_den))
     end
     return out
 end

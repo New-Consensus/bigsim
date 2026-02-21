@@ -2,8 +2,9 @@ version: 1
 policy_name: historical_realism_seed_batch_policy
 created_at: "2026-02-21"
 notes: >
-  First-pass seed-batch policy template. Threshold values are placeholders pending
-  scorecard contract review.
+  Active first-pass seed-batch policy for Phase 1 contract execution. Thresholds
+  are intentionally conservative and should only be tightened after evidence from
+  repeated calibration batches.
 
 tiers:
   - id: smoke
@@ -62,3 +63,14 @@ escalation_policy:
   structure_gap_candidate_when:
     - "critical metrics fail repeatedly unless implausible ranges are used"
     - "directionality or invariants conflict with required historical behavior"
+
+hard_fail_conditions:
+  - id: labor_state_impossible
+    condition: "unemployment_u3_percent < 0 or unemployment_u3_percent > 35"
+    rationale: "Prevents impossible labor market states."
+  - id: participation_state_impossible
+    condition: "labor_force_participation_percent < 40 or labor_force_participation_percent > 85"
+    rationale: "Prevents impossible participation states."
+  - id: debt_explosion
+    condition: "government_debt_to_gdp_ratio > 2.0 for any sustained 12-month period"
+    rationale: "Treats explosive debt paths as structural fail regardless of pass fraction."

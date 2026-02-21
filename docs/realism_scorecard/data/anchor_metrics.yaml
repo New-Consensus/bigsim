@@ -3,8 +3,10 @@ contract_name: historical_anchor_1986
 created_at: "2026-02-21"
 reference_year: 1986
 notes: >
-  First-pass anchor metric template. Values and bands are placeholders and
-  must be reviewed against sourced historical calculations before hard-gating.
+  First-pass anchor metric table for Phase 1C execution. Targets come from
+  script-generated historical snapshots (FRED pull + deterministic transforms).
+  Bands are intentionally broad first-pass contract bands and should be narrowed
+  only after multi-seed calibration evidence.
 
 metrics:
   - id: anchor.labor.unemployment_u3
@@ -14,9 +16,9 @@ metrics:
     window:
       start: "1986-01-01"
       end: "1986-12-31"
-    target_value: null
-    acceptable_min: null
-    acceptable_max: null
+    target_value: 7.0
+    acceptable_min: 6.3
+    acceptable_max: 7.7
     units: percent
     simulator_metric: history.unemployment_rate_u3
     confidence: high
@@ -26,7 +28,7 @@ metrics:
       param_ids: []
       invariant_ids: []
       evidence_ids: []
-    notes: "Fill target and band after source snapshot generation."
+    notes: "Target from snapshot annual mean; first-pass band allows +/-0.7pp."
 
   - id: anchor.labor.participation
     label: Labor force participation (1986 annual average)
@@ -35,9 +37,9 @@ metrics:
     window:
       start: "1986-01-01"
       end: "1986-12-31"
-    target_value: null
-    acceptable_min: null
-    acceptable_max: null
+    target_value: 65.2417
+    acceptable_min: 64.5
+    acceptable_max: 66.0
     units: percent
     simulator_metric: history.labor_force_participation
     confidence: high
@@ -47,7 +49,7 @@ metrics:
       param_ids: []
       invariant_ids: []
       evidence_ids: []
-    notes: ""
+    notes: "1986 annual mean from CIVPART; rounded target to 4 decimals."
 
   - id: anchor.prices.cpi_level
     label: CPI level (1986 annual average index)
@@ -56,9 +58,9 @@ metrics:
     window:
       start: "1986-01-01"
       end: "1986-12-31"
-    target_value: null
-    acceptable_min: null
-    acceptable_max: null
+    target_value: 109.6917
+    acceptable_min: 105.0
+    acceptable_max: 115.0
     units: index_1982_84_100
     simulator_metric: derived.price_index_proxy
     confidence: medium
@@ -68,7 +70,7 @@ metrics:
       param_ids: []
       invariant_ids: []
       evidence_ids: []
-    notes: "Simulator uses own price units; map through normalization/proxy."
+    notes: "Simulator uses internal price proxy; keep wider first-pass index band."
 
   - id: anchor.output.real_gdp_level
     label: Real GDP level (1986 annual average)
@@ -77,9 +79,9 @@ metrics:
     window:
       start: "1986-01-01"
       end: "1986-12-31"
-    target_value: null
-    acceptable_min: null
-    acceptable_max: null
+    target_value: 8832.6113
+    acceptable_min: 8200.0
+    acceptable_max: 9500.0
     units: chained_2017_usd_billions
     simulator_metric: derived.real_gdp_proxy
     confidence: medium
@@ -89,7 +91,7 @@ metrics:
       param_ids: []
       invariant_ids: []
       evidence_ids: []
-    notes: ""
+    notes: "Quarterly GDPC1 annual mean for 1986; proxy mapping is low directness."
 
   - id: anchor.fiscal.debt_to_gdp
     label: Federal debt-to-GDP ratio (1986 annual average)
@@ -98,13 +100,15 @@ metrics:
     components:
       numerator_source_id: src.fred.federal_debt
       denominator_source_id: src.fred.nominal_gdp
-      formula: "debt_millions / (gdp_billions * 1000.0)"
+      numerator_scale: 1.0
+      denominator_scale: 1000.0
+      formula: "(debt_millions * numerator_scale) / (gdp_billions * denominator_scale)"
     window:
       start: "1986-01-01"
       end: "1986-12-31"
-    target_value: null
-    acceptable_min: null
-    acceptable_max: null
+    target_value: 0.4576
+    acceptable_min: 0.40
+    acceptable_max: 0.52
     units: ratio
     simulator_metric: history.government_debt_to_gdp
     confidence: medium
@@ -114,7 +118,7 @@ metrics:
       param_ids: []
       invariant_ids: []
       evidence_ids: []
-    notes: "Computed from two source series."
+    notes: "Units normalized with explicit scale fields to produce ratio units."
 
   - id: anchor.housing.homeownership_rate
     label: Homeownership rate (1986 annual average)
@@ -123,9 +127,9 @@ metrics:
     window:
       start: "1986-01-01"
       end: "1986-12-31"
-    target_value: null
-    acceptable_min: null
-    acceptable_max: null
+    target_value: 63.775
+    acceptable_min: 62.5
+    acceptable_max: 65.0
     units: percent
     simulator_metric: history.homeownership_rate
     confidence: high
@@ -135,4 +139,4 @@ metrics:
       param_ids: []
       invariant_ids: []
       evidence_ids: []
-    notes: ""
+    notes: "1986 annual mean from RHORUSQ156N."
