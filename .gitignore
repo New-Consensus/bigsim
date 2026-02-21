@@ -35,3 +35,7 @@ data/checkpoints/anchor_1986_default_adjusted.jls
 
 # Archive
 .archive/
+
+# Local agent/editor state
+.claude/
+.codex/
