@@ -70,6 +70,38 @@ function test_household_wealth_non_negative(economy)
     return minimum_wealth >= -1e-8, minimum_wealth
 end
 
+function test_labor_participation_identity(history, n_households::Int)
+    for (idx, m) in enumerate(history)
+        expected_lfpr = 1.0 - (m.n_caregivers + m.n_discouraged) / n_households
+        if !isapprox(m.labor_force_participation, expected_lfpr; atol = 1e-10, rtol = 0.0)
+            return false, idx, expected_lfpr, m.labor_force_participation
+        end
+    end
+    return true, 0, 0.0, 0.0
+end
+
+function test_labor_unemployment_metric_consistency(history)
+    for (idx, m) in enumerate(history)
+        if m.unemployment_rate_u3 > m.unemployment_rate_u6 + 1e-10
+            return false, "step $idx: U3 exceeds U6 ($(m.unemployment_rate_u3) > $(m.unemployment_rate_u6))"
+        end
+
+        if !isapprox(m.unemployment_rate_u6, m.unemployment_rate; atol = 1e-10, rtol = 0.0)
+            return false, "step $idx: unemployment_rate_u6 != unemployment_rate ($(m.unemployment_rate_u6) vs $(m.unemployment_rate))"
+        end
+    end
+    return true, ""
+end
+
+function test_labor_avg_wage_floor(history, min_wage::Float64)
+    for (idx, m) in enumerate(history)
+        if m.avg_wage + 1e-10 < min_wage
+            return false, idx, m.avg_wage, min_wage
+        end
+    end
+    return true, 0, 0.0, min_wage
+end
+
 function test_checkpoint_replay_deterministic(history_a, history_b)
     length(history_a) == length(history_b) || return false, "length mismatch"
 
@@ -115,6 +147,9 @@ end
             "inv.fiscal.stock_flow.government_channel_reconciliation",
             "inv.fiscal.stock_flow.government_debt_recurrence",
             "inv.fiscal.household_wealth.non_negative",
+            "inv.labor.metrics.participation_identity",
+            "inv.labor.metrics.unemployment_consistency",
+            "inv.labor.wage.avg_wage_floor",
             "inv.resume.checkpoint_replay.deterministic_metrics",
             "inv.resume.checkpoint_replay.warmup_ignored",
         ])
@@ -122,7 +157,7 @@ end
         @test issubset(expected_ids, invariant_ids)
     end
 
-    @testset "Fiscal slice executable invariants" begin
+    @testset "Fiscal + labor slice executable invariants" begin
         runtime = build_smoke_runtime()
         history, economy = run_simulation_with_economy(
             runtime.params,
@@ -154,6 +189,28 @@ end
 
         if !ok_wealth
             @info "Minimum household wealth" minimum_wealth
+        end
+
+        ok_lfpr, lfpr_idx, lfpr_expected, lfpr_actual = test_labor_participation_identity(history, runtime.params.n_households)
+        @test ok_lfpr
+
+        if !ok_lfpr
+            @info "Labor participation identity failure" lfpr_idx lfpr_expected lfpr_actual
+        end
+
+        ok_unemp_consistency, unemp_consistency_msg = test_labor_unemployment_metric_consistency(history)
+        @test ok_unemp_consistency
+
+        if !ok_unemp_consistency
+            @info "Labor unemployment consistency failure" unemp_consistency_msg
+        end
+
+        min_wage = runtime.step_kwargs.wage_params.min_wage
+        ok_wage_floor, wage_floor_idx, wage_floor_actual, wage_floor_expected = test_labor_avg_wage_floor(history, min_wage)
+        @test ok_wage_floor
+
+        if !ok_wage_floor
+            @info "Labor average wage floor failure" wage_floor_idx wage_floor_actual wage_floor_expected
         end
     end
 

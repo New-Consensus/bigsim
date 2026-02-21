@@ -207,3 +207,30 @@
   era_start: 1990
   era_end: 2024
   title: "Downward wage rigidity and reservation-wage behavior"
+- value_or_range: "Monthly hires and quits are typically in low-single-digit percentages; unemployed job-finding rates are substantially higher than employed-to-employed transition rates and are cyclical."
+  mapped_rule_ids:
+    - "rule.labor.demand_targeted_staffing"
+    - "rule.labor.hiring_frictions"
+    - "rule.labor.job_search_matching"
+    - "rule.labor.job_search_wage_posting"
+  confidence: "medium"
+  source_type: "dataset"
+  id: "ev.labor.2024.job_search_turnover_bounds"
+  measurement_definition: "Labor-market flow and turnover benchmarks used to calibrate job-search frictions and wage-posting responsiveness."
+  notes: "Agent-level search and posting controls are stylized transformations of aggregate flow data, not direct one-to-one estimates."
+  geography: "US"
+  mapped_param_ids:
+    - "param.job_search.employed_search_prob"
+    - "param.job_search.existing_wage_catch_up"
+    - "param.job_search.min_tenure_to_quit"
+    - "param.job_search.quit_threshold"
+    - "param.job_search.raise_existing_wages"
+    - "param.job_search.search_sample_size"
+    - "param.job_search.target_turnover"
+    - "param.job_search.turnover_ema_alpha"
+    - "param.job_search.unemployed_search_prob"
+    - "param.job_search.wage_posting_adjustment"
+  citation: "BLS CPS gross labor-force flows and JOLTS hires/quits rate series."
+  era_start: 2001
+  era_end: 2024
+  title: "Job-search and turnover calibration bounds"

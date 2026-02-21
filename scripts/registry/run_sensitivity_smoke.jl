@@ -1,9 +1,9 @@
 #!/usr/bin/env julia
 """
-Run registry directional sensitivity smoke checks for the fiscal slice.
+Run registry directional sensitivity smoke checks for registry domains.
 
 The harness executes -20% / baseline / +20% perturbations for selected
-fiscal parameters across a fixed seed list and verifies expected metric
+parameter cases across a fixed seed list and verifies expected metric
 directionality.
 
 Usage:
@@ -24,6 +24,7 @@ using .EconSim
 
 export DEFAULT_SEEDS,
        DEFAULT_FISCAL_CASES,
+       DEFAULT_LABOR_CASES,
        SensitivityCase,
        SensitivityRunConfig,
        SeedCaseResult,
@@ -94,6 +95,45 @@ const DEFAULT_FISCAL_CASES = SensitivityCase[
         metric_field = :govt_flow_contracts,
         expected_direction = :positive,
         description = "Higher contracts share should increase allocated government contract flow.",
+    ),
+]
+
+const DEFAULT_LABOR_CASES = SensitivityCase[
+    SensitivityCase(
+        case_id = "labor.wage_target_cola_monthly",
+        rule_id = "rule.labor.cola_floor",
+        parameter_id = "param.wage.target_cola_monthly",
+        runtime_path = "wage.target_cola_monthly",
+        metric_field = :avg_wage,
+        expected_direction = :positive,
+        description = "Higher COLA target should raise mean wages in labor-market runs.",
+    ),
+    SensitivityCase(
+        case_id = "labor.wage_max_wage_increase",
+        rule_id = "rule.labor.wage_pressure_from_slack",
+        parameter_id = "param.wage.max_wage_increase",
+        runtime_path = "wage.max_wage_increase",
+        metric_field = :avg_wage,
+        expected_direction = :positive,
+        description = "Higher wage-increase cap should raise realized mean wages.",
+    ),
+    SensitivityCase(
+        case_id = "labor.wage_reservation_premium",
+        rule_id = "rule.labor.reservation_wage_decay",
+        parameter_id = "param.wage.reservation_premium",
+        runtime_path = "wage.reservation_premium",
+        metric_field = :unemployment_rate_u3,
+        expected_direction = :positive,
+        description = "Higher reservation-wage premium should increase U3 unemployment.",
+    ),
+    SensitivityCase(
+        case_id = "labor.economy_base_wage",
+        rule_id = "rule.backbone.wage_labor_phase",
+        parameter_id = "param.economy.base_wage",
+        runtime_path = "economy.base_wage",
+        metric_field = :avg_wage,
+        expected_direction = :positive,
+        description = "Higher economy-wide base wage should raise realized average wages.",
     ),
 ]
 

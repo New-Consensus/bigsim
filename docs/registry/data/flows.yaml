@@ -23,6 +23,14 @@
   linked_param_ids: []
   linked_rule_ids:
     - "rule.backbone.fiscal_phase"
+    - "rule.backbone.wage_labor_phase"
+    - "rule.labor.cola_floor"
+    - "rule.labor.hiring_frictions"
+    - "rule.labor.job_search_matching"
+    - "rule.labor.job_search_wage_posting"
+    - "rule.labor.layoff_throttling"
+    - "rule.labor.reservation_wage_decay"
+    - "rule.labor.wage_pressure_from_slack"
 
 - id: "flow.government_to_contractor_firm.contract"
   source_entity_id: "entity.government.fiscal_authority"
@@ -173,6 +181,7 @@
   linked_param_ids: []
   linked_rule_ids:
     - "rule.backbone.fiscal_phase"
+    - "rule.backbone.wage_labor_phase"
 
 - id: "flow.gov_firm_to_private_firm.overhead_procurement"
   source_entity_id: "entity.firm.government_establishment"
@@ -272,6 +281,7 @@
   linked_param_ids: []
   linked_rule_ids:
     - "rule.backbone.fiscal_phase"
+    - "rule.backbone.wage_labor_phase"
 
 - id: "flow.nonprofit_firm_to_private_firm.overhead_procurement"
   source_entity_id: "entity.firm.nonprofit_establishment"
@@ -312,6 +322,14 @@
   linked_param_ids: []
   linked_rule_ids:
     - "rule.backbone.fiscal_phase"
+    - "rule.backbone.wage_labor_phase"
+    - "rule.labor.cola_floor"
+    - "rule.labor.hiring_frictions"
+    - "rule.labor.job_search_matching"
+    - "rule.labor.job_search_wage_posting"
+    - "rule.labor.layoff_throttling"
+    - "rule.labor.reservation_wage_decay"
+    - "rule.labor.wage_pressure_from_slack"
 
 - id: "flow.religious_firm_to_household.wage"
   source_entity_id: "entity.firm.religious_establishment"
@@ -325,6 +343,7 @@
   linked_param_ids: []
   linked_rule_ids:
     - "rule.backbone.fiscal_phase"
+    - "rule.backbone.wage_labor_phase"
 
 - id: "flow.religious_firm_to_private_firm.overhead_procurement"
   source_entity_id: "entity.firm.religious_establishment"

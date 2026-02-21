@@ -135,8 +135,19 @@
   id: "rule.backbone.wage_labor_phase"
   intent: "Update wage pressure, labor matching, and participation-state transitions."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+    - "entity.firm.nonprofit_establishment"
+    - "entity.firm.government_establishment"
+    - "entity.firm.religious_establishment"
+  touched_flows:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
+    - "flow.nonprofit_firm_to_household.wage"
+    - "flow.gov_firm_to_household.wage"
+    - "flow.religious_firm_to_household.wage"
   failure_modes:
     - "Over-aggressive hiring/layoff dynamics can destabilize unemployment path continuity."
   phase: "Step 6-7b Wage/Labor"
@@ -638,8 +649,13 @@
   id: "rule.labor.cola_floor"
   intent: "Apply COLA-style wage floor logic for baseline institutional wage inertia."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
   failure_modes:
     - "Overly rigid COLA floors can impede labor-market clearing in downturns."
   phase: "Labor Rules"
@@ -649,13 +665,20 @@
     - "wage.target_cola_monthly"
     - "wage.cola_*"
   function_path: "src/econsim/step_phases.jl::wage_and_labor_phase!"
-- outputs:
+- evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  outputs:
     - "state.firms.target_employees"
   id: "rule.labor.demand_targeted_staffing"
   intent: "Compute target firm staffing from demand signals and capacity buffers."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
   failure_modes:
     - "Target-staffing overshoot can drive excessive hiring volatility."
   phase: "Labor Rules"
@@ -665,14 +688,21 @@
     - "economy.output_buffer"
     - "state.firms.demand"
   function_path: "src/econsim/markets/labor_market.jl::calculate_target_employees"
-- outputs:
+- evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  outputs:
     - "state.households.employed"
     - "state.firms.employees"
   id: "rule.labor.hiring_frictions"
   intent: "Match unemployed households to open roles subject to hiring frictions."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
   failure_modes:
     - "Low-friction matching can unrealistically collapse unemployment to zero."
   phase: "Labor Rules"
@@ -683,6 +713,58 @@
     - "state.households.job_search"
   function_path: "src/econsim/markets/labor_market.jl::process_hiring!"
 - evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  outputs:
+    - "state.households.employed"
+    - "state.households.employer_id"
+    - "metric.unemployment_rate_u3"
+  id: "rule.labor.job_search_matching"
+  intent: "Run agent-based on-the-job and unemployed search matching before wage/labor phase."
+  owner: "core-model"
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
+  failure_modes:
+    - "Matching regressions can stall reemployment despite open vacancies."
+  phase: "Labor Rules"
+  expected_directions:
+    - "Higher unemployed search probability should reduce U3 unemployment in baseline runs."
+  inputs:
+    - "job_search.unemployed_search_prob"
+    - "job_search.employed_search_prob"
+    - "job_search.search_sample_size"
+  function_path: "src/econsim/markets/job_search.jl::run_job_search!"
+- evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  outputs:
+    - "state.firms.posted_wage"
+    - "metric.avg_wage"
+  id: "rule.labor.job_search_wage_posting"
+  intent: "Update firm posted wages from turnover targets and labor-market slack."
+  owner: "core-model"
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
+  failure_modes:
+    - "Posting-rule drift can produce unstable wage oscillations and hiring freezes."
+  phase: "Labor Rules"
+  expected_directions:
+    - "Larger wage-posting adjustments increase posted-wage responsiveness."
+  inputs:
+    - "job_search.wage_posting_adjustment"
+    - "job_search.target_turnover"
+    - "job_search.turnover_ema_alpha"
+    - "job_search.existing_wage_catch_up"
+  function_path: "src/econsim/markets/job_search.jl::update_posted_wages!"
+- evidence_ids:
     - "ev.labor.2024.layoff_rates_jolts"
   outputs:
     - "state.households.employed"
@@ -690,8 +772,13 @@
   id: "rule.labor.layoff_throttling"
   intent: "Apply layoff decisions with policy dampening and labor-force constraints."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
   failure_modes:
     - "Layoff throttles that are too strict can delay required reallocation."
   phase: "Labor Rules"
@@ -709,7 +796,8 @@
   id: "rule.labor.participation_transitions"
   intent: "Transition households across employed, unemployed, caregiver, and discouraged states."
   owner: "core-model"
-  touched_entities: []
+  touched_entities:
+    - "entity.household.worker_household"
   touched_flows: []
   failure_modes:
     - "Transition-probability drift can decouple measured and true labor slack."
@@ -727,8 +815,13 @@
   id: "rule.labor.reservation_wage_decay"
   intent: "Update household reservation wages as unemployment spells evolve."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
   failure_modes:
     - "Incorrect decay bounds can trap agents above feasible wage offers."
   phase: "Labor Rules"
@@ -748,8 +841,13 @@
   id: "rule.labor.wage_pressure_from_slack"
   intent: "Adjust offered wages based on labor-market tightness and wage policy parameters."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.household.worker_household"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
   failure_modes:
     - "Unbounded wage responses can create unstable wage-price dynamics."
   phase: "Labor Rules"

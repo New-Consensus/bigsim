@@ -2795,14 +2795,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.employed_search_prob"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.employed_search_prob"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_matching"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2811,14 +2814,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.existing_wage_catch_up"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.existing_wage_catch_up"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_wage_posting"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -2827,14 +2833,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.min_tenure_to_quit"
   plausible_max: 9.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.min_tenure_to_quit"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_wage_posting"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2843,14 +2852,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.quit_threshold"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.quit_threshold"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_wage_posting"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2859,14 +2871,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.raise_existing_wages"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.raise_existing_wages"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_wage_posting"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -2875,14 +2890,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.search_sample_size"
   plausible_max: 9.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.search_sample_size"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_matching"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2891,14 +2909,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.target_turnover"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.target_turnover"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_wage_posting"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2907,14 +2928,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.turnover_ema_alpha"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.turnover_ema_alpha"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_wage_posting"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2923,14 +2947,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.unemployed_search_prob"
   plausible_max: 3.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.unemployed_search_prob"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_matching"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2939,14 +2966,17 @@
 - runtime_group: "job_search"
   runtime_path: "job_search.wage_posting_adjustment"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.labor.2024.job_search_turnover_bounds"
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
   id: "param.job_search.wage_posting_adjustment"
   owner: "unassigned"
-  linked_rule_ids: []
+  linked_rule_ids:
+    - "rule.labor.job_search_wage_posting"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -2957,7 +2987,8 @@
   plausible_max: 1.0
   evidence_ids:
     - "ev.labor.2024.participation_transition_assumptions"
-  linked_invariant_ids: []
+  linked_invariant_ids:
+    - "inv.labor.metrics.participation_identity"
   status: "active"
   scaling_class: "derived"
   assumption_note: "ASSUMPTION: Caregiver re-entry is a calibrated transition rate; direct monthly micro-series is unavailable."
@@ -2993,7 +3024,8 @@
   plausible_max: 1.0
   evidence_ids:
     - "ev.labor.2024.participation_transition_assumptions"
-  linked_invariant_ids: []
+  linked_invariant_ids:
+    - "inv.labor.metrics.participation_identity"
   status: "active"
   scaling_class: "derived"
   assumption_note: "ASSUMPTION: Discouraged-worker re-entry rates are calibrated to LFPR dynamics, not directly measured monthly transition probabilities."
@@ -3095,7 +3127,8 @@
   plausible_max: 1.0
   evidence_ids:
     - "ev.labor.2024.layoff_rates_jolts"
-  linked_invariant_ids: []
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "dimensionless"
   assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
@@ -3149,7 +3182,8 @@
   plausible_max: 1.0
   evidence_ids:
     - "ev.labor.2024.participation_transition_assumptions"
-  linked_invariant_ids: []
+  linked_invariant_ids:
+    - "inv.labor.metrics.participation_identity"
   status: "active"
   scaling_class: "derived"
   assumption_note: "ASSUMPTION: Base discouragement rate is calibrated to match labor-force participation drawdowns in recessions."
@@ -4935,7 +4969,8 @@
   plausible_max: 1.0
   evidence_ids:
     - "ev.labor.2024.wage_growth_anchors"
-  linked_invariant_ids: []
+  linked_invariant_ids:
+    - "inv.labor.wage.avg_wage_floor"
   status: "active"
   scaling_class: "wage_scaled"
   assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."
@@ -4971,7 +5006,8 @@
   plausible_max: 1.0
   evidence_ids:
     - "ev.labor.2024.downward_wage_rigidity"
-  linked_invariant_ids: []
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "dimensionless"
   assumption_note: "ASSUMPTION: Reservation-wage decay is behaviorally calibrated because micro-level monthly decay is not directly observed."
@@ -4989,7 +5025,8 @@
   plausible_max: 10.0
   evidence_ids:
     - "ev.labor.2024.downward_wage_rigidity"
-  linked_invariant_ids: []
+  linked_invariant_ids:
+    - "inv.labor.metrics.unemployment_consistency"
   status: "active"
   scaling_class: "wage_scaled"
   assumption_note: "ASSUMPTION: Reservation premium is a stylized bargaining wedge calibrated to preserve realistic search frictions."
@@ -5007,7 +5044,8 @@
   plausible_max: 1.0
   evidence_ids:
     - "ev.labor.2024.wage_growth_anchors"
-  linked_invariant_ids: []
+  linked_invariant_ids:
+    - "inv.labor.wage.avg_wage_floor"
   status: "active"
   scaling_class: "wage_scaled"
   assumption_note: "Evidence-linked row; see evidence_ids for source anchors and translation notes."

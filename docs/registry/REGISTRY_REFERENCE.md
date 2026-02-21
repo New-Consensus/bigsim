@@ -1,6 +1,6 @@
 # Realism Registry Reference
 
-> **Generated**: 2026-02-20 15:22:46
+> **Generated**: 2026-02-20 23:37:54
 > **Source of truth**: `docs/registry/data/*.yaml`
 > **Generator**: `scripts/registry/generate_registry_docs.jl`
 
@@ -11,11 +11,11 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | Registry | Data file | Rows |
 |---|---|---|
 | Parameter Registry | parameters.yaml | 309 |
-| Rule Registry | rules.yaml | 41 |
+| Rule Registry | rules.yaml | 43 |
 | Entity Registry | entities.yaml | 9 |
 | Flow Registry | flows.yaml | 24 |
-| Invariant Registry | invariants.yaml | 5 |
-| Evidence Registry | evidence.yaml | 11 |
+| Invariant Registry | invariants.yaml | 8 |
+| Evidence Registry | evidence.yaml | 12 |
 
 ## Parameter Registry
 
@@ -194,28 +194,28 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | param.investment.investment_rate | investment.investment_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.investment.max_leverage | investment.max_leverage | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.investment.profit_threshold | investment.profit_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.employed_search_prob | job_search.employed_search_prob | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.existing_wage_catch_up | job_search.existing_wage_catch_up | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.min_tenure_to_quit | job_search.min_tenure_to_quit | Int | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.quit_threshold | job_search.quit_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.raise_existing_wages | job_search.raise_existing_wages | Bool | usd_month | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.search_sample_size | job_search.search_sample_size | Int | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.target_turnover | job_search.target_turnover | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.turnover_ema_alpha | job_search.turnover_ema_alpha | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.unemployed_search_prob | job_search.unemployed_search_prob | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.job_search.wage_posting_adjustment | job_search.wage_posting_adjustment | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.labor_force.caregiver_to_unemployed | labor_force.caregiver_to_unemployed | Float64 | index | derived | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
+| param.job_search.employed_search_prob | job_search.employed_search_prob | Float64 | ratio | dimensionless | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.job_search.existing_wage_catch_up | job_search.existing_wage_catch_up | Float64 | usd_month | wage_scaled | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.job_search.min_tenure_to_quit | job_search.min_tenure_to_quit | Int | index | derived | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.job_search.quit_threshold | job_search.quit_threshold | Float64 | ratio | dimensionless | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.job_search.raise_existing_wages | job_search.raise_existing_wages | Bool | usd_month | dimensionless | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.job_search.search_sample_size | job_search.search_sample_size | Int | index | derived | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.job_search.target_turnover | job_search.target_turnover | Float64 | index | derived | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.job_search.turnover_ema_alpha | job_search.turnover_ema_alpha | Float64 | index | derived | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.job_search.unemployed_search_prob | job_search.unemployed_search_prob | Float64 | ratio | dimensionless | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.job_search.wage_posting_adjustment | job_search.wage_posting_adjustment | Float64 | usd_month | wage_scaled | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.labor_force.caregiver_to_unemployed | labor_force.caregiver_to_unemployed | Float64 | index | derived | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
 | param.labor_force.contractor_layoff_dampening | labor_force.contractor_layoff_dampening | Float64 | usd_month | wage_scaled | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
-| param.labor_force.discouraged_to_unemployed_base | labor_force.discouraged_to_unemployed_base | Float64 | index | derived | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
+| param.labor_force.discouraged_to_unemployed_base | labor_force.discouraged_to_unemployed_base | Float64 | index | derived | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
 | param.labor_force.discouraged_to_unemployed_boom | labor_force.discouraged_to_unemployed_boom | Float64 | index | derived | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
 | param.labor_force.discouraged_to_unemployed_random | labor_force.discouraged_to_unemployed_random | Float64 | index | derived | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
 | param.labor_force.employed_to_caregiver | labor_force.employed_to_caregiver | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.labor_force.init_caregiver_rate | labor_force.init_caregiver_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.labor_force.init_discouraged_rate | labor_force.init_discouraged_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.labor_force.max_layoff_rate | labor_force.max_layoff_rate | Float64 | ratio | dimensionless | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
+| param.labor_force.max_layoff_rate | labor_force.max_layoff_rate | Float64 | ratio | dimensionless | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
 | param.labor_force.unemployed_to_discouraged_12mo | labor_force.unemployed_to_discouraged_12mo | Float64 | index | derived | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
 | param.labor_force.unemployed_to_discouraged_6mo | labor_force.unemployed_to_discouraged_6mo | Float64 | index | derived | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
-| param.labor_force.unemployed_to_discouraged_base | labor_force.unemployed_to_discouraged_base | Float64 | index | derived | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
+| param.labor_force.unemployed_to_discouraged_base | labor_force.unemployed_to_discouraged_base | Float64 | index | derived | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
 | param.market.consumption_floor_pct | market.consumption_floor_pct | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.market.demand_price_elasticity | market.demand_price_elasticity | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.market.mpc_investment_floor | market.mpc_investment_floor | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
@@ -324,11 +324,11 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | param.wage.cola_severe_slack_threshold | wage.cola_severe_slack_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.wage.downward_stickiness | wage.downward_stickiness | Float64 | ratio | dimensionless | active | unassigned | 2 | 0 | 1 | 2026-02-20 |
 | param.wage.max_wage_decrease | wage.max_wage_decrease | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.wage.max_wage_increase | wage.max_wage_increase | Float64 | usd_month | wage_scaled | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
+| param.wage.max_wage_increase | wage.max_wage_increase | Float64 | usd_month | wage_scaled | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
 | param.wage.min_wage | wage.min_wage | Float64 | usd_month | wage_scaled | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
-| param.wage.reservation_decay_rate | wage.reservation_decay_rate | Float64 | ratio | dimensionless | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
-| param.wage.reservation_premium | wage.reservation_premium | Float64 | usd_month | wage_scaled | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
-| param.wage.target_cola_monthly | wage.target_cola_monthly | Float64 | months | wage_scaled | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
+| param.wage.reservation_decay_rate | wage.reservation_decay_rate | Float64 | ratio | dimensionless | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.wage.reservation_premium | wage.reservation_premium | Float64 | usd_month | wage_scaled | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
+| param.wage.target_cola_monthly | wage.target_cola_monthly | Float64 | months | wage_scaled | active | unassigned | 1 | 1 | 1 | 2026-02-20 |
 | param.wage.wage_adjustment_speed | wage.wage_adjustment_speed | Float64 | usd_month | wage_scaled | active | unassigned | 1 | 0 | 1 | 2026-02-20 |
 
 ## Rule Registry
@@ -341,7 +341,7 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | rule.backbone.production_phase | Step 3-5f Production | src/econsim/step_phases.jl::production_phase! | 0 | 0 | 1 | 0 | core-model |
 | rule.backbone.profit_investment_phase | Step 13-14 Profit/Investment | src/econsim/step_phases.jl::profit_and_investment_phase! | 0 | 0 | 1 | 0 | core-model |
 | rule.backbone.stabilizer_accounting_phase | Step 15-17 Stabilizer/Accounting | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 2 | core-model |
-| rule.backbone.wage_labor_phase | Step 6-7b Wage/Labor | src/econsim/step_phases.jl::wage_and_labor_phase! | 0 | 0 | 1 | 2 | core-model |
+| rule.backbone.wage_labor_phase | Step 6-7b Wage/Labor | src/econsim/step_phases.jl::wage_and_labor_phase! | 6 | 5 | 1 | 2 | core-model |
 | rule.credit.credit_cycle_procyclicality | Credit and Investment Rules | src/econsim/presets/real_us_economy.jl::update_credit_cycle! | 0 | 0 | 1 | 0 | core-model |
 | rule.credit.loan_servicing_pressure | Credit and Investment Rules | src/econsim/credit.jl::process_loan_payments! | 0 | 0 | 1 | 0 | core-model |
 | rule.credit.working_capital_lending | Credit and Investment Rules | src/econsim/credit.jl::process_loan_requests! | 0 | 0 | 1 | 0 | core-model |
@@ -369,13 +369,15 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | rule.investment.capital_accumulation | Credit and Investment Rules | src/econsim/dynamics/investment.jl::run_investment_phase! | 0 | 0 | 1 | 0 | core-model |
 | rule.investment.financing_mix | Credit and Investment Rules | src/econsim/dynamics/investment.jl::calculate_financing | 0 | 0 | 1 | 0 | core-model |
 | rule.investment.trigger_logic | Credit and Investment Rules | src/econsim/dynamics/investment.jl::should_invest | 0 | 0 | 1 | 0 | core-model |
-| rule.labor.cola_floor | Labor Rules | src/econsim/step_phases.jl::wage_and_labor_phase! | 0 | 0 | 1 | 1 | core-model |
-| rule.labor.demand_targeted_staffing | Labor Rules | src/econsim/markets/labor_market.jl::calculate_target_employees | 0 | 0 | 1 | 0 | core-model |
-| rule.labor.hiring_frictions | Labor Rules | src/econsim/markets/labor_market.jl::process_hiring! | 0 | 0 | 1 | 0 | core-model |
-| rule.labor.layoff_throttling | Labor Rules | src/econsim/markets/labor_market.jl::process_layoffs! | 0 | 0 | 1 | 1 | core-model |
-| rule.labor.participation_transitions | Labor Rules | src/econsim/step.jl::process_labor_transitions! | 0 | 0 | 1 | 1 | core-model |
-| rule.labor.reservation_wage_decay | Labor Rules | src/econsim/dynamics/wage_dynamics.jl::update_reservation_wages! | 0 | 0 | 1 | 1 | core-model |
-| rule.labor.wage_pressure_from_slack | Labor Rules | src/econsim/dynamics/wage_dynamics.jl::update_firm_wages! | 0 | 0 | 1 | 2 | core-model |
+| rule.labor.cola_floor | Labor Rules | src/econsim/step_phases.jl::wage_and_labor_phase! | 3 | 2 | 1 | 1 | core-model |
+| rule.labor.demand_targeted_staffing | Labor Rules | src/econsim/markets/labor_market.jl::calculate_target_employees | 3 | 2 | 1 | 1 | core-model |
+| rule.labor.hiring_frictions | Labor Rules | src/econsim/markets/labor_market.jl::process_hiring! | 3 | 2 | 1 | 1 | core-model |
+| rule.labor.job_search_matching | Labor Rules | src/econsim/markets/job_search.jl::run_job_search! | 3 | 2 | 1 | 1 | core-model |
+| rule.labor.job_search_wage_posting | Labor Rules | src/econsim/markets/job_search.jl::update_posted_wages! | 3 | 2 | 1 | 1 | core-model |
+| rule.labor.layoff_throttling | Labor Rules | src/econsim/markets/labor_market.jl::process_layoffs! | 3 | 2 | 1 | 1 | core-model |
+| rule.labor.participation_transitions | Labor Rules | src/econsim/step.jl::process_labor_transitions! | 1 | 0 | 1 | 1 | core-model |
+| rule.labor.reservation_wage_decay | Labor Rules | src/econsim/dynamics/wage_dynamics.jl::update_reservation_wages! | 3 | 2 | 1 | 1 | core-model |
+| rule.labor.wage_pressure_from_slack | Labor Rules | src/econsim/dynamics/wage_dynamics.jl::update_firm_wages! | 3 | 2 | 1 | 2 | core-model |
 
 ## Entity Registry
 
@@ -427,6 +429,9 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | inv.fiscal.household_wealth.non_negative | run | P0 | test/test_registry_invariants.jl::test_household_wealth_non_negative | 1.0e-8 | 1 | 5 | 2 |
 | inv.fiscal.stock_flow.government_channel_reconciliation | step | P1 | test/test_registry_invariants.jl::test_gov_spending_flow_reconciliation | 0.1 | 1 | 4 | 1 |
 | inv.fiscal.stock_flow.government_debt_recurrence | step | P1 | test/test_registry_invariants.jl::test_government_debt_recurrence | 0.01 | 1 | 4 | 1 |
+| inv.labor.metrics.participation_identity | step | P1 | test/test_registry_invariants.jl::test_labor_participation_identity | 1.0e-10 | 1 | 2 | 2 |
+| inv.labor.metrics.unemployment_consistency | step | P1 | test/test_registry_invariants.jl::test_labor_unemployment_metric_consistency | 1.0e-10 | 1 | 2 | 4 |
+| inv.labor.wage.avg_wage_floor | step | P2 | test/test_registry_invariants.jl::test_labor_avg_wage_floor | 0.0 | 3 | 5 | 3 |
 | inv.resume.checkpoint_replay.deterministic_metrics | resume | P1 | test/test_registry_invariants.jl::test_checkpoint_replay_deterministic | 0.005 | 0 | 0 | 2 |
 | inv.resume.checkpoint_replay.warmup_ignored | resume | P2 | test/test_registry_invariants.jl::test_checkpoint_warmup_ignored | 0.005 | 0 | 0 | 1 |
 
@@ -438,6 +443,7 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | ev.fiscal.2024.govt_flow_channel_mix | government_report | low | 2010-2024 | Government spending channel mix for payroll, grants, contracts, and transfers | 5 | 2 |
 | ev.fiscal.2024.sector_employment_shares | dataset | medium | 2019-2024 | US employment shares for government, nonprofit, and religious sectors | 4 | 2 |
 | ev.labor.2024.downward_wage_rigidity | paper | medium | 1990-2024 | Downward wage rigidity and reservation-wage behavior | 4 | 2 |
+| ev.labor.2024.job_search_turnover_bounds | dataset | medium | 2001-2024 | Job-search and turnover calibration bounds | 10 | 4 |
 | ev.labor.2024.layoff_rates_jolts | dataset | medium | 2001-2024 | Layoff-rate anchors for labor-market shock throttling | 2 | 1 |
 | ev.labor.2024.participation_transition_assumptions | historical_series | low | 1990-2024 | Labor-force participation transition assumptions | 7 | 2 |
 | ev.labor.2024.wage_growth_anchors | historical_series | medium | 2000-2024 | Nominal wage-growth anchors for wage adjustment and COLA | 3 | 3 |
