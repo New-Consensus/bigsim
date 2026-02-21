@@ -120,6 +120,10 @@ Domain order:
 5. Firm stock proxy
 6. Prices/output anchors
 
+Progress:
+
+- [x] Labor domain loop #1 completed (2026-02-21): bounded labor rule/parameter tuning + full validation rerun.
+
 Acceptance:
 
 - [ ] At least one full loop completed per failing domain.
@@ -287,6 +291,58 @@ Phase 2 is done when:
   - None.
 - Next task:
   - Start Phase 2C bounded calibration loop (labor domain first per plan order).
+
+### 2026-02-21 (Session 4)
+
+- Date: 2026-02-21
+- Scope: Phase 2C labor domain loop #1 (bounded tuning), validation rerun, and artifact refresh.
+- Tasks completed:
+  - Applied bounded labor rule tuning in private-sector hiring mechanics (`process_hiring!`) and restored long-run stability constraints.
+  - Added bounded labor-force transition overrides in baseline YAML (`config/parameters.yaml`) for caregiver flow rates.
+  - Re-ran anchor gate at calibration tier and refreshed anchor artifacts.
+  - Completed full required 12-command validation set after tuning.
+  - Confirmed labor-domain directional movement vs Phase 2B baseline (still FAIL, but improved means):
+    - `anchor.labor.unemployment_u3`: `14.854 -> 13.696`
+    - `anchor.labor.participation`: `56.723 -> 58.157`
+    - `anchor.labor.unemployment_u6_like`: `50.856 -> 49.687`
+    - `anchor.labor.nominal_hourly_wage`: `13.143 -> 12.816`
+- Files changed:
+  - `src/econsim/markets/labor_market.jl`
+  - `config/parameters.yaml`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+  - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+  - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL`; outputs written.
+  - `test_registry_sync.jl`: PASS (`13/13`).
+  - `test_registry_schema.jl`: PASS (`20/20`).
+  - `test_registry_invariants.jl`: PASS (`21/21`).
+  - `test_registry_directionality.jl`: PASS (`89/89`).
+  - `test_runtime_parameters.jl`: PASS (`18/18`).
+  - `test_baseline_regression.jl`: PASS (`19/19`).
+  - `generate_parameter_reference.jl` (`CHECK=1`): PASS (`Parameter reference is up to date.`).
+  - `generate_registry_docs.jl` (`CHECK=1`): PASS (`Registry generated docs are up to date.`).
+  - `check_generated_docs.sh`: PASS (`Generated docs are up to date`).
+- Blockers:
+  - None (labor loop completed and stable), but anchor gate remains FAIL across domains.
+- Next task:
+  - Phase 2C fiscal domain loop (debt/GDP) while preserving labor improvements and regression stability.
 
 ### Session Log Template
 

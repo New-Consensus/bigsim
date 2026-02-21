@@ -9,4 +9,6 @@
 # stock_market:
 #   speculation_momentum: 0.25
 
-{}
+labor_force:
+  employed_to_caregiver: 0.0002
+  caregiver_to_unemployed: 0.03

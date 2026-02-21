@@ -501,25 +501,25 @@ function process_hiring!(
     # Need cap ≈ 28 attempts → cap_rate ≈ 0.028 at equilibrium.
     # Rates are scale-independent; floor handles very small economies.
     if unemp_rate_now > 0.09
-        cap_rate = 0.090  # High unemployment: aggressive recovery
+        cap_rate = 0.100  # High unemployment: stronger recovery hiring
     elseif unemp_rate_now > 0.07
-        cap_rate = 0.070 + (unemp_rate_now - 0.07) / 0.02 * 0.020
+        cap_rate = 0.075 + (unemp_rate_now - 0.07) / 0.02 * 0.025
     elseif unemp_rate_now > 0.06
-        cap_rate = 0.060  # Moderate slack: strong hiring
+        cap_rate = 0.062  # Moderate slack: strong hiring
     elseif unemp_rate_now > 0.05
-        cap_rate = 0.050  # Above target: solid recovery
+        cap_rate = 0.052  # Above target: solid recovery
     elseif unemp_rate_now > 0.04
         # Target range (4-5%): hiring roughly matches separations
-        cap_rate = 0.032
+        cap_rate = 0.033
     elseif unemp_rate_now > 0.03
         # Below target: tighten to let unemployment rise toward 4%
-        cap_rate = 0.020
+        cap_rate = 0.022
     elseif unemp_rate_now > 0.02
         # Well below target: significantly restrict hiring
-        cap_rate = 0.015
+        cap_rate = 0.016
     else
         # Extremely low (<2%): strong friction — frictional floor enforcement
-        cap_rate = 0.010
+        cap_rate = 0.011
     end
     max_hires_economy = max(12, round(Int, length(households) * cap_rate))
     total_hired = 0
@@ -528,9 +528,9 @@ function process_hiring!(
     for f in hiring_firms
         total_vacancies = f.target_employees - length(f.employees)
         
-        # Hiring friction: firms can fill at most 2 positions per month or 30% of vacancies
+        # Hiring friction: firms can fill at most 2 positions per month or 35% of vacancies
         # Job search, interviews, onboarding take time — you can't hire instantly
-        max_hires_this_period = max(2, ceil(Int, total_vacancies * 0.30))
+        max_hires_this_period = max(2, ceil(Int, total_vacancies * 0.35))
         vacancies = min(total_vacancies, max_hires_this_period)
         
         for _ui in _unemployed_indices
@@ -547,7 +547,7 @@ function process_hiring!(
             # Worker accepts if wage >= reservation wage
             if f.wage_offer >= h.reservation_wage
                 # HIRING FRICTION: Not every match succeeds (interviews, skill mismatches)
-                match_prob = 0.50  # 50% of eligible matches hire
+                match_prob = 0.60  # 60% of eligible matches hire
                 if rand(rng) > match_prob
                     continue  # Match failed — try next worker
                 end

@@ -1,6 +1,6 @@
 # Anchor Gate Summary
 
-Generated: 2026-02-21T20:38:00Z
+Generated: 2026-02-21T21:03:40Z
 
 ## Configuration
 - Tier: `calibration`
@@ -21,9 +21,9 @@ Generated: 2026-02-21T20:38:00Z
 | seed | metric_pass | metric_total | hard_fail | hard_fail_ids |
 |---:|---:|---:|---|---|
 | 42 | 0 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
-| 123 | 0 | 12 | YES | participation_state_impossible, debt_explosion |
+| 123 | 1 | 12 | YES | participation_state_impossible, debt_explosion |
 | 456 | 0 | 12 | YES | participation_state_impossible, debt_explosion |
-| 789 | 0 | 12 | YES | participation_state_impossible, debt_explosion |
+| 789 | 0 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
 | 101112 | 0 | 12 | YES | participation_state_impossible, debt_explosion |
 
 ## Metric Pass Fractions
@@ -33,7 +33,7 @@ Generated: 2026-02-21T20:38:00Z
 | anchor.firm.establishment_count_proxy | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.fiscal.debt_to_gdp | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
 | anchor.housing.homeownership_rate | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
-| anchor.housing.price_to_income_proxy | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
+| anchor.housing.price_to_income_proxy | P1 | NO | 1 | 5 | 0.200 | 0.600 | FAIL |
 | anchor.labor.nominal_hourly_wage | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.labor.participation | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
 | anchor.labor.unemployment_u3 | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
