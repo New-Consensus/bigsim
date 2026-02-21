@@ -1,6 +1,6 @@
 # Historical Source Map
 
-Status: Active (Phase 1B/1C/1D first-pass)
+Status: Active (Phase 1B-1F expanded)
 Last updated: 2026-02-21
 
 ## Source Catalog
@@ -8,48 +8,70 @@ Last updated: 2026-02-21
 | Source ID | Provider | Series ID | Frequency | Units | Default Start | Notes |
 |---|---|---|---|---|---|---|
 | `src.fred.unrate` | FRED/BLS | `UNRATE` | monthly | percent | 1948-01-01 | U-3 unemployment rate. |
-| `src.fred.u6rate` | FRED/BLS | `U6RATE` | monthly | percent | 1994-01-01 | U-6 proxy with limited history vs 1986 anchor. |
-| `src.fred.civpart` | FRED/BLS | `CIVPART` | monthly | percent | 1948-01-01 | Labor force participation. |
-| `src.fred.cpi` | FRED/BLS | `CPIAUCSL` | monthly | index_1982_84_100 | 1947-01-01 | CPI index; inflation derived via transforms. |
-| `src.fred.real_gdp` | FRED/BEA | `GDPC1` | quarterly | chained_2017_usd_billions | 1947-01-01 | Real GDP. |
-| `src.fred.nominal_gdp` | FRED/BEA | `GDP` | quarterly | current_usd_billions | 1947-01-01 | Nominal GDP. |
-| `src.fred.federal_debt` | FRED/Treasury | `GFDEBTN` | quarterly | current_usd_millions | 1940-01-01 | Federal debt stock. |
-| `src.fred.homeownership` | FRED/Census | `RHORUSQ156N` | quarterly | percent | 1965-01-01 | US homeownership rate. |
-| `src.fred.house_price_index` | FRED/FHFA | `USSTHPI` | quarterly | index_1980_100 | 1975-01-01 | Broad house price index (not yet active in current metric set). |
-| `src.fred.bank_credit` | FRED/H.8 | `TOTBKCR` | weekly | current_usd_billions | 1973-01-01 | Bank credit aggregate (not yet active in current metric set). |
+| `src.fred.u6rate` | FRED/BLS | `U6RATE` | monthly | percent | 1994-01-01 | U-6 underutilization (limited pre-1994 history). |
+| `src.fred.civpart` | FRED/BLS | `CIVPART` | monthly | percent | 1948-01-01 | Labor-force participation. |
+| `src.fred.cpi` | FRED/BLS | `CPIAUCSL` | monthly | index_1982_84_100 | 1947-01-01 | CPI index; inflation via YoY transform. |
+| `src.fred.nominal_hourly_wage` | FRED/BLS | `AHETPI` | monthly | current_usd_per_hour | 1964-01-01 | Nominal hourly wage proxy. |
+| `src.fred.compensation_per_hour` | FRED/BLS | `COMPRNFB` | quarterly | index_2017_100 | 1947-01-01 | Compensation index for affordability proxy denominator. |
+| `src.fred.real_gdp` | FRED/BEA | `GDPC1` | quarterly | chained_2017_usd_billions | 1947-01-01 | Real GDP level and growth. |
+| `src.fred.nominal_gdp` | FRED/BEA | `GDP` | quarterly | current_usd_billions | 1947-01-01 | Nominal GDP level and growth. |
+| `src.fred.federal_debt` | FRED/Treasury | `GFDEBTN` | quarterly | current_usd_millions | 1940-01-01 | Debt stock for debt/GDP derived ratio. |
+| `src.fred.business_count_proxy` | FRED/OECD | `USNUM` | annual | establishments_thousands | 1984-01-01 | Establishment/enterprise stock proxy. |
+| `src.fred.business_applications` | FRED/Census | `BABATOTALSAUS` | monthly | count | 2004-07-01 | Post-2004 entry-flow proxy. |
+| `src.fred.homeownership` | FRED/Census | `RHORUSQ156N` | quarterly | percent | 1965-01-01 | Homeownership rate. |
+| `src.fred.house_price_index` | FRED/FHFA | `USSTHPI` | quarterly | index_1980_100 | 1975-01-01 | House-price index for affordability proxies. |
+| `src.fred.bank_loans` | FRED/H.8 | `BUSLOANS` | monthly | current_usd_billions | 1947-01-01 | C&I loan stock and credit-cycle path metrics. |
+| `src.fred.bank_credit` | FRED/H.8 | `TOTBKCR` | weekly | current_usd_billions | 1973-01-01 | Broad bank-credit aggregate (reserved for secondary checks). |
+| `src.fred.mortgage_rate_30y` | FRED/Freddie Mac | `MORTGAGE30US` | weekly | percent | 1971-04-01 | Mortgage stress/affordability proxy. |
 
 ## Update Cadence Assumptions
 
-- Monthly labor/price series: refreshed monthly with standard BLS/FRED lag behavior.
+- Monthly labor/price/wage/loan series: refreshed monthly.
 - Quarterly macro/fiscal/housing series: refreshed quarterly.
-- Weekly banking series: downsample/aggregate when used by monthly/quarterly path metrics.
+- Weekly mortgage/credit series: aggregated where needed by metric transform.
+- Annual establishment proxy series: refreshed annually.
 
-## Metric Mapping (Current Scorecard Metrics)
+## Transform Library (Used by Contract Metrics)
 
-### Anchor Metrics
+1. Debt/GDP ratio:
+   - `(federal_debt_millions * 1.0) / (nominal_gdp_billions * 1000.0)`
+2. CPI inflation YoY:
+   - `((CPI_t / CPI_t-12) - 1) * 100`
+3. Growth annualization:
+   - `annualized = ((1 + period_growth)^periods_per_year - 1) * 100`
+4. Slope annualization:
+   - OLS slope of metric over time, with time in years.
+5. Drawdown max:
+   - max of `((running_peak - value) / running_peak) * 100`.
+6. Housing affordability proxy:
+   - `house_price_index / compensation_per_hour_index`.
+7. U6-like 1986 backcast:
+   - `UNRATE + mean(U6RATE - UNRATE, 1994-2025)`.
 
-| Metric ID | Historical Definition | Source IDs | Transform / Formula | Coverage | Confidence | Assumption Notes |
-|---|---|---|---|---|---|---|
-| `anchor.labor.unemployment_u3` | 1986 annual average U-3 | `src.fred.unrate` | `annual_mean(1986-01..1986-12)` | Full | high | Direct mapping. |
-| `anchor.labor.participation` | 1986 annual average LFPR | `src.fred.civpart` | `annual_mean(1986-01..1986-12)` | Full | high | Direct mapping. |
-| `anchor.prices.cpi_level` | 1986 annual average CPI | `src.fred.cpi` | `annual_mean(1986-01..1986-12)` | Full | medium | Simulator uses price proxy units, not CPI units directly. |
-| `anchor.output.real_gdp_level` | 1986 annual average real GDP | `src.fred.real_gdp` | `annual_mean(1986Q1..1986Q4)` | Full | medium | Simulator output is proxy-mapped to real activity. |
-| `anchor.fiscal.debt_to_gdp` | 1986 annual mean debt/GDP ratio | `src.fred.federal_debt`, `src.fred.nominal_gdp` | `(debt_millions * 1.0) / (gdp_billions * 1000.0)` then annual mean | Full | medium | Explicit unit scaling required. |
-| `anchor.housing.homeownership_rate` | 1986 annual average homeownership | `src.fred.homeownership` | `annual_mean(1986Q1..1986Q4)` | Full | high | Direct mapping. |
+## Metric Coverage by Domain
 
-### Path Metrics
+### Labor
 
-| Metric ID | Historical Definition | Source IDs | Transform / Formula | Coverage | Confidence | Assumption Notes |
-|---|---|---|---|---|---|---|
-| `path.labor.unemployment_u3_mean` | Mean U-3 over 1986-2025 | `src.fred.unrate` | `mean(window)` | Full | high | Direct mapping. |
-| `path.labor.unemployment_u3_peak` | Max U-3 over 1986-2025 | `src.fred.unrate` | `max(window)` | Full | high | Date-agnostic event matching policy. |
-| `path.prices.inflation_yoy_mean` | Mean CPI YoY inflation | `src.fred.cpi` | `mean(((CPI_t/CPI_t-12)-1)*100)` | Full after 12-month lag | medium | CPI-to-simulator mapping remains proxy-level. |
-| `path.output.real_gdp_growth_mean` | Mean annualized real GDP growth | `src.fred.real_gdp` | `growth_q=(GDP_t/GDP_t-1)-1; annualized=((1+growth_q)^4-1)*100; statistic=mean(annualized)` | Full | medium | Quarterly growth transformed to annualized percent. |
-| `path.fiscal.debt_to_gdp_level` | Mean debt/GDP over window | `src.fred.federal_debt`, `src.fred.nominal_gdp` | `(debt_millions * 1.0) / (gdp_billions * 1000.0)` then mean | Full | medium | Explicit unit scaling required. |
-| `path.housing.homeownership_mean` | Mean homeownership over 1986-2025 | `src.fred.homeownership` | `mean(window)` | Full | medium | Direct historical source; simulator linkage still broad. |
+- Anchor: U3, U6-like backcast, participation, nominal wage level.
+- Path: U3 mean/p90/p95/peak, wage-growth trend, participation slope.
+
+### Prices and Output
+
+- Anchor: inflation YoY, real GDP level, nominal GDP level.
+- Path: inflation mean+volatility, real GDP growth+drawdown, nominal GDP growth.
+
+### Fiscal and Credit
+
+- Anchor: debt/GDP level, bank-loan stock.
+- Path: debt/GDP mean+slope, bank-loan growth mean+volatility+drawdown.
+
+### Housing and Firms
+
+- Anchor: homeownership, housing price-to-income proxy, establishment stock proxy.
+- Path: homeownership mean, housing price-to-income proxy mean, mortgage-rate mean, establishment stock mean, business-applications mean.
 
 ## Weak/Proxy Mappings (Explicit)
 
-1. `anchor.prices.cpi_level` and `path.prices.inflation_yoy_mean` are compared to simulator price proxies, not literal CPI components.
-2. `anchor.output.real_gdp_level` and `path.output.real_gdp_growth_mean` map to simulator aggregate output proxies.
-3. Debt/GDP required an explicit scale transform; raw series units are not directly commensurate.
+1. `anchor.labor.unemployment_u6_like` is a backcast proxy because U6 starts in 1994.
+2. Firm/churn metrics use low-confidence proxy series (`USNUM`, `BABATOTALSAUS`) and need upgraded establishment birth/death data.
+3. Housing affordability uses index-ratio proxies; direct house-price-to-household-income series mapping is still preferred.

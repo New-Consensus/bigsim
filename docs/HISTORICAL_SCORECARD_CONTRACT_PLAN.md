@@ -1,6 +1,6 @@
 # Historical Scorecard Contract Plan (Phase 1)
 
-Status: Active  
+Status: Completed (Phase 1)  
 Owner: Codex + user  
 Created: 2026-02-21  
 Parent plan: `docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md` (Phase 1)
@@ -22,37 +22,37 @@ This document is the execution checklist for that contract.
 - [x] 40-year path metric table includes target band/spec, units, source, and formula for each metric.
 - [x] Seed-batch pass policy is explicit (pass fractions, critical metric rules, fail conditions).
 - [x] Every scorecard metric has a mapped simulator metric path or declared proxy formula.
-- [ ] Contract reviewed against registry objects (linked parameter/rule/invariant IDs where relevant).
+- [x] Contract reviewed against registry objects (linked parameter/rule/invariant IDs where relevant).
 
 ## Scope of Metrics
 
 ## A) 1986 Anchor Metrics (Required)
 
 - [x] Unemployment rate (U3 proxy)
-- [ ] Broad unemployment / underutilization proxy (U6-like)
+- [x] Broad unemployment / underutilization proxy (U6-like)
 - [x] Labor force participation
-- [ ] CPI inflation (monthly/annualized mapping note)
+- [x] CPI inflation (monthly/annualized mapping note)
 - [x] Real GDP level proxy (or normalized index baseline)
-- [ ] Nominal GDP (or nominal activity proxy)
+- [x] Nominal GDP (or nominal activity proxy)
 - [x] Debt/GDP (government debt ratio)
-- [ ] Median/mean wage level (unit-consistent mapping)
-- [ ] Firm count / establishment density proxy
+- [x] Median/mean wage level (unit-consistent mapping)
+- [x] Firm count / establishment density proxy
 - [x] Housing ownership rate
-- [ ] Housing price-to-income ratio proxy
-- [ ] Credit/debt stock proxy (bank loans, private debt aggregate)
+- [x] Housing price-to-income ratio proxy
+- [x] Credit/debt stock proxy (bank loans, private debt aggregate)
 
 ## B) 40-Year Path Metrics (Required)
 
-- [ ] Unemployment long-run mean and percentile band
-- [ ] Unemployment crisis peak distribution band
-- [ ] Inflation mean/volatility band
-- [ ] Real GDP growth mean and recession drawdown band
-- [ ] Debt/GDP path band (level + slope constraints)
-- [ ] Wage growth trend band (real and/or nominal)
-- [ ] Labor force participation trend band
-- [ ] Firm churn path (entry/exit and active firm count band)
-- [ ] Housing affordability/path bands (price-to-income, ownership, mortgage stress proxies)
-- [ ] Credit cycle bands (loan growth, bad debt stress episodes)
+- [x] Unemployment long-run mean and percentile band
+- [x] Unemployment crisis peak distribution band
+- [x] Inflation mean/volatility band
+- [x] Real GDP growth mean and recession drawdown band
+- [x] Debt/GDP path band (level + slope constraints)
+- [x] Wage growth trend band (real and/or nominal)
+- [x] Labor force participation trend band
+- [x] Firm churn path (entry/exit and active firm count band)
+- [x] Housing affordability/path bands (price-to-income, ownership, mortgage stress proxies)
+- [x] Credit cycle bands (loan growth, bad debt stress episodes)
 
 ## C) Seed-Batch Policy Metrics
 
@@ -118,7 +118,7 @@ Acceptance:
   - P2 (advisory).
 
 Acceptance:
-- [ ] Anchor table complete for all required anchor metrics.
+- [x] Anchor table complete for all required anchor metrics.
 
 ## Phase 1D: 40-Year Path Contract Table
 
@@ -139,7 +139,7 @@ Acceptance:
 - [x] Define warmup and measurement window policy.
 
 Acceptance:
-- [ ] Path table complete for all required path metrics.
+- [x] Path table complete for all required path metrics.
 
 ## Phase 1E: Seed-Batch Pass Policy (Contract Logic)
 
@@ -164,16 +164,16 @@ Acceptance:
 
 ## Phase 1F: Registry Linkage and Review
 
-- [ ] Link scorecard metrics to relevant registry objects where possible:
+- [x] Link scorecard metrics to relevant registry objects where possible:
   - `param.*`,
   - `rule.*`,
   - `inv.*`,
   - `ev.*`.
-- [ ] Identify unmapped high-impact metrics and create backlog entries.
-- [ ] Peer review pass for target plausibility and band width sanity.
+- [x] Identify unmapped high-impact metrics and create backlog entries.
+- [x] Peer review pass for target plausibility and band width sanity.
 
 Acceptance:
-- [ ] No high-impact scorecard metric remains unlinked or unreviewed.
+- [x] No high-impact scorecard metric remains unlinked or unreviewed.
 
 ## Output Artifacts (Required)
 
@@ -184,8 +184,8 @@ Acceptance:
 
 Optional but recommended:
 
-- [ ] `docs/realism_scorecard/METRIC_DICTIONARY.md`
-- [ ] `docs/realism_scorecard/OPEN_QUESTIONS.md`
+- [x] `docs/realism_scorecard/METRIC_DICTIONARY.md`
+- [x] `docs/realism_scorecard/OPEN_QUESTIONS.md`
 
 ## Guardrails for This Phase
 
@@ -215,16 +215,16 @@ Optional but recommended:
 3. [x] Phase 1C anchor table
 4. [x] Phase 1D path table
 5. [x] Phase 1E seed-batch rules
-6. [ ] Phase 1F registry linkage + review
+6. [x] Phase 1F registry linkage + review
 
 ## Definition of Done (Phase 1)
 
 Phase 1 is done when:
 
-- [ ] The full contract is documented and versioned.
-- [ ] Every required metric has source + mapping + band + confidence.
+- [x] The full contract is documented and versioned.
+- [x] Every required metric has source + mapping + band + confidence.
 - [x] Seed-batch pass logic is explicit and automatable.
-- [ ] Review signoff completed with unresolved questions logged.
+- [x] Review signoff completed with unresolved questions logged.
 
 ## Session Log
 
@@ -249,6 +249,42 @@ Phase 1 is done when:
   - Remaining required anchor/path metrics are not yet in the machine-readable YAML contract.
   - Registry object linkage (`param.*`, `rule.*`, `inv.*`, `ev.*`) is still pending.
 - Next task: Add remaining required metrics (starting with anchor U6-like underutilization proxy and CPI inflation anchor mapping note).
+
+### 2026-02-21 (Session 3)
+- Scope: Complete Phase 1 remaining items: required metric expansion, registry linkage population, and review/backlog artifacts.
+- Tasks completed:
+  - Expanded scorecard sources (`source_map.yaml`) with wage, compensation, firm stock/churn, loan-stock, and mortgage-rate series.
+  - Expanded anchor contract to 12 metrics and path contract to 21 metrics in machine-readable YAML.
+  - Implemented additional snapshot statistics in `build_scorecard_snapshot.jl`:
+    - `percentile_*`, `yoy_std`, `slope_annualized`, `drawdown_max_pct`, `growth_annualized_std`.
+    - Added optional affine transforms for explicit backcast proxy metrics.
+  - Populated registry link fields (`rule_ids`, `param_ids`, `invariant_ids`, `evidence_ids`) for all anchor/path metrics.
+  - Added/updated supporting docs:
+    - `HISTORICAL_SCORECARD_CONTRACT.md`
+    - `SOURCE_MAP.md`
+    - `SEED_BATCH_POLICY.md`
+    - `METRIC_DICTIONARY.md`
+    - `OPEN_QUESTIONS.md`
+    - `CHANGELOG.md`
+  - Ran registry-link existence validation against registry YAML IDs (rules/params/invariants/evidence).
+- Commands run:
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- Exact results:
+  - Strict fetch: PASS (`16 result(s), 0 failure(s)`).
+  - Strict snapshot build: PASS (`12 anchor metrics, 21 path metrics`).
+  - Phase 1 quick scenario: process PASS; realism target miss remains (Year 40 unemployment 13.7% vs AGENTS target 4-8%).
+  - Runtime parameter tests: PASS (`18/18`).
+  - Baseline regression tests: PASS (`19/19`).
+  - Parameter reference freshness check: PASS (`Parameter reference is up to date.`).
+- Blockers:
+  - None for Phase 1 contract completion.
+- Next unchecked task:
+  - None in Phase 1 plan; proceed to next-phase scorecard execution/gating integration work.
 
 ### Session Log Template
 - Date:

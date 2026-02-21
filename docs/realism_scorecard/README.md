@@ -20,6 +20,16 @@ The scorecard defines historical targets for:
   - Path metrics and target bands/statistics.
 - `data/seed_batch_policy.yaml`
   - Batch pass/fail policy for stochastic runs.
+- `HISTORICAL_SCORECARD_CONTRACT.md`
+  - Human-readable contract with anchor/path tables and governance notes.
+- `SOURCE_MAP.md`
+  - Human-readable source catalog and transform notes.
+- `SEED_BATCH_POLICY.md`
+  - Human-readable gate policy and escalation logic.
+- `METRIC_DICTIONARY.md`
+  - ID-level definitions for all active scorecard metrics.
+- `OPEN_QUESTIONS.md`
+  - Backlog and known weak-proxy areas for next realism passes.
 - `artifacts/`
   - Generated output snapshots and manifests.
 

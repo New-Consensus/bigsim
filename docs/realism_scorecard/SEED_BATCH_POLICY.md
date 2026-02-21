@@ -20,10 +20,13 @@ Define deterministic, automatable pass/fail rules for stochastic realism validat
 The following metric IDs are hard-gated:
 
 1. `anchor.labor.unemployment_u3`
-2. `anchor.fiscal.debt_to_gdp`
-3. `path.labor.unemployment_u3_mean`
-4. `path.labor.unemployment_u3_peak`
-5. `path.fiscal.debt_to_gdp_level`
+2. `anchor.labor.participation`
+3. `anchor.fiscal.debt_to_gdp`
+4. `path.labor.unemployment_u3_mean`
+5. `path.labor.unemployment_u3_peak`
+6. `path.prices.inflation_yoy_mean`
+7. `path.output.real_gdp_growth_mean`
+8. `path.fiscal.debt_to_gdp_level`
 
 ## Hard-Fail Conditions
 
