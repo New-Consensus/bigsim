@@ -53,7 +53,14 @@ Test/scenario scripts are in `scripts/scenarios/`.
 
 ## Current Priority
 
-Read `CODEX-MEMO.md` in the repo root for the active task: fixing hardcoded values left over from a base_wage migration (10 → 2075). That memo has the full issue list with file paths, line numbers, and severity ratings.
+Primary active work is historical realism calibration and scorecard contract execution:
+
+- Long-term program: `docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+- Detailed first-step execution plan: `docs/HISTORICAL_SCORECARD_CONTRACT_PLAN.md`
+- Registry implementation record: `docs/REALISM_REGISTRY_IMPLEMENTATION_PLAN.md`
+
+The old base-wage migration memo is archived at:
+`/.archive/2026-02-21_docs_cleanup/root/CODEX-MEMO.md`.
 
 ## Conventions
 
