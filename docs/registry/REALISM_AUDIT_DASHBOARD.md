@@ -1,6 +1,6 @@
 # Realism Audit Dashboard
 
-> **Generated**: 2026-02-20 23:37:54
+> **Generated**: 2026-02-21 00:14:13
 > **Source of truth**: `docs/registry/data/*.yaml` + registry validators
 > **Generator**: `scripts/registry/generate_registry_docs.jl`
 
@@ -21,49 +21,49 @@ This file is generated. It tracks integrity and metadata-coverage signals for re
 | Parameters | 309 |
 | Rules | 43 |
 | Entities | 9 |
-| Flows | 24 |
-| Invariants | 8 |
-| Evidence rows | 12 |
+| Flows | 29 |
+| Invariants | 11 |
+| Evidence rows | 17 |
 
 ## Parameter Metadata Coverage
 
 | Metric | Rows | Total | Coverage |
 |---|---|---|---|
-| Rows with linked_rule_ids | 57 | 309 | 18.4% |
-| Rows with linked_invariant_ids | 18 | 309 | 5.8% |
-| Rows with evidence_ids | 57 | 309 | 18.4% |
+| Rows with linked_rule_ids | 70 | 309 | 22.7% |
+| Rows with linked_invariant_ids | 31 | 309 | 10.0% |
+| Rows with evidence_ids | 70 | 309 | 22.7% |
 | Rows with non-empty assumption_note | 309 | 309 | 100.0% |
-| Rows with owner assigned | 0 | 309 | 0.0% |
+| Rows with owner assigned | 13 | 309 | 4.2% |
 
 ## Rule Registry Linkage Coverage
 
 | Metric | Rows | Total | Coverage |
 |---|---|---|---|
-| Rows with touched_entities | 10 | 43 | 23.3% |
-| Rows with touched_flows | 9 | 43 | 20.9% |
+| Rows with touched_entities | 14 | 43 | 32.6% |
+| Rows with touched_flows | 13 | 43 | 30.2% |
 | Rows with expected_directions | 43 | 43 | 100.0% |
 | Rows with failure_modes | 43 | 43 | 100.0% |
-| Rows with evidence_ids | 17 | 43 | 39.5% |
+| Rows with evidence_ids | 21 | 43 | 48.8% |
 | Rows with owner assigned | 43 | 43 | 100.0% |
 
 ## Entity, Flow, and Invariant Linkage Coverage
 
 | Metric | Rows | Total | Coverage |
 |---|---|---|---|
-| Entity rows with allowed_inflows | 7 | 9 | 77.8% |
-| Entity rows with allowed_outflows | 7 | 9 | 77.8% |
-| Flow rows with linked_param_ids | 16 | 24 | 66.7% |
-| Flow rows with linked_rule_ids | 24 | 24 | 100.0% |
-| Invariant rows with linked_entity_ids | 6 | 8 | 75.0% |
-| Invariant rows with linked_flow_ids | 6 | 8 | 75.0% |
-| Invariant rows with linked_rule_ids | 8 | 8 | 100.0% |
+| Entity rows with allowed_inflows | 8 | 9 | 88.9% |
+| Entity rows with allowed_outflows | 8 | 9 | 88.9% |
+| Flow rows with linked_param_ids | 21 | 29 | 72.4% |
+| Flow rows with linked_rule_ids | 29 | 29 | 100.0% |
+| Invariant rows with linked_entity_ids | 9 | 11 | 81.8% |
+| Invariant rows with linked_flow_ids | 9 | 11 | 81.8% |
+| Invariant rows with linked_rule_ids | 11 | 11 | 100.0% |
 
 ## Evidence Mapping Coverage
 
 | Metric | Rows | Total | Coverage |
 |---|---|---|---|
-| Evidence rows with mapped_param_ids | 12 | 12 | 100.0% |
-| Evidence rows with mapped_rule_ids | 12 | 12 | 100.0% |
+| Evidence rows with mapped_param_ids | 17 | 17 | 100.0% |
+| Evidence rows with mapped_rule_ids | 17 | 17 | 100.0% |
 
 ## Distribution Snapshots
 
@@ -78,7 +78,7 @@ This file is generated. It tracks integrity and metadata-coverage signals for re
 | Severity | Rows |
 |---|---|
 | P0 | 1 |
-| P1 | 5 |
+| P1 | 8 |
 | P2 | 2 |
 
 ### Evidence confidence
@@ -86,15 +86,15 @@ This file is generated. It tracks integrity and metadata-coverage signals for re
 | Confidence | Rows |
 |---|---|
 | low | 3 |
-| medium | 9 |
+| medium | 14 |
 
 ## Open Hygiene Signals
 
 | Signal | Rows | Total | Rate |
 |---|---|---|---|
-| Parameter rows with AUTO-GENERATED assumption_note | 252 | 309 | 81.6% |
-| Rule rows missing touched_entities | 33 | 43 | 76.7% |
-| Rule rows missing touched_flows | 34 | 43 | 79.1% |
+| Parameter rows with AUTO-GENERATED assumption_note | 239 | 309 | 77.3% |
+| Rule rows missing touched_entities | 29 | 43 | 67.4% |
+| Rule rows missing touched_flows | 30 | 43 | 69.8% |
 
 ## Registry Validation Breakdown
 

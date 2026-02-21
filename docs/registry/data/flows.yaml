@@ -358,3 +358,86 @@
     - "param.nonprofit.overhead_multiplier"
   linked_rule_ids:
     - "rule.backbone.housing_goods_phase"
+
+- id: "flow.banking_sector_to_private_firm.working_capital_loan"
+  source_entity_id: "entity.bank.commercial_banking_sector"
+  sink_entity_id: "entity.firm.private_establishment"
+  phase: "Step 3-5f Production"
+  instrument: "loan_principal"
+  formula_summary: "Commercial-bank working-capital credit is originated for private firms when cash buffers fall below operating-cost targets."
+  function_path: "src/econsim/credit.jl::process_loan_requests!"
+  conservation_treatment: "money_creation"
+  gdp_treatment: "indirect"
+  linked_param_ids:
+    - "param.credit.capital_requirement"
+    - "param.credit.max_loan_to_value"
+    - "param.credit.max_single_loan"
+    - "param.credit.reserve_ratio"
+  linked_rule_ids:
+    - "rule.credit.working_capital_lending"
+
+- id: "flow.banking_sector_to_contractor_firm.working_capital_loan"
+  source_entity_id: "entity.bank.commercial_banking_sector"
+  sink_entity_id: "entity.firm.contractor_establishment"
+  phase: "Step 3-5f Production"
+  instrument: "loan_principal"
+  formula_summary: "Commercial-bank working-capital credit is originated for contractor firms under the same collateral and capacity constraints."
+  function_path: "src/econsim/credit.jl::process_loan_requests!"
+  conservation_treatment: "money_creation"
+  gdp_treatment: "indirect"
+  linked_param_ids:
+    - "param.credit.capital_requirement"
+    - "param.credit.max_loan_to_value"
+    - "param.credit.max_single_loan"
+    - "param.credit.reserve_ratio"
+  linked_rule_ids:
+    - "rule.credit.working_capital_lending"
+
+- id: "flow.private_firm_to_banking_sector.working_capital_debt_service"
+  source_entity_id: "entity.firm.private_establishment"
+  sink_entity_id: "entity.bank.commercial_banking_sector"
+  phase: "Step 3-5f Production"
+  instrument: "debt_service"
+  formula_summary: "Private firms make working-capital interest and principal payments, with distress logic when cash cannot fully cover scheduled service."
+  function_path: "src/econsim/credit.jl::process_loan_payments!"
+  conservation_treatment: "money_destruction"
+  gdp_treatment: "excluded"
+  linked_param_ids:
+    - "param.credit.spread"
+    - "param.firm_debt.distress_cash_threshold"
+    - "param.firm_debt.principal_repayment_rate"
+  linked_rule_ids:
+    - "rule.credit.loan_servicing_pressure"
+
+- id: "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
+  source_entity_id: "entity.firm.contractor_establishment"
+  sink_entity_id: "entity.bank.commercial_banking_sector"
+  phase: "Step 3-5f Production"
+  instrument: "debt_service"
+  formula_summary: "Contractor firms service working-capital debt under the same payment-ordering and distress mechanics as private firms."
+  function_path: "src/econsim/credit.jl::process_loan_payments!"
+  conservation_treatment: "money_destruction"
+  gdp_treatment: "excluded"
+  linked_param_ids:
+    - "param.credit.spread"
+    - "param.firm_debt.distress_cash_threshold"
+    - "param.firm_debt.principal_repayment_rate"
+  linked_rule_ids:
+    - "rule.credit.loan_servicing_pressure"
+
+- id: "flow.government_to_banking_sector.recapitalization"
+  source_entity_id: "entity.government.fiscal_authority"
+  sink_entity_id: "entity.bank.commercial_banking_sector"
+  phase: "Fed and Financial Backstop Rules"
+  instrument: "subsidy"
+  formula_summary: "Fed-directed bank recapitalization injects fiscal backstop funds into undercapitalized banks according to bailout tier coverage rules."
+  function_path: "src/econsim/types/federal_reserve.jl::process_bank_bailouts!"
+  conservation_treatment: "redistribution"
+  gdp_treatment: "excluded"
+  linked_param_ids:
+    - "param.bailout.tier1_threshold"
+    - "param.bailout.tier2_threshold"
+    - "param.bailout.tier3_coverage"
+    - "param.banking.target_capital_ratio"
+  linked_rule_ids:
+    - "rule.fed.bank_recap_failure_handling"

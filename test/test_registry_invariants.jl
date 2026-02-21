@@ -102,6 +102,32 @@ function test_labor_avg_wage_floor(history, min_wage::Float64)
     return true, 0, 0.0, min_wage
 end
 
+function test_credit_multiplier_bounds(history)
+    for (idx, m) in enumerate(history)
+        if m.banking_credit_multiplier < -1e-10 || m.banking_credit_multiplier > 1.0 + 1e-10
+            return false, idx, m.banking_credit_multiplier
+        end
+    end
+    return true, 0, 0.0
+end
+
+function test_credit_bank_loan_portfolio_sync(economy)
+    expected_firm_debt = sum(total_debt(f) for f in economy.firms if f.is_active && !f.is_insolvent)
+    actual_bank_firm_loans = sum(bank.firm_loans for bank in economy.banking_sector.banks)
+    ok = isapprox(actual_bank_firm_loans, expected_firm_debt; atol = 1e-6, rtol = 1e-6)
+    return ok, expected_firm_debt, actual_bank_firm_loans
+end
+
+function test_credit_bank_balance_sheet_identity(economy)
+    for (idx, bank) in enumerate(economy.banking_sector.banks)
+        rhs = bank.liabilities + bank.equity
+        if !isapprox(bank.assets, rhs; atol = 1e-6, rtol = 1e-6)
+            return false, idx, bank.assets, rhs
+        end
+    end
+    return true, 0, 0.0, 0.0
+end
+
 function test_checkpoint_replay_deterministic(history_a, history_b)
     length(history_a) == length(history_b) || return false, "length mismatch"
 
@@ -150,6 +176,9 @@ end
             "inv.labor.metrics.participation_identity",
             "inv.labor.metrics.unemployment_consistency",
             "inv.labor.wage.avg_wage_floor",
+            "inv.credit.metrics.credit_multiplier_bounds",
+            "inv.credit.stock_flow.bank_loan_portfolio_sync",
+            "inv.credit.balance_sheet.bank_identity_consistency",
             "inv.resume.checkpoint_replay.deterministic_metrics",
             "inv.resume.checkpoint_replay.warmup_ignored",
         ])
@@ -211,6 +240,27 @@ end
 
         if !ok_wage_floor
             @info "Labor average wage floor failure" wage_floor_idx wage_floor_actual wage_floor_expected
+        end
+
+        ok_credit_multiplier, credit_multiplier_idx, credit_multiplier_value = test_credit_multiplier_bounds(history)
+        @test ok_credit_multiplier
+
+        if !ok_credit_multiplier
+            @info "Credit multiplier bounds failure" credit_multiplier_idx credit_multiplier_value
+        end
+
+        ok_credit_sync, credit_sync_expected, credit_sync_actual = test_credit_bank_loan_portfolio_sync(economy)
+        @test ok_credit_sync
+
+        if !ok_credit_sync
+            @info "Credit loan portfolio sync failure" credit_sync_expected credit_sync_actual
+        end
+
+        ok_bank_identity, bank_identity_idx, bank_assets, bank_rhs = test_credit_bank_balance_sheet_identity(economy)
+        @test ok_bank_identity
+
+        if !ok_bank_identity
+            @info "Credit bank balance-sheet identity failure" bank_identity_idx bank_assets bank_rhs
         end
     end
 

@@ -157,13 +157,22 @@
     - "wage.*"
     - "labor_force.*"
   function_path: "src/econsim/step_phases.jl::wage_and_labor_phase!"
-- outputs:
+- evidence_ids:
+    - "ev.credit.2024.credit_cycle_lending_standards"
+  outputs:
     - "state.banking_sector.credit_cycle_state"
   id: "rule.credit.credit_cycle_procyclicality"
   intent: "Updates credit-cycle stance used by lending and risk controls."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.bank.commercial_banking_sector"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.banking_sector_to_private_firm.working_capital_loan"
+    - "flow.banking_sector_to_contractor_firm.working_capital_loan"
+    - "flow.private_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
   failure_modes:
     - "Credit-cycle overshoot can trigger abrupt lending contractions."
   phase: "Credit and Investment Rules"
@@ -173,14 +182,22 @@
     - "banking.credit_procyclicality"
     - "banking.max_ltv_base"
   function_path: "src/econsim/presets/real_us_economy.jl::update_credit_cycle!"
-- outputs:
+- evidence_ids:
+    - "ev.credit.2024.corporate_credit_spreads"
+    - "ev.credit.2024.corporate_default_recovery"
+  outputs:
     - "state.firms.cash"
     - "state.firms.default_flags"
   id: "rule.credit.loan_servicing_pressure"
   intent: "Processes monthly debt service and updates default pressure on borrowers."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.bank.commercial_banking_sector"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.private_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
   failure_modes:
     - "Incorrect payment ordering can suppress realized default risk."
   phase: "Credit and Investment Rules"
@@ -189,32 +206,48 @@
   inputs:
     - "fed.*"
     - "credit.spread"
+    - "firm_debt.*"
   function_path: "src/econsim/credit.jl::process_loan_payments!"
-- outputs:
+- evidence_ids:
+    - "ev.credit.2024.sme_working_capital_terms"
+    - "ev.credit.2024.bank_capital_liquidity_constraints"
+  outputs:
     - "state.firms.debt"
     - "state.banking_sector.loans"
   id: "rule.credit.working_capital_lending"
   intent: "Originates firm working-capital loans under collateral and size constraints."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.bank.commercial_banking_sector"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  touched_flows:
+    - "flow.banking_sector_to_private_firm.working_capital_loan"
+    - "flow.banking_sector_to_contractor_firm.working_capital_loan"
   failure_modes:
     - "Loose constraints can over-leverage weak firms before downturns."
   phase: "Credit and Investment Rules"
   expected_directions:
     - "Easier lending constraints reduce liquidity-driven layoffs and exits."
   inputs:
+    - "credit.capital_requirement"
     - "credit.max_loan_to_value"
     - "credit.max_single_loan"
+    - "credit.reserve_ratio"
   function_path: "src/econsim/credit.jl::process_loan_requests!"
-- outputs:
+- evidence_ids:
+    - "ev.credit.2024.bank_capital_liquidity_constraints"
+  outputs:
     - "state.banking_sector.capital"
     - "state.government.debt"
   id: "rule.fed.bank_recap_failure_handling"
   intent: "Recapitalizes weak banks under configured tier thresholds and coverage rates."
   owner: "core-model"
-  touched_entities: []
-  touched_flows: []
+  touched_entities:
+    - "entity.government.fiscal_authority"
+    - "entity.bank.commercial_banking_sector"
+  touched_flows:
+    - "flow.government_to_banking_sector.recapitalization"
   failure_modes:
     - "Insufficient recap logic can prolong banking-sector insolvency spirals."
   phase: "Fed and Financial Backstop Rules"
@@ -222,7 +255,9 @@
     - "More aggressive recap reduces credit-crunch duration in systemic stress."
   inputs:
     - "bailout.tier1_threshold"
+    - "bailout.tier1_coverage"
     - "bailout.tier2_threshold"
+    - "bailout.tier2_coverage"
     - "bailout.tier3_coverage"
     - "banking.target_capital_ratio"
   function_path: "src/econsim/types/federal_reserve.jl::process_bank_bailouts!"

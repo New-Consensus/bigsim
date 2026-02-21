@@ -234,3 +234,95 @@
   era_start: 2001
   era_end: 2024
   title: "Job-search and turnover calibration bounds"
+
+- value_or_range: "Common US regulatory anchors include roughly 8% risk-weighted capital requirements and reserve/liquidity buffers that tighten credit supply when binding."
+  mapped_rule_ids:
+    - "rule.credit.working_capital_lending"
+    - "rule.fed.bank_recap_failure_handling"
+  confidence: "medium"
+  source_type: "government_report"
+  id: "ev.credit.2024.bank_capital_liquidity_constraints"
+  measurement_definition: "Bank capital and liquidity constraint envelope used for lending-capacity and recapitalization controls."
+  notes: "Model uses reduced-form reserve/capital constraints rather than full Basel stack; values are anchored to publicly reported prudential bands."
+  geography: "US"
+  mapped_param_ids:
+    - "param.bailout.tier1_threshold"
+    - "param.bailout.tier2_threshold"
+    - "param.bailout.tier3_coverage"
+    - "param.banking.min_capital_ratio"
+    - "param.banking.target_capital_ratio"
+    - "param.credit.capital_requirement"
+    - "param.credit.reserve_ratio"
+  citation: "Federal Reserve supervisory reports, Basel III implementation summaries, and FDIC call-report capital definitions."
+  era_start: 2010
+  era_end: 2024
+  title: "US bank capital and liquidity constraint anchors"
+
+- value_or_range: "Working-capital lending is typically collateral-constrained with loan-to-value conventions often below full collateral value and facility caps tied to borrower scale."
+  mapped_rule_ids:
+    - "rule.credit.working_capital_lending"
+  confidence: "medium"
+  source_type: "dataset"
+  id: "ev.credit.2024.sme_working_capital_terms"
+  measurement_definition: "SME/commercial working-capital underwriting constraints used for max-LTV and max-loan controls."
+  notes: "Exact underwriting terms vary by lender and borrower risk tier; registry row captures calibration envelope rather than a single statutory value."
+  geography: "US"
+  mapped_param_ids:
+    - "param.credit.max_loan_to_value"
+    - "param.credit.max_single_loan"
+  citation: "Federal Reserve Small Business Credit Survey and commercial-lending underwriting surveys."
+  era_start: 2016
+  era_end: 2024
+  title: "Working-capital LTV and facility-size underwriting envelope"
+
+- value_or_range: "Corporate borrowing spreads are materially positive over policy rates and widen in stress periods; monthly debt-service pressure rises with spread increases."
+  mapped_rule_ids:
+    - "rule.credit.loan_servicing_pressure"
+    - "rule.fed.corporate_rate_passthrough"
+  confidence: "medium"
+  source_type: "historical_series"
+  id: "ev.credit.2024.corporate_credit_spreads"
+  measurement_definition: "Spread behavior linking policy-rate stance to corporate borrowing costs."
+  notes: "Model spread parameter is reduced-form and not rating-bucket specific; it represents an economy-wide average borrowing wedge."
+  geography: "US"
+  mapped_param_ids:
+    - "param.credit.spread"
+  citation: "FRED corporate bond spread series (Baa/Aaa and high-yield OAS) with Federal Reserve rate history."
+  era_start: 1990
+  era_end: 2024
+  title: "Corporate credit spread dynamics over the cycle"
+
+- value_or_range: "Lending standards loosen in booms and tighten in downturns, with cyclical LTV and leverage acceptance shifts documented in senior-loan-officer surveys."
+  mapped_rule_ids:
+    - "rule.credit.credit_cycle_procyclicality"
+  confidence: "medium"
+  source_type: "dataset"
+  id: "ev.credit.2024.credit_cycle_lending_standards"
+  measurement_definition: "Cyclical lending-standard adjustment evidence supporting procyclical credit-availability controls."
+  notes: "Procyclicality coefficient is calibrated as a stylized intensity mapping from aggregate risk-on/risk-off conditions."
+  geography: "US"
+  mapped_param_ids:
+    - "param.banking.credit_procyclicality"
+    - "param.banking.max_ltv_base"
+  citation: "Federal Reserve Senior Loan Officer Opinion Survey and BIS procyclicality summaries."
+  era_start: 1990
+  era_end: 2024
+  title: "Credit-cycle procyclicality in lending standards"
+
+- value_or_range: "Recovery on defaulted corporate exposures is partial and varies by collateral/seniority; expected recoveries are well below par in stressed cycles."
+  mapped_rule_ids:
+    - "rule.credit.loan_servicing_pressure"
+  confidence: "medium"
+  source_type: "historical_series"
+  id: "ev.credit.2024.corporate_default_recovery"
+  measurement_definition: "Recovery assumptions and debt-service stress controls for defaulted firm exposures."
+  notes: "Firm-level distress thresholds are stylized controls layered on top of aggregate default-recovery evidence."
+  geography: "US"
+  mapped_param_ids:
+    - "param.banking.firm_default_recovery_rate"
+    - "param.firm_debt.distress_cash_threshold"
+    - "param.firm_debt.principal_repayment_rate"
+  citation: "Moody's/S&P default-and-recovery studies and Federal Reserve corporate default-cycle analysis."
+  era_start: 1990
+  era_end: 2024
+  title: "Corporate default recovery and debt-service stress envelope"

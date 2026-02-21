@@ -1,6 +1,6 @@
 # Realism Registry Reference
 
-> **Generated**: 2026-02-20 23:37:54
+> **Generated**: 2026-02-21 00:14:13
 > **Source of truth**: `docs/registry/data/*.yaml`
 > **Generator**: `scripts/registry/generate_registry_docs.jl`
 
@@ -13,9 +13,9 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | Parameter Registry | parameters.yaml | 309 |
 | Rule Registry | rules.yaml | 43 |
 | Entity Registry | entities.yaml | 9 |
-| Flow Registry | flows.yaml | 24 |
-| Invariant Registry | invariants.yaml | 8 |
-| Evidence Registry | evidence.yaml | 12 |
+| Flow Registry | flows.yaml | 29 |
+| Invariant Registry | invariants.yaml | 11 |
+| Evidence Registry | evidence.yaml | 17 |
 
 ## Parameter Registry
 
@@ -29,30 +29,30 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | param.bailout.merger_sweetener | bailout.merger_sweetener | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.bailout.principal_reduction_ltv | bailout.principal_reduction_ltv | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.bailout.tier1_coverage | bailout.tier1_coverage | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.bailout.tier1_threshold | bailout.tier1_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.bailout.tier1_threshold | bailout.tier1_threshold | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
 | param.bailout.tier2_coverage | bailout.tier2_coverage | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.bailout.tier2_threshold | bailout.tier2_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.bailout.tier3_coverage | bailout.tier3_coverage | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.bailout.tier2_threshold | bailout.tier2_threshold | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
+| param.bailout.tier3_coverage | bailout.tier3_coverage | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
 | param.banking.bank_dividend_payout_rate | banking.bank_dividend_payout_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.banking.bank_operating_cost_rate | banking.bank_operating_cost_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.banking.credit_procyclicality | banking.credit_procyclicality | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.banking.credit_procyclicality | banking.credit_procyclicality | Float64 | index | derived | active | core-model | 1 | 1 | 1 | 2026-02-20 |
 | param.banking.credit_reduction_rate | banking.credit_reduction_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.banking.firm_default_recovery_rate | banking.firm_default_recovery_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.banking.firm_default_recovery_rate | banking.firm_default_recovery_rate | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
 | param.banking.foreclosure_recovery_rate | banking.foreclosure_recovery_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.banking.max_debt_to_revenue_adjustment | banking.max_debt_to_revenue_adjustment | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.banking.max_ltv_base | banking.max_ltv_base | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.banking.max_ltv_base | banking.max_ltv_base | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
 | param.banking.max_ltv_boom_adjustment | banking.max_ltv_boom_adjustment | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.banking.min_capital_ratio | banking.min_capital_ratio | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.banking.net_interest_margin | banking.net_interest_margin | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.banking.stress_capital_ratio | banking.stress_capital_ratio | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.banking.target_capital_ratio | banking.target_capital_ratio | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.credit.capital_requirement | credit.capital_requirement | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.banking.target_capital_ratio | banking.target_capital_ratio | Float64 | ratio | dimensionless | active | core-model | 2 | 2 | 1 | 2026-02-20 |
+| param.credit.capital_requirement | credit.capital_requirement | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
 | param.credit.deposit_spread | credit.deposit_spread | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.credit.initial_bank_capital | credit.initial_bank_capital | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.credit.max_loan_to_value | credit.max_loan_to_value | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.credit.max_single_loan | credit.max_single_loan | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.credit.reserve_ratio | credit.reserve_ratio | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.credit.spread | credit.spread | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.credit.max_loan_to_value | credit.max_loan_to_value | Float64 | usd_month | wage_scaled | active | core-model | 1 | 1 | 1 | 2026-02-20 |
+| param.credit.max_single_loan | credit.max_single_loan | Float64 | usd_month | wage_scaled | active | core-model | 1 | 1 | 1 | 2026-02-20 |
+| param.credit.reserve_ratio | credit.reserve_ratio | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
+| param.credit.spread | credit.spread | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
 | param.economy.base_markup | economy.base_markup | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.economy.base_productivity | economy.base_productivity | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.economy.base_wage | economy.base_wage | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
@@ -131,7 +131,7 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | param.firm_debt.distress_cash_threshold | firm_debt.distress_cash_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.firm_debt.insolvency_months | firm_debt.insolvency_months | Int | months | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.firm_debt.max_debt_to_revenue | firm_debt.max_debt_to_revenue | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_debt.principal_repayment_rate | firm_debt.principal_repayment_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.firm_debt.principal_repayment_rate | firm_debt.principal_repayment_rate | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
 | param.firm_dynamics.entry_profit_threshold | firm_dynamics.entry_profit_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.firm_dynamics.entry_rate | firm_dynamics.entry_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.firm_dynamics.exit_loss_months | firm_dynamics.exit_loss_months | Int | months | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
@@ -342,10 +342,10 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | rule.backbone.profit_investment_phase | Step 13-14 Profit/Investment | src/econsim/step_phases.jl::profit_and_investment_phase! | 0 | 0 | 1 | 0 | core-model |
 | rule.backbone.stabilizer_accounting_phase | Step 15-17 Stabilizer/Accounting | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 2 | core-model |
 | rule.backbone.wage_labor_phase | Step 6-7b Wage/Labor | src/econsim/step_phases.jl::wage_and_labor_phase! | 6 | 5 | 1 | 2 | core-model |
-| rule.credit.credit_cycle_procyclicality | Credit and Investment Rules | src/econsim/presets/real_us_economy.jl::update_credit_cycle! | 0 | 0 | 1 | 0 | core-model |
-| rule.credit.loan_servicing_pressure | Credit and Investment Rules | src/econsim/credit.jl::process_loan_payments! | 0 | 0 | 1 | 0 | core-model |
-| rule.credit.working_capital_lending | Credit and Investment Rules | src/econsim/credit.jl::process_loan_requests! | 0 | 0 | 1 | 0 | core-model |
-| rule.fed.bank_recap_failure_handling | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::process_bank_bailouts! | 0 | 0 | 1 | 0 | core-model |
+| rule.credit.credit_cycle_procyclicality | Credit and Investment Rules | src/econsim/presets/real_us_economy.jl::update_credit_cycle! | 3 | 4 | 1 | 1 | core-model |
+| rule.credit.loan_servicing_pressure | Credit and Investment Rules | src/econsim/credit.jl::process_loan_payments! | 3 | 2 | 1 | 2 | core-model |
+| rule.credit.working_capital_lending | Credit and Investment Rules | src/econsim/credit.jl::process_loan_requests! | 3 | 2 | 1 | 2 | core-model |
+| rule.fed.bank_recap_failure_handling | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::process_bank_bailouts! | 2 | 1 | 1 | 1 | core-model |
 | rule.fed.corporate_rate_passthrough | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::get_corporate_rate | 0 | 0 | 1 | 0 | core-model |
 | rule.fed.foreclosure_fire_sale_loop | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::apply_fire_sale_impact! | 0 | 0 | 1 | 0 | core-model |
 | rule.fed.mortgage_rate_passthrough | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::get_mortgage_rate | 0 | 0 | 1 | 0 | core-model |
@@ -384,11 +384,11 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | ID | Class | Objective | Struct paths | Stocks | Inflows | Outflows |
 |---|---|---|---|---|---|---|
 | entity.bank.commercial_bank | bank | profit | 1 | 6 | 0 | 0 |
-| entity.bank.commercial_banking_sector | bank | profit | 1 | 4 | 0 | 0 |
-| entity.firm.contractor_establishment | firm | profit | 1 | 5 | 2 | 2 |
+| entity.bank.commercial_banking_sector | bank | profit | 1 | 4 | 3 | 2 |
+| entity.firm.contractor_establishment | firm | profit | 1 | 5 | 3 | 3 |
 | entity.firm.government_establishment | firm | policy_service | 1 | 3 | 1 | 2 |
 | entity.firm.nonprofit_establishment | firm | policy_service | 1 | 3 | 3 | 2 |
-| entity.firm.private_establishment | firm | profit | 1 | 5 | 4 | 2 |
+| entity.firm.private_establishment | firm | profit | 1 | 5 | 5 | 3 |
 | entity.firm.religious_establishment | firm | max_survival | 1 | 3 | 1 | 2 |
 | entity.government.fiscal_authority | government | policy_service | 2 | 7 | 4 | 9 |
 | entity.household.worker_household | household | utility | 1 | 5 | 9 | 5 |
@@ -397,10 +397,14 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 
 | ID | Phase | Source entity | Sink entity | Instrument | Conservation | GDP | Function path |
 |---|---|---|---|---|---|---|---|
+| flow.banking_sector_to_contractor_firm.working_capital_loan | Step 3-5f Production | entity.bank.commercial_banking_sector | entity.firm.contractor_establishment | loan_principal | money_creation | indirect | src/econsim/credit.jl::process_loan_requests! |
+| flow.banking_sector_to_private_firm.working_capital_loan | Step 3-5f Production | entity.bank.commercial_banking_sector | entity.firm.private_establishment | loan_principal | money_creation | indirect | src/econsim/credit.jl::process_loan_requests! |
+| flow.contractor_firm_to_banking_sector.working_capital_debt_service | Step 3-5f Production | entity.firm.contractor_establishment | entity.bank.commercial_banking_sector | debt_service | money_destruction | excluded | src/econsim/credit.jl::process_loan_payments! |
 | flow.contractor_firm_to_government.corporate_tax | Step 8-9a3 Fiscal | entity.firm.contractor_establishment | entity.government.fiscal_authority | tax | redistribution | excluded | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.contractor_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.contractor_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.gov_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.government_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.gov_firm_to_private_firm.overhead_procurement | Step 9b-12 Housing/Goods | entity.firm.government_establishment | entity.firm.private_establishment | contract | redistribution | included | src/econsim/step_phases.jl::housing_and_goods_phase! |
+| flow.government_to_banking_sector.recapitalization | Fed and Financial Backstop Rules | entity.government.fiscal_authority | entity.bank.commercial_banking_sector | subsidy | redistribution | excluded | src/econsim/types/federal_reserve.jl::process_bank_bailouts! |
 | flow.government_to_contractor_firm.contract | Step 9b-12 Housing/Goods | entity.government.fiscal_authority | entity.firm.contractor_establishment | contract | redistribution | included | src/econsim/step_phases.jl::housing_and_goods_phase! |
 | flow.government_to_contractor_firm.grant | Step 15-17 Stabilizer/Accounting | entity.government.fiscal_authority | entity.firm.contractor_establishment | grant | redistribution | indirect | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! |
 | flow.government_to_gov_firm.payroll | Step 8-9a3 Fiscal | entity.government.fiscal_authority | entity.firm.government_establishment | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
@@ -417,6 +421,7 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | flow.household_to_religious_firm.donation | Step 8-9a3 Fiscal | entity.household.worker_household | entity.firm.religious_establishment | donation | redistribution | excluded | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.nonprofit_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.nonprofit_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.nonprofit_firm_to_private_firm.overhead_procurement | Step 9b-12 Housing/Goods | entity.firm.nonprofit_establishment | entity.firm.private_establishment | contract | redistribution | included | src/econsim/step_phases.jl::housing_and_goods_phase! |
+| flow.private_firm_to_banking_sector.working_capital_debt_service | Step 3-5f Production | entity.firm.private_establishment | entity.bank.commercial_banking_sector | debt_service | money_destruction | excluded | src/econsim/credit.jl::process_loan_payments! |
 | flow.private_firm_to_government.corporate_tax | Step 8-9a3 Fiscal | entity.firm.private_establishment | entity.government.fiscal_authority | tax | redistribution | excluded | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.private_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.private_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.religious_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.religious_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
@@ -426,6 +431,9 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 
 | ID | Scope | Severity | Test path | Tolerance | Entities | Flows | Rules |
 |---|---|---|---|---|---|---|---|
+| inv.credit.balance_sheet.bank_identity_consistency | run | P1 | test/test_registry_invariants.jl::test_credit_bank_balance_sheet_identity | 1.0e-6 | 2 | 2 | 2 |
+| inv.credit.metrics.credit_multiplier_bounds | step | P1 | test/test_registry_invariants.jl::test_credit_multiplier_bounds | 1.0e-10 | 1 | 2 | 2 |
+| inv.credit.stock_flow.bank_loan_portfolio_sync | run | P1 | test/test_registry_invariants.jl::test_credit_bank_loan_portfolio_sync | 1.0e-6 | 3 | 4 | 2 |
 | inv.fiscal.household_wealth.non_negative | run | P0 | test/test_registry_invariants.jl::test_household_wealth_non_negative | 1.0e-8 | 1 | 5 | 2 |
 | inv.fiscal.stock_flow.government_channel_reconciliation | step | P1 | test/test_registry_invariants.jl::test_gov_spending_flow_reconciliation | 0.1 | 1 | 4 | 1 |
 | inv.fiscal.stock_flow.government_debt_recurrence | step | P1 | test/test_registry_invariants.jl::test_government_debt_recurrence | 0.01 | 1 | 4 | 1 |
@@ -439,6 +447,11 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 
 | ID | Source type | Confidence | Era | Title | Param links | Rule links |
 |---|---|---|---|---|---|---|
+| ev.credit.2024.bank_capital_liquidity_constraints | government_report | medium | 2010-2024 | US bank capital and liquidity constraint anchors | 7 | 2 |
+| ev.credit.2024.corporate_credit_spreads | historical_series | medium | 1990-2024 | Corporate credit spread dynamics over the cycle | 1 | 2 |
+| ev.credit.2024.corporate_default_recovery | historical_series | medium | 1990-2024 | Corporate default recovery and debt-service stress envelope | 3 | 1 |
+| ev.credit.2024.credit_cycle_lending_standards | dataset | medium | 1990-2024 | Credit-cycle procyclicality in lending standards | 2 | 1 |
+| ev.credit.2024.sme_working_capital_terms | dataset | medium | 2016-2024 | Working-capital LTV and facility-size underwriting envelope | 2 | 1 |
 | ev.fiscal.2024.contractor_stimulus_assumption | paper | low | 2001-2024 | Contractor stimulus response under high unemployment | 4 | 1 |
 | ev.fiscal.2024.govt_flow_channel_mix | government_report | low | 2010-2024 | Government spending channel mix for payroll, grants, contracts, and transfers | 5 | 2 |
 | ev.fiscal.2024.sector_employment_shares | dataset | medium | 2019-2024 | US employment shares for government, nonprofit, and religious sectors | 4 | 2 |

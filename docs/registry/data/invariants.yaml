@@ -131,3 +131,56 @@
     - "rule.labor.cola_floor"
     - "rule.labor.wage_pressure_from_slack"
     - "rule.labor.job_search_wage_posting"
+
+- id: "inv.credit.metrics.credit_multiplier_bounds"
+  scope: "step"
+  severity: "P1"
+  expression_description: "Banking credit multiplier must remain in [0, 1] each step to avoid impossible lending-capacity states."
+  test_path: "test/test_registry_invariants.jl::test_credit_multiplier_bounds"
+  tolerance: 1.0e-10
+  failure_message: "Credit multiplier drifted outside [0,1], violating constrained lending semantics."
+  linked_entity_ids:
+    - "entity.bank.commercial_banking_sector"
+  linked_flow_ids:
+    - "flow.banking_sector_to_private_firm.working_capital_loan"
+    - "flow.banking_sector_to_contractor_firm.working_capital_loan"
+  linked_rule_ids:
+    - "rule.credit.credit_cycle_procyclicality"
+    - "rule.fed.bank_recap_failure_handling"
+
+- id: "inv.credit.stock_flow.bank_loan_portfolio_sync"
+  scope: "run"
+  severity: "P1"
+  expression_description: "End-of-run bank firm-loan portfolio should reconcile to active non-insolvent firm debt after sync."
+  test_path: "test/test_registry_invariants.jl::test_credit_bank_loan_portfolio_sync"
+  tolerance: 1.0e-6
+  failure_message: "Bank loan portfolio does not reconcile to active firm debt after synchronization."
+  linked_entity_ids:
+    - "entity.bank.commercial_banking_sector"
+    - "entity.firm.private_establishment"
+    - "entity.firm.contractor_establishment"
+  linked_flow_ids:
+    - "flow.banking_sector_to_private_firm.working_capital_loan"
+    - "flow.banking_sector_to_contractor_firm.working_capital_loan"
+    - "flow.private_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
+  linked_rule_ids:
+    - "rule.credit.working_capital_lending"
+    - "rule.credit.loan_servicing_pressure"
+
+- id: "inv.credit.balance_sheet.bank_identity_consistency"
+  scope: "run"
+  severity: "P1"
+  expression_description: "Each commercial bank balance sheet should satisfy assets ~= liabilities + equity after period-close updates."
+  test_path: "test/test_registry_invariants.jl::test_credit_bank_balance_sheet_identity"
+  tolerance: 1.0e-6
+  failure_message: "Commercial-bank balance-sheet identity drift detected."
+  linked_entity_ids:
+    - "entity.bank.commercial_bank"
+    - "entity.bank.commercial_banking_sector"
+  linked_flow_ids:
+    - "flow.government_to_banking_sector.recapitalization"
+    - "flow.private_firm_to_banking_sector.working_capital_debt_service"
+  linked_rule_ids:
+    - "rule.fed.bank_recap_failure_handling"
+    - "rule.credit.loan_servicing_pressure"

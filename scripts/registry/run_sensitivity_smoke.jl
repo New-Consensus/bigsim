@@ -25,6 +25,7 @@ using .EconSim
 export DEFAULT_SEEDS,
        DEFAULT_FISCAL_CASES,
        DEFAULT_LABOR_CASES,
+       DEFAULT_CREDIT_CASES,
        SensitivityCase,
        SensitivityRunConfig,
        SeedCaseResult,
@@ -134,6 +135,36 @@ const DEFAULT_LABOR_CASES = SensitivityCase[
         metric_field = :avg_wage,
         expected_direction = :positive,
         description = "Higher economy-wide base wage should raise realized average wages.",
+    ),
+]
+
+const DEFAULT_CREDIT_CASES = SensitivityCase[
+    SensitivityCase(
+        case_id = "credit.target_capital_ratio_avg_capital_ratio",
+        rule_id = "rule.credit.credit_cycle_procyclicality",
+        parameter_id = "param.banking.target_capital_ratio",
+        runtime_path = "banking.target_capital_ratio",
+        metric_field = :banking_avg_capital_ratio,
+        expected_direction = :positive,
+        description = "Higher target bank capital ratio should increase realized average banking-sector capital ratio.",
+    ),
+    SensitivityCase(
+        case_id = "credit.target_capital_ratio_total_equity",
+        rule_id = "rule.credit.credit_cycle_procyclicality",
+        parameter_id = "param.banking.target_capital_ratio",
+        runtime_path = "banking.target_capital_ratio",
+        metric_field = :banking_total_equity,
+        expected_direction = :positive,
+        description = "Higher target bank capital ratio should increase total banking-sector equity.",
+    ),
+    SensitivityCase(
+        case_id = "credit.target_capital_ratio_credit_multiplier",
+        rule_id = "rule.credit.credit_cycle_procyclicality",
+        parameter_id = "param.banking.target_capital_ratio",
+        runtime_path = "banking.target_capital_ratio",
+        metric_field = :banking_credit_multiplier,
+        expected_direction = :negative,
+        description = "Higher target bank capital ratio should reduce effective credit multiplier while banks rebuild buffers.",
     ),
 ]
 

@@ -26,8 +26,13 @@
     - "total_equity"
     - "total_bank_dividends"
     - "credit_multiplier"
-  allowed_inflows: []
-  allowed_outflows: []
+  allowed_inflows:
+    - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
+    - "flow.government_to_banking_sector.recapitalization"
+    - "flow.private_firm_to_banking_sector.working_capital_debt_service"
+  allowed_outflows:
+    - "flow.banking_sector_to_contractor_firm.working_capital_loan"
+    - "flow.banking_sector_to_private_firm.working_capital_loan"
   constraints:
     - "aggregate_assets_and_equity_non_negative"
     - "credit_multiplier_clamped_between_zero_and_one_plus"
@@ -45,9 +50,11 @@
     - "loan_balance"
     - "investment_loan"
   allowed_inflows:
+    - "flow.banking_sector_to_contractor_firm.working_capital_loan"
     - "flow.government_to_contractor_firm.contract"
     - "flow.government_to_contractor_firm.grant"
   allowed_outflows:
+    - "flow.contractor_firm_to_banking_sector.working_capital_debt_service"
     - "flow.contractor_firm_to_government.corporate_tax"
     - "flow.contractor_firm_to_household.wage"
   constraints:
@@ -107,11 +114,13 @@
     - "loan_balance"
     - "investment_loan"
   allowed_inflows:
+    - "flow.banking_sector_to_private_firm.working_capital_loan"
     - "flow.gov_firm_to_private_firm.overhead_procurement"
     - "flow.government_to_private_firm.grant"
     - "flow.nonprofit_firm_to_private_firm.overhead_procurement"
     - "flow.religious_firm_to_private_firm.overhead_procurement"
   allowed_outflows:
+    - "flow.private_firm_to_banking_sector.working_capital_debt_service"
     - "flow.private_firm_to_government.corporate_tax"
     - "flow.private_firm_to_household.wage"
   constraints:

@@ -10,10 +10,12 @@ using .RegistrySensitivitySmoke
     @test RegistrySensitivitySmoke.DEFAULT_SEEDS == [42, 123, 456]
     @test length(RegistrySensitivitySmoke.DEFAULT_FISCAL_CASES) >= 4
     @test length(RegistrySensitivitySmoke.DEFAULT_LABOR_CASES) >= 4
+    @test length(RegistrySensitivitySmoke.DEFAULT_CREDIT_CASES) >= 3
 
     for (label, cases, n_steps) in [
         ("fiscal", copy(RegistrySensitivitySmoke.DEFAULT_FISCAL_CASES), 12),
         ("labor", copy(RegistrySensitivitySmoke.DEFAULT_LABOR_CASES), 24),
+        ("credit", copy(RegistrySensitivitySmoke.DEFAULT_CREDIT_CASES), 24),
     ]
         config = SensitivityRunConfig(
             seeds = [42],
@@ -35,7 +37,12 @@ using .RegistrySensitivitySmoke
         @test occursin("# Registry Sensitivity Smoke Report", report)
         @test occursin("| case_id | rule_id | parameter_id | metric_field |", report)
         @test occursin("## Per-Seed Diagnostics", report)
-        @test occursin(label == "fiscal" ? "fiscal.transfer_snap_max_benefit" : "labor.wage_target_cola_monthly", report)
+        @test occursin(
+            label == "fiscal" ? "fiscal.transfer_snap_max_benefit" :
+            label == "labor" ? "labor.wage_target_cola_monthly" :
+            "credit.target_capital_ratio_avg_capital_ratio",
+            report
+        )
 
         for evaluation in result.evaluations
             @test evaluation.passed

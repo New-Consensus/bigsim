@@ -129,14 +129,17 @@
 - runtime_group: "bailout"
   runtime_path: "bailout.tier1_threshold"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.bank_capital_liquidity_constraints"
+  linked_invariant_ids:
+    - "inv.credit.balance_sheet.bank_identity_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Tier thresholds are calibrated as reduced-form TBTF segmentation anchors for recap policy routing."
   id: "param.bailout.tier1_threshold"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fed.bank_recap_failure_handling"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -161,14 +164,17 @@
 - runtime_group: "bailout"
   runtime_path: "bailout.tier2_threshold"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.bank_capital_liquidity_constraints"
+  linked_invariant_ids:
+    - "inv.credit.balance_sheet.bank_identity_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Tier thresholds are calibrated as reduced-form TBTF segmentation anchors for recap policy routing."
   id: "param.bailout.tier2_threshold"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fed.bank_recap_failure_handling"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -177,14 +183,17 @@
 - runtime_group: "bailout"
   runtime_path: "bailout.tier3_coverage"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.bank_capital_liquidity_constraints"
+  linked_invariant_ids:
+    - "inv.credit.balance_sheet.bank_identity_consistency"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Tier-3 coverage remains a policy toggle spanning no bailout through partial recapitalization."
   id: "param.bailout.tier3_coverage"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fed.bank_recap_failure_handling"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -225,14 +234,17 @@
 - runtime_group: "banking"
   runtime_path: "banking.credit_procyclicality"
   plausible_max: 10.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.credit_cycle_lending_standards"
+  linked_invariant_ids:
+    - "inv.credit.metrics.credit_multiplier_bounds"
   status: "active"
   scaling_class: "derived"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Procyclicality intensity is a stylized translation from aggregate lending-standard loosening/tightening signals."
   id: "param.banking.credit_procyclicality"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.credit_cycle_procyclicality"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -257,14 +269,17 @@
 - runtime_group: "banking"
   runtime_path: "banking.firm_default_recovery_rate"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.corporate_default_recovery"
+  linked_invariant_ids:
+    - "inv.credit.stock_flow.bank_loan_portfolio_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Recovery reflects blended collateral/seniority outcomes rather than instrument-level waterfall detail."
   id: "param.banking.firm_default_recovery_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.loan_servicing_pressure"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -305,14 +320,17 @@
 - runtime_group: "banking"
   runtime_path: "banking.max_ltv_base"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.credit_cycle_lending_standards"
+  linked_invariant_ids:
+    - "inv.credit.metrics.credit_multiplier_bounds"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Baseline LTV is calibrated as a cycle-neutral underwriting anchor."
   id: "param.banking.max_ltv_base"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.credit_cycle_procyclicality"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -385,14 +403,19 @@
 - runtime_group: "banking"
   runtime_path: "banking.target_capital_ratio"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.bank_capital_liquidity_constraints"
+  linked_invariant_ids:
+    - "inv.credit.balance_sheet.bank_identity_consistency"
+    - "inv.credit.metrics.credit_multiplier_bounds"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Target capital ratio anchors recap/distribution behavior around prudentially healthy bank capitalization."
   id: "param.banking.target_capital_ratio"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.credit_cycle_procyclicality"
+    - "rule.fed.bank_recap_failure_handling"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -401,14 +424,17 @@
 - runtime_group: "credit"
   runtime_path: "credit.capital_requirement"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.bank_capital_liquidity_constraints"
+  linked_invariant_ids:
+    - "inv.credit.stock_flow.bank_loan_portfolio_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Commercial-bank capital requirement is applied as a reduced-form lending-capacity constraint."
   id: "param.credit.capital_requirement"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.working_capital_lending"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -449,14 +475,17 @@
 - runtime_group: "credit"
   runtime_path: "credit.max_loan_to_value"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.sme_working_capital_terms"
+  linked_invariant_ids:
+    - "inv.credit.stock_flow.bank_loan_portfolio_sync"
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Working-capital collateral advance rate is a stylized underwriting cap tied to firm asset coverage."
   id: "param.credit.max_loan_to_value"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.working_capital_lending"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -465,14 +494,17 @@
 - runtime_group: "credit"
   runtime_path: "credit.max_single_loan"
   plausible_max: 6.225e6
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.sme_working_capital_terms"
+  linked_invariant_ids:
+    - "inv.credit.stock_flow.bank_loan_portfolio_sync"
   status: "active"
   scaling_class: "wage_scaled"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Single-loan cap scales with wage-normalized firm size to bound concentration risk."
   id: "param.credit.max_single_loan"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.working_capital_lending"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "usd_month"
@@ -481,14 +513,17 @@
 - runtime_group: "credit"
   runtime_path: "credit.reserve_ratio"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.bank_capital_liquidity_constraints"
+  linked_invariant_ids:
+    - "inv.credit.stock_flow.bank_loan_portfolio_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Reserve ratio acts as an aggregate liquidity brake on incremental credit extension."
   id: "param.credit.reserve_ratio"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.working_capital_lending"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -497,14 +532,17 @@
 - runtime_group: "credit"
   runtime_path: "credit.spread"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.corporate_credit_spreads"
+  linked_invariant_ids:
+    - "inv.credit.stock_flow.bank_loan_portfolio_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Working-capital spread parameter captures average risk-premium wedge over policy rates."
   id: "param.credit.spread"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.loan_servicing_pressure"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -1787,14 +1825,17 @@
 - runtime_group: "firm_debt"
   runtime_path: "firm_debt.principal_repayment_rate"
   plausible_max: 1.0
-  evidence_ids: []
-  linked_invariant_ids: []
+  evidence_ids:
+    - "ev.credit.2024.corporate_default_recovery"
+  linked_invariant_ids:
+    - "inv.credit.stock_flow.bank_loan_portfolio_sync"
   status: "active"
   scaling_class: "dimensionless"
-  assumption_note: "AUTO-GENERATED: add evidence_ids or replace with a domain-specific assumption_note."
+  assumption_note: "Repayment rate is a reduced-form amortization control for working-capital debt service."
   id: "param.firm_debt.principal_repayment_rate"
-  owner: "unassigned"
-  linked_rule_ids: []
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.credit.loan_servicing_pressure"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
