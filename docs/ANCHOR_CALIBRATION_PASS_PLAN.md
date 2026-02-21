@@ -79,27 +79,27 @@ Acceptance:
 
 ## Phase 2B: Baseline Anchor Gap Report
 
-- [ ] Run anchor gate without tuning changes.
-- [ ] Produce domain gap report:
+- [x] Run anchor gate without tuning changes.
+- [x] Produce domain gap report:
   - labor
   - prices/output
   - fiscal
   - credit
   - housing
   - firm structure/churn proxies
-- [ ] Rank misses by severity and deviation magnitude.
-- [ ] Mark each miss as:
+- [x] Rank misses by severity and deviation magnitude.
+- [x] Mark each miss as:
   - parameter-tunable
   - rule-tunable
   - potential structure gap
 
 Artifacts:
 
-- [ ] `docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+- [x] `docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
 
 Acceptance:
 
-- [ ] Every failing anchor metric has owner + proposed remediation path.
+- [x] Every failing anchor metric has owner + proposed remediation path.
 
 ## Phase 2C: Calibration Loop (Bounded)
 
@@ -239,6 +239,54 @@ Phase 2 is done when:
   - None for Phase 2A harness completion.
 - Next task:
   - Phase 2B baseline anchor gap report (`docs/realism_scorecard/ANCHOR_GAP_REPORT.md`) with ranked domain misses and remediation tags.
+
+### 2026-02-21 (Session 3)
+
+- Date: 2026-02-21
+- Scope: Phase 2B baseline anchor gap analysis, reporting, and full validation rerun.
+- Tasks completed:
+  - Re-ran baseline anchor gate at calibration tier with no tuning edits.
+  - Generated baseline anchor-gap diagnosis report with domain sections (labor, prices/output, fiscal, credit, housing, firm structure/churn proxies).
+  - Ranked failing metrics by severity + normalized deviation magnitude.
+  - Classified each miss as parameter-tunable, rule-tunable, or potential structure gap.
+  - Assigned owner + remediation path for every failing anchor metric.
+  - Updated Phase 2B checklist and acceptance state.
+  - Re-ran the full required 12-command validation set.
+- Files changed:
+  - `docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+  - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+  - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL`; outputs written.
+  - `test_registry_sync.jl`: PASS (`13/13`).
+  - `test_registry_schema.jl`: PASS (`20/20`).
+  - `test_registry_invariants.jl`: PASS (`21/21`).
+  - `test_registry_directionality.jl`: PASS (`89/89`).
+  - `test_runtime_parameters.jl`: PASS (`18/18`).
+  - `test_baseline_regression.jl`: PASS (`19/19`).
+  - `generate_parameter_reference.jl` (`CHECK=1`): PASS (`Parameter reference is up to date.`).
+  - `generate_registry_docs.jl` (`CHECK=1`): PASS (`Registry generated docs are up to date.`).
+  - `check_generated_docs.sh`: PASS (`Generated docs are up to date`).
+- Blockers:
+  - None.
+- Next task:
+  - Start Phase 2C bounded calibration loop (labor domain first per plan order).
 
 ### Session Log Template
 
