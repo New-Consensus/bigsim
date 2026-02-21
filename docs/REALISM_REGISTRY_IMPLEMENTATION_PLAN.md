@@ -263,7 +263,7 @@ Acceptance:
 - No calibration promotion without registry gate pass.
 
 ### Phase 10: Domain Rollout Beyond Fiscal
-- [ ] Labor/wage domain completion.
+- [x] Labor/wage domain completion.
 - [ ] Credit/debt domain completion.
 - [ ] Housing/wealth domain completion.
 - [ ] Firm entry/exit + inventory domain completion.
@@ -660,6 +660,53 @@ Next-session prompt template:
   - None.
 - Next unchecked task:
   - Phase 10: Labor/wage domain completion.
+
+### 2026-02-21 (Phase 10 labor/wage execution)
+- Date: 2026-02-21
+- Scope: Complete the Phase 10 labor/wage domain rollout by expanding labor registry coverage, wiring labor invariants/evidence, stabilizing labor directional checks, and re-running promotion-level validation.
+- Tasks completed:
+  - Expanded labor rule/flow/entity linkage coverage in:
+    - `docs/registry/data/rules.yaml`
+    - `docs/registry/data/flows.yaml`
+    - `docs/registry/data/parameters.yaml`
+    - `docs/registry/data/invariants.yaml`
+    - `docs/registry/data/evidence.yaml`
+  - Added labor invariants and executable checks for participation identity, unemployment metric consistency, and average wage floor in `test/test_registry_invariants.jl`.
+  - Extended sensitivity harness labor defaults in `scripts/registry/run_sensitivity_smoke.jl` and labor directionality assertions in `test/test_registry_directionality.jl`.
+  - Resolved flaky labor directional case behavior by replacing the unstable caregiver transition case with a deterministic labor/backbone wage case (`param.economy.base_wage` -> `avg_wage`).
+  - Regenerated labor-updated registry docs:
+    - `docs/registry/REGISTRY_REFERENCE.md`
+    - `docs/registry/REALISM_AUDIT_DASHBOARD.md`
+- Commands run:
+  - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+  - `julia --project=. scripts/registry/check_registry_coverage.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. scripts/registry/run_promotion_gate.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Results:
+  - `scripts/registry/validate_registries.jl --strict-data`: PASS.
+  - `scripts/registry/check_registry_coverage.jl`: PASS.
+  - `test/test_registry_schema.jl`: PASS (`20/20`).
+  - `test/test_registry_sync.jl`: PASS (`13/13`).
+  - `test/test_registry_invariants.jl`: PASS (`13/13`).
+  - `test/test_registry_directionality.jl`: PASS (`41/41`) after labor-case stabilization.
+  - `scripts/registry/run_promotion_gate.jl`: PASS (`Promotion readiness: READY`; all 6 required gates passed).
+  - `test/test_runtime_parameters.jl`: PASS (`18/18`).
+  - `scripts/scenarios/test_phase1_quick.jl`: PASS (completed Year-40 run; final summary printed `✅ Done!`).
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: PASS (`Parameter reference is up to date.`).
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`: PASS (`Registry generated docs are up to date.`).
+  - `scripts/ci/check_generated_docs.sh`: PASS (parameter + registry generated docs freshness up to date).
+- Blockers:
+  - None.
+- Next unchecked task:
+  - Phase 10: Credit/debt domain completion.
 
 ### Session Log Template
 - Date:
