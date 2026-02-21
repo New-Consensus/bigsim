@@ -1,6 +1,6 @@
 # Realism Registry Reference
 
-> **Generated**: 2026-02-21 00:14:13
+> **Generated**: 2026-02-21 05:47:07
 > **Source of truth**: `docs/registry/data/*.yaml`
 > **Generator**: `scripts/registry/generate_registry_docs.jl`
 
@@ -11,11 +11,11 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | Registry | Data file | Rows |
 |---|---|---|
 | Parameter Registry | parameters.yaml | 309 |
-| Rule Registry | rules.yaml | 43 |
-| Entity Registry | entities.yaml | 9 |
-| Flow Registry | flows.yaml | 29 |
-| Invariant Registry | invariants.yaml | 11 |
-| Evidence Registry | evidence.yaml | 17 |
+| Rule Registry | rules.yaml | 48 |
+| Entity Registry | entities.yaml | 12 |
+| Flow Registry | flows.yaml | 37 |
+| Invariant Registry | invariants.yaml | 16 |
+| Evidence Registry | evidence.yaml | 24 |
 
 ## Parameter Registry
 
@@ -132,57 +132,57 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | param.firm_debt.insolvency_months | firm_debt.insolvency_months | Int | months | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.firm_debt.max_debt_to_revenue | firm_debt.max_debt_to_revenue | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.firm_debt.principal_repayment_rate | firm_debt.principal_repayment_rate | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-20 |
-| param.firm_dynamics.entry_profit_threshold | firm_dynamics.entry_profit_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.entry_rate | firm_dynamics.entry_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.exit_loss_months | firm_dynamics.exit_loss_months | Int | months | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.insolvency_recovery_rate | firm_dynamics.insolvency_recovery_rate | Int | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.insolvency_recovery_threshold | firm_dynamics.insolvency_recovery_threshold | Int | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.max_firms | firm_dynamics.max_firms | Int | count | population_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.min_entry_credit | firm_dynamics.min_entry_credit | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.min_firm_employees | firm_dynamics.min_firm_employees | Int | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.min_unemployment_for_entry | firm_dynamics.min_unemployment_for_entry | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.startup_capital | firm_dynamics.startup_capital | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.firm_dynamics.startup_cash | firm_dynamics.startup_cash | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.firm_dynamics.entry_profit_threshold | firm_dynamics.entry_profit_threshold | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.entry_rate | firm_dynamics.entry_rate | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.exit_loss_months | firm_dynamics.exit_loss_months | Int | months | derived | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.insolvency_recovery_rate | firm_dynamics.insolvency_recovery_rate | Int | ratio | dimensionless | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.insolvency_recovery_threshold | firm_dynamics.insolvency_recovery_threshold | Int | ratio | dimensionless | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.max_firms | firm_dynamics.max_firms | Int | count | population_scaled | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.min_entry_credit | firm_dynamics.min_entry_credit | Float64 | index | derived | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.min_firm_employees | firm_dynamics.min_firm_employees | Int | index | derived | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.min_unemployment_for_entry | firm_dynamics.min_unemployment_for_entry | Float64 | index | derived | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.startup_capital | firm_dynamics.startup_capital | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.firm_dynamics.startup_cash | firm_dynamics.startup_cash | Float64 | usd_month | wage_scaled | active | core-model | 1 | 1 | 2 | 2026-02-20 |
 | param.foreclosure.fire_sale_price_impact | foreclosure.fire_sale_price_impact | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.foreclosure.max_monthly_price_impact | foreclosure.max_monthly_price_impact | Float64 | months | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.foreclosure.reo_discount | foreclosure.reo_discount | Float64 | index | population_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.foreclosure.reo_liquidation_rate | foreclosure.reo_liquidation_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.appreciation_volatility | housing_market.appreciation_volatility | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.base_appreciation | housing_market.base_appreciation | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.base_price_to_income | housing_market.base_price_to_income | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.bubble_growth_threshold | housing_market.bubble_growth_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.bubble_years_trigger | housing_market.bubble_years_trigger | Int | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.crash_duration_years_max | housing_market.crash_duration_years_max | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.crash_duration_years_min | housing_market.crash_duration_years_min | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.crash_floor | housing_market.crash_floor | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.crash_magnitude_mean | housing_market.crash_magnitude_mean | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.crash_magnitude_std | housing_market.crash_magnitude_std | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.crash_prob_base | housing_market.crash_prob_base | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.foreclosure_months | housing_market.foreclosure_months | Int | months | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.home_purchase_rate | housing_market.home_purchase_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.homeownership_rate | housing_market.homeownership_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.housing_turnover_rate | housing_market.housing_turnover_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.initial_ltv_mean | housing_market.initial_ltv_mean | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.initial_ltv_std | housing_market.initial_ltv_std | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.ltv_seasoning_rate | housing_market.ltv_seasoning_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.min_down_payment_pct | housing_market.min_down_payment_pct | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.min_employment_months_to_buy | housing_market.min_employment_months_to_buy | Int | months | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.momentum_persistence | housing_market.momentum_persistence | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.mortgage_rate | housing_market.mortgage_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.mortgage_term_years | housing_market.mortgage_term_years | Int | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.price_to_income_bubble | housing_market.price_to_income_bubble | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.recovery_years | housing_market.recovery_years | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.speculation_momentum | housing_market.speculation_momentum | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.wealth_effect_loss_mult | housing_market.wealth_effect_loss_mult | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.housing_market.wealth_effect_mpc | housing_market.wealth_effect_mpc | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.inventory.depreciation_rate | inventory.depreciation_rate | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.inventory.max_months | inventory.max_months | Float64 | months | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.inventory.min_demand_fraction | inventory.min_demand_fraction | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.inventory.min_months | inventory.min_months | Float64 | months | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.inventory.production_adjustment_speed | inventory.production_adjustment_speed | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.inventory.production_buffer | inventory.production_buffer | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.inventory.replenishment_speed | inventory.replenishment_speed | Float64 | index | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
-| param.inventory.target_months | inventory.target_months | Float64 | months | derived | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
+| param.housing_market.appreciation_volatility | housing_market.appreciation_volatility | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.base_appreciation | housing_market.base_appreciation | Float64 | index | derived | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.base_price_to_income | housing_market.base_price_to_income | Float64 | usd_month | wage_scaled | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.bubble_growth_threshold | housing_market.bubble_growth_threshold | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.bubble_years_trigger | housing_market.bubble_years_trigger | Int | index | derived | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.crash_duration_years_max | housing_market.crash_duration_years_max | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.crash_duration_years_min | housing_market.crash_duration_years_min | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.crash_floor | housing_market.crash_floor | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.crash_magnitude_mean | housing_market.crash_magnitude_mean | Float64 | index | derived | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.crash_magnitude_std | housing_market.crash_magnitude_std | Float64 | index | derived | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.crash_prob_base | housing_market.crash_prob_base | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.foreclosure_months | housing_market.foreclosure_months | Int | months | derived | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.home_purchase_rate | housing_market.home_purchase_rate | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.homeownership_rate | housing_market.homeownership_rate | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.housing_turnover_rate | housing_market.housing_turnover_rate | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.initial_ltv_mean | housing_market.initial_ltv_mean | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.initial_ltv_std | housing_market.initial_ltv_std | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.ltv_seasoning_rate | housing_market.ltv_seasoning_rate | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.min_down_payment_pct | housing_market.min_down_payment_pct | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.min_employment_months_to_buy | housing_market.min_employment_months_to_buy | Int | months | derived | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.momentum_persistence | housing_market.momentum_persistence | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.mortgage_rate | housing_market.mortgage_rate | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.mortgage_term_years | housing_market.mortgage_term_years | Int | index | derived | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.price_to_income_bubble | housing_market.price_to_income_bubble | Float64 | usd_month | wage_scaled | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.recovery_years | housing_market.recovery_years | Float64 | index | derived | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.speculation_momentum | housing_market.speculation_momentum | Float64 | index | derived | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.wealth_effect_loss_mult | housing_market.wealth_effect_loss_mult | Float64 | usd_month | wage_scaled | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.housing_market.wealth_effect_mpc | housing_market.wealth_effect_mpc | Float64 | usd_month | wage_scaled | active | core-model | 5 | 2 | 3 | 2026-02-20 |
+| param.inventory.depreciation_rate | inventory.depreciation_rate | Float64 | ratio | dimensionless | active | core-model | 2 | 1 | 1 | 2026-02-20 |
+| param.inventory.max_months | inventory.max_months | Float64 | months | derived | active | core-model | 2 | 1 | 1 | 2026-02-20 |
+| param.inventory.min_demand_fraction | inventory.min_demand_fraction | Float64 | ratio | dimensionless | active | core-model | 2 | 1 | 1 | 2026-02-20 |
+| param.inventory.min_months | inventory.min_months | Float64 | months | derived | active | core-model | 2 | 1 | 1 | 2026-02-20 |
+| param.inventory.production_adjustment_speed | inventory.production_adjustment_speed | Float64 | index | derived | active | core-model | 2 | 1 | 1 | 2026-02-20 |
+| param.inventory.production_buffer | inventory.production_buffer | Float64 | index | derived | active | core-model | 2 | 1 | 1 | 2026-02-20 |
+| param.inventory.replenishment_speed | inventory.replenishment_speed | Float64 | index | derived | active | core-model | 2 | 1 | 1 | 2026-02-20 |
+| param.inventory.target_months | inventory.target_months | Float64 | months | derived | active | core-model | 2 | 1 | 1 | 2026-02-20 |
 | param.investment.capacity_gap_threshold | investment.capacity_gap_threshold | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.investment.capital_cost_base | investment.capital_cost_base | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.investment.capital_productivity | investment.capital_productivity | Float64 | ratio | dimensionless | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
@@ -337,35 +337,40 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 |---|---|---|---|---|---|---|---|
 | rule.backbone.banking_phase | Step 1-2b Banking | src/econsim/step_phases.jl::banking_phase! | 0 | 0 | 1 | 0 | core-model |
 | rule.backbone.fiscal_phase | Step 8-9a3 Fiscal | src/econsim/step_phases.jl::fiscal_phase! | 0 | 0 | 1 | 2 | core-model |
-| rule.backbone.housing_goods_phase | Step 9b-12 Housing/Goods | src/econsim/step_phases.jl::housing_and_goods_phase! | 0 | 0 | 1 | 0 | core-model |
+| rule.backbone.housing_goods_phase | Step 9b-12 Housing/Goods | src/econsim/step_phases.jl::housing_and_goods_phase! | 6 | 9 | 1 | 2 | core-model |
 | rule.backbone.production_phase | Step 3-5f Production | src/econsim/step_phases.jl::production_phase! | 0 | 0 | 1 | 0 | core-model |
-| rule.backbone.profit_investment_phase | Step 13-14 Profit/Investment | src/econsim/step_phases.jl::profit_and_investment_phase! | 0 | 0 | 1 | 0 | core-model |
+| rule.backbone.profit_investment_phase | Step 13-14 Profit/Investment | src/econsim/step_phases.jl::profit_and_investment_phase! | 5 | 6 | 1 | 2 | core-model |
 | rule.backbone.stabilizer_accounting_phase | Step 15-17 Stabilizer/Accounting | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 2 | core-model |
-| rule.backbone.wage_labor_phase | Step 6-7b Wage/Labor | src/econsim/step_phases.jl::wage_and_labor_phase! | 6 | 5 | 1 | 2 | core-model |
-| rule.credit.credit_cycle_procyclicality | Credit and Investment Rules | src/econsim/presets/real_us_economy.jl::update_credit_cycle! | 3 | 4 | 1 | 1 | core-model |
-| rule.credit.loan_servicing_pressure | Credit and Investment Rules | src/econsim/credit.jl::process_loan_payments! | 3 | 2 | 1 | 2 | core-model |
-| rule.credit.working_capital_lending | Credit and Investment Rules | src/econsim/credit.jl::process_loan_requests! | 3 | 2 | 1 | 2 | core-model |
+| rule.backbone.wage_labor_phase | Step 6-7b Wage/Labor | src/econsim/step_phases.jl::wage_and_labor_phase! | 7 | 6 | 1 | 2 | core-model |
+| rule.credit.credit_cycle_procyclicality | Credit and Investment Rules | src/econsim/presets/real_us_economy.jl::update_credit_cycle! | 4 | 6 | 1 | 1 | core-model |
+| rule.credit.loan_servicing_pressure | Credit and Investment Rules | src/econsim/credit.jl::process_loan_payments! | 4 | 3 | 1 | 2 | core-model |
+| rule.credit.working_capital_lending | Credit and Investment Rules | src/econsim/credit.jl::process_loan_requests! | 4 | 3 | 1 | 2 | core-model |
 | rule.fed.bank_recap_failure_handling | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::process_bank_bailouts! | 2 | 1 | 1 | 1 | core-model |
 | rule.fed.corporate_rate_passthrough | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::get_corporate_rate | 0 | 0 | 1 | 0 | core-model |
 | rule.fed.foreclosure_fire_sale_loop | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::apply_fire_sale_impact! | 0 | 0 | 1 | 0 | core-model |
 | rule.fed.mortgage_rate_passthrough | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::get_mortgage_rate | 0 | 0 | 1 | 0 | core-model |
 | rule.fed.qe_activation_taper | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::update_qe_state! | 0 | 0 | 1 | 0 | core-model |
 | rule.fed.taylor_emergency_policy | Fed and Financial Backstop Rules | src/econsim/types/federal_reserve.jl::update_fed_rate! | 0 | 0 | 1 | 0 | core-model |
+| rule.firm.entry_exit_dynamics | Firm Dynamics Rules | src/econsim/dynamics/firm_dynamics.jl::run_firm_dynamics! | 6 | 7 | 1 | 2 | core-model |
 | rule.fiscal.contractor_stimulus_channel | Fiscal and Transfer Rules | src/econsim/step_phases.jl::housing_and_goods_phase! | 0 | 0 | 1 | 1 | core-model |
 | rule.fiscal.discretionary_checks_ppp | Fiscal and Transfer Rules | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 1 | core-model |
 | rule.fiscal.government_flow_allocation | Fiscal and Transfer Rules | src/econsim/step_phases.jl::fiscal_phase! | 0 | 0 | 1 | 2 | core-model |
 | rule.fiscal.means_tested_transfers | Fiscal and Transfer Rules | src/econsim/step.jl::process_government_transfers! | 0 | 0 | 1 | 2 | core-model |
 | rule.fiscal.ui_automatic_stabilizer | Fiscal and Transfer Rules | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 1 | core-model |
 | rule.goods.desired_consumption | Goods and Demand Rules | src/econsim/markets/goods_market.jl::calculate_desired_consumption | 0 | 0 | 1 | 0 | core-model |
-| rule.goods.inventory_replenishment | Goods and Demand Rules | src/econsim/step_phases.jl::production_phase! | 0 | 0 | 1 | 0 | core-model |
+| rule.goods.inventory_depreciation | Goods and Demand Rules | src/econsim/dynamics/inventory_dynamics.jl::apply_inventory_depreciation! | 3 | 0 | 1 | 1 | core-model |
+| rule.goods.inventory_replenishment | Goods and Demand Rules | src/econsim/dynamics/inventory_dynamics.jl::update_all_production_targets! | 3 | 1 | 1 | 1 | core-model |
 | rule.goods.price_based_allocation | Goods and Demand Rules | src/econsim/markets/goods_market.jl::allocate_demand_by_price! | 0 | 0 | 1 | 0 | core-model |
 | rule.goods.price_elasticity_scaling | Goods and Demand Rules | src/econsim/markets/goods_market.jl::clear_goods_market! | 0 | 0 | 1 | 0 | core-model |
 | rule.goods.rationing_threshold | Goods and Demand Rules | src/econsim/markets/goods_market.jl::clear_goods_market! | 0 | 0 | 1 | 0 | core-model |
-| rule.housing.mortgage_burden_and_delinquency | Housing Rules | src/econsim/types/housing_market.jl::process_mortgage_payment! | 0 | 0 | 1 | 0 | core-model |
-| rule.housing.mortgage_pool_refresh | Housing Rules | src/econsim/types/housing_market.jl::process_housing_turnover! | 0 | 0 | 1 | 0 | core-model |
-| rule.housing.price_bubble_crash_dynamics | Housing Rules | src/econsim/types/housing_market.jl::update_housing_market! | 0 | 0 | 1 | 0 | core-model |
-| rule.housing.renter_to_owner_flow | Housing Rules | src/econsim/types/housing_market.jl::process_home_purchases! | 0 | 0 | 1 | 0 | core-model |
-| rule.housing.wealth_effect_on_demand | Housing Rules | src/econsim/types/housing_market.jl::calculate_housing_wealth_effect | 0 | 0 | 1 | 0 | core-model |
+| rule.housing.landlord_profit_distribution | Housing Rules | src/econsim/types/housing.jl::distribute_landlord_profits! | 2 | 1 | 1 | 1 | core-model |
+| rule.housing.maintenance_recirculation | Housing Rules | src/econsim/step_phases.jl::housing_and_goods_phase! | 4 | 1 | 1 | 1 | core-model |
+| rule.housing.mortgage_burden_and_delinquency | Housing Rules | src/econsim/types/housing_market.jl::process_mortgage_payment! | 3 | 1 | 1 | 1 | core-model |
+| rule.housing.mortgage_pool_refresh | Housing Rules | src/econsim/types/housing_market.jl::process_housing_turnover! | 3 | 1 | 1 | 1 | core-model |
+| rule.housing.price_bubble_crash_dynamics | Housing Rules | src/econsim/types/housing_market.jl::update_housing_market! | 2 | 0 | 1 | 1 | core-model |
+| rule.housing.rent_collection | Housing Rules | src/econsim/types/housing.jl::collect_rent! | 2 | 1 | 1 | 1 | core-model |
+| rule.housing.renter_to_owner_flow | Housing Rules | src/econsim/types/housing_market.jl::process_home_purchases! | 3 | 1 | 1 | 2 | core-model |
+| rule.housing.wealth_effect_on_demand | Housing Rules | src/econsim/types/housing_market.jl::calculate_housing_wealth_effect | 2 | 1 | 1 | 1 | core-model |
 | rule.investment.capital_accumulation | Credit and Investment Rules | src/econsim/dynamics/investment.jl::run_investment_phase! | 0 | 0 | 1 | 0 | core-model |
 | rule.investment.financing_mix | Credit and Investment Rules | src/econsim/dynamics/investment.jl::calculate_financing | 0 | 0 | 1 | 0 | core-model |
 | rule.investment.trigger_logic | Credit and Investment Rules | src/econsim/dynamics/investment.jl::should_invest | 0 | 0 | 1 | 0 | core-model |
@@ -384,21 +389,26 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | ID | Class | Objective | Struct paths | Stocks | Inflows | Outflows |
 |---|---|---|---|---|---|---|
 | entity.bank.commercial_bank | bank | profit | 1 | 6 | 0 | 0 |
-| entity.bank.commercial_banking_sector | bank | profit | 1 | 4 | 3 | 2 |
+| entity.bank.commercial_banking_sector | bank | profit | 1 | 4 | 5 | 4 |
 | entity.firm.contractor_establishment | firm | profit | 1 | 5 | 3 | 3 |
 | entity.firm.government_establishment | firm | policy_service | 1 | 3 | 1 | 2 |
 | entity.firm.nonprofit_establishment | firm | policy_service | 1 | 3 | 3 | 2 |
-| entity.firm.private_establishment | firm | profit | 1 | 5 | 5 | 3 |
+| entity.firm.private_establishment | firm | profit | 1 | 5 | 6 | 3 |
 | entity.firm.religious_establishment | firm | max_survival | 1 | 3 | 1 | 2 |
+| entity.firm.self_employed_establishment | firm | max_survival | 1 | 5 | 1 | 2 |
 | entity.government.fiscal_authority | government | policy_service | 2 | 7 | 4 | 9 |
-| entity.household.worker_household | household | utility | 1 | 5 | 9 | 5 |
+| entity.household.worker_household | household | utility | 1 | 5 | 12 | 7 |
+| entity.market.housing_market | market | policy_service | 1 | 7 | 0 | 0 |
+| entity.market.housing_sector | market | policy_service | 1 | 6 | 1 | 2 |
 
 ## Flow Registry
 
 | ID | Phase | Source entity | Sink entity | Instrument | Conservation | GDP | Function path |
 |---|---|---|---|---|---|---|---|
 | flow.banking_sector_to_contractor_firm.working_capital_loan | Step 3-5f Production | entity.bank.commercial_banking_sector | entity.firm.contractor_establishment | loan_principal | money_creation | indirect | src/econsim/credit.jl::process_loan_requests! |
+| flow.banking_sector_to_household.mortgage_credit | Step 9b-12 Housing/Goods | entity.bank.commercial_banking_sector | entity.household.worker_household | loan_principal | asset_swap | indirect | src/econsim/types/housing_market.jl::process_home_purchases! |
 | flow.banking_sector_to_private_firm.working_capital_loan | Step 3-5f Production | entity.bank.commercial_banking_sector | entity.firm.private_establishment | loan_principal | money_creation | indirect | src/econsim/credit.jl::process_loan_requests! |
+| flow.banking_sector_to_self_employed_firm.working_capital_loan | Step 3-5f Production | entity.bank.commercial_banking_sector | entity.firm.self_employed_establishment | loan_principal | money_creation | indirect | src/econsim/credit.jl::process_loan_requests! |
 | flow.contractor_firm_to_banking_sector.working_capital_debt_service | Step 3-5f Production | entity.firm.contractor_establishment | entity.bank.commercial_banking_sector | debt_service | money_destruction | excluded | src/econsim/credit.jl::process_loan_payments! |
 | flow.contractor_firm_to_government.corporate_tax | Step 8-9a3 Fiscal | entity.firm.contractor_establishment | entity.government.fiscal_authority | tax | redistribution | excluded | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.contractor_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.contractor_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
@@ -414,11 +424,15 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | flow.government_to_household.ui_benefit | Step 15-17 Stabilizer/Accounting | entity.government.fiscal_authority | entity.household.worker_household | transfer | redistribution | excluded | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! |
 | flow.government_to_nonprofit_firm.grant | Step 8-9a3 Fiscal | entity.government.fiscal_authority | entity.firm.nonprofit_establishment | grant | redistribution | indirect | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.government_to_private_firm.grant | Step 15-17 Stabilizer/Accounting | entity.government.fiscal_authority | entity.firm.private_establishment | grant | redistribution | indirect | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! |
+| flow.household_to_banking_sector.mortgage_payment | Step 9b-12 Housing/Goods | entity.household.worker_household | entity.bank.commercial_banking_sector | debt_service | money_destruction | excluded | src/econsim/types/housing_market.jl::process_mortgage_payment! |
 | flow.household_to_government.income_tax | Step 8-9a3 Fiscal | entity.household.worker_household | entity.government.fiscal_authority | tax | redistribution | excluded | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.household_to_government.ui_payroll_tax | Step 15-17 Stabilizer/Accounting | entity.household.worker_household | entity.government.fiscal_authority | tax | redistribution | excluded | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! |
+| flow.household_to_housing_sector.rent | Step 9b-12 Housing/Goods | entity.household.worker_household | entity.market.housing_sector | rent | redistribution | included | src/econsim/types/housing.jl::collect_rent! |
 | flow.household_to_nonprofit_firm.donation | Step 8-9a3 Fiscal | entity.household.worker_household | entity.firm.nonprofit_establishment | donation | redistribution | excluded | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.household_to_nonprofit_firm.fee | Step 8-9a3 Fiscal | entity.household.worker_household | entity.firm.nonprofit_establishment | fee | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.household_to_religious_firm.donation | Step 8-9a3 Fiscal | entity.household.worker_household | entity.firm.religious_establishment | donation | redistribution | excluded | src/econsim/step_phases.jl::fiscal_phase! |
+| flow.housing_sector_to_household.profit_distribution | Step 9b-12 Housing/Goods | entity.market.housing_sector | entity.household.worker_household | profit_distribution | redistribution | excluded | src/econsim/types/housing.jl::distribute_landlord_profits! |
+| flow.housing_sector_to_private_firm.maintenance | Step 9b-12 Housing/Goods | entity.market.housing_sector | entity.firm.private_establishment | contract | redistribution | included | src/econsim/step_phases.jl::housing_and_goods_phase! |
 | flow.nonprofit_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.nonprofit_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.nonprofit_firm_to_private_firm.overhead_procurement | Step 9b-12 Housing/Goods | entity.firm.nonprofit_establishment | entity.firm.private_establishment | contract | redistribution | included | src/econsim/step_phases.jl::housing_and_goods_phase! |
 | flow.private_firm_to_banking_sector.working_capital_debt_service | Step 3-5f Production | entity.firm.private_establishment | entity.bank.commercial_banking_sector | debt_service | money_destruction | excluded | src/econsim/credit.jl::process_loan_payments! |
@@ -426,6 +440,8 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | flow.private_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.private_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.religious_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.religious_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
 | flow.religious_firm_to_private_firm.overhead_procurement | Step 9b-12 Housing/Goods | entity.firm.religious_establishment | entity.firm.private_establishment | contract | redistribution | included | src/econsim/step_phases.jl::housing_and_goods_phase! |
+| flow.self_employed_firm_to_banking_sector.working_capital_debt_service | Step 3-5f Production | entity.firm.self_employed_establishment | entity.bank.commercial_banking_sector | debt_service | money_destruction | excluded | src/econsim/credit.jl::process_loan_payments! |
+| flow.self_employed_firm_to_household.wage | Step 8-9a3 Fiscal | entity.firm.self_employed_establishment | entity.household.worker_household | wage | redistribution | included | src/econsim/step_phases.jl::fiscal_phase! |
 
 ## Invariant Registry
 
@@ -433,10 +449,15 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 |---|---|---|---|---|---|---|---|
 | inv.credit.balance_sheet.bank_identity_consistency | run | P1 | test/test_registry_invariants.jl::test_credit_bank_balance_sheet_identity | 1.0e-6 | 2 | 2 | 2 |
 | inv.credit.metrics.credit_multiplier_bounds | step | P1 | test/test_registry_invariants.jl::test_credit_multiplier_bounds | 1.0e-10 | 1 | 2 | 2 |
-| inv.credit.stock_flow.bank_loan_portfolio_sync | run | P1 | test/test_registry_invariants.jl::test_credit_bank_loan_portfolio_sync | 1.0e-6 | 3 | 4 | 2 |
+| inv.credit.stock_flow.bank_loan_portfolio_sync | run | P1 | test/test_registry_invariants.jl::test_credit_bank_loan_portfolio_sync | 1.0e-6 | 4 | 6 | 2 |
+| inv.firm.inventory.non_negative | step | P1 | test/test_registry_invariants.jl::test_inventory_non_negative | 1.0e-8 | 3 | 1 | 2 |
+| inv.firm.metrics.active_firm_count_sector_consistency | step | P1 | test/test_registry_invariants.jl::test_active_firm_count_sector_consistency | 0.0 | 6 | 4 | 2 |
 | inv.fiscal.household_wealth.non_negative | run | P0 | test/test_registry_invariants.jl::test_household_wealth_non_negative | 1.0e-8 | 1 | 5 | 2 |
 | inv.fiscal.stock_flow.government_channel_reconciliation | step | P1 | test/test_registry_invariants.jl::test_gov_spending_flow_reconciliation | 0.1 | 1 | 4 | 1 |
 | inv.fiscal.stock_flow.government_debt_recurrence | step | P1 | test/test_registry_invariants.jl::test_government_debt_recurrence | 0.01 | 1 | 4 | 1 |
+| inv.housing.metrics.homeownership_bounds | step | P1 | test/test_registry_invariants.jl::test_housing_homeownership_bounds | 1.0e-10 | 2 | 2 | 2 |
+| inv.housing.metrics.rent_growth_bounds | step | P2 | test/test_registry_invariants.jl::test_housing_rent_growth_bounds | 1.0e-10 | 2 | 3 | 3 |
+| inv.housing.stock_flow.mortgage_debt_sync | run | P1 | test/test_registry_invariants.jl::test_housing_mortgage_debt_sync | 1.0e-6 | 3 | 2 | 2 |
 | inv.labor.metrics.participation_identity | step | P1 | test/test_registry_invariants.jl::test_labor_participation_identity | 1.0e-10 | 1 | 2 | 2 |
 | inv.labor.metrics.unemployment_consistency | step | P1 | test/test_registry_invariants.jl::test_labor_unemployment_metric_consistency | 1.0e-10 | 1 | 2 | 4 |
 | inv.labor.wage.avg_wage_floor | step | P2 | test/test_registry_invariants.jl::test_labor_avg_wage_floor | 0.0 | 3 | 5 | 3 |
@@ -452,9 +473,16 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | ev.credit.2024.corporate_default_recovery | historical_series | medium | 1990-2024 | Corporate default recovery and debt-service stress envelope | 3 | 1 |
 | ev.credit.2024.credit_cycle_lending_standards | dataset | medium | 1990-2024 | Credit-cycle procyclicality in lending standards | 2 | 1 |
 | ev.credit.2024.sme_working_capital_terms | dataset | medium | 2016-2024 | Working-capital LTV and facility-size underwriting envelope | 2 | 1 |
+| ev.firm.2024.business_dynamics_entry_exit | dataset | medium | 2000-2024 | Firm entry-exit churn and population stability anchors | 7 | 2 |
+| ev.firm.2024.startup_financing_constraints | dataset | medium | 2010-2024 | Startup financing constraints for new-firm formation | 4 | 1 |
 | ev.fiscal.2024.contractor_stimulus_assumption | paper | low | 2001-2024 | Contractor stimulus response under high unemployment | 4 | 1 |
 | ev.fiscal.2024.govt_flow_channel_mix | government_report | low | 2010-2024 | Government spending channel mix for payroll, grants, contracts, and transfers | 5 | 2 |
 | ev.fiscal.2024.sector_employment_shares | dataset | medium | 2019-2024 | US employment shares for government, nonprofit, and religious sectors | 4 | 2 |
+| ev.housing.2024.homeownership_affordability | dataset | medium | 2000-2024 | Homeownership and affordability anchors | 5 | 3 |
+| ev.housing.2024.mortgage_foreclosure_pipeline | government_report | medium | 2005-2024 | Mortgage-rate and foreclosure-pipeline envelope | 8 | 3 |
+| ev.housing.2024.price_cycle_dynamics | historical_series | medium | 1987-2024 | Housing price-cycle dynamics and wealth effects | 15 | 3 |
+| ev.housing.2024.rent_maintenance_recirculation | paper | low | 2000-2024 | Rent burden and maintenance-recirculation assumptions | 0 | 4 |
+| ev.inventory.2024.inventory_to_sales_buffers | historical_series | medium | 1992-2024 | Inventory buffer and inventory-to-sales calibration envelope | 8 | 2 |
 | ev.labor.2024.downward_wage_rigidity | paper | medium | 1990-2024 | Downward wage rigidity and reservation-wage behavior | 4 | 2 |
 | ev.labor.2024.job_search_turnover_bounds | dataset | medium | 2001-2024 | Job-search and turnover calibration bounds | 10 | 4 |
 | ev.labor.2024.layoff_rates_jolts | dataset | medium | 2001-2024 | Layoff-rate anchors for labor-market shock throttling | 2 | 1 |
