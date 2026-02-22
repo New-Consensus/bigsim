@@ -186,17 +186,17 @@ Acceptance:
 
 Escalate to structure-gap candidate when any condition persists after bounded tuning attempts:
 
-- [ ] Critical anchor metric fails unless implausible parameter values are used.
+- [x] Critical anchor metric fails unless implausible parameter values are used.
 - [ ] Directionality expectations are repeatedly violated by required adjustments.
-- [ ] Invariant-safe runs still cannot match anchor bands.
+- [x] Invariant-safe runs still cannot match anchor bands.
 
 Artifacts:
 
-- [ ] `docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`
+- [x] `docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`
 
 Acceptance:
 
-- [ ] Decision documented: proceed to Phase 3 path calibration or handoff to Phase 5 structure-gap diagnosis.
+- [x] Decision documented: proceed to Phase 3 path calibration or handoff to Phase 5 structure-gap diagnosis.
 
 ## Operating Constraints
 
@@ -1666,3 +1666,55 @@ Phase 2 is done when:
   - None for this bounded prices/output loop.
 - Next task:
   - Start Phase 2E decision-gate draft (`docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`) to document unresolved critical misses and classify persistent failures (`debt_to_gdp`, labor metrics, credit stock, firm proxy, prices/output anchors) as bounded-tuning-limited vs structure-gap candidates.
+
+### 2026-02-22 (Session 28)
+
+- Date: 2026-02-22
+- Scope: Phase 2E decision gate completion (document anchor-phase decision and update plan state).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Pulled retained-baseline anchor evidence from `anchor_gate_results.json` (verdict, hard-fail status, per-metric pass fractions and observed means).
+  - Authored decision memo `docs/realism_scorecard/ANCHOR_PHASE_DECISION.md` with:
+    - explicit escalation-condition assessment,
+    - retained-baseline evidence table,
+    - bounded-loop outcome summary by domain,
+    - handoff decision to Phase 5 structure-gap diagnosis.
+  - Updated Phase 2E checklist status in this plan to reflect decision completion.
+- Files changed:
+  - `docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,220p' AGENTS.md`
+  - `sed -n '1,260p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '261,520p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '520,920p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '920,1240p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1240,1600p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1600,1960p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,220p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,260p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '261,520p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `jq -r '.generated_at, .verdict, .strict_errors, .metric_summary | length' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq '.verdict' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '.seed_results[] | [.seed, .hard_fail_ids[]] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '.metric_summary[] | [.id,.severity,.critical,.pass_count,.seed_count,.pass_fraction,.required_pass_fraction,.threshold_passed] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '["anchor.fiscal.debt_to_gdp","anchor.labor.unemployment_u3","anchor.labor.participation","anchor.credit.bank_loans_stock","anchor.firm.establishment_count_proxy","anchor.prices.inflation_yoy","anchor.output.real_gdp_level","anchor.output.nominal_gdp_level","anchor.housing.homeownership_rate","anchor.housing.price_to_income_proxy","anchor.labor.nominal_hourly_wage","anchor.labor.unemployment_u6_like"] as $ids | $ids[] as $id | [ .seed_results[].metrics[] | select(.id==$id) | .observed_value ] as $vals | [$id, (($vals|add)/($vals|length)), ($vals|min), ($vals|max)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `?? ralph-loop.sh`).
+  - Retained-baseline verdict snapshot from `anchor_gate_results.json`:
+    - Gate verdict: `FAIL`
+    - Hard-fail seeds: `5/5`
+    - Hard-fail IDs on every seed: `participation_state_impossible`, `debt_explosion`
+    - Critical failures: `3`; non-critical failures: `7`; strict errors: `0`
+  - Decision artifact creation: PASS (`docs/realism_scorecard/ANCHOR_PHASE_DECISION.md` added).
+  - Plan status update: PASS (Phase 2E artifact + acceptance checkboxes marked complete).
+  - Validation runs this session: not run (docs-only decision/logging change; no simulation/config/rule changes).
+- Blockers:
+  - None.
+- Next task:
+  - Start Phase 5 structure-gap diagnosis planning for the highest-impact unresolved anchors (`anchor.fiscal.debt_to_gdp`, labor participation/U3/U6-like, `anchor.credit.bank_loans_stock`, `anchor.firm.establishment_count_proxy`, prices/output anchors), and draft the initial ranked structure-gap backlog artifact.
