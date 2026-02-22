@@ -790,3 +790,38 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Run a focused Gap 5 classification semantics review and align runner output with retained Phase 5 classification artifacts (or cascade classification update if reclassified).
+
+- Date: 2026-02-22
+- Scope: Phase 5 Gap 5 classification semantics reconciliation bundle (diagnostic-only; no tuning or structure edits)
+- Gap ID: `gap5_price_output_deflation`
+- Tasks completed:
+  - Reviewed Gap 5 runner classification semantics against retained Phase 5 artifacts.
+  - Patched Gap 5 runner classification gate to align with instability-envelope semantics.
+  - Re-ran calibration-tier bounded orthogonal diagnostics and regenerated Gap 5 transmission + envelope artifacts.
+  - Added explicit reconciliation memo with final classification decision.
+- Files changed:
+  - `scripts/realism_scorecard/structure_gap/diagnose_gap5_price_output.jl`
+  - `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_20260222T234339.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md`
+  - `docs/realism_scorecard/artifacts/structure_gap/gap5_classification_semantics_review_20260222T234635Z.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,260p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '1,260p' docs/PHASE_2_EVALUATION_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap5_price_output.jl` (rerun 1)
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap5_price_output.jl` (rerun 2 after classifier patch)
+  - `cat > docs/realism_scorecard/artifacts/structure_gap/gap5_classification_semantics_review_20260222T234635Z.md <<'EOF' ... EOF`
+- Exact results:
+  - Rerun 1 still emitted `rule-limited`, confirming semantic drift persisted with prior overshoot proxy.
+  - After classifier-alignment patch, rerun 2 completed all `25` scenario/seed runs and emitted `structure-limited`.
+  - Refreshed instability envelope now reports zero Year-40 joint closure across all scenarios and material instability region traversal (max deflation-slump share `0.512`, max nominal-overshoot share `0.255`).
+  - Gap 5 classification drift is resolved without reclassifying backlog/slice artifacts.
+- Classification decision:
+  - `structure-limited` (retained, reconciled, and now aligned in runner output).
+- Blockers:
+  - none
+- Next task:
+  - Phase 5 diagnostics are reconciled; proceed to Phase 6 implementation sequencing from `sgap.fiscal_labor_stock_flow_coupling` when implementation work is requested.

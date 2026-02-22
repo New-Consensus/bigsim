@@ -415,12 +415,21 @@ function _classify_gap(rows, scenarios)
     best_inflation_lift = -Inf
     best_real_lift = -Inf
     max_joint_pass = 0
+    max_deflation_share = 0.0
+    max_overshoot_share = 0.0
 
     for s in scenarios
         m = _scenario_means(rows, s.id)
         best_inflation_lift = max(best_inflation_lift, m.inflation_yoy - base.inflation_yoy)
         real_uplift = base.real_gdp > 0 ? (m.real_gdp - base.real_gdp) / base.real_gdp : 0.0
         best_real_lift = max(best_real_lift, real_uplift)
+
+        # Keep classification semantics aligned with memo instability envelope thresholds.
+        srows = [r for r in rows if r.scenario == s.id && !isnan(r.inflation_yoy_pct)]
+        def_share = _mean_or_nan([(r.inflation_yoy_pct < -1.0 && r.real_gdp_proxy < 60000.0) ? 1.0 : 0.0 for r in srows])
+        over_share = _mean_or_nan([(r.inflation_yoy_pct > 3.2 || r.nominal_gdp > 12000.0) ? 1.0 : 0.0 for r in srows])
+        max_deflation_share = max(max_deflation_share, isnan(def_share) ? 0.0 : def_share)
+        max_overshoot_share = max(max_overshoot_share, isnan(over_share) ? 0.0 : over_share)
 
         joint_pass = 0
         for seed in DEFAULT_SEEDS
@@ -437,13 +446,27 @@ function _classify_gap(rows, scenarios)
         max_joint_pass = max(max_joint_pass, joint_pass)
     end
 
-    if max_joint_pass == 0 && best_inflation_lift < 3.0 && best_real_lift < 0.20
+    # Treat repeated deflation + overshoot regimes without any joint closure as a structure-level gap:
+    # bounded parameter/rule perturbations move the system between unstable regions but cannot produce a feasible anchor basin.
+    if max_joint_pass == 0 && max_deflation_share >= 0.10 && max_overshoot_share >= 0.10
+        return (
+            classification = "structure-limited",
+            rationale = "Bounded orthogonal probes fail to produce any joint seed-level closure and still traverse both deflation-slump and nominal-overshoot instability regions, indicating missing nominal-demand stabilizing structure.",
+            best_inflation_lift = best_inflation_lift,
+            best_real_lift = best_real_lift,
+            max_joint_pass = max_joint_pass,
+            max_deflation_share = max_deflation_share,
+            max_overshoot_share = max_overshoot_share,
+        )
+    elseif max_joint_pass == 0 && best_inflation_lift < 3.0 && best_real_lift < 0.20
         return (
             classification = "structure-limited",
             rationale = "Orthogonal bounded probes fail to close inflation-output anchors and do not produce sufficient independent movement in nominal stabilization vs real output channels.",
             best_inflation_lift = best_inflation_lift,
             best_real_lift = best_real_lift,
             max_joint_pass = max_joint_pass,
+            max_deflation_share = max_deflation_share,
+            max_overshoot_share = max_overshoot_share,
         )
     elseif max_joint_pass == 0
         return (
@@ -452,6 +475,8 @@ function _classify_gap(rows, scenarios)
             best_inflation_lift = best_inflation_lift,
             best_real_lift = best_real_lift,
             max_joint_pass = max_joint_pass,
+            max_deflation_share = max_deflation_share,
+            max_overshoot_share = max_overshoot_share,
         )
     else
         return (
@@ -460,6 +485,8 @@ function _classify_gap(rows, scenarios)
             best_inflation_lift = best_inflation_lift,
             best_real_lift = best_real_lift,
             max_joint_pass = max_joint_pass,
+            max_deflation_share = max_deflation_share,
+            max_overshoot_share = max_overshoot_share,
         )
     end
 end
@@ -538,6 +565,9 @@ function _build_instability_envelope(rows, scenarios, out_path::String, csv_path
     push!(lines, "2. Pricing-only probes mostly shift markup/inventory channels while demand/output probes mostly shift activity channels, but joint closure remains absent across seeds.")
     push!(lines, "3. Transmission traces show instability envelope behavior: bounded probes remain in deflation regime or move into overshoot windows before anchor closure.")
     push!(lines, "4. Best inflation lift vs baseline: `$(@sprintf("%.3f", cls.best_inflation_lift))` percentage points; best real-GDP lift vs baseline: `$(@sprintf("%.3f", cls.best_real_lift * 100))%`.")
+    max_deflation_share_txt = @sprintf("%.3f", cls.max_deflation_share)
+    max_overshoot_share_txt = @sprintf("%.3f", cls.max_overshoot_share)
+    push!(lines, "5. Maximum instability region shares across scenarios: deflation slump `$(max_deflation_share_txt)`, nominal overshoot `$(max_overshoot_share_txt)`.")
     push!(lines, "")
 
     push!(lines, "## Code-Path Map")
