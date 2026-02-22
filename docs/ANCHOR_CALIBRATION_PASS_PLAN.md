@@ -155,10 +155,11 @@ Progress:
 - [x] Credit domain loop #1 completed (2026-02-22): executed bounded credit parameter/rule sweeps for `anchor.credit.bank_loans_stock`; no non-regressive retained setting found, so baseline was restored and artifacts refreshed to preserve prior housing gains.
 - [x] Firm structure/churn domain loop #1 completed (2026-02-22): executed bounded `firm_dynamics` candidate (`entry_rate: 0.0225`, `exit_loss_months: 30`); firm proxy mean improved (`6726.522 -> 7139.951`) but guardrails regressed (housing pass fractions fell to `2/5` and `1/5`, debt/GDP and U3 worsened, bank loans dropped), so baseline was restored and artifacts refreshed.
 - [x] Firm structure/churn domain loop #2 completed (2026-02-22): after dependency bootstrap recovery, executed bounded `firm_dynamics` sweeps (`entry_rate/exit_loss_months`: `0.0175/26`, `0.0185/27`, `0.0200/28`); no non-regressive retained setting found (all candidates worsened fiscal/labor and housing guardrails), so baseline was restored and artifacts refreshed.
+- [x] Prices/output domain loop #1 completed (2026-02-22): executed bounded goods-pricing demand/markup sweeps (`prices_a`: `demand_price_elasticity=-0.35`, `target_markup=0.30`; `prices_b`: `demand_price_elasticity=-0.30`, `target_markup=0.305`, `price_adjustment_speed_down=0.20`); both candidates were rejected due to guardrail regressions and/or output overshoot, so baseline was restored and artifacts refreshed.
 
 Acceptance:
 
-- [ ] At least one full loop completed per failing domain.
+- [x] At least one full loop completed per failing domain.
 
 ## Phase 2D: Regression and Consistency Guards
 
@@ -1610,3 +1611,58 @@ Phase 2 is done when:
   - No validation blocker for this bounded firm-loop pass.
 - Next task:
   - Start Phase 2C prices/output domain loop #1 (`anchor.prices.inflation_yoy`, `anchor.output.real_gdp_level`, `anchor.output.nominal_gdp_level`) with bounded, evidence-plausible goods-price/output tuning while preserving housing pass fractions (`4/5`, `4/5`) and avoiding further fiscal/labor regression.
+
+### 2026-02-22 (Session 27)
+
+- Date: 2026-02-22
+- Scope: Phase 2C prices/output domain loop #1 (bounded candidate sweep), baseline restore, artifact refresh, and strict scorecard validation trio.
+- Tasks completed:
+  - Re-read required run-start files and re-checked repository state before edits.
+  - Collected retained-baseline prices/output and guardrail snapshot from current anchor artifacts.
+  - Ran two bounded prices/output candidates via temporary `config/parameters.yaml` overrides:
+    - `prices_a`: `market.demand_price_elasticity=-0.35`, `pricing.target_markup=0.30`
+    - `prices_b`: `market.demand_price_elasticity=-0.30`, `pricing.target_markup=0.305`, `pricing.price_adjustment_speed_down=0.20`
+  - Rejected both candidates based on cross-domain guardrail regressions and/or implausible overshoot patterns.
+  - Restored baseline `config/parameters.yaml` and re-ran strict anchor gate to refresh retained-baseline artifacts.
+  - Ran strict scorecard validation trio for this bounded checkpoint.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `rg -n "demand_price_elasticity|markup|inflation|gdp|target_cola_monthly|goods_market|price" config/parameters.yaml src/econsim/types/economy.jl src/econsim/markets/goods_market.jl src/econsim/step_phases.jl`
+  - `jq -r '["anchor.prices.inflation_yoy","anchor.output.real_gdp_level","anchor.output.nominal_gdp_level","anchor.housing.homeownership_rate","anchor.housing.price_to_income_proxy","anchor.fiscal.debt_to_gdp","anchor.labor.unemployment_u3"] as $ids | $ids[] as $id | [ .seed_results[].metrics[] | select(.id==$id and .observed_value!=null) | .observed_value ] as $vals | [ $id, (($vals|add)/($vals|length)), ($vals|min), ($vals|max), ($vals|length) ] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `cp config/parameters.yaml /tmp/parameters.yaml.bak.prices_loop`
+  - `run_case baseline` (shell helper; executes `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`)
+  - `run_case prices_a` (temporary override: `market.demand_price_elasticity=-0.35`, `pricing.target_markup=0.30`)
+  - `run_case prices_b` (temporary override: `market.demand_price_elasticity=-0.30`, `pricing.target_markup=0.305`, `pricing.price_adjustment_speed_down=0.20`)
+  - `cp /tmp/parameters.yaml.bak.prices_loop config/parameters.yaml`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (post-restore baseline refresh)
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Exact results:
+  - Repo state at start: PASS (`## main...origin/main [ahead 1]`, `?? ralph-loop.sh`).
+  - Baseline pre-sweep (strict gate):
+    - `anchor.prices.inflation_yoy`: mean `-4.0458`, pass `0/5`
+    - `anchor.output.real_gdp_level`: mean `6785.653`, pass `0/5`
+    - `anchor.output.nominal_gdp_level`: mean `3313.902`, pass `0/5`
+    - Guardrails: housing `4/5` + `4/5`, debt/GDP pass `0/5`, U3 pass `0/5`, loans pass `0/5`, firm proxy pass `0/5`.
+  - Candidate `prices_a` result (rejected):
+    - Inflation improved but still out of band: `-3.6210` mean, pass `0/5`.
+    - Output worsened: real GDP mean `5644.782`, nominal GDP mean `2761.474`.
+    - Guardrails regressed materially: housing pass fractions `0/5` and `1/5`; firm proxy mean fell to `5494.240`.
+  - Candidate `prices_b` result (rejected):
+    - Inflation improved but still out of band: `-2.8181` mean, pass `0/5`.
+    - Output overshot anchor bands: real GDP mean `12890.654`, nominal GDP mean `6396.657`.
+    - Guardrails became implausible: U3 mean `1.8157` (below anchor band), debt/GDP mean `0.1632` (below anchor band), housing pass fractions `3/5` and `5/5`, firm proxy remained `0/5`.
+  - Baseline restore + strict gate refresh: PASS for execution; retained baseline metrics returned to pre-sweep levels.
+  - Validation trio:
+    - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+    - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+    - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL`; artifacts written.
+- Blockers:
+  - None for this bounded prices/output loop.
+- Next task:
+  - Start Phase 2E decision-gate draft (`docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`) to document unresolved critical misses and classify persistent failures (`debt_to_gdp`, labor metrics, credit stock, firm proxy, prices/output anchors) as bounded-tuning-limited vs structure-gap candidates.
