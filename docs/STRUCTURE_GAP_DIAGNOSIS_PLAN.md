@@ -265,7 +265,7 @@ Acceptance per gap:
 | Gap 1: Labor participation/unemployment mechanism | evidence complete | rule-limited | `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_matrix_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_states_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`, `docs/realism_scorecard/artifacts/structure_gap/gap1_labor_diagnosis_summary.md` |
 | Gap 2: Fiscal stock-flow debt pressure | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_20260222T223031.csv`, `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md` |
 | Gap 3: Credit demand/supply under-scaling | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260222T224126.csv`, `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md` |
-| Gap 4: Firm count under-scaling | open | pending | pending |
+| Gap 4: Firm count under-scaling | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_20260222T225120.csv`, `docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md` |
 | Gap 5: Price-output deflation problem | open | pending | pending |
 
 ## Phase 5C: Cross-Gap Synthesis
@@ -453,3 +453,45 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Start Gap 4 firm-count under-scaling decomposition bundle.
+
+- Date: 2026-02-22
+- Scope: Phase 5 Gap 4 firm-count under-scaling diagnostics (diagnostic-only; no retained tuning edits)
+- Gap ID: `gap4_firm_count_under_scaling`
+- Tasks completed:
+  - Built Gap 4 instrumentation runner at `scripts/realism_scorecard/structure_gap/diagnose_gap4_firm.jl`.
+  - Executed calibration-tier bounded firm perturbation matrix with scalar and cohort variants (`5` scenarios × `5` seeds).
+  - Exported monthly firm churn decomposition trace and composition dependency map memo.
+  - Refreshed strict scorecard artifacts and validation guards.
+- Files changed:
+  - `scripts/realism_scorecard/structure_gap/diagnose_gap4_firm.jl`
+  - `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_20260222T225120.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap4_firm.jl`
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - All `25` scenario/seed runs completed at calibration tier.
+  - Year-40 firm anchor feasibility remained `0/5` across every scenario; mean Year-40 active firms ranged `289.817..444.900` vs anchor band `13000..15500`.
+  - Full-horizon active-firm means ranged `356.706..401.321`; all scenarios retained negative net monthly firm change (`-0.373` to `-0.546`).
+  - Strict scorecard pipeline completed; anchor gate verdict remained `FAIL` with refreshed artifacts.
+  - Validation guards passed: registry sync (`13/13`), registry schema (`20/20`), registry invariants (`23/23`), registry directionality (`95/95`), runtime parameters (`18/18`), baseline regression (`19/19`).
+  - Generated docs checks reported up-to-date for parameter reference and registry docs.
+- Classification decision:
+  - `structure-limited` for Gap 4 based on zero seed-level closure under both global scalar and cohort-style bounded probes, with persistent under-scaling and cross-domain coupling.
+- Blockers:
+  - none
+- Next task:
+  - Start Gap 5 price-output deflation transmission diagnostics bundle.
