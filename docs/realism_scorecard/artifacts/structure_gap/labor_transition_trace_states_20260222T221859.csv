@@ -1,0 +1,3 @@
+scenario,seed,month,employed,unemployed,caregiver,discouraged,lfpr,u3,u6,active_firms,employed_mismatch,caregiver_employer_missing,hard_fail_participation
+baseline,42,1,17548,530,1282,640,90.39000000,2.93174024,6.25066781,926,0,0,true
+baseline,42,2,17643,483,1220,654,90.63000000,2.66468057,6.05431310,931,0,0,true
