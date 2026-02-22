@@ -18,3 +18,6 @@ transfer:
   snap_max_benefit: 0.065
   snap_recession_multiplier: 0.10
   medicaid_consumption_boost: 0.04
+
+housing_market:
+  base_appreciation: 0.0495
