@@ -287,7 +287,7 @@ Deliverables:
 3. Registry touch lists and predeclared invariants/directionality additions.
 
 Acceptance:
-- [ ] Each approved slice has objective, bounded scope, touch list, and acceptance criteria.
+- [x] Each approved slice has objective, bounded scope, touch list, and acceptance criteria.
 
 ## Exit Criteria (Phase 5 Complete)
 
@@ -640,3 +640,34 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Add `docs/realism_scorecard/PHASE6_SLICE_PLAN_PRICE_OUTPUT.md` for `sgap.price_output_transmission` with full registry touch list and acceptance criteria.
+
+- Date: 2026-02-22
+- Scope: Phase 5D handoff pack increment (rank-4 price-output slice spec; diagnostic synthesis only)
+- Gap ID: `phase5d_price_output_slice_handoff`
+- Tasks completed:
+  - Added Phase 6 slice spec for `sgap.price_output_transmission` with bounded scope and implementation steps.
+  - Declared explicit registry touch lists across parameters/rules/entities/flows/invariants/evidence.
+  - Declared pre-implementation directionality cases and bounded acceptance criteria.
+  - Marked Phase 5D acceptance checklist complete for approved structure-limited slices.
+- Files changed:
+  - `docs/realism_scorecard/PHASE6_SLICE_PLAN_PRICE_OUTPUT.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,520p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '1,260p' docs/PHASE_2_EVALUATION_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `sed -n '1,260p' docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md`
+  - `cat > docs/realism_scorecard/PHASE6_SLICE_PLAN_PRICE_OUTPUT.md <<'EOF' ... EOF`
+- Exact results:
+  - New handoff artifact created for backlog rank #4 (`sgap.price_output_transmission`).
+  - Slice spec includes all six required handoff items: problem statement/evidence, minimal mechanism hypothesis, registry touch list, predeclared invariants+directionality, bounded acceptance criteria, and dependency-aware sequencing context.
+  - Phase 5D acceptance checklist is now complete for approved structure-limited gaps.
+- Classification decision:
+  - none (handoff-pack expansion only; retains prior Gap 5 classification `structure-limited`).
+- Blockers:
+  - none
+- Next task:
+  - Reconcile and update Phase 5 exit-criteria checkboxes, then decide whether to close Phase 5 or run an additional documentation-validation pass.
