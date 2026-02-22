@@ -125,6 +125,7 @@ Progress:
 - [x] Labor domain loop #1 completed (2026-02-21): bounded labor rule/parameter tuning + full validation rerun.
 - [x] Fiscal domain loop #1 completed (2026-02-22): bounded transfer-program intensity tuning + full validation rerun; debt/GDP mean improved while labor-loop gains were preserved.
 - [x] Housing domain loop #1 completed (2026-02-22): bounded housing price-drift tuning (`housing_market.base_appreciation: 0.05 -> 0.0495`) + full validation rerun; homeownership pass fraction improved (`2/5 -> 4/5`) while price-to-income pass fraction stayed at threshold (`4/5`).
+- [x] Credit domain loop #1 completed (2026-02-22): executed bounded credit parameter/rule sweeps for `anchor.credit.bank_loans_stock`; no non-regressive retained setting found, so baseline was restored and artifacts refreshed to preserve prior housing gains.
 
 Acceptance:
 
@@ -454,6 +455,60 @@ Phase 2 is done when:
   - Anchor gate remains overall `FAIL` with unresolved critical labor/fiscal misses and elevated fiscal hard-fail pressure.
 - Next task:
   - Start Phase 2C credit domain loop #1 (`anchor.credit.bank_loans_stock`) while monitoring fiscal/labor side-effects from housing calibration.
+
+### 2026-02-22 (Session 7)
+
+- Date: 2026-02-22
+- Scope: Phase 2C credit domain loop #1 (`anchor.credit.bank_loans_stock`) bounded tuning sweeps, guardrail evaluation, artifact refresh, and full validation rerun.
+- Tasks completed:
+  - Ran bounded credit-loop sweeps across credit spread, loan-capacity, debt amortization, and working-capital repayment rule candidates.
+  - Evaluated each candidate against credit improvement and cross-domain guardrails (housing/labor/fiscal).
+  - Found that aggressive credit-lift candidates improved bank-loan stock mean but created unacceptable housing pass-fraction regressions; lower-impact candidates either regressed credit or produced no meaningful gain.
+  - Reverted exploratory code/config changes and retained the prior baseline configuration to preserve housing-loop improvements.
+  - Refreshed anchor-gate artifacts from retained baseline state.
+  - Re-ran the full required 12-command validation set.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - Exploratory sweeps (credit loop diagnostics):
+    - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (repeated across bounded candidate settings)
+  - Final required validation sequence:
+    - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+    - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+    - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+    - `julia --project=. test/test_registry_sync.jl`
+    - `julia --project=. test/test_registry_schema.jl`
+    - `julia --project=. test/test_registry_invariants.jl`
+    - `julia --project=. test/test_registry_directionality.jl`
+    - `julia --project=. test/test_runtime_parameters.jl`
+    - `julia --project=. test/test_baseline_regression.jl`
+    - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+    - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+    - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+  - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+  - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL`; outputs written.
+  - `test_registry_sync.jl`: PASS (`13/13`).
+  - `test_registry_schema.jl`: PASS (`20/20`).
+  - `test_registry_invariants.jl`: PASS (`21/21`).
+  - `test_registry_directionality.jl`: PASS (`89/89`).
+  - `test_runtime_parameters.jl`: PASS (`18/18`).
+  - `test_baseline_regression.jl`: PASS (`19/19`).
+  - `generate_parameter_reference.jl` (`CHECK=1`): PASS (`Parameter reference is up to date.`).
+  - `generate_registry_docs.jl` (`CHECK=1`): PASS (`Registry generated docs are up to date.`).
+  - `check_generated_docs.sh`: PASS (`Generated docs are up to date`).
+  - Retained baseline anchor snapshot after credit loop:
+    - `anchor.credit.bank_loans_stock`: mean `90.565`, pass fraction `0/5` (target band `430..600`).
+    - `anchor.housing.homeownership_rate`: pass fraction `4/5`.
+    - `anchor.housing.price_to_income_proxy`: pass fraction `4/5`.
+- Blockers:
+  - No invariant/schema/directionality blockers.
+  - Credit anchor remains deeply under-band; bounded candidates with meaningful credit lift introduced housing-regression risk, indicating potential structure-gap pressure for Phase 2E.
+- Next task:
+  - Proceed to Phase 2C firm stock proxy loop #1 while carrying `anchor.credit.bank_loans_stock` as an unresolved potential structure-gap candidate for decision-gate escalation.
 
 ### Session Log Template
 
