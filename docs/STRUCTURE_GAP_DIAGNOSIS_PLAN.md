@@ -258,6 +258,16 @@ Acceptance per gap:
 - [ ] Classification assigned (`parameter-limited`, `rule-limited`, `structure-limited`).
 - [ ] Phase 6 implication written.
 
+### Gap Execution Status (Loop Tracking)
+
+| Gap | Status | Classification | Evidence |
+|---|---|---|---|
+| Gap 1: Labor participation/unemployment mechanism | evidence complete | rule-limited | `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_matrix_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_states_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`, `docs/realism_scorecard/artifacts/structure_gap/gap1_labor_diagnosis_summary.md` |
+| Gap 2: Fiscal stock-flow debt pressure | open | pending | pending |
+| Gap 3: Credit demand/supply under-scaling | open | pending | pending |
+| Gap 4: Firm count under-scaling | open | pending | pending |
+| Gap 5: Price-output deflation problem | open | pending | pending |
+
 ## Phase 5C: Cross-Gap Synthesis
 
 Deliverables:
@@ -326,3 +336,34 @@ Phase 6 may begin only after:
 - Classification decision:
 - Blockers:
 - Next task:
+
+## Session Log
+
+- Date: 2026-02-22
+- Scope: Phase 5 Gap 1 labor diagnostic bundle (diagnostic-only; no retained tuning edits)
+- Gap ID: `gap1_labor_participation_unemployment`
+- Tasks completed:
+  - Built Gap 1 instrumentation runner at `scripts/realism_scorecard/structure_gap/diagnose_gap1_labor.jl`.
+  - Executed calibration-tier bounded labor-transition perturbation matrix (5 scenarios × 5 seeds).
+  - Exported monthly transition/state traces and impossible-state incident summary.
+  - Produced gap-level diagnosis summary with classification and Phase 6 implication.
+- Files changed:
+  - `scripts/realism_scorecard/structure_gap/diagnose_gap1_labor.jl`
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_matrix_20260222T221928.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_states_20260222T221928.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`
+  - `docs/realism_scorecard/artifacts/structure_gap/gap1_labor_diagnosis_summary.md`
+- Commands run:
+  - `git status --short --branch`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap1_labor.jl`
+- Exact results:
+  - All 25 scenario/seed runs completed at calibration tier.
+  - Participation hard-fail occurred in every scenario/seed pair.
+  - Earliest hard-fail onset observed at month `112`; latest at month `214`.
+  - Transition accounting feasibility checks remained valid (no row-feasibility violations).
+- Classification decision:
+  - `rule-limited` for Gap 1 based on persistent hard-fail under bounded labor-only perturbations plus rule-path semantics evidence (`caregiver_to_unemployed` path yielding `caregiver -> employed` transitions).
+- Blockers:
+  - none
+- Next task:
+  - Start Gap 2 fiscal stock-flow debt pressure decomposition bundle.
