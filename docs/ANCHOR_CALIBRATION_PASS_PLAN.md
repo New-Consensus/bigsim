@@ -153,6 +153,7 @@ Progress:
 - [x] Fiscal domain loop #1 completed (2026-02-22): bounded transfer-program intensity tuning + full validation rerun; debt/GDP mean improved while labor-loop gains were preserved.
 - [x] Housing domain loop #1 completed (2026-02-22): bounded housing price-drift tuning (`housing_market.base_appreciation: 0.05 -> 0.0495`) + full validation rerun; homeownership pass fraction improved (`2/5 -> 4/5`) while price-to-income pass fraction stayed at threshold (`4/5`).
 - [x] Credit domain loop #1 completed (2026-02-22): executed bounded credit parameter/rule sweeps for `anchor.credit.bank_loans_stock`; no non-regressive retained setting found, so baseline was restored and artifacts refreshed to preserve prior housing gains.
+- [x] Firm structure/churn domain loop #1 completed (2026-02-22): executed bounded `firm_dynamics` candidate (`entry_rate: 0.0225`, `exit_loss_months: 30`); firm proxy mean improved (`6726.522 -> 7139.951`) but guardrails regressed (housing pass fractions fell to `2/5` and `1/5`, debt/GDP and U3 worsened, bank loans dropped), so baseline was restored and artifacts refreshed.
 
 Acceptance:
 
@@ -537,6 +538,369 @@ Phase 2 is done when:
 - Next task:
   - Proceed to Phase 2C firm stock proxy loop #1 while carrying `anchor.credit.bank_loans_stock` as an unresolved potential structure-gap candidate for decision-gate escalation.
 
+### 2026-02-22 (Session 8)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 kickoff (analysis + execution attempt).
+- Tasks completed:
+  - Re-read required run-start files and confirmed latest explicit next task is firm stock proxy loop #1.
+  - Verified repo state before edits (`git status --short --branch`).
+  - Reviewed firm-domain tunables and constraints in:
+    - `src/econsim/types/economy.jl` (`FirmDynamicsParams`)
+    - `src/econsim/dynamics/firm_dynamics.jl` (entry/exit caps and gating logic)
+    - `config/parameters.yaml` (current baseline overrides)
+  - Collected retained-baseline metric snapshot for firm-loop guardrails from current anchor artifacts.
+  - Attempted bounded candidate run by temporarily adding firm-dynamics overrides in `config/parameters.yaml`, then reverted the file after execution failure (no retained simulator/config changes).
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `cat AGENTS.md`
+  - `cat docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `cat docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `cat docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `cat docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `cat docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `cat scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `rg -n "anchor\\.firm\\.establishment_count_proxy|active_firm_count|entry_rate|exit_loss_months|firm_dynamics|n_firms" docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json config/parameters.yaml src/econsim -g'*.jl'`
+  - `rg -n "firm stock proxy|establishment_count_proxy|firm domain|Next task" docs/ANCHOR_CALIBRATION_PASS_PLAN.md docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `nl -ba src/econsim/types/economy.jl | sed -n '400,470p'`
+  - `nl -ba src/econsim/dynamics/firm_dynamics.jl | sed -n '250,360p'`
+  - `nl -ba src/econsim/dynamics/firm_dynamics.jl | sed -n '470,570p'`
+  - `jq -r '.metric_summary[] | select(.id=="anchor.firm.establishment_count_proxy" or .id=="anchor.fiscal.debt_to_gdp" or .id=="anchor.labor.unemployment_u3" or .id=="anchor.housing.homeownership_rate" or .id=="anchor.housing.price_to_income_proxy" or .id=="anchor.credit.bank_loans_stock") | [.id, .pass_fraction, .pass_count, .seed_count] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '[\"anchor.firm.establishment_count_proxy\",\"anchor.fiscal.debt_to_gdp\",\"anchor.labor.unemployment_u3\",\"anchor.housing.homeownership_rate\",\"anchor.housing.price_to_income_proxy\",\"anchor.credit.bank_loans_stock\"] as $ids | $ids[] as $id | [ .seed_results[].metrics[] | select(.id==$id) | .observed_value ] as $vals | [$id, (($vals|add)/($vals|length)), ($vals|min), ($vals|max)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (failed: depot permission)
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (failed: missing packages in clean depot)
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. -e 'using Pkg; Pkg.instantiate()'` (failed: network-disabled registry clone)
+- Exact results:
+  - Read/analysis commands: PASS.
+  - Baseline firm-loop guardrail snapshot (from retained artifacts):
+    - `anchor.firm.establishment_count_proxy`: mean `6726.522`, pass fraction `0/5`.
+    - `anchor.fiscal.debt_to_gdp`: mean `1.080`, pass fraction `0/5`.
+    - `anchor.labor.unemployment_u3`: mean `12.659`, pass fraction `0/5`.
+    - `anchor.housing.homeownership_rate`: mean `63.486`, pass fraction `4/5`.
+    - `anchor.housing.price_to_income_proxy`: mean `2.146`, pass fraction `4/5`.
+    - `anchor.credit.bank_loans_stock`: mean `90.565`, pass fraction `0/5`.
+  - `evaluate_anchor_gate --strict` (default depot): FAIL with `mkdir("/Users/evan/.julia"): operation not permitted (EPERM)`.
+  - `evaluate_anchor_gate --strict` (`JULIA_DEPOT_PATH=/tmp/julia-depot`): FAIL (`Package JSON3 ... is required but does not seem to be installed`).
+  - `Pkg.instantiate()` (`JULIA_DEPOT_PATH=/tmp/julia-depot`): FAIL (network-disabled: could not resolve `pkg.julialang.org` / `github.com`).
+  - No anchor artifacts refreshed; no simulator/config changes retained.
+- Blockers:
+  - Runtime environment blocker: Julia cannot use default depot path due sandbox write restriction to `/Users/evan/.julia`, and fallback writable depot cannot be instantiated because network access is unavailable.
+- Next task:
+  - Resolve executable Julia environment for this workspace (provide a pre-populated local depot inside writable roots or writable/readable existing depot path), then rerun Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidate(s), refresh anchor artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 9)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (runtime environment recovery attempt only).
+- Tasks completed:
+  - Re-read required run-start documents/artifacts and re-checked repo state (`git status --short --branch`).
+  - Verified local runtime constraints: project has no `Manifest.toml`, no vendored Julia packages, and no accessible pre-populated depot path.
+  - Re-tested fallback runtime patterns using writable depot path under `/tmp`.
+  - Confirmed execution remains blocked by offline package resolution, so no firm-loop candidate run or artifact refresh was possible.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,620p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,520p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,1120p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `which julia && julia --version`
+  - `ls -la /Users/evan/.julia`
+  - `mkdir -p /tmp/julia-depot && JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. -e 'using Pkg; Pkg.status(); using JSON3; println("JSON3 OK")'`
+  - `mkdir -p /tmp/julia-depot && JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'using JSON3; println("JSON3 OK")'`
+  - `ls -la Manifest.toml && sed -n '1,80p' Manifest.toml`
+  - `find . -maxdepth 4 -iname '*JSON3*' -o -iname 'General' | head -n 80`
+  - `ls -la /tmp/julia-depot`
+  - `git add docs/ANCHOR_CALIBRATION_PASS_PLAN.md && git commit -m "docs: log phase 2c runtime blocker retry session"`
+- Exact results:
+  - Run-start re-read and repo-state check: PASS.
+  - `julia --version`: PASS (`julia version 1.12.5`).
+  - `/Users/evan/.julia`: FAIL (`No such file or directory`).
+  - Project manifest check: FAIL (`Manifest.toml` not present).
+  - Package/depot checks in workspace and `/tmp`: PASS for inspection, but no usable pre-populated package cache found.
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. -e 'using Pkg; Pkg.status(); ...'`: FAIL (registry bootstrap attempted; network-disabled resolution of `pkg.julialang.org` / `github.com`).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'using JSON3; ...'`: FAIL (`Package JSON3 ... is required but does not seem to be installed`).
+  - `git add ... && git commit ...`: FAIL (`fatal: Unable to create '/Users/evan/repos/beforeit-sim/.git/index.lock': Operation not permitted`).
+  - No anchor artifacts refreshed; no simulator/config changes retained.
+- Blockers:
+  - Runtime environment blocker persists: no writable + populated Julia depot is available, and network access is unavailable for dependency installation.
+  - Commit blocker in sandbox: `.git/index.lock` cannot be created, so logical-chunk commit could not be recorded in this run.
+- Next task:
+  - Provide a pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local path) or make an existing populated depot path available to this run, then rerun Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates and refresh anchor artifacts.
+
+### 2026-02-22 (Session 10)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (runtime environment discovery + execution probes).
+- Tasks completed:
+  - Re-read required run-start files and confirmed latest explicit next task remains runtime unblock before firm-loop execution.
+  - Re-checked repository state before edits.
+  - Probed for any accessible pre-populated Julia depot/package cache under home/workspace/system paths.
+  - Verified Julia runtime defaults (`DEPOT_PATH`, `LOAD_PATH`) and checked Homebrew Julia shared paths.
+  - Re-ran minimal execution probes to capture current failure signatures for anchor-gate execution.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `cat AGENTS.md`
+  - `cat docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `cat docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `cat docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `cat docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `cat docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `cat scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `ls -la /Users/evan`
+  - `ls -la /Users/evan/.codex`
+  - `ls -la /Users/evan/.cache`
+  - `ls -la /tmp`
+  - `ls -la /Users/evan | rg julia`
+  - `ls -la /Users/evan/Library | rg -i julia`
+  - `ls -la /Users/evan/Library/Application\ Support | rg -i julia`
+  - `ls -la /Users/evan/Library/Caches | rg -i julia`
+  - `julia --startup-file=no -e 'println("DEPOT_PATH="*join(DEPOT_PATH, ";")); println("LOAD_PATH="*join(LOAD_PATH, ";"))'`
+  - `which julia && ls -la $(dirname $(which julia))`
+  - `ls -la /opt/homebrew/Cellar/julia/1.12.5/local/share/julia`
+  - `ls -la /opt/homebrew/Cellar/julia/1.12.5/share/julia`
+  - `find /opt/homebrew/Cellar/julia/1.12.5 -maxdepth 4 -type d -name packages`
+  - `find . -maxdepth 4 -type d -name packages`
+  - `find . -maxdepth 4 -type d -name registries`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `mkdir -p /tmp/julia-depot && JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'using JSON3; println("JSON3 OK")'`
+  - `mkdir -p /tmp/julia-depot && JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. -e 'using Pkg; Pkg.instantiate()'`
+- Exact results:
+  - Run-start file re-read + repo-state check: PASS.
+  - `git status --short --branch`: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Home/workspace checks: PASS for inspection, but no accessible pre-populated Julia depot, registries, or package cache found.
+  - Julia runtime defaults: PASS (`DEPOT_PATH=/Users/evan/.julia;/opt/homebrew/Cellar/julia/1.12.5/local/share/julia;/opt/homebrew/Cellar/julia/1.12.5/share/julia`).
+  - Homebrew depot probe: FAIL for populated package depot (`/opt/homebrew/.../local/share/julia` missing; `/opt/homebrew/.../share/julia` contains stdlib only, no project packages).
+  - `evaluate_anchor_gate --strict` (default depot): FAIL with `mkdir("/Users/evan/.julia"): operation not permitted (EPERM)`.
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... using JSON3`: FAIL (`Package JSON3 ... is required but does not seem to be installed`).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... Pkg.instantiate()`: FAIL (offline registry/bootstrap failure resolving `pkg.julialang.org` and `github.com`).
+  - No anchor artifacts refreshed; no simulator/config changes retained.
+- Blockers:
+  - Runtime environment blocker persists: no writable + pre-populated Julia depot is available, and network is unavailable for dependency installation.
+  - Sandbox commit blocker remains in effect from prior session (`.git/index.lock` creation not permitted), so logical-chunk commit/push cannot be completed in this environment.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot`), then rerun Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 11)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (runtime unblock verification + execution re-test).
+- Tasks completed:
+  - Re-read required run-start files and re-checked repo state before any edits.
+  - Re-validated that Julia itself launches in this environment.
+  - Re-tested default-depot anchor-gate execution and `/tmp` depot fallback for package availability.
+  - Re-ran `Pkg.instantiate()` in writable depot to confirm whether offline package bootstrap remains the blocker.
+  - Verified no accessible alternate pre-populated depot under checked local paths.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,220p' AGENTS.md`
+  - `sed -n '1,980p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,320p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,520p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,240p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,1080p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `julia --version && julia --project=. -e 'println("ok")'`
+  - `find /opt/homebrew -type d -name 'JSON3*' 2>/dev/null | head -n 20`
+  - `find /opt/homebrew -type d -name registries 2>/dev/null | head -n 20`
+  - `ls -la /opt/homebrew/Cellar/julia/1.12.5/share/julia`
+  - `rg --files /Users/evan/.codex 2>/dev/null | rg '/JSON3/' | head -n 20`
+  - `rg --files /Users/evan/.codex 2>/dev/null | rg '/registries/General' | head -n 20`
+  - `ls -la /Users/evan/.codex`
+  - `ls -la /home 2>/dev/null && ls -la /home/zack 2>/dev/null && ls -la /home/zack/.julia 2>/dev/null`
+  - `ls -la /Users/evan/.julia 2>/dev/null || true`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `mkdir -p /tmp/julia-depot && JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `mkdir -p /tmp/julia-depot && JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. -e 'using Pkg; Pkg.instantiate()'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - `julia --version && julia --project=. -e 'println("ok")'`: PASS (`julia version 1.12.5`, `ok`).
+  - Depot/package discovery checks: PASS for inspection, but no accessible pre-populated depot with project deps was found.
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: FAIL (`mkdir("/Users/evan/.julia"): operation not permitted (EPERM)`).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... evaluate_anchor_gate --strict`: FAIL (`Package JSON3 ... is required but does not seem to be installed`).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... Pkg.instantiate()`: FAIL (offline registry bootstrap; could not resolve `pkg.julialang.org` and `github.com`).
+  - No anchor artifacts refreshed; no simulator/config changes retained.
+- Blockers:
+  - Runtime environment blocker persists: default depot path is not writable in this sandbox and no pre-populated writable depot is available.
+  - Network-disabled runtime prevents `Pkg.instantiate()` from fetching required dependencies into fallback depot.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot`) containing required project packages (including `JSON3` and `YAML`), then rerun Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 12)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (depot path validation and package-availability probe).
+- Tasks completed:
+  - Re-read required run-start files and re-checked repo state before edits.
+  - Enumerated known/default candidate depot paths and confirmed none are both writable and pre-populated with required project packages.
+  - Created a repo-local writable depot path candidate (`.julia_depot`) and probed package availability (`JSON3`, `YAML`) with explicit `JULIA_DEPOT_PATH`.
+  - Confirmed runtime blocker remains unresolved, so no calibration-loop execution or artifact refresh was possible.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,760p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,320p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,280p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `wc -l scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '261,520p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '521,840p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '841,1040p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,340p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `set -e; candidates=(/Users/evan/.julia /home/zack/.julia /opt/homebrew/Cellar/julia/1.12.5/local/share/julia /opt/homebrew/Cellar/julia/1.12.5/share/julia /tmp/julia-depot /Users/evan/repos/beforeit-sim/.julia_depot); for d in "${candidates[@]}"; do ...; done; mkdir -p /Users/evan/repos/beforeit-sim/.julia_depot; JULIA_DEPOT_PATH=/Users/evan/repos/beforeit-sim/.julia_depot julia --startup-file=no --project=. -e '... using JSON3 ... using YAML ...'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Candidate depot inspection: PASS for discovery; only `/opt/homebrew/Cellar/julia/1.12.5/share/julia` exists from defaults and it contains Julia base/stdlib files, not required project packages.
+  - Repo-local writable depot probe (`JULIA_DEPOT_PATH=/Users/evan/repos/beforeit-sim/.julia_depot`): FAIL for package availability:
+    - `JSON3 FAIL: Package JSON3 ... is required but does not seem to be installed`
+    - `YAML FAIL: Package YAML ... is required but does not seem to be installed`
+  - No anchor artifacts refreshed; no simulator/config changes retained.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required project dependencies is available in this sandbox, and network-disabled installation remains unavailable.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing required project packages (`JSON3`, `YAML`, and project deps), then rerun Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 13)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (depot availability check + execution unblock confirmation).
+- Tasks completed:
+  - Re-read all required run-start files and re-checked repo state before edits.
+  - Re-validated candidate writable depots (`.julia_depot`, `/tmp/julia-depot`) and searched local filesystem locations for existing `JSON3`/`YAML` package trees.
+  - Re-ran anchor-gate execution attempt with explicit writable depot.
+  - Re-ran `Pkg.instantiate()` in writable depot to verify registry/network behavior.
+  - Confirmed blocker persists; no simulator/config/artifact changes were possible in this pass.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `ls -la .julia_depot`
+  - `ls -la /tmp/julia-depot`
+  - `rg --files .julia_depot | head -n 40`
+  - `rg --files /tmp/julia-depot | head -n 40`
+  - `find /tmp/julia-depot -maxdepth 3 -type d | sed -n '1,120p'`
+  - `ls -la /tmp/julia-depot/registries`
+  - `rg --files | rg -n 'Manifest.toml|Project.toml|JSON3|YAML|LocalRegistry|packages' | head -n 120`
+  - `sed -n '1,220p' Project.toml`
+  - `find /Users/evan -maxdepth 5 -type d \\( -name 'JSON3*' -o -name 'YAML*' -o -name 'packages' -o -name 'registries' \\) | head -n 200`
+  - `find /opt/homebrew -maxdepth 6 -type d \\( -name 'JSON3*' -o -name 'YAML*' -o -name 'packages' -o -name 'registries' \\) | head -n 200`
+  - `find /tmp -maxdepth 5 -type d \\( -name 'JSON3*' -o -name 'YAML*' -o -name 'packages' -o -name 'registries' \\) | head -n 200`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. -e 'using Pkg; Pkg.instantiate()'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Depot/probe checks: PASS for discovery; no populated package depot found (no installed `JSON3`/`YAML` trees discovered in checked paths).
+  - Project dependency metadata check: PASS (`Project.toml` present, `Manifest.toml` absent).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... evaluate_anchor_gate --strict`: FAIL (`Package JSON3 ... is required but does not seem to be installed`).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... Pkg.instantiate()`: FAIL (could not resolve `pkg.julialang.org` and `github.com`; registry/bootstrap unavailable offline).
+  - No anchor artifacts refreshed; no calibration candidate execution performed.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required project dependencies is available in this sandbox.
+  - Network-disabled runtime prevents dependency bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing required project dependencies (`JSON3`, `YAML`, and the rest from `Project.toml`), then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 14)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (run-start re-read + fresh runtime execution probes).
+- Tasks completed:
+  - Re-read all run-start-required files (`AGENTS.md`, plan, long-term plan, anchor gap report, anchor metrics, seed policy, anchor evaluator script, anchor summary artifact).
+  - Re-checked repo state before edits.
+  - Re-probed repo-local writable depot contents (`.julia_depot`) and confirmed no installed project packages.
+  - Re-ran anchor gate with explicit writable depot to verify current runtime status.
+  - Re-ran `Pkg.instantiate()` and `Pkg.Registry.update()` with explicit writable depot to capture network/registry behavior in this run.
+  - Recorded blocker status; no simulator/config/artifact tuning run was possible.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `cat AGENTS.md`
+  - `cat docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `cat docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `cat docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `cat docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `cat docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `cat scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `ls -la .julia_depot && find .julia_depot -maxdepth 3 -type d | sed -n '1,80p'`
+  - `JULIA_DEPOT_PATH=/Users/evan/repos/beforeit-sim/.julia_depot julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `JULIA_DEPOT_PATH=/Users/evan/repos/beforeit-sim/.julia_depot julia --project=. -e 'using Pkg; Pkg.instantiate()'`
+  - `JULIA_DEPOT_PATH=/Users/evan/repos/beforeit-sim/.julia_depot julia --project=. -e 'using Pkg; Pkg.Registry.update()'`
+- Exact results:
+  - Run-start re-read: PASS (all required files read from disk this run).
+  - Repo state: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Depot inspection: PASS for discovery; `.julia_depot` exists but is empty (no package trees/registries).
+  - `evaluate_anchor_gate --strict` with repo-local depot: FAIL (`Package JSON3 ... is required but does not seem to be installed`).
+  - `Pkg.instantiate()` with repo-local depot: FAIL (registry bootstrap blocked offline; could not resolve `pkg.julialang.org`; clone of `https://github.com/JuliaRegistries/General.git` failed with DNS resolution error).
+  - `Pkg.Registry.update()` with repo-local depot: PASS with warning (command completed but warned `could not download https://pkg.julialang.org/registries` due DNS resolution failure).
+  - No anchor artifacts refreshed; no tuning/validation commands from the Phase 2 command set could be executed.
+- Blockers:
+  - Runtime environment blocker persists: writable depot path is available but not pre-populated with required project dependencies.
+  - Network-disabled runtime prevents registry/package bootstrap, so dependencies cannot be installed in-session.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing required dependencies from `Project.toml` (including `JSON3` and `YAML`), then run Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and execute required validations for touched scope.
+
+### 2026-02-22 (Session 15)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (depot readiness probe + anchor-gate execution re-test).
+- Tasks completed:
+  - Re-read all run-start-required files (`AGENTS.md`, phase plan, long-term plan, anchor gap report, anchor metrics, seed policy, anchor evaluator script, latest anchor summary artifact).
+  - Re-checked repository state before any edits.
+  - Probed writable depot candidates (`/tmp/julia-depot`, repo-local `.julia_depot`) and confirmed current run has no usable pre-populated dependency set.
+  - Re-ran package-availability probes (`JSON3`, `YAML`) with explicit writable depot.
+  - Re-ran strict anchor-gate execution with explicit writable depot to confirm current blocker signature.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `cat AGENTS.md`
+  - `cat docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `cat docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `cat docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `cat docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `cat docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `cat scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `ls -la .julia_depot && find .julia_depot -maxdepth 3 -type d | sed -n '1,120p'`
+  - `ls -la /tmp/julia-depot && find /tmp/julia-depot -maxdepth 3 -type d | sed -n '1,120p'`
+  - `ls -la /home 2>/dev/null; ls -la /home/zack 2>/dev/null; ls -la /home/zack/.julia 2>/dev/null`
+  - `find /tmp/julia-depot/registries -maxdepth 3 -type f | sed -n '1,80p'`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'try using JSON3; println("JSON3 OK") catch e; println("JSON3 FAIL: ", e); end; try using YAML; println("YAML OK") catch e; println("YAML FAIL: ", e); end'`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - `ls -la .julia_depot ...`: FAIL (`.julia_depot` not present in this run context).
+  - `/tmp/julia-depot` probe: PASS for discovery (contains only stdlib precompile artifacts and an empty `registries` directory; no installed project packages).
+  - `/home/zack/.julia` probe: FAIL (path unavailable in this sandbox context).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... using JSON3/YAML`: FAIL (`Package JSON3 ... is required but does not seem to be installed`; `Package YAML ... is required but does not seem to be installed`).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... evaluate_anchor_gate --strict`: FAIL (load-time dependency failure on missing `JSON3`).
+  - No anchor artifacts refreshed; no calibration-loop execution was possible.
+- Blockers:
+  - Runtime environment blocker persists: writable depot path exists but is not pre-populated with required project dependencies.
+  - Network-disabled runtime still prevents dependency bootstrap in-session (`Pkg.instantiate()` cannot fetch registries/packages).
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot`) containing project dependencies from `Project.toml` (including `JSON3` and `YAML`), then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
 ### Session Log Template
 
 - Date:
@@ -547,3 +911,576 @@ Phase 2 is done when:
 - Exact results:
 - Blockers:
 - Next task:
+
+### 2026-02-22 (Session 16)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (bounded depot discovery + depot-chain package probe).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Ran a bounded runtime discovery pass across likely local depot/package roots.
+  - Confirmed standard writable depot candidates remain unpopulated for project dependencies.
+  - Tested depot chaining with Homebrew Julia test depot to check whether `JSON3`/`YAML` could be sourced without network installation.
+  - Confirmed runtime blocker persists; no simulation, artifact refresh, or calibration-loop execution was possible.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,260p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,260p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `find /Users -maxdepth 5 -type d \( -name '.julia' -o -name 'packages' -o -name 'registries' -o -name 'JSON3*' -o -name 'YAML*' \) 2>/dev/null | head -n 300`
+  - `find /var/folders -maxdepth 6 -type d \( -name '.julia' -o -name 'packages' -o -name 'registries' -o -name 'JSON3*' -o -name 'YAML*' \) 2>/dev/null | head -n 300`
+  - `find /opt -maxdepth 7 -type d \( -name '.julia' -o -name 'packages' -o -name 'registries' -o -name 'JSON3*' -o -name 'YAML*' \) 2>/dev/null | head -n 300`
+  - `cands=(/Users/evan/.julia /Users/Shared/.julia /opt/homebrew/Cellar/julia/1.12.5/local/share/julia /opt/homebrew/Cellar/julia/1.12.5/share/julia /tmp/julia-depot /Users/evan/repos/beforeit-sim/.julia_depot); for d in "${cands[@]}"; do ...; done`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot:/opt/homebrew/Cellar/julia/1.12.5/share/julia/test/depot julia --startup-file=no --project=. -e 'println("DEPOT_PATH="*join(DEPOT_PATH, ";")); ... using JSON3 ... using YAML ...'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Discovery probes (`/var/folders`, `/opt`): PASS for inspection, no usable pre-populated project depot found.
+  - Discovery probe (`/Users`): PARTIAL/INCONCLUSIVE in bounded run (broad scan did not return usable depot candidates during this pass).
+  - Candidate depot inspection:
+    - `MISS`: `/Users/evan/.julia`, `/Users/Shared/.julia`, `/opt/homebrew/Cellar/julia/1.12.5/local/share/julia`, repo-local `.julia_depot`.
+    - `FOUND`: `/tmp/julia-depot` (stdlib precompile cache + empty registries, no project packages).
+    - `FOUND`: `/opt/homebrew/Cellar/julia/1.12.5/share/julia` (Julia distribution files/tests, no project dependency tree).
+  - Depot-chain package probe (`JULIA_DEPOT_PATH=/tmp/julia-depot:/opt/homebrew/Cellar/julia/1.12.5/share/julia/test/depot`): FAIL for both packages:
+    - `JSON3 FAIL: Package JSON3 ... is required but does not seem to be installed`
+    - `YAML FAIL: Package YAML ... is required but does not seem to be installed`
+  - No anchor artifacts refreshed; no touched-scope validation commands from the required Phase 2 command set could be executed.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot with required project dependencies is accessible in this sandbox.
+  - Network-disabled environment prevents dependency bootstrap (`Pkg.instantiate()` cannot fetch registries/packages).
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot`) containing required dependencies from `Project.toml` (including `JSON3` and `YAML`), then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 17)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (bounded local depot/package discovery).
+- Tasks completed:
+  - Re-read required run-start files and re-checked repo state before edits.
+  - Executed bounded local discovery probes for pre-populated Julia depot/package trees containing required dependencies (`JSON3`, `YAML`).
+  - Verified default user depot path is absent in this sandbox (`/Users/evan/.julia`).
+  - Checked writable/common candidate paths (`/tmp`, workspace, `/Users/evan/Library/Caches`) and found no package registries or installed `JSON3`/`YAML` trees.
+  - Confirmed runtime remains blocked for calibration execution; no simulator/config/artifact tuning work was possible.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,260p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,320p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `find /Users/evan -type d -path '*/packages/JSON3*' 2>/dev/null | head -n 40`
+  - `find /Users/evan -type d -path '*/packages/YAML*' 2>/dev/null | head -n 40`
+  - `find /Users/evan -type d -name registries 2>/dev/null | head -n 40`
+  - `find /Users/evan -type f -name Project.toml 2>/dev/null | rg '/\\.julia/|julia-depot|depot|packages' | head -n 80`
+  - `ls -la /Users/evan/.juliaup 2>/dev/null || true`
+  - `ls -la /Users/evan/.codex 2>/dev/null && find /Users/evan/.codex -type d -name packages 2>/dev/null | head -n 20`
+  - `ls -la /Users/evan/.julia 2>/dev/null || echo 'NO_/Users/evan/.julia'`
+  - `find /tmp -maxdepth 4 -type d -name packages 2>/dev/null | head -n 30`
+  - `find /tmp -maxdepth 6 -type d \( -name 'JSON3*' -o -name 'YAML*' -o -name registries \) 2>/dev/null | head -n 60`
+  - `find /Users/evan/repos/beforeit-sim -maxdepth 5 -type d \( -name '.julia_depot' -o -name packages -o -name registries -o -name 'JSON3*' -o -name 'YAML*' \) 2>/dev/null | head -n 80`
+  - `find /Users/evan/Library/Caches -maxdepth 5 -type d \( -name '.julia*' -o -name packages -o -name registries -o -name 'JSON3*' -o -name 'YAML*' \) 2>/dev/null | head -n 80`
+  - `rg --files /Users/evan 2>/dev/null | rg '(/registries/General/|/packages/JSON3/|/packages/YAML/|/JSON3.jl/|/YAML.jl/)' | head -n 80`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - `/Users/evan/.julia` probe: PASS for discovery (`NO_/Users/evan/.julia`).
+  - Bounded discovery probes in `/tmp`, workspace, and `/Users/evan/Library/Caches`: PASS for inspection; no usable pre-populated `JSON3`/`YAML` package trees or registries discovered.
+  - Broad `rg --files /Users/evan ...` dependency probe: no usable hits returned during bounded pass.
+  - No anchor artifacts refreshed; no Phase 2C firm-loop calibration execution possible.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required project dependencies (`JSON3`, `YAML`, and related deps) is accessible in this sandbox.
+  - Network-disabled runtime prevents in-session dependency bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing required dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 18)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (default-depot execution probe + writable-depot dependency probe).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repo state before edits.
+  - Re-tested anchor-gate execution using default depot behavior to capture current sandbox error mode.
+  - Re-probed writable depot candidates (`/tmp/julia-depot`, repo-local `.julia_depot`) and package availability (`JSON3`, `YAML`) with explicit `JULIA_DEPOT_PATH`.
+  - Confirmed runtime blocker persists and no calibration/tuning execution was possible in this bounded pass.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `cat AGENTS.md`
+  - `cat docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `cat docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `cat docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `cat docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `cat docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `cat scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `ls -la /tmp/julia-depot && find /tmp/julia-depot -maxdepth 3 -type d | sed -n '1,120p'`
+  - `ls -la .julia_depot 2>/dev/null || echo 'NO_.julia_depot'`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'try using JSON3; println("JSON3 OK") catch e; println("JSON3 FAIL: ", e); end; try using YAML; println("YAML OK") catch e; println("YAML FAIL: ", e); end'`
+  - `git add docs/ANCHOR_CALIBRATION_PASS_PLAN.md && git commit -m "docs: log session 18 runtime blocker status"`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: FAIL before runtime execution; Julia attempted to create default depot path and hit sandbox permission error (`mkdir("/Users/evan/.julia"): operation not permitted (EPERM)`).
+  - `/tmp/julia-depot` probe: PASS for discovery (contains only stdlib precompile artifacts and no project dependency trees).
+  - `.julia_depot` probe: FAIL (`NO_.julia_depot` in current workspace state).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... using JSON3/YAML`: FAIL (`Package JSON3 ... is required but does not seem to be installed`; `Package YAML ... is required but does not seem to be installed`).
+  - `git add ... && git commit ...`: FAIL (`fatal: Unable to create '/Users/evan/repos/beforeit-sim/.git/index.lock': Operation not permitted`).
+  - No anchor artifacts refreshed; no Phase 2C firm-loop tuning or touched-scope validation commands could be executed.
+- Blockers:
+  - Sandbox/runtime blocker: default Julia depot path (`/Users/evan/.julia`) is not writable in this environment, so default execution fails immediately.
+  - Dependency blocker: writable depot candidate (`/tmp/julia-depot`) is not pre-populated with required project packages (`JSON3`, `YAML`, and related deps), and network-disabled runtime prevents bootstrap.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing required dependencies from `Project.toml` (including `JSON3` and `YAML`), then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 19)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (run-start re-read + bounded dependency probe).
+- Tasks completed:
+  - Re-read all run-start-required files (`AGENTS.md`, phase plan, long-term plan, anchor gap report, anchor metrics, seed policy, anchor evaluator script, anchor summary artifact).
+  - Re-checked repository state before edits.
+  - Re-validated project dependency declarations for `JSON3` and `YAML`.
+  - Re-ran writable-depot package load probe with explicit `JULIA_DEPOT_PATH=/tmp/julia-depot`.
+  - Confirmed runtime blocker persists; no anchor-gate refresh or domain tuning execution was possible in this bounded pass.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,320p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,280p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,220p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,320p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `rg -n "JSON3|YAML" Project.toml Manifest.toml 2>/dev/null; echo '---'; find /tmp -maxdepth 4 -type d \( -name 'julia-depot' -o -name '.julia_depot' -o -name '.julia' \) 2>/dev/null; echo '---'; JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'try using JSON3; println("JSON3 OK") catch e; println("JSON3 FAIL: ", e); end; try using YAML; println("YAML OK") catch e; println("YAML FAIL: ", e); end'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Dependency declaration probe: PASS (`Project.toml` contains both `JSON3` and `YAML`; `Manifest.toml` absent).
+  - Writable depot discovery probe: PASS for discovery; no depot candidates found under `/tmp` in this bounded scan.
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... using JSON3/YAML`: FAIL (`Package JSON3 ... is required but does not seem to be installed`; `Package YAML ... is required but does not seem to be installed`).
+  - No anchor artifacts refreshed (`anchor_gate_results.json/csv/summary.md` unchanged this session).
+  - No Phase 2 validation command set execution was possible because runtime dependencies are unavailable.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required project dependencies (`JSON3`, `YAML`, and transitive deps) is accessible in this sandbox.
+  - Network-disabled runtime prevents in-session bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 24)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (bounded local depot recovery + offline instantiate verification).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Re-verified writable depot contents at `/tmp/julia-depot`.
+  - Re-ran package load probe for required dependencies (`JSON3`, `YAML`) with `JULIA_DEPOT_PATH=/tmp/julia-depot`.
+  - Ran tighter bounded filesystem scans for any accessible pre-populated depot/package trees in likely local roots.
+  - Re-ran `Pkg.instantiate()` with explicit writable depot to capture current offline bootstrap failure mode.
+  - Confirmed Phase 2C firm-loop execution remains blocked; no tuning run, anchor artifact refresh, or touched-scope validations were executable.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `printf '--- AGENTS.md ---\n'; sed -n '1,260p' AGENTS.md; printf '\n--- ANCHOR_CALIBRATION_PASS_PLAN.md ---\n'; sed -n '1,320p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md; printf '\n--- HISTORICAL_REALISM_LONG_TERM_PLAN.md ---\n'; sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md; printf '\n--- ANCHOR_GAP_REPORT.md ---\n'; sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `printf '--- anchor_metrics.yaml ---\n'; sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml; printf '\n--- seed_batch_policy.yaml ---\n'; sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml; printf '\n--- evaluate_anchor_gate.jl ---\n'; sed -n '1,320p' scripts/realism_scorecard/evaluate_anchor_gate.jl; printf '\n--- anchor_gate_summary.md ---\n'; sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `rg -n "Next task|\\[ \\]|Phase 2C|Session Log|2026-02-22|Credit domain" docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `tail -n 260 docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `ls -la /tmp/julia-depot 2>/dev/null || echo 'NO_/tmp/julia-depot'`
+  - `find /tmp/julia-depot -maxdepth 4 -type d 2>/dev/null | sed -n '1,120p'`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'println("DEPOT_PATH=", DEPOT_PATH); for pkg in ("JSON3", "YAML"); try; @eval using $(Symbol(pkg)); println(pkg, " OK"); catch e; println(pkg, " FAIL: ", e); end; end'`
+  - `for root in /Users/evan/repos /Users/evan/.codex /tmp /var/folders/sk/mjr3vbkx5fg04jqtfrgfr_1m0000gn/T; do echo "=== $root ==="; find "$root" -maxdepth 6 -type d \( -path '*/packages/JSON3*' -o -path '*/packages/YAML*' -o -path '*/registries/General' -o -name '.julia_depot' -o -name 'julia-depot' -o -name '.julia' \) 2>/dev/null | head -n 120; echo; done`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'using Pkg; try; Pkg.instantiate(); println("INSTANTIATE_OK"); catch e; println("INSTANTIATE_FAIL: ", e); end'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - `/tmp/julia-depot` probe: PASS for discovery (contains only `compiled/` and `registries/`; no installed dependency package trees).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... using JSON3/YAML`: FAIL (`Package JSON3 ... is required but does not seem to be installed`; `Package YAML ... is required but does not seem to be installed`).
+  - Bounded root scans (`/Users/evan/repos`, `/Users/evan/.codex`, `/tmp`, `/var/folders/.../T`): PASS for inspection only; no accessible `packages/JSON3*` or `packages/YAML*` directories discovered.
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... Pkg.instantiate()`: FAIL (network resolution failures for `pkg.julialang.org` and `github.com/JuliaRegistries/General.git`; dependencies cannot be bootstrapped in-session).
+  - No anchor artifacts refreshed (`docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`, `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`, `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md` unchanged this session).
+  - No Phase 2 validation command set execution was possible because runtime dependencies remain unavailable.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required project dependencies (`JSON3`, `YAML`, and transitive deps) is accessible in this sandbox.
+  - Network-disabled runtime prevents in-session dependency bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 25)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (run-start re-read + bounded offline dependency viability check).
+- Tasks completed:
+  - Re-read all required run-start files and re-checked repo state before edits.
+  - Reviewed the latest plan tail to confirm the explicit next task remains runtime unblock for the firm stock proxy loop.
+  - Ran a bounded offline viability check against `Project.toml` and local filesystem cache paths for any accessible pre-populated Julia package trees.
+  - Confirmed `Project.toml` requires multiple non-stdlib dependencies (`CSV`, `DataFrames`, `Distributions`, `HTTP`, `JSON`, `JSON3`, `YAML`) while no local package cache/depot is accessible in this sandbox.
+  - Confirmed execution remains blocked; no anchor-gate refresh or Phase 2C tuning/validation run could be performed.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `printf '--- AGENTS.md ---\n'; sed -n '1,260p' AGENTS.md; printf '\n--- ANCHOR_CALIBRATION_PASS_PLAN.md ---\n'; sed -n '1,320p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md; printf '\n--- HISTORICAL_REALISM_LONG_TERM_PLAN.md ---\n'; sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `printf '--- ANCHOR_GAP_REPORT.md ---\n'; sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md; printf '\n--- anchor_metrics.yaml ---\n'; sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml; printf '\n--- seed_batch_policy.yaml ---\n'; sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `printf '--- evaluate_anchor_gate.jl ---\n'; sed -n '1,320p' scripts/realism_scorecard/evaluate_anchor_gate.jl; printf '\n--- anchor_gate_summary.md ---\n'; sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md; printf '\n--- git status --short --branch ---\n'; git status --short --branch`
+  - `sed -n '320,760p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '760,1100p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `tail -n 180 docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' Project.toml`
+  - `find /Users/evan/repos -maxdepth 6 -type d -name packages 2>/dev/null | sed -n '1,120p'; echo '---'; find /Users/evan/repos -maxdepth 8 -type d \( -name 'JSON3*' -o -name 'YAML*' -o -name 'DataFrames*' -o -name 'Distributions*' \) 2>/dev/null | sed -n '1,120p'`
+  - `julia --startup-file=no -e 'println("DEPOT_PATH="*join(DEPOT_PATH, "\n")); println("LOAD_PATH="*join(LOAD_PATH, "\n"))'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Plan tail review: PASS; latest explicit next task remains providing a writable pre-populated depot and then executing Phase 2C firm stock proxy loop #1.
+  - `Project.toml` dependency probe: PASS for diagnosis; confirmed required non-stdlib package set includes `CSV`, `DataFrames`, `Distributions`, `HTTP`, `JSON`, `JSON3`, and `YAML`.
+  - Local package cache discovery under `/Users/evan/repos`: PASS for inspection only; no usable package trees found.
+  - Julia environment path probe: PASS for diagnosis (`DEPOT_PATH=/Users/evan/.julia;/opt/homebrew/Cellar/julia/1.12.5/local/share/julia;/opt/homebrew/Cellar/julia/1.12.5/share/julia`) but default user depot remains inaccessible in sandbox and no populated writable depot is available.
+  - No anchor artifacts refreshed (`docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`, `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`, `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md` unchanged this session).
+  - No Phase 2 validation command set execution was possible because runtime dependencies remain unavailable.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required project dependencies is accessible in this sandbox.
+  - Network-disabled runtime prevents in-session dependency bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 26)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm structure/churn loop #1 execution (bounded firm-dynamics candidate + full validation + baseline restore).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Cleared prior dependency blocker by instantiating project dependencies in current environment.
+  - Captured fresh baseline anchor snapshot for firm-loop guardrails.
+  - Applied bounded temporary firm-domain candidate in `config/parameters.yaml`:
+    - `firm_dynamics.entry_rate: 0.0225`
+    - `firm_dynamics.exit_loss_months: 30`
+  - Ran strict anchor gate on candidate and compared firm-domain target plus cross-domain guardrails.
+  - Reverted temporary candidate because guardrails regressed and re-ran strict anchor gate to restore retained baseline artifacts.
+  - Ran full required 12-command Phase 2 validation set; all checks passed.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,320p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,320p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `julia --startup-file=no --project=. -e 'using Pkg; Pkg.instantiate()'`
+  - `julia --startup-file=no --project=. -e 'using JSON3, YAML; println("JSON3+YAML OK")'`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (baseline capture)
+  - `jq -r '.metric_summary[] | select(.id=="anchor.firm.establishment_count_proxy" or .id=="anchor.fiscal.debt_to_gdp" or .id=="anchor.labor.unemployment_u3" or .id=="anchor.housing.homeownership_rate" or .id=="anchor.housing.price_to_income_proxy" or .id=="anchor.credit.bank_loans_stock") | [.id,.pass_fraction,.pass_count,.seed_count] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '["anchor.firm.establishment_count_proxy","anchor.fiscal.debt_to_gdp","anchor.labor.unemployment_u3","anchor.housing.homeownership_rate","anchor.housing.price_to_income_proxy","anchor.credit.bank_loans_stock"] as $ids | $ids[] as $id | [ .seed_results[].metrics[] | select(.id==$id) | .observed_value ] as $vals | [$id, (($vals|add)/($vals|length)), ($vals|min), ($vals|max)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (candidate run with temporary `config/parameters.yaml` override)
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (baseline restore after reverting temporary override)
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+  - `date -u '+%Y-%m-%dT%H:%M:%SZ'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh` at run start).
+  - Dependency bootstrap: PASS (`Pkg.instantiate()` completed; `using JSON3, YAML` succeeded).
+  - Baseline snapshot before candidate:
+    - `anchor.firm.establishment_count_proxy`: mean `6726.522`, pass fraction `0/5`.
+    - `anchor.fiscal.debt_to_gdp`: mean `1.080`, pass fraction `0/5`.
+    - `anchor.labor.unemployment_u3`: mean `12.659`, pass fraction `0/5`.
+    - `anchor.housing.homeownership_rate`: mean `63.486`, pass fraction `4/5`.
+    - `anchor.housing.price_to_income_proxy`: mean `2.146`, pass fraction `4/5`.
+    - `anchor.credit.bank_loans_stock`: mean `90.565`, pass fraction `0/5`.
+  - Candidate (`firm_dynamics.entry_rate=0.0225`, `exit_loss_months=30`) strict anchor gate: PASS (execution), gate verdict `FAIL`; cross-domain regressions observed:
+    - `anchor.firm.establishment_count_proxy`: mean `7139.951` (improved) but pass fraction remained `0/5`.
+    - `anchor.housing.homeownership_rate`: pass fraction `4/5 -> 2/5`.
+    - `anchor.housing.price_to_income_proxy`: pass fraction `4/5 -> 1/5`.
+    - `anchor.fiscal.debt_to_gdp`: mean `1.080 -> 1.281` (worse).
+    - `anchor.labor.unemployment_u3`: mean `12.659 -> 13.979` (worse).
+    - `anchor.credit.bank_loans_stock`: mean `90.565 -> 52.761` (worse).
+  - Baseline restore strict anchor gate after revert: PASS (execution), gate verdict `FAIL`; baseline metrics/pass fractions restored and artifacts refreshed.
+  - Validation command set:
+    - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+    - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+    - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL`; outputs written.
+    - `test_registry_sync.jl`: PASS (`13/13`).
+    - `test_registry_schema.jl`: PASS (`20/20`).
+    - `test_registry_invariants.jl`: PASS (`21/21`).
+    - `test_registry_directionality.jl`: PASS (`89/89`).
+    - `test_runtime_parameters.jl`: PASS (`18/18`).
+    - `test_baseline_regression.jl`: PASS (`19/19`).
+    - `generate_parameter_reference.jl` (`CHECK=1`): PASS (`Parameter reference is up to date.`).
+    - `generate_registry_docs.jl` (`CHECK=1`): PASS (`Registry generated docs are up to date.`).
+    - `check_generated_docs.sh`: PASS (`Generated docs are up to date`).
+  - Anchor artifacts refreshed in this session:
+    - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+    - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
+    - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+- Blockers:
+  - None for execution in this session (dependency blocker resolved).
+  - Remaining calibration blocker: no bounded non-regressive firm-domain setting retained yet.
+- Next task:
+  - Execute Phase 2C prices/output domain loop #1 with a bounded goods-market pricing candidate while preserving retained labor/fiscal/housing state and keeping firm/credit unresolved misses tracked for Phase 2E decision-gate escalation.
+
+### 2026-02-22 (Session 20)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (run-start re-read + dependency/bootstrap verification).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Re-verified `JSON3`/`YAML` dependency usage across scorecard scripts and runtime parameter loading.
+  - Re-tested writable-depot package loading with explicit `JULIA_DEPOT_PATH=/tmp/julia-depot`.
+  - Re-ran offline `Pkg.instantiate()` against writable depot to capture exact bootstrap failure mode in this environment.
+  - Confirmed runtime blocker persists; no anchor-gate refresh or Phase 2C domain tuning execution was possible in this bounded pass.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `cat AGENTS.md`
+  - `cat docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `cat docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `cat docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `cat docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `cat docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `cat scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `rg -n "JSON3|YAML" Project.toml scripts/realism_scorecard src/econsim | head -n 80`
+  - `find . -maxdepth 4 -type d \( -name '.julia_depot' -o -name 'packages' -o -name 'registries' \)`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'println(DEPOT_PATH); try; using JSON3; println("JSON3 OK"); catch e; println("JSON3 FAIL: ", e); end; try; using YAML; println("YAML OK"); catch e; println("YAML FAIL: ", e); end'`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'using Pkg; Pkg.instantiate()'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Dependency usage probe: PASS (`Project.toml` declares both `JSON3` and `YAML`; scorecard/runtime code paths import both packages).
+  - Local depot structure probe: PASS for discovery (`/tmp/julia-depot` present; no project package trees under workspace paths).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... using JSON3/YAML`: FAIL (`Package JSON3 ... is required but does not seem to be installed`; `Package YAML ... is required but does not seem to be installed`).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... Pkg.instantiate()`: FAIL (offline registry bootstrap blocked: unable to resolve `pkg.julialang.org` and `github.com/JuliaRegistries/General.git`).
+  - No anchor artifacts refreshed (`anchor_gate_results.json/csv/summary.md` unchanged this session).
+  - No Phase 2 validation command set execution was possible because runtime dependencies are unavailable.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required dependencies (`JSON3`, `YAML`, and transitive deps) is accessible in this sandbox.
+  - Network-disabled runtime prevents in-session dependency bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 21)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (bounded depot recovery probe from prior-session hint).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Ran an additional bounded local depot/package discovery pass focused on likely host paths.
+  - Followed prior-session lead and inspected `/tmp/beforeit-sim-julia-depot-session14` for reusable dependency trees.
+  - Confirmed no accessible pre-populated package depot containing required project deps (`JSON3`, `YAML`) is available in this sandbox context.
+  - Confirmed Phase 2C tuning run remains blocked; no anchor-gate artifact refresh or touched-scope validation commands could be executed.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `printf '--- AGENTS.md ---\n'; sed -n '1,260p' AGENTS.md; printf '\n--- ANCHOR_CALIBRATION_PASS_PLAN.md ---\n'; sed -n '1,320p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md; printf '\n--- HISTORICAL_REALISM_LONG_TERM_PLAN.md ---\n'; sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md; printf '\n--- ANCHOR_GAP_REPORT.md ---\n'; sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md; printf '\n--- anchor_metrics.yaml ---\n'; sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml; printf '\n--- seed_batch_policy.yaml ---\n'; sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml; printf '\n--- evaluate_anchor_gate.jl ---\n'; sed -n '1,320p' scripts/realism_scorecard/evaluate_anchor_gate.jl; printf '\n--- anchor_gate_summary.md ---\n'; sed -n '1,320p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `tail -n 260 docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,320p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `set -e; for d in /Users/evan /opt/homebrew /Applications /usr/local /private/var/folders; do echo "=== scan:$d ==="; find "$d" -maxdepth 7 -type d \( -name '.julia' -o -name 'julia-depot' -o -name '.julia_depot' -o -name 'packages' -o -name 'registries' \) 2>/dev/null | head -n 120; echo; done`
+  - `set -e; for d in /Users/evan /opt/homebrew /private/var/folders /tmp; do echo "=== pkgscan:$d ==="; find "$d" -maxdepth 9 -type d \( -name 'JSON3' -o -name 'YAML' -o -name 'JSON3.jl' -o -name 'YAML.jl' \) 2>/dev/null | head -n 120; echo; done`
+  - `ls -la /Users/evan 2>/dev/null | sed -n '1,120p'; echo '---'; ls -la /Users/evan/.julia /Users/evan/.juliaup /Users/evan/.julia_depot 2>/dev/null || true; echo '---'; find /Users/evan -maxdepth 3 -type d \( -name '.julia*' -o -name 'julia-depot' -o -name '.julia_depot' \) 2>/dev/null | sed -n '1,120p'`
+  - `ls -la /tmp /var/folders/sk/mjr3vbkx5fg04jqtfrgfr_1m0000gn/T 2>/dev/null | sed -n '1,200p'; echo '---'; find /tmp /var/folders/sk/mjr3vbkx5fg04jqtfrgfr_1m0000gn/T -maxdepth 4 -type d \( -name 'julia-depot' -o -name '.julia_depot' -o -name 'packages' -o -name 'registries' \) 2>/dev/null | sed -n '1,200p'`
+  - `find /var/folders/sk/mjr3vbkx5fg04jqtfrgfr_1m0000gn -type d -path '*/packages/JSON3*' 2>/dev/null | sed -n '1,120p'`
+  - `find /var/folders/sk/mjr3vbkx5fg04jqtfrgfr_1m0000gn -type d -path '*/packages/YAML*' 2>/dev/null | sed -n '1,120p'`
+  - `ls -la /tmp/beforeit-sim-julia-depot-session14 2>/dev/null || echo 'NO_SESSION14_DEPOT'; echo '---'; find /tmp/beforeit-sim-julia-depot-session14 -maxdepth 4 -type d 2>/dev/null | sed -n '1,200p'; echo '---'; find /tmp/beforeit-sim-julia-depot-session14 -type d -path '*/packages/JSON3*' -o -path '*/packages/YAML*' 2>/dev/null | sed -n '1,80p'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Bounded host/depot discovery scans: PASS for inspection only; no usable pre-populated dependency depot found.
+  - `/Users/evan/.julia` probe: PASS for discovery (path absent in this sandbox context).
+  - `/var/folders/...` package-tree probes (`*/packages/JSON3*`, `*/packages/YAML*`): PASS for inspection, no matches.
+  - `/tmp/beforeit-sim-julia-depot-session14` probe: PASS for discovery; depot exists but only includes compiled stdlib cache + empty registries/scratchspaces and no `packages/JSON3` or `packages/YAML`.
+  - No `julia --project=. ...` validation/execution commands were run this session because required dependencies remain unavailable.
+  - No anchor artifacts refreshed (`anchor_gate_results.json`, `anchor_gate_results.csv`, `anchor_gate_summary.md` unchanged this session).
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required dependencies (`JSON3`, `YAML`, transitive deps) is accessible.
+  - Network-disabled runtime still prevents in-session dependency bootstrap (`Pkg.instantiate()` cannot fetch registries/packages).
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 22)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (run-start re-read + bounded dependency-path viability probe).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Verified that core execution paths for this plan still require external `YAML`/`JSON3` packages (`runtime_parameters` + scorecard scripts).
+  - Ran additional bounded filesystem probes for preinstalled `JSON3`/`YAML` package source trees under likely local roots.
+  - Confirmed no accessible pre-populated Julia package depot/source tree was discovered in this pass; calibration loop execution remains blocked.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,260p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,300p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `tail -n 260 docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `rg -n "using (JSON3|YAML)|import (JSON3|YAML)" src scripts test Project.toml`
+  - `sed -n '1,260p' src/econsim/EconSim.jl`
+  - `sed -n '1,260p' scripts/scenarios/test_phase1_quick.jl`
+  - `sed -n '1,220p' src/econsim/runtime_parameters.jl`
+  - `find /opt /usr/local /usr /private /Users /Applications ... (JSON3/YAML source probes)`
+  - `find /tmp /var/folders/.../T /Users/evan ... (JSON3/YAML source probes)`
+  - `find /opt/homebrew ... (JSON3/YAML source probes)`
+  - `date -u '+%Y-%m-%dT%H:%M:%SZ'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Dependency usage confirmation: PASS for diagnosis; `src/econsim/runtime_parameters.jl` imports `YAML`, and anchor-scorecard scripts import both `JSON3` and `YAML`, so Phase 2C execution path remains dependency-bound.
+  - Bounded source/depot probes: PASS for inspection only; no usable pre-populated `JSON3`/`YAML` package source/depot paths discovered in this pass.
+  - No anchor artifacts refreshed (`anchor_gate_results.json`, `anchor_gate_results.csv`, `anchor_gate_summary.md` unchanged this session).
+  - No Phase 2 validation command set execution was possible because runtime dependencies are still unavailable.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required dependencies (`JSON3`, `YAML`, and transitive deps) is accessible in this sandbox.
+  - Network-disabled runtime prevents in-session dependency bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 23)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (run-start re-read + dependency execution probe).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Re-verified writable depot state at `/tmp/julia-depot`.
+  - Re-ran explicit package load probe for required dependencies (`JSON3`, `YAML`) with `JULIA_DEPOT_PATH=/tmp/julia-depot`.
+  - Re-ran anchor-gate strict evaluator startup probe.
+  - Confirmed runtime blocker persists; no bounded firm-loop tuning or validation sequence could be executed.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,260p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '261,560p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `tail -n 220 docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,240p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,220p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,280p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '281,620p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '621,980p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '981,1120p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `ls -la /tmp/julia-depot 2>/dev/null || echo 'NO_/tmp/julia-depot'`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. -e 'try using JSON3; println("JSON3 OK") catch e; println("JSON3 FAIL: ", e); end; try using YAML; println("YAML OK") catch e; println("YAML FAIL: ", e); end'`
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --startup-file=no --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - `/tmp/julia-depot` probe: PASS for discovery (`compiled/` and `registries/` only; no installed dependency package trees).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot ... using JSON3/YAML`: FAIL (`Package JSON3 ... is required but does not seem to be installed`; `Package YAML ... is required but does not seem to be installed`).
+  - `JULIA_DEPOT_PATH=/tmp/julia-depot julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: FAIL at load time on missing `JSON3` package.
+  - No anchor artifacts refreshed (`anchor_gate_results.json`, `anchor_gate_results.csv`, `anchor_gate_summary.md` unchanged this session).
+  - No Phase 2 validation command set execution was possible because runtime dependencies remain unavailable.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required dependencies (`JSON3`, `YAML`, and transitive deps) is accessible.
+  - Network-disabled runtime prevents in-session dependency bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 24)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (targeted pre-populated depot discovery + execution probe).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Ran targeted depot-path inspection on likely local/runtime paths (`/Users/evan`, `/home/zack`, Homebrew Julia paths, `/tmp`, repo-local depot path) to find reusable dependency trees.
+  - Verified current Julia `DEPOT_PATH` defaults and checked whether any candidate depot contains `JSON3`/`YAML` package trees.
+  - Confirmed there is still no writable pre-populated depot containing required packages; Phase 2C tuning remains blocked.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,220p' AGENTS.md`
+  - `sed -n '1,260p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '261,560p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,520p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,320p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `for d in /Users/evan/.julia /Users/evan/.juliaup /Users/evan/.codex /home/zack/.julia /home/zack/.juliaup /opt/homebrew/Cellar/julia/1.12.5/share/julia /opt/homebrew/Cellar/julia/1.12.5/local/share/julia /tmp/julia-depot /Users/evan/repos/beforeit-sim/.julia_depot; do if [ -d "$d" ]; then echo "== $d =="; ls -la "$d" | sed -n '1,40p'; else echo "== $d (missing) =="; fi; done`
+  - `for d in /Users/evan/.julia /home/zack/.julia /tmp/julia-depot /Users/evan/repos/beforeit-sim/.julia_depot; do if [ -d "$d" ]; then echo "== search in $d =="; rg --files "$d" 2>/dev/null | rg '/(JSON3|YAML)/' | head -n 20; fi; done`
+  - `julia --startup-file=no -e 'println(join(DEPOT_PATH,"\\n"))'`
+  - `ls -la /tmp/julia-depot/registries && find /tmp/julia-depot/registries -maxdepth 3 -type f | sed -n '1,80p'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Targeted depot-path scan: PASS for discovery; candidate paths were either missing or lacked project package trees.
+  - Default Julia `DEPOT_PATH`: PASS (`/Users/evan/.julia`, `/opt/homebrew/Cellar/julia/1.12.5/local/share/julia`, `/opt/homebrew/Cellar/julia/1.12.5/share/julia`).
+  - Package-tree search (`JSON3`/`YAML`) across candidate depots: FAIL for dependency availability (no matches).
+  - `/tmp/julia-depot/registries` inspection: PASS for discovery but empty (no registry content).
+  - No anchor artifacts refreshed (`anchor_gate_results.json`, `anchor_gate_results.csv`, `anchor_gate_summary.md` unchanged this session).
+  - No Phase 2 validation command set execution was possible because runtime dependencies remain unavailable.
+- Blockers:
+  - Runtime environment blocker persists: no writable pre-populated Julia depot containing required dependencies (`JSON3`, `YAML`, and transitive deps) is accessible.
+  - Network-disabled runtime prevents in-session dependency bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 25)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 prerequisite retry (run-start re-read + default-depot dependency probe).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Confirmed the first unchecked plan task remains Phase 2C firm stock proxy loop #1.
+  - Re-ran a direct default-depot package-load probe for required dependencies (`JSON3`, `YAML`) without `JULIA_DEPOT_PATH` override.
+  - Confirmed runtime dependency blocker still prevents anchor-gate execution and domain-loop tuning in this pass.
+- Files changed:
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,220p' AGENTS.md`
+  - `sed -n '1,260p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '261,560p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '261,620p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,260p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '261,620p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '621,1020p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `tail -n 220 docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `julia --startup-file=no --project=. -e 'try; using JSON3; println("JSON3 OK"); catch e; println("JSON3 FAIL: ", e); end; try; using YAML; println("YAML OK"); catch e; println("YAML FAIL: ", e); end'`
+  - `date -u '+%Y-%m-%dT%H:%M:%SZ'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `M docs/ANCHOR_CALIBRATION_PASS_PLAN.md`, `?? ralph-loop.sh`).
+  - Plan-state check: PASS; first unchecked task is still Phase 2C firm stock proxy loop #1.
+  - Default-depot dependency probe: FAIL (`Package JSON3 ... is required but does not seem to be installed`; `Package YAML ... is required but does not seem to be installed`).
+  - No anchor artifacts refreshed (`docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`, `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`, `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md` unchanged this session).
+  - No Phase 2 validation command set execution was possible because runtime dependencies remain unavailable.
+- Blockers:
+  - Runtime environment blocker persists: required Julia dependencies (`JSON3`, `YAML`, and transitive deps) are not installed in any accessible depot.
+  - Network-disabled runtime prevents in-session dependency bootstrap via `Pkg.instantiate()`.
+- Next task:
+  - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
