@@ -266,7 +266,7 @@ Acceptance per gap:
 | Gap 2: Fiscal stock-flow debt pressure | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_20260222T223031.csv`, `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md` |
 | Gap 3: Credit demand/supply under-scaling | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260222T224126.csv`, `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md` |
 | Gap 4: Firm count under-scaling | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_20260222T225120.csv`, `docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md` |
-| Gap 5: Price-output deflation problem | open | pending | pending |
+| Gap 5: Price-output deflation problem | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_20260222T231131.csv`, `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md` |
 
 ## Phase 5C: Cross-Gap Synthesis
 
@@ -495,3 +495,48 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Start Gap 5 price-output deflation transmission diagnostics bundle.
+
+- Date: 2026-02-22
+- Scope: Phase 5 Gap 5 price-output deflation diagnostics (diagnostic-only; no retained tuning edits)
+- Gap ID: `gap5_price_output_deflation`
+- Tasks completed:
+  - Built Gap 5 instrumentation runner at `scripts/realism_scorecard/structure_gap/diagnose_gap5_price_output.jl`.
+  - Executed calibration-tier bounded orthogonal perturbation matrix (`5` scenarios × `5` seeds) separating pricing-only and demand/output-only probes.
+  - Exported monthly transmission trace and instability envelope memo.
+  - Refreshed strict scorecard artifacts and validation guards.
+- Files changed:
+  - `scripts/realism_scorecard/structure_gap/diagnose_gap5_price_output.jl`
+  - `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_20260222T231131.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap5_price_output.jl`
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - All `25` scenario/seed runs completed at calibration tier.
+  - Year-40 joint closure across inflation + nominal GDP + real GDP remained `0/5` seeds for every scenario.
+  - Best inflation uplift vs baseline across bounded probes: `+0.844` percentage points; best real-GDP uplift vs baseline: `+11.989%`.
+  - Instability envelope persisted under bounded probes (deflation-slump month share range `0.114..0.429`; nominal-overshoot month share range `0.235..0.379`).
+  - Strict scorecard pipeline completed; anchor gate verdict remained `FAIL` with refreshed artifacts.
+  - Validation guards passed: registry sync (`13/13`), registry schema (`20/20`), registry invariants (`23/23`), registry directionality (`95/95`), runtime parameters (`18/18`), baseline regression (`19/19`).
+  - Generated docs checks reported up-to-date for parameter reference and registry docs.
+- Classification decision:
+  - `structure-limited` for Gap 5 based on zero seed-level closure under bounded orthogonal probes and persistent instability-envelope behavior before anchor feasibility.
+- Blockers:
+  - none
+- Next task:
+  - Start Phase 5C cross-gap synthesis bundle (`structure_gap_coupling_matrix.md` + ranked Phase 6 intervention ordering).
