@@ -262,11 +262,11 @@ Acceptance per gap:
 
 | Gap | Status | Classification | Evidence |
 |---|---|---|---|
-| Gap 1: Labor participation/unemployment mechanism | evidence complete | rule-limited | `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_matrix_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_states_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`, `docs/realism_scorecard/artifacts/structure_gap/gap1_labor_diagnosis_summary.md` |
-| Gap 2: Fiscal stock-flow debt pressure | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_20260222T223031.csv`, `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md` |
-| Gap 3: Credit demand/supply under-scaling | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260222T224126.csv`, `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md` |
-| Gap 4: Firm count under-scaling | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_20260222T225120.csv`, `docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md` |
-| Gap 5: Price-output deflation problem | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_20260222T231131.csv`, `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md` |
+| Gap 1: Labor participation/unemployment mechanism | phase6-ready | rule-limited | `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_matrix_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_states_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`, `docs/realism_scorecard/artifacts/structure_gap/gap1_labor_diagnosis_summary.md` |
+| Gap 2: Fiscal stock-flow debt pressure | phase6-ready | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_20260222T223031.csv`, `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md` |
+| Gap 3: Credit demand/supply under-scaling | phase6-ready | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260222T224126.csv`, `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md` |
+| Gap 4: Firm count under-scaling | phase6-ready | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_20260222T225120.csv`, `docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md` |
+| Gap 5: Price-output deflation problem | phase6-ready | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_20260222T231131.csv`, `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md` |
 
 ## Phase 5C: Cross-Gap Synthesis
 
@@ -713,3 +713,32 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Phase 5 diagnostic scope is complete; move to Phase 6 implementation sequencing using approved slice specs.
+
+- Date: 2026-02-22
+- Scope: Phase 5 status reconciliation artifact set (diagnostic documentation only; no tuning or structure edits)
+- Gap ID: `phase5_status_reconciliation`
+- Tasks completed:
+  - Reconciled Gap Execution Status table with completed Phase 5D handoff artifacts.
+  - Marked all priority gaps as `phase6-ready` in loop-tracking table.
+  - Added reconciliation evidence memo for traceability.
+- Files changed:
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `docs/realism_scorecard/artifacts/structure_gap/phase5_gap_status_reconciliation_20260222T232901Z.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,220p' AGENTS.md`
+  - `sed -n '1,260p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '1,260p' docs/PHASE_2_EVALUATION_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `rg -n "\\- \\[ \\]" docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md docs/realism_scorecard/artifacts/structure_gap/structure_gap_coupling_matrix.md`
+  - `cat > docs/realism_scorecard/artifacts/structure_gap/phase5_gap_status_reconciliation_20260222T232901Z.md <<'EOF' ... EOF`
+- Exact results:
+  - Phase 5 acceptance and exit criteria remained checked and unchanged.
+  - Gap tracking statuses are now consistent with completed handoff artifacts and Phase 6 readiness.
+  - No simulation parameters, runtime config, or model logic changed.
+- Classification decision:
+  - none (documentation reconciliation bundle only; retains prior per-gap classifications).
+- Blockers:
+  - none
+- Next task:
+  - Begin Phase 6 implementation sequencing from ranked backlog item `sgap.fiscal_labor_stock_flow_coupling`.
