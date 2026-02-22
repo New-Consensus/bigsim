@@ -579,3 +579,34 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Start Phase 5D handoff pack by adding/expanding Phase 6 slice specs for remaining structure-limited gaps (credit, firm, price-output) with registry touch lists and acceptance criteria.
+
+- Date: 2026-02-22
+- Scope: Phase 5D handoff pack increment (rank-2 credit slice spec; diagnostic synthesis only)
+- Gap ID: `phase5d_credit_slice_handoff`
+- Tasks completed:
+  - Added Phase 6 slice spec for `sgap.credit_demand_supply_depth` with bounded scope and implementation steps.
+  - Declared explicit registry touch lists across parameters/rules/entities/flows/invariants/evidence.
+  - Declared pre-implementation directionality cases and bounded acceptance criteria.
+- Files changed:
+  - `docs/realism_scorecard/PHASE6_SLICE_PLAN_CREDIT_DEPTH.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,520p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '1,260p' docs/PHASE_2_EVALUATION_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `sed -n '1,260p' docs/realism_scorecard/PHASE6_SLICE_PLAN_FISCAL_LABOR.md`
+  - `sed -n '1,260p' docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md`
+  - `cat > docs/realism_scorecard/PHASE6_SLICE_PLAN_CREDIT_DEPTH.md <<'EOF' ... EOF`
+- Exact results:
+  - New handoff artifact created for backlog rank #2 (`sgap.credit_demand_supply_depth`).
+  - Slice spec includes all six required handoff items: problem statement/evidence, minimal mechanism hypothesis, registry touch list, predeclared invariants+directionality, bounded acceptance criteria, and dependency-aware sequencing context.
+  - Phase 5D acceptance remains open pending additional slice specs for remaining structure-limited gaps.
+- Classification decision:
+  - none (handoff-pack expansion only; retains prior Gap 3 classification `structure-limited`).
+- Blockers:
+  - none
+- Next task:
+  - Add `docs/realism_scorecard/PHASE6_SLICE_PLAN_FIRM_CHURN.md` for `sgap.firm_population_composition_churn` with full registry touch list and acceptance criteria.
