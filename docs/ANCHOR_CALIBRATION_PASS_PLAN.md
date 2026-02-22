@@ -38,6 +38,33 @@ Out of scope:
 1. 40-year path calibration (Phase 3).
 2. Major structure expansion (Phase 6) unless explicitly escalated as structure-gap candidate.
 
+## Autonomous Loop Contract
+
+Use this contract when running repeated autonomous executor loops against this plan.
+
+Required every loop run:
+
+1. Re-read `AGENTS.md`, this plan, and any files listed in the active task/session-log next-task line.
+2. Check repo state with `git status --short --branch` before making edits.
+3. Resume from the **first unchecked task** in plan order unless the latest session log explicitly says otherwise.
+4. Execute work end-to-end (edit -> validate -> refresh artifacts -> update plan/session log) for the active task.
+5. Run required checks for touched scope and report exact pass/fail.
+6. Commit logical chunks and push at least every 2-3 commits.
+
+Allowed stop states:
+
+1. `CONTINUE`: task progressed and next actionable task is known.
+2. `COMPLETE`: phase or plan exit criteria are satisfied.
+3. `BLOCKED`: explicit blocker prevents further progress (must name blocker + first remaining unchecked task).
+
+Loop response footer (for automation):
+
+- `LOOP_STATUS: CONTINUE | COMPLETE | BLOCKED`
+- `NEXT_TASK: <exact next unchecked task or none>`
+- `LAST_COMMIT: <hash or none>`
+- `PUSH_STATUS: <pushed / not pushed>`
+- `BLOCKER: <none or exact blocker>`
+
 ## Exit Criteria
 
 - [ ] Anchor gate passes for required metrics under calibration seed tier.
