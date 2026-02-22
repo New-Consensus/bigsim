@@ -2105,3 +2105,63 @@ Phase 2 is done when:
   - None.
 - Next task:
   - Run a fourth bounded Phase 6 stabilizer probe that tunes only `fiscal_labor_stabilizer.u3_response_gain` and `fiscal_labor_stabilizer.max_transfer_uplift` (holding retained `u3_target`, `smoothing_months`, `debt_brake_start`, and `debt_brake_full`) and retain only if hard-fail seed count improves without worsening debt-explosion incidence.
+
+### 2026-02-22 (Session 35)
+
+- Date: 2026-02-22
+- Scope: Phase 6 bounded follow-up probe #4 for stabilizer intensity controls (`fiscal_labor_stabilizer.u3_response_gain`, `fiscal_labor_stabilizer.max_transfer_uplift`) with retained-baseline restore and targeted validation.
+- Tasks completed:
+  - Re-read all run-start-required files and checked repo state before edits.
+  - Confirmed retained baseline hard-fail profile from anchor artifacts before probing.
+  - Ran a bounded three-case probe (baseline + 2 candidates) that overrode only:
+    - `fiscal_labor_stabilizer.u3_response_gain`
+    - `fiscal_labor_stabilizer.max_transfer_uplift`
+  - Candidate settings tested:
+    - `resp_a`: `u3_response_gain=1.10`, `max_transfer_uplift=0.12`
+    - `resp_b`: `u3_response_gain=1.40`, `max_transfer_uplift=0.14`
+  - Rejected both candidates because hard-fail seed count did not improve (`5`) and debt-explosion incidence did not improve (`4/5` seeds for all three cases).
+  - Restored baseline `config/parameters.yaml` and re-ran strict anchor gate to refresh retained baseline artifacts.
+  - Re-ran targeted registry/runtime guardrails and confirmed all remained green.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `rg -n "fiscal_labor_stabilizer|u3_response_gain|max_transfer_uplift|u3_target|smoothing_months|debt_brake_start|debt_brake_full" config/parameters.yaml src/econsim/types/economy.jl src/econsim/step_phases.jl`
+  - `jq -r '.generated_at,.verdict.verdict,.verdict.hard_fail_seed_count,.verdict.critical_metric_failures,.verdict.noncritical_metric_failures' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '.seed_results[] | [.seed, (.hard_fail_ids|join(","))] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - bounded probe sweep script (single shell command):
+    - backup/restore `config/parameters.yaml`
+    - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (baseline + `resp_a` + `resp_b` + retained baseline refresh)
+    - `jq` extraction from `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `jq -r '.generated_at,.verdict.verdict,.verdict.hard_fail_seed_count,.verdict.critical_metric_failures,.verdict.noncritical_metric_failures' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '.seed_results[] | [.seed, (.hard_fail_ids|join(","))] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '["anchor.fiscal.debt_to_gdp","anchor.labor.participation","anchor.labor.unemployment_u3"] as $ids | $ids[] as $id | [ .seed_results[].metrics[] | select(.id==$id) | .observed_value ] as $vals | [$id, (($vals|add)/($vals|length)), ($vals|min), ($vals|max)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+- Exact results:
+  - Probe-case summary:
+    - `baseline`: verdict `FAIL`; hard-fail seeds `5`; `participation_state_impossible=5/5`; `debt_explosion=4/5`; means: debt/GDP `1.131442865519281`, participation `58.1225`, U3 `12.704325365263411`.
+    - `resp_a` (`u3_response_gain=1.10`, `max_transfer_uplift=0.12`): verdict `FAIL`; hard-fail seeds `5`; `participation_state_impossible=5/5`; `debt_explosion=4/5`; means: debt/GDP `1.105146189333926`, participation `58.5625`, U3 `12.562400518028292`.
+    - `resp_b` (`u3_response_gain=1.40`, `max_transfer_uplift=0.14`): verdict `FAIL`; hard-fail seeds `5`; `participation_state_impossible=5/5`; `debt_explosion=4/5`; means: debt/GDP `1.1117849117751837`, participation `58.95166666666667`, U3 `12.829367657604404`.
+  - Retained baseline decision: no candidate reduced hard-fail seed count or debt-explosion incidence; baseline restored and retained.
+  - Retained-baseline strict anchor-gate refresh: PASS for execution; gate verdict remains `FAIL`.
+    - `generated_at`: `2026-02-22T18:58:18.346`
+    - `hard_fail_seed_count`: `5`
+    - `critical_metric_failures`: `3`
+    - `noncritical_metric_failures`: `8`
+    - hard-fail IDs by seed: `participation_state_impossible` on all `5/5`; `debt_explosion` on `4/5` seeds (`42,123,456,101112`).
+  - Targeted validation guards:
+    - `test_registry_sync.jl`: PASS (`13/13`).
+    - `test_registry_schema.jl`: PASS (`20/20`).
+    - `test_registry_invariants.jl`: PASS (`23/23`).
+    - `test_registry_directionality.jl`: PASS (`95/95`).
+    - `test_runtime_parameters.jl`: PASS (`18/18`).
+- Blockers:
+  - None.
+- Next task:
+  - Run a fifth bounded Phase 6 stabilizer probe that tunes only `fiscal_labor_stabilizer.u3_target` and `fiscal_labor_stabilizer.max_transfer_uplift` (holding retained `u3_response_gain`, `smoothing_months`, `debt_brake_start`, and `debt_brake_full`) and retain only if hard-fail seed count improves without worsening debt-explosion incidence.
