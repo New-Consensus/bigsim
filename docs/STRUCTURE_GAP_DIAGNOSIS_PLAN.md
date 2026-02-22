@@ -1,338 +1,328 @@
 # Structure Gap Diagnosis Plan (Phase 5)
 
-Status: Active  
-Owner: Codex + user  
-Created: 2026-02-22  
-Parent: `docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md` (Phase 5)
-
-## 1. Objective and Scope
+Date: 2026-02-22  
+Status: Ready for execution  
+Owner: Core simulator realism loop  
+Predecessor: Phase 2 Anchor Calibration Pass
 
 ## Objective
 
-Diagnose why bounded parameter/rule tuning failed to satisfy 1986 anchor realism, and convert each unresolved miss into evidence-backed structure-gap specifications that are ready for bounded Phase 6 implementation slices.
+Determine, with reproducible evidence, which unresolved anchor misses are caused by model-structure limitations (not parameter scarcity), and convert that diagnosis into an implementation-ready Phase 6 slice backlog.
+
+## Inputs (Authoritative)
+
+1. `docs/PHASE_2_EVALUATION_REPORT.md`
+2. `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+3. `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+4. `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+5. `docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`
+6. `docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+7. `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+8. `docs/realism_scorecard/HISTORICAL_SCORECARD_CONTRACT.md`
 
 ## Scope
 
 In scope:
-1. Reproduce retained anchor failures and hard-fail signatures on calibration tier.
-2. Diagnose mechanism-level failures for the prioritized structure-gap backlog.
-3. Produce per-gap evidence packages (code-path map, stock-flow map, sensitivity envelope, failure mode statement).
-4. Define Phase 6-ready slice specs with guardrails/invariants/directionality expectations.
+1. Diagnose structural failure modes for the top-priority unresolved anchor gaps.
+2. Build evidence bundles per gap (state traces, flow decomposition, sensitivity envelopes, cross-domain regression maps).
+3. Produce ranked and implementation-ready handoff for Phase 6.
 
 Out of scope:
-1. Full path calibration (Phase 3).
-2. Implementing major new mechanisms (Phase 6 execution work).
-3. Broad parameter tuning outside diagnostic experiments.
+1. Full structure implementation (Phase 6).
+2. Path calibration retuning (Phase 3).
+3. Relaxing anchor bands or lowering gate thresholds.
 
-## 2. Inputs (Authoritative)
+## Methodology
 
-- `docs/PHASE_2_EVALUATION_REPORT.md`
-- `docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`
-- `docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
-- `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
-- `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
-- `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
-- `docs/realism_scorecard/data/anchor_metrics.yaml`
-- `docs/realism_scorecard/data/seed_batch_policy.yaml`
-- Registry data:
-  - `docs/registry/data/parameters.yaml`
-  - `docs/registry/data/rules.yaml`
-  - `docs/registry/data/entities.yaml`
-  - `docs/registry/data/flows.yaml`
-  - `docs/registry/data/invariants.yaml`
-  - `docs/registry/data/evidence.yaml`
+Use the same bounded-loop discipline as Phase 2, but with diagnosis artifacts instead of tuning retention:
 
-## 3. Methodology
+1. Freeze current retained baseline and seed policy.
+2. For each gap, run a focused diagnosis batch:
+- instrument relevant states/flows
+- run bounded perturbation matrix against only mechanism-adjacent controls
+- record cross-domain side effects and hard-fail behavior
+3. Classify each gap outcome as:
+- `parameter-limited` (more bounded calibration likely sufficient)
+- `rule-limited` (existing logic path needs redesign)
+- `structure-limited` (new state/flow/rule entities required)
+4. Update ranked backlog and produce Phase 6 slice specs for structure-limited gaps.
 
-Each structure gap is diagnosed with the same five-step method:
+## Priority-Ordered Gap Backlog
 
-1. Baseline reproduction
-- Re-run strict anchor gate at calibration tier and record per-seed failure signatures.
-
-2. Mechanism decomposition
-- Trace code paths from parameter inputs to failing metrics.
-- Build stock-flow decomposition for affected subsystems.
-
-3. Local identifiability probes
-- Run bounded one-factor and paired-factor probes around retained baseline.
-- Measure sensitivity signs, magnitudes, and cross-domain side-effects.
-
-4. Failure-mode classification
-- Classify as one or more:
-  - missing state variable
-  - missing flow channel
-  - collapsed heterogeneous populations into a single knob
-  - unstable/nonlinear regime transition shape
-  - incorrect coupling between nominal/real channels
-
-5. Slice specification
-- Write a Phase 6 implementation-ready spec:
-  - candidate mechanism
-  - required registry rows
-  - invariants and directionality tests to add
-  - acceptance/rollback criteria
-
-## 4. Priority-Ordered Gap Backlog
-
-Priority order for this phase:
 1. Labor participation/unemployment mechanism
 2. Fiscal stock-flow debt pressure
 3. Credit demand/supply under-scaling
 4. Firm count under-scaling
 5. Price-output deflation problem
 
-## 5. Per-Gap Diagnostic Playbooks
+## Per-Gap Diagnostic Contract
 
-## 5.1 Gap 1: Labor Participation/Unemployment Mechanism
-
-Problem signal:
-- `anchor.labor.participation` and `anchor.labor.unemployment_u3` both fail `0/5` with persistent `participation_state_impossible` hard-fail.
-
-Diagnostic steps:
-1. Map labor state machine transitions (employed, unemployed, out-of-labor-force, caregiver/discouraged transitions).
-2. Quantify monthly transition matrices by seed over warmup and anchor window.
-3. Decompose U3 and participation into inflow/outflow contributions.
-4. Run bounded transition-rate probes and verify whether any feasible combination can move both metrics toward band simultaneously.
-5. Inspect U6-like proxy construction for structural conflation of unemployment and broader underutilization.
-
-What to measure:
-- Participation transition rates (`E->OLF`, `OLF->U`, `U->E`, etc.)
-- Job-finding and separation rates
-- Share of agents in discouraged/caregiver/underemployed-like states
-- Hard-fail trigger timing and precursor conditions
-
-Evidence to gather:
-- Per-seed transition matrix tables and plots
-- Code-path trace from labor rules to anchor metrics
-- Probe matrix showing sign and cross-domain side-effects
-
-Success criteria:
-1. Clear statement of why current labor-state structure cannot reach both participation and U3 bands without regressions.
-2. One bounded Phase 6 labor mechanism spec (state/flow additions and tests).
-
-## 5.2 Gap 2: Fiscal Stock-Flow Debt Pressure
+### Gap 1: Labor participation/unemployment mechanism
 
 Problem signal:
-- `anchor.fiscal.debt_to_gdp` fails `0/5`; `debt_explosion` persists in most/all seeds.
+- `participation_state_impossible` hard-fails on `5/5` seeds.
+- `anchor.labor.participation` and `anchor.labor.unemployment_u3` both miss critical thresholds.
 
 Diagnostic steps:
-1. Build fiscal stock-flow bridge from monthly primary balance to debt stock.
-2. Decompose deficit drivers (transfers, contracts, revenue, interest burden).
-3. Separate cyclical vs structural deficit components in anchor window.
-4. Re-evaluate stabilizer probes in terms of fiscal impulse path and debt dynamics, not only endpoint means.
-5. Identify missing debt-discipline mechanism or mis-specified coupling to labor slack.
+1. Trace monthly labor state transitions (employed/unemployed/non-participant/underutilized proxy) by seed.
+2. Decompose transition probabilities used by `job_search` and `labor_market` paths.
+3. Run bounded perturbation matrix on labor-transition controls only (no fiscal/credit edits).
+4. Detect impossible-state creation points and sequence timing.
 
 What to measure:
-- Primary deficit/GDP and interest/GDP trajectories
-- Debt accumulation identity residual checks
-- Transfer and tax elasticities to labor/output states
-- Seed-wise debt-explosion onset month
+- Transition matrix feasibility per month and seed.
+- U3/U6-like/participation joint trajectory and divergence windows.
+- Hard-fail onset month and preceding state pattern.
 
 Evidence to gather:
-- Waterfall decomposition of debt/GDP gap
-- Time-series charts for fiscal flows/stocks by seed
-- Sensitivity table for stabilizer parameters vs debt dynamics
+- `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_*.csv`
+- `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`
+- Code-path map to source functions.
 
 Success criteria:
-1. Quantified root cause of persistent debt pressure (not just observed symptom).
-2. One bounded Phase 6 fiscal mechanism spec with invariant requirements.
+- Clear root-cause path for impossible-state generation.
+- Decision whether missing labor state representation is required (yes/no).
+- Phase 6 slice candidate(s) with explicit registry touch list.
 
-## 5.3 Gap 3: Credit Demand/Supply Under-Scaling
+### Gap 2: Fiscal stock-flow debt pressure
 
 Problem signal:
-- `anchor.credit.bank_loans_stock` remains deeply below band (`0/5`), with credit-lift candidates causing housing/fiscal regressions.
+- `anchor.fiscal.debt_to_gdp` critical miss persists after 12 stabilizer probe rounds.
+- `debt_explosion` hard-fail persists on `4/5` seeds in latest retained run.
 
 Diagnostic steps:
-1. Decompose loan stock by borrower type and loan purpose (household, working capital, investment).
-2. Trace underwriting constraints and repayment flows in `credit.jl` and banking-sector code.
-3. Measure demand shortfall vs supply constraint: denied loan demand, approval rates, effective interest burden.
-4. Run segmented bounded probes (demand-side only, supply-side only, mixed) with strict guardrail tracking.
-5. Determine whether missing segmentation (product types/risk buckets) is blocking realistic scaling.
+1. Build debt stock-flow decomposition by month: primary balance, interest, transfer outlays, tax inflows, GDP denominator effects.
+2. Reproduce representative stabilizer probe deltas against retained baseline.
+3. Quantify debt sensitivity elasticities to each stabilizer control.
+4. Identify where debt control and labor stabilization objectives conflict mechanically.
 
 What to measure:
-- Loan originations, denials, amortization/prepayment flows
-- Outstanding principal composition
-- Effective LTV/DTI and underwriting rejection causes
-- Spillovers to housing affordability and firm dynamics
+- Contribution-to-change decomposition of debt/GDP.
+- Debt-brake activation profile across seeds.
+- Fiscal transfer/UI flow ratios under stress windows.
 
 Evidence to gather:
-- Credit flow Sankey/stock table per seed
-- Constraint-binding diagnostics (which constraint binds most often)
-- Probe matrix with cross-domain regression labels
+- `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_*.csv`
+- `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md`
 
 Success criteria:
-1. Clear attribution: demand insufficiency, supply throttling, or both.
-2. One Phase 6 credit-depth slice spec with explicit guardrails.
+- Explicit statement whether current fiscal rule family can satisfy debt + labor anchors jointly.
+- If not, bounded structure requirements for a new/expanded stabilizer channel.
 
-## 5.4 Gap 4: Firm Count Under-Scaling
+### Gap 3: Credit demand/supply under-scaling
 
 Problem signal:
-- `anchor.firm.establishment_count_proxy` remains `0/5`; entry/exit tuning either fails to lift enough or breaks labor/fiscal/housing/credit guardrails.
+- `anchor.credit.bank_loans_stock` remains far below band (`0/5` pass).
+- Credit-lift attempts previously regressed housing/fiscal guardrails.
 
 Diagnostic steps:
-1. Decompose firm population dynamics into entry cohorts, exits, and survivorship.
-2. Audit initialization composition vs long-run composition drift by sector/type.
-3. Quantify exit reasons (loss streak, credit, demand collapse, policy channels).
-4. Replay prior candidate sweeps and isolate causal pathways for regressions.
-5. Determine whether single global entry/exit knobs are structurally insufficient.
+1. Split loan stock by borrower type/use (working capital, household, other available segments).
+2. Audit demand-side blockage vs supply-side blockage (applications, approvals, constraints, repayment dynamics).
+3. Run bounded demand-side and supply-side perturbation matrices separately.
+4. Measure spillovers into housing prices, debt/GDP, and labor outcomes.
 
 What to measure:
-- Active firm count trajectory by type
-- Entry and exit hazard rates
-- Survival curves by cohort
-- Capacity/output contribution by firm-size bucket
+- Approval and rejection rates by segment.
+- Effective credit capacity utilization.
+- Loan creation vs amortization/destruction balance.
 
 Evidence to gather:
-- Cohort survival tables/plots
-- Firm-composition mismatch report (target vs simulated shares)
-- Guardrail impact matrix for firm probes
+- `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_*.csv`
+- `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md`
 
 Success criteria:
-1. Evidence-backed diagnosis of under-scaling mechanism.
-2. One Phase 6 composition-aware firm slice spec.
+- Quantified attribution of under-scaling to demand, supply, or both.
+- Structure decision on whether segmented credit channels are required.
 
-## 5.5 Gap 5: Price-Output Deflation Problem
+### Gap 4: Firm count under-scaling
 
 Problem signal:
-- `anchor.prices.inflation_yoy`, `anchor.output.real_gdp_level`, `anchor.output.nominal_gdp_level` all fail `0/5`; bounded candidates led to deflation persistence or implausible overshoot.
+- `anchor.firm.establishment_count_proxy` remains deeply under band (`0/5`).
+- Entry/exit tuning raises regressions in debt, labor, housing, and loans.
 
 Diagnostic steps:
-1. Build nominal-real decomposition linking demand, pricing, wages, and output.
-2. Trace markup and price-adjustment rules under low-demand regimes.
-3. Inspect inventory and investment feedback loops that amplify deflation/output collapse.
-4. Run bounded decomposition probes that isolate pricing-speed vs markup-target vs demand elasticity channels.
-5. Identify missing nominal anchor/floor mechanism and threshold nonlinearities.
+1. Decompose firm population dynamics: entries, exits, survival curves, sector composition.
+2. Map constraints linking firm churn to labor/fiscal/housing outcomes.
+3. Run bounded cohort-based entry/exit perturbations to test composition sensitivity.
+4. Test whether global scalar entry/exit controls are structurally insufficient.
 
 What to measure:
-- Price change distribution and markup distribution over time
-- Nominal demand growth vs real output growth decomposition
-- Inventory pressure, utilization, and investment response
-- Regime transition points into/out of deflationary state
+- Net firm growth components by sector and month.
+- Survival distribution and dominant exit causes.
+- Employment/credit linkage to firm-count movements.
 
 Evidence to gather:
-- Phase diagrams (inflation vs output gap)
-- Counterfactual probe traces with guardrail overlays
-- Rule-level elasticity estimates from local perturbations
+- `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_*.csv`
+- `docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md`
 
 Success criteria:
-1. Mechanistic explanation for persistent deflation-underoutput basin.
-2. One Phase 6 nominal-transmission slice spec with anti-overshoot guardrails.
+- Determination of whether composition-aware entry/exit structure is required.
+- Minimal Phase 6 slice options with expected side effects.
 
-## 6. Work Phases
+### Gap 5: Price-output deflation problem
 
-## Phase 5A: Baseline Reproduction and Instrumentation
+Problem signal:
+- Persistent deflation (`anchor.prices.inflation_yoy`) and output under-scaling (`real/nominal GDP`) in retained baseline.
+- Candidate moves either failed closure or overshot into implausible macro states.
 
-- [ ] Freeze retained baseline commit and artifact hashes.
-- [ ] Add/verify diagnostic extract scripts for transition matrices, stock-flow decomposition, and per-seed time-series exports.
-- [ ] Produce `phase5_baseline_packet` artifact bundle.
+Diagnostic steps:
+1. Decompose price-setting pipeline: demand elasticity, markup rules, inventory response, wage-cost pass-through.
+2. Decompose output dynamics: demand, investment, labor utilization, firm capacity.
+3. Run bounded orthogonal perturbations (pricing-only vs demand/output-only) to isolate transmission paths.
+4. Identify missing stabilizing nominal-demand anchor(s), if any.
 
-## Phase 5B: Gap 1 + Gap 2 (Labor/Fiscal core hard-fail pair)
+What to measure:
+- Inflation component contributions (markup, demand, inventory pressure).
+- Real vs nominal output divergence drivers.
+- Overshoot/undershoot thresholds and instability regions.
 
-- [ ] Execute labor mechanism diagnostics.
-- [ ] Execute fiscal stock-flow diagnostics.
-- [ ] Publish combined hard-fail causality memo.
+Evidence to gather:
+- `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_*.csv`
+- `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md`
 
-## Phase 5C: Gap 3 (Credit)
+Success criteria:
+- Demonstrated reason current price-output architecture cannot hit bands under bounded settings.
+- Candidate structure augmentations prioritized for Phase 6.
 
-- [ ] Execute credit demand/supply decomposition diagnostics.
-- [ ] Publish under-scaling attribution memo.
+## Autonomous Loop Contract
 
-## Phase 5D: Gap 4 (Firms)
+Loop objective:
+- Complete one diagnostic bundle per backlog gap, retain only evidence-backed conclusions, and keep baseline reproducibility intact.
 
-- [ ] Execute composition/churn diagnostics.
-- [ ] Publish firm under-scaling memo.
+Run-start required reads:
+1. `AGENTS.md`
+2. `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+3. `docs/PHASE_2_EVALUATION_REPORT.md`
+4. `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
 
-## Phase 5E: Gap 5 (Prices/Output)
+Loop steps:
+1. Pick highest-priority gap not yet marked complete.
+2. Generate/update instrumentation scripts and artifact outputs for that gap.
+3. Execute bounded diagnostic runs at calibration tier (`20000` households, `920` firms, seeds `42,123,456,789,101112`).
+4. Refresh anchor gate artifact snapshot for comparability.
+5. Run required validation guards.
+6. Append session log with exact commands/results.
+7. Mark gap status (`open`, `diagnosing`, `evidence complete`, `phase6-ready`).
 
-- [ ] Execute nominal-real transmission diagnostics.
-- [ ] Publish deflation-basin memo.
+Hard constraints:
+1. No broad parameter retune campaigns; diagnostics only.
+2. No changes to anchor target bands or pass thresholds.
+3. No one-seed conclusions; all decisions must reference 5-seed behavior.
+4. No retention of changes that fail invariants/directionality unless explicitly labeled as exploratory and reverted.
 
-## Phase 5F: Synthesis and Phase 6 Handoff Pack
-
-- [ ] Consolidate all gap findings into ranked implementation-ready specs.
-- [ ] Produce final Phase 5 decision note (ready/not-ready for Phase 6 implementation).
-
-## 7. Autonomous Loop Contract
-
-Use this contract when running repeated autonomous executor loops against this plan.
-
-Required every loop run:
-1. Re-read `AGENTS.md`, this plan, and files listed in the latest session-log next task.
-2. Check repo state with `git status --short --branch` before edits.
-3. Resume from first unchecked task unless session log explicitly overrides.
-4. Execute work end-to-end for one bounded diagnostic slice (instrument -> run -> artifact -> update docs/logs).
-5. Run required validation commands for touched scope and report exact pass/fail.
-6. Commit/push in logical chunks at least every 2-3 commits.
-
-Allowed stop states:
-1. `CONTINUE`: progress made; next task explicit.
-2. `COMPLETE`: all Phase 5 exit criteria met.
-3. `BLOCKED`: explicit blocker named plus first remaining unchecked task.
+Required validations per loop:
+1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+4. `julia --project=. test/test_registry_sync.jl`
+5. `julia --project=. test/test_registry_schema.jl`
+6. `julia --project=. test/test_registry_invariants.jl`
+7. `julia --project=. test/test_registry_directionality.jl`
+8. `julia --project=. test/test_runtime_parameters.jl`
+9. `julia --project=. test/test_baseline_regression.jl`
+10. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+11. `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+12. `scripts/ci/check_generated_docs.sh`
 
 Loop response footer (for automation):
-- `LOOP_STATUS: CONTINUE | COMPLETE | BLOCKED`
-- `NEXT_TASK: <exact next unchecked task or none>`
-- `LAST_COMMIT: <hash or none>`
-- `PUSH_STATUS: <pushed / not pushed>`
-- `BLOCKER: <none or exact blocker>`
+- `STATUS: OK|BLOCKED|DONE`
+- `GAP: <gap_id>`
+- `EVIDENCE: <artifact paths>`
+- `DECISION: <classification + rationale>`
+- `NEXT: <single next action>`
 
-## 8. Required Validation Set
+## Work Phases
 
-Run after relevant code/registry/script changes:
-1. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
-2. `julia --project=. test/test_registry_sync.jl`
-3. `julia --project=. test/test_registry_schema.jl`
-4. `julia --project=. test/test_registry_invariants.jl`
-5. `julia --project=. test/test_registry_directionality.jl`
-6. `julia --project=. test/test_runtime_parameters.jl`
-7. `julia --project=. test/test_baseline_regression.jl`
-8. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+## Phase 5A: Diagnostic Harness Setup
 
-For docs/diagnostic-only loops with no runtime/registry/code changes, run at minimum:
-1. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
-2. Any diagnostic extract script(s) modified in that loop.
+Deliverables:
+1. Artifact directory scaffold: `docs/realism_scorecard/artifacts/structure_gap/`
+2. Gap-level template files for trace outputs and summary memos.
+3. Minimal helper scripts for standardized decomposition exports.
 
-## 9. Exit Criteria (Phase 5 Complete)
+Acceptance:
+- [ ] All five gaps have artifact templates and runner stubs.
 
-Phase 5 is complete when all are true:
-1. Each priority gap has a completed diagnostic dossier with reproduced evidence.
-2. Each gap has a root-cause classification tied to specific code paths and flow identities.
-3. Each gap has at least one bounded Phase 6 slice spec with explicit invariants/directionality additions.
-4. Cross-gap dependency map is documented (what must be implemented first).
-5. Phase 6 handoff package is published and approved.
+## Phase 5B: Gap-by-Gap Diagnosis
 
-## 10. Deliverables
+Execution order:
+1. Labor
+2. Fiscal
+3. Credit
+4. Firm
+5. Price-output
 
-Required artifacts:
-1. `docs/realism_scorecard/PHASE5_BASELINE_PACKET.md`
-2. `docs/realism_scorecard/PHASE5_GAP1_LABOR_DIAGNOSIS.md`
-3. `docs/realism_scorecard/PHASE5_GAP2_FISCAL_DIAGNOSIS.md`
-4. `docs/realism_scorecard/PHASE5_GAP3_CREDIT_DIAGNOSIS.md`
-5. `docs/realism_scorecard/PHASE5_GAP4_FIRMS_DIAGNOSIS.md`
-6. `docs/realism_scorecard/PHASE5_GAP5_PRICES_OUTPUT_DIAGNOSIS.md`
-7. `docs/realism_scorecard/PHASE5_STRUCTURE_SLICE_SPECS.md`
-8. `docs/realism_scorecard/PHASE5_PHASE6_HANDOFF.md`
+Acceptance per gap:
+- [ ] Required measurements exported.
+- [ ] Cross-domain spillovers documented.
+- [ ] Classification assigned (`parameter-limited`, `rule-limited`, `structure-limited`).
+- [ ] Phase 6 implication written.
 
-## 11. Handoff Specification for Phase 6
+## Phase 5C: Cross-Gap Synthesis
 
-Phase 6 must receive, per selected slice:
-1. Problem statement tied to failed anchors/hard-fails and seed evidence.
-2. Minimal mechanism proposal (new state(s), flow(s), rule(s)).
-3. Exact code touch-list (files/functions).
-4. Registry touch-list across all six registries.
-5. New/updated invariants with expected bounds and severity.
-6. New/updated directionality cases with expected sign and test envelope.
-7. Acceptance tests and rollback triggers.
-8. Dependency order across slices (for example labor/fiscal before credit/firms before price/output refinements).
+Deliverables:
+1. Coupling matrix showing which mechanisms co-drive which anchor misses.
+2. Ranked structure intervention candidates with complexity and expected impact.
+3. Dependency-aware execution sequence for Phase 6.
 
-Phase 6 entry gate:
-1. At least one approved slice spec for Gap 1 or Gap 2.
-2. No unresolved ambiguity on root-cause classification for the first slice.
-3. Validation baseline green on retained branch before implementation starts.
+Acceptance:
+- [ ] Coupling matrix complete and traceable to artifacts.
+- [ ] Ranking justified with measured evidence.
 
-## 12. Session Log (Kickoff)
+## Phase 5D: Phase 6 Handoff Pack
 
-### 2026-02-22
+Deliverables:
+1. `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md` update (finalized).
+2. One Phase 6 slice spec per approved structure-limited gap (or explicit defer rationale).
+3. Registry touch lists and predeclared invariants/directionality additions.
 
-- Created Phase 5 structure-gap diagnosis execution plan.
-- Next task: Phase 5A baseline reproduction and instrumentation packet.
+Acceptance:
+- [ ] Each approved slice has objective, bounded scope, touch list, and acceptance criteria.
+
+## Exit Criteria (Phase 5 Complete)
+
+Phase 5 is complete when all of the following are true:
+- [ ] Every priority gap has a completed evidence bundle.
+- [ ] Every priority gap has an explicit classification and rationale.
+- [ ] At least one Phase 6 slice spec is implementation-ready for the top-ranked structure-limited gap.
+- [ ] Cross-gap coupling matrix and ranked backlog are finalized.
+- [ ] Validation gates remain green in retained baseline state.
+- [ ] Session log in this plan records exact commands and outputs for each loop session.
+
+## Deliverables
+
+Required Phase 5 artifacts:
+1. `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_*.csv`
+2. `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_*.csv`
+3. `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_*.csv`
+4. `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_*.csv`
+5. `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_*.csv`
+6. `docs/realism_scorecard/artifacts/structure_gap/structure_gap_coupling_matrix.md`
+7. `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md` (updated)
+8. `docs/realism_scorecard/PHASE6_SLICE_PLAN_<GAP>.md` files for approved slices
+
+## Handoff Specification to Phase 6
+
+Phase 6 must receive, for each structure-limited gap:
+1. Problem statement with anchor evidence and failure mode windows by seed.
+2. Minimal mechanism hypothesis (new state/flow/rule) and why parameter tuning cannot substitute.
+3. Explicit registry touch list (`parameters`, `rules`, `entities`, `flows`, `invariants`, `evidence`).
+4. Predeclared directionality cases and invariant additions.
+5. Bounded acceptance criteria and anti-regression guardrails.
+6. Ordered implementation dependencies across slices.
+
+Phase 6 may begin only after:
+- At least one top-ranked structure-limited gap has a complete slice plan satisfying all six handoff items.
+
+## Session Log Template
+
+- Date:
+- Scope:
+- Gap ID:
+- Tasks completed:
+- Files changed:
+- Commands run:
+- Exact results:
+- Classification decision:
+- Blockers:
+- Next task:
