@@ -264,7 +264,7 @@ Acceptance per gap:
 |---|---|---|---|
 | Gap 1: Labor participation/unemployment mechanism | evidence complete | rule-limited | `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_matrix_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_states_20260222T221928.csv`, `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`, `docs/realism_scorecard/artifacts/structure_gap/gap1_labor_diagnosis_summary.md` |
 | Gap 2: Fiscal stock-flow debt pressure | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_20260222T223031.csv`, `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md` |
-| Gap 3: Credit demand/supply under-scaling | open | pending | pending |
+| Gap 3: Credit demand/supply under-scaling | evidence complete | structure-limited | `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260222T224126.csv`, `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md` |
 | Gap 4: Firm count under-scaling | open | pending | pending |
 | Gap 5: Price-output deflation problem | open | pending | pending |
 
@@ -410,3 +410,46 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Start Gap 3 credit demand/supply under-scaling decomposition bundle.
+
+- Date: 2026-02-22
+- Scope: Phase 5 Gap 3 credit demand/supply diagnostics (diagnostic-only; no retained tuning edits)
+- Gap ID: `gap3_credit_demand_supply_under_scaling`
+- Tasks completed:
+  - Built Gap 3 instrumentation runner at `scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`.
+  - Executed calibration-tier bounded credit perturbation matrix with separate demand-side and supply-side probes (`5` scenarios × `5` seeds).
+  - Exported monthly credit segment pipeline trace and spillover/classification memo.
+  - Refreshed strict scorecard artifacts and validation guards.
+- Files changed:
+  - `scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+  - `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260222T224126.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - All `25` scenario/seed runs completed at calibration tier.
+  - Year-40 bank-loans anchor feasibility remained `0/5` across every scenario; mean Year-40 loan stock remained ~`0.018..0.023` billion vs anchor band `430..600` billion.
+  - Best demand-side loan-stock uplift vs baseline was `0.588%`; best supply-side uplift was `4.179%`.
+  - Loan creation and destruction remained tightly coupled (baseline means: `loans_created=448759.720`, `loan_destruction=412807.251`), limiting net stock accumulation.
+  - Strict scorecard pipeline completed; anchor gate verdict remained `FAIL` with refreshed artifacts.
+  - Validation guards passed: registry sync (`13/13`), registry schema (`20/20`), registry invariants (`23/23`), registry directionality (`95/95`), runtime parameters (`18/18`), baseline regression (`19/19`).
+  - Generated docs checks reported up-to-date for parameter reference and registry docs.
+- Classification decision:
+  - `structure-limited` for Gap 3 based on persistent credit anchor failure across all seeds under bounded demand-only and supply-only perturbations, with both channels constrained and no seed-level closure.
+- Blockers:
+  - none
+- Next task:
+  - Start Gap 4 firm-count under-scaling decomposition bundle.
