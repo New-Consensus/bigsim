@@ -1,6 +1,6 @@
 # Realism Registry Reference
 
-> **Generated**: 2026-02-21 05:47:07
+> **Generated**: 2026-02-22 12:30:28
 > **Source of truth**: `docs/registry/data/*.yaml`
 > **Generator**: `scripts/registry/generate_registry_docs.jl`
 
@@ -10,12 +10,12 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 
 | Registry | Data file | Rows |
 |---|---|---|
-| Parameter Registry | parameters.yaml | 309 |
-| Rule Registry | rules.yaml | 48 |
+| Parameter Registry | parameters.yaml | 316 |
+| Rule Registry | rules.yaml | 49 |
 | Entity Registry | entities.yaml | 12 |
 | Flow Registry | flows.yaml | 37 |
-| Invariant Registry | invariants.yaml | 16 |
-| Evidence Registry | evidence.yaml | 24 |
+| Invariant Registry | invariants.yaml | 18 |
+| Evidence Registry | evidence.yaml | 26 |
 
 ## Parameter Registry
 
@@ -143,6 +143,13 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | param.firm_dynamics.min_unemployment_for_entry | firm_dynamics.min_unemployment_for_entry | Float64 | index | derived | active | core-model | 1 | 1 | 2 | 2026-02-20 |
 | param.firm_dynamics.startup_capital | firm_dynamics.startup_capital | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 2 | 2026-02-20 |
 | param.firm_dynamics.startup_cash | firm_dynamics.startup_cash | Float64 | usd_month | wage_scaled | active | core-model | 1 | 1 | 2 | 2026-02-20 |
+| param.fiscal_labor_stabilizer.debt_brake_full | fiscal_labor_stabilizer.debt_brake_full | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-22 |
+| param.fiscal_labor_stabilizer.debt_brake_start | fiscal_labor_stabilizer.debt_brake_start | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-22 |
+| param.fiscal_labor_stabilizer.enabled | fiscal_labor_stabilizer.enabled | Bool | index | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-22 |
+| param.fiscal_labor_stabilizer.max_transfer_uplift | fiscal_labor_stabilizer.max_transfer_uplift | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-22 |
+| param.fiscal_labor_stabilizer.smoothing_months | fiscal_labor_stabilizer.smoothing_months | Int | months | derived | active | core-model | 1 | 1 | 1 | 2026-02-22 |
+| param.fiscal_labor_stabilizer.u3_response_gain | fiscal_labor_stabilizer.u3_response_gain | Float64 | ratio | dimensionless | active | core-model | 5 | 2 | 1 | 2026-02-22 |
+| param.fiscal_labor_stabilizer.u3_target | fiscal_labor_stabilizer.u3_target | Float64 | ratio | dimensionless | active | core-model | 1 | 1 | 1 | 2026-02-22 |
 | param.foreclosure.fire_sale_price_impact | foreclosure.fire_sale_price_impact | Float64 | usd_month | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.foreclosure.max_monthly_price_impact | foreclosure.max_monthly_price_impact | Float64 | months | wage_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
 | param.foreclosure.reo_discount | foreclosure.reo_discount | Float64 | index | population_scaled | active | unassigned | 0 | 0 | 0 | 2026-02-20 |
@@ -340,7 +347,7 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | rule.backbone.housing_goods_phase | Step 9b-12 Housing/Goods | src/econsim/step_phases.jl::housing_and_goods_phase! | 6 | 9 | 1 | 2 | core-model |
 | rule.backbone.production_phase | Step 3-5f Production | src/econsim/step_phases.jl::production_phase! | 0 | 0 | 1 | 0 | core-model |
 | rule.backbone.profit_investment_phase | Step 13-14 Profit/Investment | src/econsim/step_phases.jl::profit_and_investment_phase! | 5 | 6 | 1 | 2 | core-model |
-| rule.backbone.stabilizer_accounting_phase | Step 15-17 Stabilizer/Accounting | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 2 | core-model |
+| rule.backbone.stabilizer_accounting_phase | Step 15-17 Stabilizer/Accounting | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 3 | core-model |
 | rule.backbone.wage_labor_phase | Step 6-7b Wage/Labor | src/econsim/step_phases.jl::wage_and_labor_phase! | 7 | 6 | 1 | 2 | core-model |
 | rule.credit.credit_cycle_procyclicality | Credit and Investment Rules | src/econsim/presets/real_us_economy.jl::update_credit_cycle! | 4 | 6 | 1 | 1 | core-model |
 | rule.credit.loan_servicing_pressure | Credit and Investment Rules | src/econsim/credit.jl::process_loan_payments! | 4 | 3 | 1 | 2 | core-model |
@@ -354,9 +361,10 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | rule.firm.entry_exit_dynamics | Firm Dynamics Rules | src/econsim/dynamics/firm_dynamics.jl::run_firm_dynamics! | 6 | 7 | 1 | 2 | core-model |
 | rule.fiscal.contractor_stimulus_channel | Fiscal and Transfer Rules | src/econsim/step_phases.jl::housing_and_goods_phase! | 0 | 0 | 1 | 1 | core-model |
 | rule.fiscal.discretionary_checks_ppp | Fiscal and Transfer Rules | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 1 | core-model |
-| rule.fiscal.government_flow_allocation | Fiscal and Transfer Rules | src/econsim/step_phases.jl::fiscal_phase! | 0 | 0 | 1 | 2 | core-model |
-| rule.fiscal.means_tested_transfers | Fiscal and Transfer Rules | src/econsim/step.jl::process_government_transfers! | 0 | 0 | 1 | 2 | core-model |
-| rule.fiscal.ui_automatic_stabilizer | Fiscal and Transfer Rules | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 1 | core-model |
+| rule.fiscal.government_flow_allocation | Fiscal and Transfer Rules | src/econsim/step_phases.jl::fiscal_phase! | 0 | 0 | 2 | 4 | core-model |
+| rule.fiscal.labor_slack_debt_brake_stabilizer | Fiscal and Transfer Rules | src/econsim/step_phases.jl::fiscal_phase! | 2 | 3 | 2 | 3 | core-model |
+| rule.fiscal.means_tested_transfers | Fiscal and Transfer Rules | src/econsim/step.jl::process_government_transfers! | 0 | 0 | 1 | 3 | core-model |
+| rule.fiscal.ui_automatic_stabilizer | Fiscal and Transfer Rules | src/econsim/step_phases.jl::stabilizer_and_accounting_phase! | 0 | 0 | 1 | 2 | core-model |
 | rule.goods.desired_consumption | Goods and Demand Rules | src/econsim/markets/goods_market.jl::calculate_desired_consumption | 0 | 0 | 1 | 0 | core-model |
 | rule.goods.inventory_depreciation | Goods and Demand Rules | src/econsim/dynamics/inventory_dynamics.jl::apply_inventory_depreciation! | 3 | 0 | 1 | 1 | core-model |
 | rule.goods.inventory_replenishment | Goods and Demand Rules | src/econsim/dynamics/inventory_dynamics.jl::update_all_production_targets! | 3 | 1 | 1 | 1 | core-model |
@@ -380,7 +388,7 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | rule.labor.job_search_matching | Labor Rules | src/econsim/markets/job_search.jl::run_job_search! | 3 | 2 | 1 | 1 | core-model |
 | rule.labor.job_search_wage_posting | Labor Rules | src/econsim/markets/job_search.jl::update_posted_wages! | 3 | 2 | 1 | 1 | core-model |
 | rule.labor.layoff_throttling | Labor Rules | src/econsim/markets/labor_market.jl::process_layoffs! | 3 | 2 | 1 | 1 | core-model |
-| rule.labor.participation_transitions | Labor Rules | src/econsim/step.jl::process_labor_transitions! | 1 | 0 | 1 | 1 | core-model |
+| rule.labor.participation_transitions | Labor Rules | src/econsim/step.jl::process_labor_transitions! | 1 | 0 | 2 | 2 | core-model |
 | rule.labor.reservation_wage_decay | Labor Rules | src/econsim/dynamics/wage_dynamics.jl::update_reservation_wages! | 3 | 2 | 1 | 1 | core-model |
 | rule.labor.wage_pressure_from_slack | Labor Rules | src/econsim/dynamics/wage_dynamics.jl::update_firm_wages! | 3 | 2 | 1 | 2 | core-model |
 
@@ -455,6 +463,8 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | inv.fiscal.household_wealth.non_negative | run | P0 | test/test_registry_invariants.jl::test_household_wealth_non_negative | 1.0e-8 | 1 | 5 | 2 |
 | inv.fiscal.stock_flow.government_channel_reconciliation | step | P1 | test/test_registry_invariants.jl::test_gov_spending_flow_reconciliation | 0.1 | 1 | 4 | 1 |
 | inv.fiscal.stock_flow.government_debt_recurrence | step | P1 | test/test_registry_invariants.jl::test_government_debt_recurrence | 0.01 | 1 | 4 | 1 |
+| inv.fiscal.stock_flow.stabilizer_multiplier_bounds | step | P1 | test/test_registry_invariants.jl::test_stabilizer_multiplier_bounds | 1.0e-10 | 1 | 2 | 1 |
+| inv.fiscal.stock_flow.stabilizer_transfer_reconciliation | step | P1 | test/test_registry_invariants.jl::test_stabilizer_transfer_reconciliation | 1.0e-8 | 2 | 3 | 2 |
 | inv.housing.metrics.homeownership_bounds | step | P1 | test/test_registry_invariants.jl::test_housing_homeownership_bounds | 1.0e-10 | 2 | 2 | 2 |
 | inv.housing.metrics.rent_growth_bounds | step | P2 | test/test_registry_invariants.jl::test_housing_rent_growth_bounds | 1.0e-10 | 2 | 3 | 3 |
 | inv.housing.stock_flow.mortgage_debt_sync | run | P1 | test/test_registry_invariants.jl::test_housing_mortgage_debt_sync | 1.0e-6 | 3 | 2 | 2 |
@@ -478,6 +488,8 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | ev.fiscal.2024.contractor_stimulus_assumption | paper | low | 2001-2024 | Contractor stimulus response under high unemployment | 4 | 1 |
 | ev.fiscal.2024.govt_flow_channel_mix | government_report | low | 2010-2024 | Government spending channel mix for payroll, grants, contracts, and transfers | 5 | 2 |
 | ev.fiscal.2024.sector_employment_shares | dataset | medium | 2019-2024 | US employment shares for government, nonprofit, and religious sectors | 4 | 2 |
+| ev.fiscal.2026.auto_stabilizer_response_envelope | paper | low | 1980-2025 | Automatic stabilizer response envelope for labor-slack transfer support | 4 | 4 |
+| ev.fiscal.2026.debt_brake_guardrail_assumption | paper | low | 1980-2025 | Debt-brake guardrail assumption for fiscal-labor stabilizer | 2 | 2 |
 | ev.housing.2024.homeownership_affordability | dataset | medium | 2000-2024 | Homeownership and affordability anchors | 5 | 3 |
 | ev.housing.2024.mortgage_foreclosure_pipeline | government_report | medium | 2005-2024 | Mortgage-rate and foreclosure-pipeline envelope | 8 | 3 |
 | ev.housing.2024.price_cycle_dynamics | historical_series | medium | 1987-2024 | Housing price-cycle dynamics and wealth effects | 15 | 3 |

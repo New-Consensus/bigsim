@@ -65,6 +65,29 @@ function test_government_debt_recurrence(history)
     return true, 0, 0.0, 0.0
 end
 
+function test_stabilizer_transfer_reconciliation(history)
+    for (idx, m) in enumerate(history)
+        if m.govt_flow_transfers < -1e-8 || m.govt_flow_transfers > m.government_spending + 1e-8
+            return false, idx, m.govt_flow_transfers, m.government_spending
+        end
+    end
+    return true, 0, 0.0, 0.0
+end
+
+function test_stabilizer_multiplier_bounds(history, max_transfer_uplift::Float64)
+    isfinite(max_transfer_uplift) || return false, 0, max_transfer_uplift, 0.0, 0.0
+    max_transfer_uplift >= 0.0 || return false, 0, max_transfer_uplift, 0.0, 0.0
+    lower = 0.0
+    upper = 1.0 + max_transfer_uplift
+    for (idx, m) in enumerate(history)
+        transfer_share = m.government_spending > 0 ? (m.govt_flow_transfers / m.government_spending) : 0.0
+        if transfer_share < lower - 1e-10 || transfer_share > upper + 1e-6
+            return false, idx, transfer_share, lower, upper
+        end
+    end
+    return true, 0, 0.0, lower, upper
+end
+
 function test_household_wealth_non_negative(economy)
     minimum_wealth = minimum(h.wealth for h in economy.households)
     return minimum_wealth >= -1e-8, minimum_wealth
@@ -217,6 +240,8 @@ end
         expected_ids = Set([
             "inv.fiscal.stock_flow.government_channel_reconciliation",
             "inv.fiscal.stock_flow.government_debt_recurrence",
+            "inv.fiscal.stock_flow.stabilizer_transfer_reconciliation",
+            "inv.fiscal.stock_flow.stabilizer_multiplier_bounds",
             "inv.fiscal.household_wealth.non_negative",
             "inv.labor.metrics.participation_identity",
             "inv.labor.metrics.unemployment_consistency",
@@ -261,6 +286,22 @@ end
 
         if !ok_debt
             @info "Debt recurrence failure" debt_idx debt_expected debt_actual
+        end
+
+        ok_stabilizer_flow, stabilizer_flow_idx, stabilizer_transfers, stabilizer_spending = test_stabilizer_transfer_reconciliation(history)
+        @test ok_stabilizer_flow
+
+        if !ok_stabilizer_flow
+            @info "Stabilizer transfer reconciliation failure" stabilizer_flow_idx stabilizer_transfers stabilizer_spending
+        end
+
+        max_transfer_uplift = runtime.step_kwargs.fiscal_labor_stabilizer_params.max_transfer_uplift
+        ok_stabilizer_bounds, stabilizer_bounds_idx, stabilizer_transfer_share, stabilizer_lower, stabilizer_upper =
+            test_stabilizer_multiplier_bounds(history, max_transfer_uplift)
+        @test ok_stabilizer_bounds
+
+        if !ok_stabilizer_bounds
+            @info "Stabilizer multiplier bounds failure" stabilizer_bounds_idx stabilizer_transfer_share stabilizer_lower stabilizer_upper
         end
 
         ok_wealth, minimum_wealth = test_household_wealth_non_negative(economy)

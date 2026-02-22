@@ -136,6 +136,7 @@
 - evidence_ids:
     - "ev.stimulus.2024.ui_stabilizer_defaults"
     - "ev.stimulus.2021.checks_ppp_crisis_programs"
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
   outputs:
     - "state.government.debt"
     - "state.fed.balance_sheet"
@@ -152,6 +153,7 @@
     - "More forceful stabilizers reduce demand-collapse persistence in deep slumps."
   inputs:
     - "stimulus.*"
+    - "fiscal_labor_stabilizer.*"
     - "fed.*"
     - "qe.*"
     - "bailout.*"
@@ -435,6 +437,8 @@
 - evidence_ids:
     - "ev.fiscal.2024.govt_flow_channel_mix"
     - "ev.fiscal.2024.sector_employment_shares"
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
+    - "ev.fiscal.2026.debt_brake_guardrail_assumption"
   outputs:
     - "state.government.spending_flows"
   id: "rule.fiscal.government_flow_allocation"
@@ -447,12 +451,15 @@
   phase: "Fiscal and Transfer Rules"
   expected_directions:
     - "Reweighting government shares changes demand transmission channels."
+    - "Higher fiscal-labor stabilizer response gain shifts more fiscal flow into transfer channels during labor slack."
   inputs:
     - "economy.sector_params.govt_*_share"
+    - "fiscal_labor_stabilizer.*"
   function_path: "src/econsim/step_phases.jl::fiscal_phase!"
 - evidence_ids:
     - "ev.transfer.2024.eitc_schedule"
     - "ev.transfer.2024.snap_program_design"
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
   outputs:
     - "state.households.transfer_income"
     - "metric.transfer_outlays"
@@ -470,9 +477,11 @@
     - "transfer.eitc_*"
     - "transfer.snap_*"
     - "transfer.medicaid_*"
+    - "fiscal_labor_stabilizer.*"
   function_path: "src/econsim/step.jl::process_government_transfers!"
 - evidence_ids:
     - "ev.stimulus.2024.ui_stabilizer_defaults"
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
   outputs:
     - "state.households.ui_income"
     - "state.government.debt"
@@ -491,7 +500,37 @@
     - "stimulus.ui_replacement_rate"
     - "stimulus.ui_weeks"
     - "stimulus.ui_payroll_tax_rate"
+    - "fiscal_labor_stabilizer.*"
   function_path: "src/econsim/step_phases.jl::stabilizer_and_accounting_phase!"
+- evidence_ids:
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
+    - "ev.fiscal.2026.debt_brake_guardrail_assumption"
+    - "ev.labor.2024.participation_transition_assumptions"
+  outputs:
+    - "state.households.transfer_income"
+    - "state.households.ui_income"
+  id: "rule.fiscal.labor_slack_debt_brake_stabilizer"
+  intent: "Computes a bounded, smoothed transfer/UI uplift from labor slack and debt brake conditions."
+  owner: "core-model"
+  touched_entities:
+    - "entity.government.fiscal_authority"
+    - "entity.household.worker_household"
+  touched_flows:
+    - "flow.government_to_household.transfer"
+    - "flow.government_to_household.transfer_program"
+    - "flow.government_to_household.ui_benefit"
+  failure_modes:
+    - "Unbounded uplift can cause debt instability and violate fiscal guardrails."
+    - "Over-aggressive brake can suppress stabilization in deep labor slack."
+  phase: "Fiscal and Transfer Rules"
+  expected_directions:
+    - "Higher U3 response gain raises transfer/UI uplift while debt brake is inactive."
+    - "Lower debt-brake threshold reduces uplift under high debt pressure."
+  inputs:
+    - "fiscal_labor_stabilizer.*"
+    - "stimulus.ui_*"
+    - "transfer.*"
+  function_path: "src/econsim/step_phases.jl::fiscal_phase!"
 - outputs:
     - "state.households.desired_consumption"
     - "metric.consumption"
@@ -1035,6 +1074,7 @@
   function_path: "src/econsim/markets/labor_market.jl::process_layoffs!"
 - evidence_ids:
     - "ev.labor.2024.participation_transition_assumptions"
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
   outputs:
     - "state.households.labor_status"
     - "metric.labor_force_participation"
@@ -1049,8 +1089,10 @@
   phase: "Labor Rules"
   expected_directions:
     - "Higher discouraged-worker transition rates lower measured labor-force participation."
+    - "Higher fiscal-labor stabilizer response can reduce participation collapse in labor-slack episodes."
   inputs:
     - "labor_force.*"
+    - "fiscal_labor_stabilizer.u3_response_gain"
   function_path: "src/econsim/step.jl::process_labor_transitions!"
 - evidence_ids:
     - "ev.labor.2024.downward_wage_rigidity"

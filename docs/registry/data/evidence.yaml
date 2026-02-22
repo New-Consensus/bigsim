@@ -55,6 +55,44 @@
   era_start: 2001
   era_end: 2024
   title: "Contractor stimulus response under high unemployment"
+- value_or_range: "Automatic-transfer/UI uplift envelopes typically map to moderate recession support (roughly +5% to +40%) before debt guardrails bind."
+  mapped_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
+    - "rule.fiscal.means_tested_transfers"
+    - "rule.fiscal.ui_automatic_stabilizer"
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+  confidence: "low"
+  source_type: "paper"
+  id: "ev.fiscal.2026.auto_stabilizer_response_envelope"
+  measurement_definition: "Bounded response envelope for labor-slack-linked fiscal stabilizer intensity."
+  notes: "Assumption-first evidence row: envelope combines macro automatic-stabilizer literature with model safety bounds to avoid runaway amplification."
+  geography: "US"
+  mapped_param_ids:
+    - "param.fiscal_labor_stabilizer.max_transfer_uplift"
+    - "param.fiscal_labor_stabilizer.smoothing_months"
+    - "param.fiscal_labor_stabilizer.u3_response_gain"
+    - "param.fiscal_labor_stabilizer.u3_target"
+  citation: "CBO and IMF automatic stabilizer elasticity literature, mapped to reduced-form monthly simulator controls."
+  era_start: 1980
+  era_end: 2025
+  title: "Automatic stabilizer response envelope for labor-slack transfer support"
+- value_or_range: "Debt guardrails start tapering above high but plausible stress zones and fully bind only in extreme debt states."
+  mapped_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+  confidence: "low"
+  source_type: "paper"
+  id: "ev.fiscal.2026.debt_brake_guardrail_assumption"
+  measurement_definition: "Debt-ratio brake schedule used to taper transfer uplift as debt/GDP rises."
+  notes: "Explicit assumption row: designed to preserve stabilizer responsiveness at moderate debt while preventing explosive debt feedback in prolonged slumps."
+  geography: "US"
+  mapped_param_ids:
+    - "param.fiscal_labor_stabilizer.debt_brake_start"
+    - "param.fiscal_labor_stabilizer.debt_brake_full"
+  citation: "Model governance assumption combining high-debt fiscal-space evidence with simulator-specific hard-fail guardrails."
+  era_start: 1980
+  era_end: 2025
+  title: "Debt-brake guardrail assumption for fiscal-labor stabilizer"
 - value_or_range: "Phase-in and phase-out rates vary by filing status/children (roughly high single-digit to low-40% rates)."
   mapped_rule_ids:
     - "rule.fiscal.means_tested_transfers"

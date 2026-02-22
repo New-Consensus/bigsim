@@ -89,6 +89,7 @@ export StockMarketParams
 
 # Phase 13: Labor Force Participation
 export LaborForceParams
+export FiscalLaborStabilizerParams
 
 # Government Transfer Programs
 export TransferParams

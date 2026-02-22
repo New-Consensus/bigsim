@@ -51,6 +51,39 @@
   linked_rule_ids:
     - "rule.backbone.stabilizer_accounting_phase"
 
+- id: "inv.fiscal.stock_flow.stabilizer_transfer_reconciliation"
+  scope: "step"
+  severity: "P1"
+  expression_description: "Transfer channel flow must remain non-negative and cannot exceed total government spending."
+  test_path: "test/test_registry_invariants.jl::test_stabilizer_transfer_reconciliation"
+  tolerance: 1.0e-8
+  failure_message: "Fiscal-labor stabilizer produced transfer flow outside feasible [0, government_spending] bounds."
+  linked_entity_ids:
+    - "entity.government.fiscal_authority"
+    - "entity.household.worker_household"
+  linked_flow_ids:
+    - "flow.government_to_household.transfer"
+    - "flow.government_to_household.transfer_program"
+    - "flow.government_to_household.ui_benefit"
+  linked_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+
+- id: "inv.fiscal.stock_flow.stabilizer_multiplier_bounds"
+  scope: "step"
+  severity: "P1"
+  expression_description: "Fiscal-labor stabilizer multiplier must stay within [1, 1 + max_transfer_uplift]."
+  test_path: "test/test_registry_invariants.jl::test_stabilizer_multiplier_bounds"
+  tolerance: 1.0e-10
+  failure_message: "Fiscal-labor stabilizer multiplier left configured bounds."
+  linked_entity_ids:
+    - "entity.government.fiscal_authority"
+  linked_flow_ids:
+    - "flow.government_to_household.transfer"
+    - "flow.government_to_household.ui_benefit"
+  linked_rule_ids:
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+
 - id: "inv.resume.checkpoint_replay.deterministic_metrics"
   scope: "resume"
   severity: "P1"

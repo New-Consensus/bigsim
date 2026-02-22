@@ -29,6 +29,7 @@ const RUNTIME_PARAMETER_SPECS = (
     (group = "foreclosure", key = :foreclosure_params, type = ForeclosureParams),
     (group = "stimulus", key = :stimulus_params, type = StimulusParams),
     (group = "labor_force", key = :labor_force_params, type = LaborForceParams),
+    (group = "fiscal_labor_stabilizer", key = :fiscal_labor_stabilizer_params, type = FiscalLaborStabilizerParams),
     (group = "transfer", key = :transfer_params, type = TransferParams),
     (group = "nonprofit", key = :nonprofit_params, type = NonprofitParams),
 )
@@ -145,6 +146,12 @@ const RUNTIME_RANGE_CONSTRAINTS = Dict{String, NamedTuple{(:min, :max), Tuple{Un
     "labor_force.discouraged_to_unemployed_random" => (min = 0.0, max = 1.0),
     "labor_force.max_layoff_rate" => (min = 0.0, max = 1.0),
     "labor_force.contractor_layoff_dampening" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.u3_target" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.u3_response_gain" => (min = 0.0, max = 100.0),
+    "fiscal_labor_stabilizer.debt_brake_start" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.debt_brake_full" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.max_transfer_uplift" => (min = 0.0, max = 5.0),
+    "fiscal_labor_stabilizer.smoothing_months" => (min = 1.0, max = 240.0),
     "transfer.eitc_income_threshold" => (min = 0.0, max = 10.0),
     "transfer.eitc_max_benefit_rate" => (min = 0.0, max = 1.0),
     "transfer.eitc_phase_out_start" => (min = 0.0, max = 10.0),
@@ -222,6 +229,13 @@ function _validate_cross_field_constraints!(param_map::Dict{Symbol, Any})
     if !(0.99 <= flow_share_sum <= 1.01)
         throw(ArgumentError(
             "economy.sector_params government flow shares must sum to 1.0; got $flow_share_sum."
+        ))
+    end
+
+    stabilizer = param_map[:fiscal_labor_stabilizer_params]
+    if stabilizer.debt_brake_full <= stabilizer.debt_brake_start
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_brake_full must exceed debt_brake_start; got $(stabilizer.debt_brake_full) <= $(stabilizer.debt_brake_start)."
         ))
     end
 end

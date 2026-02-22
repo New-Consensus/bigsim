@@ -100,6 +100,24 @@ const DEFAULT_FISCAL_CASES = SensitivityCase[
         expected_direction = :positive,
         description = "Higher contracts share should increase allocated government contract flow.",
     ),
+    SensitivityCase(
+        case_id = "fiscal.stabilizer_u3_response_gain_transfers",
+        rule_id = "rule.fiscal.labor_slack_debt_brake_stabilizer",
+        parameter_id = "param.fiscal_labor_stabilizer.u3_response_gain",
+        runtime_path = "fiscal_labor_stabilizer.u3_response_gain",
+        metric_field = :govt_flow_transfers,
+        expected_direction = :positive,
+        description = "Higher stabilizer U3 response gain should increase transfer-channel fiscal flow.",
+    ),
+    SensitivityCase(
+        case_id = "fiscal.stabilizer_debt_brake_start_transfers",
+        rule_id = "rule.fiscal.labor_slack_debt_brake_stabilizer",
+        parameter_id = "param.fiscal_labor_stabilizer.debt_brake_start",
+        runtime_path = "fiscal_labor_stabilizer.debt_brake_start",
+        metric_field = :govt_flow_transfers,
+        expected_direction = :positive,
+        description = "Later debt-brake onset should preserve more transfer flow before tapering.",
+    ),
 ]
 
 const DEFAULT_LABOR_CASES = SensitivityCase[

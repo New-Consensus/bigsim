@@ -186,6 +186,25 @@ These represent ~\$870B/year in real-world transfers that act as automatic stabi
 end
 
 """
+    FiscalLaborStabilizerParams
+
+Phase 6 scaffold parameters for a bounded fiscal-labor coupling mechanism.
+
+The multiplier raises transfer intensity when U-3 slack is high, then applies
+a debt brake as debt/GDP rises. This is routed through existing transfer/UI
+pipelines without creating new untracked spending channels.
+"""
+@kwdef struct FiscalLaborStabilizerParams
+    enabled::Bool = true
+    u3_target::Float64 = 0.03                 # Slack target for activating stabilizer uplift
+    u3_response_gain::Float64 = 0.8           # Transfer uplift sensitivity per 1.0 U3 gap
+    debt_brake_start::Float64 = 0.15          # Start tapering uplift above 15% debt/GDP
+    debt_brake_full::Float64 = 0.60           # Fully suppress uplift at 60% debt/GDP
+    max_transfer_uplift::Float64 = 0.10       # Cap uplift at +10% above baseline transfers
+    smoothing_months::Int = 6                 # EMA horizon for multiplier smoothing
+end
+
+"""
     EconomyParams
 
 Core parameters for economy initialization and simulation.

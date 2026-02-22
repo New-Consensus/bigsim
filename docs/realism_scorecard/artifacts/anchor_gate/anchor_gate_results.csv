@@ -1,61 +1,61 @@
 seed,hard_fail_triggered,metric_id,label,severity,simulator_metric,status,pass,observed_value,target_value,acceptable_min,acceptable_max,deviation_from_band
-42,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,12.538474248618622,7.0,6.3,7.7,4.838474248618621
-42,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,48.09054569081997,11.4781,9.5,13.5,34.59054569081997
-42,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,59.24416666666667,65.2417,64.5,66.0,-5.255833333333328
-42,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-4.292162844117592,1.9503,1.0,3.2,-5.292162844117592
-42,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,6716.42923739893,8832.6113,8200.0,9500.0,-1483.5707626010699
-42,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3267.892919634612,4579.6325,4300.0,4850.0,-1032.107080365388
-42,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,1.0993209613233335,0.4576,0.4,0.52,0.5793209613233334
-42,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,12.487703744499628,8.9242,8.0,9.8,2.6877037444996272
-42,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,6337.507109408335,14170.25,13000.0,15500.0,-6662.492890591665
-42,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,true,63.623749999999994,63.775,62.5,65.0,0.0
-42,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,true,2.1579049574089826,1.8183,1.4,2.3,0.0
-42,true,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,122.92459703856609,513.3189,430.0,600.0,-307.0754029614339
-123,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,13.028797349925908,7.0,6.3,7.7,5.328797349925908
-123,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,48.99974756200542,11.4781,9.5,13.5,35.49974756200542
-123,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,58.51458333333334,65.2417,64.5,66.0,-5.985416666666659
-123,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-3.7477240800627243,1.9503,1.0,3.2,-4.747724080062724
-123,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,6972.562286129073,8832.6113,8200.0,9500.0,-1227.437713870927
-123,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3423.7578898660818,4579.6325,4300.0,4850.0,-876.2421101339182
-123,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,1.1169352605804923,0.4576,0.4,0.52,0.5969352605804923
-123,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,13.129414107071803,8.9242,8.0,9.8,3.329414107071802
-123,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,7234.003220875001,14170.25,13000.0,15500.0,-5765.996779124999
-123,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,false,61.968333333333334,63.775,62.5,65.0,-0.5316666666666663
-123,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,true,2.1646640222285236,1.8183,1.4,2.3,0.0
-123,true,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,83.25907344215307,513.3189,430.0,600.0,-346.74092655784693
-456,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,13.954036521734848,7.0,6.3,7.7,6.2540365217348475
-456,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,49.82471978106972,11.4781,9.5,13.5,36.32471978106972
-456,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,58.220833333333324,65.2417,64.5,66.0,-6.279166666666676
-456,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-4.491235994046013,1.9503,1.0,3.2,-5.491235994046013
-456,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,6565.899392926419,8832.6113,8200.0,9500.0,-1634.1006070735812
-456,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3180.5966106922538,4579.6325,4300.0,4850.0,-1119.4033893077462
-456,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,1.1367360909376583,0.4576,0.4,0.52,0.6167360909376582
-456,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,12.287170332571764,8.9242,8.0,9.8,2.487170332571763
-456,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,6652.681523595835,14170.25,13000.0,15500.0,-6347.318476404165
-456,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,true,64.76,63.775,62.5,65.0,0.0
-456,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,false,2.444410234490076,1.8183,1.4,2.3,0.1444102344900764
-456,true,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,84.60848136859319,513.3189,430.0,600.0,-345.3915186314068
-789,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,11.54444454226377,7.0,6.3,7.7,3.84444454226377
-789,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,47.38245608008753,11.4781,9.5,13.5,33.88245608008753
-789,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,59.37499999999998,65.2417,64.5,66.0,-5.125000000000021
-789,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-4.018721644997621,1.9503,1.0,3.2,-5.018721644997621
-789,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,6381.638162832539,8832.6113,8200.0,9500.0,-1818.361837167461
-789,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3112.2837444357906,4579.6325,4300.0,4850.0,-1187.7162555642094
-789,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,0.97888442060789,0.4576,0.4,0.52,0.45888442060789003
-789,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,11.592018571691751,8.9242,8.0,9.8,1.7920185716917505
-789,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,6595.649962933334,14170.25,13000.0,15500.0,-6404.350037066666
-789,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,true,64.33583333333333,63.775,62.5,65.0,0.0
-789,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,true,1.893686423630461,1.8183,1.4,2.3,0.0
-789,true,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,88.57018575125528,513.3189,430.0,600.0,-341.4298142487447
-101112,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,12.22829231903952,7.0,6.3,7.7,4.52829231903952
-101112,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,47.47378318616819,11.4781,9.5,13.5,33.97378318616819
-101112,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,59.71583333333333,65.2417,64.5,66.0,-4.784166666666671
-101112,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-3.6790931654948893,1.9503,1.0,3.2,-4.679093165494889
-101112,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,7291.735024141098,8832.6113,8200.0,9500.0,-908.2649758589023
-101112,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3584.976719222686,4579.6325,4300.0,4850.0,-715.0232807773141
-101112,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,1.067950312714211,0.4576,0.4,0.52,0.5479503127142109
-101112,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,13.349164570740014,8.9242,8.0,9.8,3.549164570740013
-101112,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,6812.770114929165,14170.25,13000.0,15500.0,-6187.229885070835
-101112,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,true,62.74458333333333,63.775,62.5,65.0,0.0
-101112,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,true,2.0700059931380697,1.8183,1.4,2.3,0.0
+42,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,13.047321156305047,7.0,6.3,7.7,5.347321156305047
+42,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,48.42972684449262,11.4781,9.5,13.5,34.92972684449262
+42,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,59.17125000000001,65.2417,64.5,66.0,-5.328749999999992
+42,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-4.334452937130953,1.9503,1.0,3.2,-5.334452937130953
+42,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,6688.613060445708,8832.6113,8200.0,9500.0,-1511.3869395542924
+42,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3252.381097165972,4579.6325,4300.0,4850.0,-1047.6189028340282
+42,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,1.1447697332220874,0.4576,0.4,0.52,0.6247697332220874
+42,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,12.454552807079386,8.9242,8.0,9.8,2.6545528070793853
+42,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,6330.503233537499,14170.25,13000.0,15500.0,-6669.496766462501
+42,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,true,64.34500000000001,63.775,62.5,65.0,0.0
+42,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,false,2.7882116468037315,1.8183,1.4,2.3,0.48821164680373164
+42,true,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,122.92447431212024,513.3189,430.0,600.0,-307.07552568787975
+123,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,14.325967450507022,7.0,6.3,7.7,6.625967450507022
+123,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,50.13905106808452,11.4781,9.5,13.5,36.63905106808452
+123,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,58.06833333333333,65.2417,64.5,66.0,-6.431666666666672
+123,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-3.557652399219851,1.9503,1.0,3.2,-4.557652399219851
+123,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,6741.948573682022,8832.6113,8200.0,9500.0,-1458.0514263179784
+123,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3319.349585928323,4579.6325,4300.0,4850.0,-980.650414071677
+123,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,1.214442925440861,0.4576,0.4,0.52,0.6944429254408611
+123,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,13.105029501948527,8.9242,8.0,9.8,3.3050295019485265
+123,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,7213.992146958332,14170.25,13000.0,15500.0,-5786.007853041668
+123,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,true,64.09166666666668,63.775,62.5,65.0,0.0
+123,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,false,2.8936305633960493,1.8183,1.4,2.3,0.5936305633960495
+123,true,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,84.21366646519185,513.3189,430.0,600.0,-345.78633353480814
+456,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,13.1590478611754,7.0,6.3,7.7,5.4590478611754
+456,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,49.398495336712664,11.4781,9.5,13.5,35.898495336712664
+456,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,58.14416666666667,65.2417,64.5,66.0,-6.3558333333333294
+456,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-4.638305604139852,1.9503,1.0,3.2,-5.638305604139852
+456,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,6579.165038651914,8832.6113,8200.0,9500.0,-1620.834961348086
+456,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3182.4469203518606,4579.6325,4300.0,4850.0,-1117.5530796481394
+456,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,1.1397563353125284,0.4576,0.4,0.52,0.6197563353125284
+456,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,12.287199266553797,8.9242,8.0,9.8,2.4871992665537963
+456,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,6739.729695133334,14170.25,13000.0,15500.0,-6260.270304866666
+456,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,false,65.28708333333334,63.775,62.5,65.0,0.28708333333334224
+456,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,false,2.405682544787889,1.8183,1.4,2.3,0.1056825447878893
+456,true,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,85.48723926273051,513.3189,430.0,600.0,-344.5127607372695
+789,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,11.442733984545747,7.0,6.3,7.7,3.7427339845457466
+789,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,46.878317931969114,11.4781,9.5,13.5,33.378317931969114
+789,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,59.870000000000005,65.2417,64.5,66.0,-4.6299999999999955
+789,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-4.156644898994446,1.9503,1.0,3.2,-5.156644898994446
+789,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,6495.445953793143,8832.6113,8200.0,9500.0,-1704.5540462068566
+789,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3161.945010745385,4579.6325,4300.0,4850.0,-1138.054989254615
+789,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,0.9639791077556437,0.4576,0.4,0.52,0.44397910775564364
+789,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,11.608105534446631,8.9242,8.0,9.8,1.8081055344466304
+789,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,6579.641103800001,14170.25,13000.0,15500.0,-6420.358896199999
+789,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,true,64.32875,63.775,62.5,65.0,0.0
+789,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,true,1.953960478086169,1.8183,1.4,2.3,0.0
+789,true,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,88.82496891646444,513.3189,430.0,600.0,-341.17503108353554
+101112,true,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,13.141464877510444,7.0,6.3,7.7,5.441464877510444
+101112,true,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,48.2143309832717,11.4781,9.5,13.5,34.7143309832717
+101112,true,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,59.50833333333333,65.2417,64.5,66.0,-4.991666666666667
+101112,true,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-3.5630234672841685,1.9503,1.0,3.2,-4.563023467284168
+101112,true,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,7106.402180303971,8832.6113,8200.0,9500.0,-1093.5978196960286
+101112,true,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3500.9885487978863,4579.6325,4300.0,4850.0,-799.0114512021137
+101112,true,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,1.139760739423305,0.4576,0.4,0.52,0.6197607394233049
+101112,true,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,13.344266169055814,8.9242,8.0,9.8,3.5442661690558133
+101112,true,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,6691.703117733334,14170.25,13000.0,15500.0,-6308.296882266666
+101112,true,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,true,62.873749999999994,63.775,62.5,65.0,0.0
+101112,true,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,true,1.853683755496988,1.8183,1.4,2.3,0.0
 101112,true,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,73.46194748539104,513.3189,430.0,600.0,-356.538052514609

@@ -2061,6 +2061,144 @@
   units: "usd_month"
   type: "Float64"
   default_source: "code_generated"
+- runtime_group: "fiscal_labor_stabilizer"
+  runtime_path: "fiscal_labor_stabilizer.debt_brake_full"
+  plausible_max: 20.0
+  evidence_ids:
+    - "ev.fiscal.2026.debt_brake_guardrail_assumption"
+  linked_invariant_ids:
+    - "inv.fiscal.stock_flow.stabilizer_multiplier_bounds"
+  status: "active"
+  scaling_class: "dimensionless"
+  assumption_note: "Debt-brake full-bind point sets where labor-slack transfer uplift is fully tapered to protect fiscal solvency."
+  id: "param.fiscal_labor_stabilizer.debt_brake_full"
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+  last_reviewed: "2026-02-22"
+  plausible_min: 0.0
+  units: "ratio"
+  type: "Float64"
+  default_source: "code_generated"
+- runtime_group: "fiscal_labor_stabilizer"
+  runtime_path: "fiscal_labor_stabilizer.debt_brake_start"
+  plausible_max: 20.0
+  evidence_ids:
+    - "ev.fiscal.2026.debt_brake_guardrail_assumption"
+  linked_invariant_ids:
+    - "inv.fiscal.stock_flow.stabilizer_multiplier_bounds"
+  status: "active"
+  scaling_class: "dimensionless"
+  assumption_note: "Debt-brake onset defines when high debt starts tapering transfer/UI uplift from labor-slack support."
+  id: "param.fiscal_labor_stabilizer.debt_brake_start"
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+  last_reviewed: "2026-02-22"
+  plausible_min: 0.0
+  units: "ratio"
+  type: "Float64"
+  default_source: "code_generated"
+- runtime_group: "fiscal_labor_stabilizer"
+  runtime_path: "fiscal_labor_stabilizer.enabled"
+  plausible_max: 1.0
+  evidence_ids:
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
+  linked_invariant_ids:
+    - "inv.fiscal.stock_flow.stabilizer_multiplier_bounds"
+  status: "active"
+  scaling_class: "dimensionless"
+  assumption_note: "Master toggle for bounded fiscal-labor coupling routed through existing transfer and UI channels."
+  id: "param.fiscal_labor_stabilizer.enabled"
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+  last_reviewed: "2026-02-22"
+  plausible_min: 0.0
+  units: "index"
+  type: "Bool"
+  default_source: "code_generated"
+- runtime_group: "fiscal_labor_stabilizer"
+  runtime_path: "fiscal_labor_stabilizer.max_transfer_uplift"
+  plausible_max: 5.0
+  evidence_ids:
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
+  linked_invariant_ids:
+    - "inv.fiscal.stock_flow.stabilizer_multiplier_bounds"
+  status: "active"
+  scaling_class: "dimensionless"
+  assumption_note: "Upper bound on transfer/UI uplift to prevent unstable debt amplification while preserving recession cushioning."
+  id: "param.fiscal_labor_stabilizer.max_transfer_uplift"
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+  last_reviewed: "2026-02-22"
+  plausible_min: 0.0
+  units: "ratio"
+  type: "Float64"
+  default_source: "code_generated"
+- runtime_group: "fiscal_labor_stabilizer"
+  runtime_path: "fiscal_labor_stabilizer.smoothing_months"
+  plausible_max: 240.0
+  evidence_ids:
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
+  linked_invariant_ids:
+    - "inv.fiscal.stock_flow.stabilizer_multiplier_bounds"
+  status: "active"
+  scaling_class: "derived"
+  assumption_note: "Smoothing horizon dampens month-to-month policy oscillation in transfer and UI uplift."
+  id: "param.fiscal_labor_stabilizer.smoothing_months"
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+  last_reviewed: "2026-02-22"
+  plausible_min: 1.0
+  units: "months"
+  type: "Int"
+  default_source: "code_generated"
+- runtime_group: "fiscal_labor_stabilizer"
+  runtime_path: "fiscal_labor_stabilizer.u3_response_gain"
+  plausible_max: 100.0
+  evidence_ids:
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
+  linked_invariant_ids:
+    - "inv.fiscal.stock_flow.stabilizer_multiplier_bounds"
+    - "inv.fiscal.stock_flow.stabilizer_transfer_reconciliation"
+  status: "active"
+  scaling_class: "dimensionless"
+  assumption_note: "Labor-slack response gain controls how strongly transfers/UI rise when U3 exceeds target."
+  id: "param.fiscal_labor_stabilizer.u3_response_gain"
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fiscal.government_flow_allocation"
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+    - "rule.fiscal.means_tested_transfers"
+    - "rule.fiscal.ui_automatic_stabilizer"
+    - "rule.labor.participation_transitions"
+  last_reviewed: "2026-02-22"
+  plausible_min: 0.0
+  units: "ratio"
+  type: "Float64"
+  default_source: "code_generated"
+- runtime_group: "fiscal_labor_stabilizer"
+  runtime_path: "fiscal_labor_stabilizer.u3_target"
+  plausible_max: 1.0
+  evidence_ids:
+    - "ev.fiscal.2026.auto_stabilizer_response_envelope"
+  linked_invariant_ids:
+    - "inv.fiscal.stock_flow.stabilizer_multiplier_bounds"
+  status: "active"
+  scaling_class: "dimensionless"
+  assumption_note: "U3 anchor target for entering labor-slack transfer support regime."
+  id: "param.fiscal_labor_stabilizer.u3_target"
+  owner: "core-model"
+  linked_rule_ids:
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
+  last_reviewed: "2026-02-22"
+  plausible_min: 0.0
+  units: "ratio"
+  type: "Float64"
+  default_source: "code_generated"
 - runtime_group: "foreclosure"
   runtime_path: "foreclosure.fire_sale_price_impact"
   plausible_max: 1.0
@@ -2141,10 +2279,10 @@
   id: "param.housing_market.appreciation_volatility"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2167,10 +2305,10 @@
   id: "param.housing_market.base_appreciation"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2193,10 +2331,10 @@
   id: "param.housing_market.base_price_to_income"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2219,10 +2357,10 @@
   id: "param.housing_market.bubble_growth_threshold"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2245,10 +2383,10 @@
   id: "param.housing_market.bubble_years_trigger"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2271,10 +2409,10 @@
   id: "param.housing_market.crash_duration_years_max"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2297,10 +2435,10 @@
   id: "param.housing_market.crash_duration_years_min"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2323,10 +2461,10 @@
   id: "param.housing_market.crash_floor"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: -1.0
@@ -2349,10 +2487,10 @@
   id: "param.housing_market.crash_magnitude_mean"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: -1.0
@@ -2375,10 +2513,10 @@
   id: "param.housing_market.crash_magnitude_std"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2401,10 +2539,10 @@
   id: "param.housing_market.crash_prob_base"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2427,10 +2565,10 @@
   id: "param.housing_market.foreclosure_months"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2453,10 +2591,10 @@
   id: "param.housing_market.home_purchase_rate"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2479,10 +2617,10 @@
   id: "param.housing_market.homeownership_rate"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2505,10 +2643,10 @@
   id: "param.housing_market.housing_turnover_rate"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2531,10 +2669,10 @@
   id: "param.housing_market.initial_ltv_mean"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2557,10 +2695,10 @@
   id: "param.housing_market.initial_ltv_std"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2583,10 +2721,10 @@
   id: "param.housing_market.ltv_seasoning_rate"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2609,10 +2747,10 @@
   id: "param.housing_market.min_down_payment_pct"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2635,10 +2773,10 @@
   id: "param.housing_market.min_employment_months_to_buy"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2661,10 +2799,10 @@
   id: "param.housing_market.momentum_persistence"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2687,10 +2825,10 @@
   id: "param.housing_market.mortgage_rate"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2713,10 +2851,10 @@
   id: "param.housing_market.mortgage_term_years"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2739,10 +2877,10 @@
   id: "param.housing_market.price_to_income_bubble"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2765,10 +2903,10 @@
   id: "param.housing_market.recovery_years"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2791,10 +2929,10 @@
   id: "param.housing_market.speculation_momentum"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2817,10 +2955,10 @@
   id: "param.housing_market.wealth_effect_loss_mult"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2843,10 +2981,10 @@
   id: "param.housing_market.wealth_effect_mpc"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.housing.price_bubble_crash_dynamics"
-    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.mortgage_burden_and_delinquency"
     - "rule.housing.mortgage_pool_refresh"
+    - "rule.housing.price_bubble_crash_dynamics"
+    - "rule.housing.renter_to_owner_flow"
     - "rule.housing.wealth_effect_on_demand"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
@@ -2866,8 +3004,8 @@
   id: "param.inventory.depreciation_rate"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.goods.inventory_replenishment"
     - "rule.goods.inventory_depreciation"
+    - "rule.goods.inventory_replenishment"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2886,8 +3024,8 @@
   id: "param.inventory.max_months"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.goods.inventory_replenishment"
     - "rule.goods.inventory_depreciation"
+    - "rule.goods.inventory_replenishment"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -2906,8 +3044,8 @@
   id: "param.inventory.min_demand_fraction"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.goods.inventory_replenishment"
     - "rule.goods.inventory_depreciation"
+    - "rule.goods.inventory_replenishment"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"
@@ -2926,8 +3064,8 @@
   id: "param.inventory.min_months"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.goods.inventory_replenishment"
     - "rule.goods.inventory_depreciation"
+    - "rule.goods.inventory_replenishment"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -2946,8 +3084,8 @@
   id: "param.inventory.production_adjustment_speed"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.goods.inventory_replenishment"
     - "rule.goods.inventory_depreciation"
+    - "rule.goods.inventory_replenishment"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2966,8 +3104,8 @@
   id: "param.inventory.production_buffer"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.goods.inventory_replenishment"
     - "rule.goods.inventory_depreciation"
+    - "rule.goods.inventory_replenishment"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -2986,8 +3124,8 @@
   id: "param.inventory.replenishment_speed"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.goods.inventory_replenishment"
     - "rule.goods.inventory_depreciation"
+    - "rule.goods.inventory_replenishment"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -3006,8 +3144,8 @@
   id: "param.inventory.target_months"
   owner: "core-model"
   linked_rule_ids:
-    - "rule.goods.inventory_replenishment"
     - "rule.goods.inventory_depreciation"
+    - "rule.goods.inventory_replenishment"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "months"
@@ -4445,8 +4583,8 @@
   id: "param.stimulus.stimulus_unemployment_trigger"
   owner: "unassigned"
   linked_rule_ids:
-    - "rule.fiscal.ui_automatic_stabilizer"
     - "rule.fiscal.discretionary_checks_ppp"
+    - "rule.fiscal.ui_automatic_stabilizer"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "index"
@@ -5338,8 +5476,8 @@
   id: "param.wage.downward_stickiness"
   owner: "unassigned"
   linked_rule_ids:
-    - "rule.labor.wage_pressure_from_slack"
     - "rule.labor.reservation_wage_decay"
+    - "rule.labor.wage_pressure_from_slack"
   last_reviewed: "2026-02-20"
   plausible_min: 0.0
   units: "ratio"

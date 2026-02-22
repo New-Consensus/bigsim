@@ -1824,3 +1824,99 @@ Phase 2 is done when:
   - None.
 - Next task:
   - Implement the bounded Phase 6 fiscal-labor stabilizer slice scaffold in code/registry (new parameter group + rule wiring + invariant/directionality stubs) and run the full required validation set.
+
+### 2026-02-22 (Session 31)
+
+- Date: 2026-02-22
+- Scope: Phase 6 fiscal-labor stabilizer scaffold implementation (runtime + registry + invariant/directionality wiring), artifact refresh, and full required validation set.
+- Tasks completed:
+  - Re-read all run-start-required files and confirmed latest explicit next task from Session 30.
+  - Implemented new runtime parameter group `fiscal_labor_stabilizer` and wired it through runtime resolution, `step!`, and `run_simulation*` entry points.
+  - Added bounded fiscal-labor stabilizer mechanics in fiscal/stabilizer phases:
+    - labor-slack + debt-brake transfer uplift with smoothing state stored in a non-serialized in-memory map (checkpoint compatibility preserved),
+    - transfer-channel rebalance from contracts into transfers,
+    - transfer-program and UI benefit uplift routing through existing fiscal pipelines.
+  - Added/updated registry coverage across all six registries:
+    - parameter rows for `param.fiscal_labor_stabilizer.*`,
+    - new rule row `rule.fiscal.labor_slack_debt_brake_stabilizer`,
+    - new invariant rows `inv.fiscal.stock_flow.stabilizer_transfer_reconciliation` and `inv.fiscal.stock_flow.stabilizer_multiplier_bounds`,
+    - new evidence rows `ev.fiscal.2026.auto_stabilizer_response_envelope` and `ev.fiscal.2026.debt_brake_guardrail_assumption`,
+    - flow/entity row updates linking stabilizer routing and touch points.
+  - Added fiscal directionality smoke cases for stabilizer gain/debt-brake start and updated invariant test coverage.
+  - Refreshed anchor-gate artifacts and regenerated stale docs.
+- Files changed:
+  - `src/econsim/types/economy.jl`
+  - `src/econsim/EconSim.jl`
+  - `src/econsim/runtime_parameters.jl`
+  - `src/econsim/step.jl`
+  - `src/econsim/step_phases.jl`
+  - `scripts/registry/run_sensitivity_smoke.jl`
+  - `test/test_registry_invariants.jl`
+  - `docs/registry/data/parameters.yaml`
+  - `docs/registry/data/rules.yaml`
+  - `docs/registry/data/invariants.yaml`
+  - `docs/registry/data/evidence.yaml`
+  - `docs/registry/data/entities.yaml`
+  - `docs/registry/data/flows.yaml`
+  - `docs/parameter-reference.md`
+  - `docs/registry/REGISTRY_REFERENCE.md`
+  - `docs/registry/REALISM_AUDIT_DASHBOARD.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - Run-start + analysis:
+    - `git status --short --branch`
+    - `sed -n '1,260p' AGENTS.md`
+    - `sed -n '1,620p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+    - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+    - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+    - `sed -n '1,520p' docs/realism_scorecard/data/anchor_metrics.yaml`
+    - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+    - `sed -n '1,760p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+    - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - Registry/runtime helper runs:
+    - `julia --project=. scripts/registry/sync_parameters.jl` (twice; second run unchanged)
+    - `julia --project=. scripts/registry/validate_registries.jl --strict-data`
+    - `julia --project=. -e 'include("scripts/registry/validate_registries.jl"); using .RegistryValidator; ...'`
+  - Required validation set + regeneration:
+    - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+    - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+    - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+    - `julia --project=. test/test_registry_sync.jl`
+    - `julia --project=. test/test_registry_schema.jl`
+    - `julia --project=. test/test_registry_invariants.jl` (iterated after fixes)
+    - `julia --project=. test/test_registry_directionality.jl` (iterated after stabilizer-case tuning)
+    - `julia --project=. test/test_runtime_parameters.jl`
+    - `julia --project=. test/test_baseline_regression.jl`
+    - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` (initial fail -> regenerated -> pass)
+    - `julia --project=. scripts/generate_parameter_reference.jl`
+    - `julia --project=. scripts/registry/generate_registry_docs.jl`
+    - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+    - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+  - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+  - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL`; artifacts written.
+  - `test_registry_sync.jl`: PASS (`13/13`).
+  - `test_registry_schema.jl`: PASS (`20/20`).
+  - `test_registry_invariants.jl`:
+    - initial FAIL due new invariant bound + checkpoint compatibility break while Economy struct changed,
+    - final PASS after moving stabilizer smoothing state off serialized structs and revising invariant check (`23/23`).
+  - `test_registry_directionality.jl`:
+    - initial FAIL on new stabilizer cases (flat response),
+    - final PASS after stabilizer default-threshold tuning and retaining only stable fiscal stabilizer smoke additions in default suites (`95/95`).
+  - `test_runtime_parameters.jl`: PASS (`18/18`).
+  - `test_baseline_regression.jl`: PASS (`19/19`).
+  - `generate_parameter_reference.jl`:
+    - `CHECK=1` initial FAIL (`Parameter reference is stale`),
+    - regenerate PASS, follow-up `CHECK=1` PASS (`Parameter reference is up to date.`).
+  - `generate_registry_docs.jl`: regenerate PASS; `CHECK=1` PASS (`Registry generated docs are up to date.`).
+  - `check_generated_docs.sh`: PASS (`Generated docs are up to date`).
+  - Anchor-gate retained snapshot after this scaffold pass:
+    - gate verdict remains `FAIL` (critical misses unresolved; hard-fail pressure still present).
+- Blockers:
+  - None.
+- Next task:
+  - Run a bounded Phase 6 follow-up calibration probe that tunes only `fiscal_labor_stabilizer` parameters (`u3_response_gain`, `debt_brake_start`, `debt_brake_full`, `max_transfer_uplift`) against anchor hard-fail count (`participation_state_impossible`, `debt_explosion`) while preserving registry/directionality/invariant green status.

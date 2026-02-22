@@ -104,9 +104,14 @@
   gdp_treatment: "excluded"
   linked_param_ids:
     - "param.economy.sector_params.govt_transfers_share"
+    - "param.fiscal_labor_stabilizer.enabled"
+    - "param.fiscal_labor_stabilizer.max_transfer_uplift"
+    - "param.fiscal_labor_stabilizer.smoothing_months"
+    - "param.fiscal_labor_stabilizer.u3_response_gain"
     - "param.nonprofit.transfer_bottom_pct"
   linked_rule_ids:
     - "rule.fiscal.government_flow_allocation"
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
 
 - id: "flow.government_to_household.transfer_program"
   source_entity_id: "entity.government.fiscal_authority"
@@ -120,12 +125,16 @@
   linked_param_ids:
     - "param.transfer.eitc_enabled"
     - "param.transfer.eitc_income_threshold"
+    - "param.fiscal_labor_stabilizer.enabled"
+    - "param.fiscal_labor_stabilizer.max_transfer_uplift"
+    - "param.fiscal_labor_stabilizer.u3_response_gain"
     - "param.transfer.medicaid_enabled"
     - "param.transfer.medicaid_income_threshold"
     - "param.transfer.snap_enabled"
     - "param.transfer.snap_income_threshold"
   linked_rule_ids:
     - "rule.fiscal.means_tested_transfers"
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
 
 - id: "flow.government_to_household.ui_benefit"
   source_entity_id: "entity.government.fiscal_authority"
@@ -137,10 +146,14 @@
   conservation_treatment: "redistribution"
   gdp_treatment: "excluded"
   linked_param_ids:
+    - "param.fiscal_labor_stabilizer.enabled"
+    - "param.fiscal_labor_stabilizer.max_transfer_uplift"
+    - "param.fiscal_labor_stabilizer.u3_response_gain"
     - "param.stimulus.ui_enabled"
     - "param.stimulus.ui_replacement_rate"
   linked_rule_ids:
     - "rule.fiscal.ui_automatic_stabilizer"
+    - "rule.fiscal.labor_slack_debt_brake_stabilizer"
 
 - id: "flow.government_to_nonprofit_firm.grant"
   source_entity_id: "entity.government.fiscal_authority"

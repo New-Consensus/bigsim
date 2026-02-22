@@ -207,7 +207,7 @@
     - "debt_evolves_from_deficit_with_floor_at_zero"
     - "govt_flow_channel_shares_sum_to_one"
   objective: "policy_service"
-  notes: "Fiscal authority collecting taxes and routing spending through payroll, grants, contracts, and transfers."
+  notes: "Fiscal authority collecting taxes and routing spending through payroll, grants, contracts, and transfers with bounded fiscal-labor stabilizer coupling."
 
 - id: "entity.market.housing_market"
   class: "market"
@@ -286,4 +286,4 @@
     - "wealth_non_negative_via_debit_wealth_guard"
     - "labor_status_and_employment_flags_consistent"
   objective: "utility"
-  notes: "Household sector receiving wages/transfers and paying taxes, donations, fees, and payroll contributions."
+  notes: "Household sector receiving wages/transfers (including fiscal-labor stabilizer uplift) and paying taxes, donations, fees, and payroll contributions."

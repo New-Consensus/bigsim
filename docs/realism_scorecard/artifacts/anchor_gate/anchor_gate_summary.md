@@ -1,6 +1,6 @@
 # Anchor Gate Summary
 
-Generated: 2026-02-22T18:05:11Z
+Generated: 2026-02-22T18:22:51Z
 
 ## Configuration
 - Tier: `calibration`
@@ -14,15 +14,15 @@ Generated: 2026-02-22T18:05:11Z
 - Gate verdict: **FAIL**
 - Hard-fail seeds: `5`
 - Critical metrics below threshold: `3`
-- Non-critical metrics below threshold: `7`
+- Non-critical metrics below threshold: `8`
 - Strict errors: `0`
 
 ## Per-Seed Results
 | seed | metric_pass | metric_total | hard_fail | hard_fail_ids |
 |---:|---:|---:|---|---|
-| 42 | 2 | 12 | YES | participation_state_impossible, debt_explosion |
+| 42 | 1 | 12 | YES | participation_state_impossible, debt_explosion |
 | 123 | 1 | 12 | YES | participation_state_impossible, debt_explosion |
-| 456 | 1 | 12 | YES | participation_state_impossible, debt_explosion |
+| 456 | 0 | 12 | YES | participation_state_impossible, debt_explosion |
 | 789 | 2 | 12 | YES | participation_state_impossible, debt_explosion |
 | 101112 | 2 | 12 | YES | participation_state_impossible, debt_explosion |
 
@@ -33,7 +33,7 @@ Generated: 2026-02-22T18:05:11Z
 | anchor.firm.establishment_count_proxy | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.fiscal.debt_to_gdp | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
 | anchor.housing.homeownership_rate | P1 | NO | 4 | 5 | 0.800 | 0.600 | PASS |
-| anchor.housing.price_to_income_proxy | P1 | NO | 4 | 5 | 0.800 | 0.600 | PASS |
+| anchor.housing.price_to_income_proxy | P1 | NO | 2 | 5 | 0.400 | 0.600 | FAIL |
 | anchor.labor.nominal_hourly_wage | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.labor.participation | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
 | anchor.labor.unemployment_u3 | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |

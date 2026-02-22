@@ -126,7 +126,8 @@ government (deducted from govt.revenue, contributing to deficit).
 """
 function process_government_transfers!(
     households, govt::Government, transfer_params::TransferParams,
-    median_wage::Float64, unemployment_rate::Float64
+    median_wage::Float64, unemployment_rate::Float64;
+    transfer_uplift_multiplier::Float64 = 1.0
 )
     total_eitc = 0.0
     total_snap = 0.0
@@ -145,7 +146,7 @@ function process_government_transfers!(
         if transfer_params.eitc_enabled && h.employed
             threshold = median_wage * transfer_params.eitc_income_threshold
             phase_out_start = median_wage * transfer_params.eitc_phase_out_start
-            max_benefit = median_wage * transfer_params.eitc_max_benefit_rate
+            max_benefit = median_wage * transfer_params.eitc_max_benefit_rate * transfer_uplift_multiplier
 
             if h.wage < threshold
                 if h.wage <= phase_out_start
@@ -180,7 +181,7 @@ function process_government_transfers!(
                 recession_boost = min(recession_boost, 3.0)  # Cap at 3× (pandemic-level)
             end
 
-            effective_max = snap_max * recession_boost
+            effective_max = snap_max * recession_boost * transfer_uplift_multiplier
 
             if monthly_income < snap_threshold
                 # Benefit = max - 30% of income (standard SNAP formula)
@@ -197,7 +198,7 @@ function process_government_transfers!(
         if transfer_params.medicaid_enabled
             medicaid_threshold = median_wage * transfer_params.medicaid_income_threshold
             if monthly_income < medicaid_threshold
-                boost = monthly_income * transfer_params.medicaid_consumption_boost
+                boost = monthly_income * transfer_params.medicaid_consumption_boost * transfer_uplift_multiplier
                 h.income += boost
                 h.wealth += boost
                 total_medicaid_value += boost
@@ -287,6 +288,8 @@ function step!(
     stimulus_params::StimulusParams = StimulusParams(),
     # Phase 13: Labor Force Participation
     labor_force_params::LaborForceParams = LaborForceParams(),
+    # Phase 6 scaffold: fiscal-labor coupling stabilizer
+    fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams = FiscalLaborStabilizerParams(),
     # Government Transfer Programs (EITC, SNAP, Medicaid)
     transfer_params::TransferParams = TransferParams(),
     # Nonprofit & Religious Organization Funding
@@ -344,7 +347,10 @@ function step!(
         wage_params, labor_force_params, params, rng)
     
     # Phase 8-9a3: Fiscal (wage payment, taxes, government spending, donations)
-    fiscal_phase!(economy, ctx, params, transfer_params, nonprofit_params, last_metrics)
+    fiscal_phase!(
+        economy, ctx, params, transfer_params, nonprofit_params,
+        fiscal_labor_stabilizer_params, last_metrics,
+    )
     
     # Phase 9b-12: Housing and Goods (housing, market clearing, inventory)
     housing_and_goods_phase!(economy, ctx,
@@ -434,6 +440,8 @@ function run_simulation(
     stimulus_params::StimulusParams = StimulusParams(),
     # Phase 13: Labor Force Participation
     labor_force_params::LaborForceParams = LaborForceParams(),
+    # Phase 6 scaffold: fiscal-labor coupling stabilizer
+    fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams = FiscalLaborStabilizerParams(),
     # Government Transfer Programs
     transfer_params::TransferParams = TransferParams(),
     # Nonprofit & Religious Organization Funding
@@ -484,6 +492,7 @@ function run_simulation(
             stimulus_params = stimulus_params,
             # Phase 13: Labor Force Participation
             labor_force_params = labor_force_params,
+            fiscal_labor_stabilizer_params = fiscal_labor_stabilizer_params,
             # Transfer Programs
             transfer_params = transfer_params,
             # Nonprofit & Religious Organization Funding
@@ -593,6 +602,8 @@ function run_simulation_with_economy(
     stimulus_params::StimulusParams = StimulusParams(),
     # Phase 13: Labor Force Participation
     labor_force_params::LaborForceParams = LaborForceParams(),
+    # Phase 6 scaffold: fiscal-labor coupling stabilizer
+    fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams = FiscalLaborStabilizerParams(),
     # Government Transfer Programs
     transfer_params::TransferParams = TransferParams(),
     # Nonprofit & Religious Organization Funding
@@ -651,6 +662,7 @@ function run_simulation_with_economy(
         foreclosure_params = foreclosure_params,
         stimulus_params = stimulus_params,
         labor_force_params = labor_force_params,
+        fiscal_labor_stabilizer_params = fiscal_labor_stabilizer_params,
         transfer_params = transfer_params,
         nonprofit_params = nonprofit_params,
         rng = rng,

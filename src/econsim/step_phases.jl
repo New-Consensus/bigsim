@@ -34,6 +34,8 @@ mutable struct StepContext
     nonprivate_overhead_spending::Float64  # fiscal_phase! → housing_and_goods_phase!
 end
 
+const _FISCAL_LABOR_MULTIPLIER_STATE = IdDict{Any, Float64}()
+
 """Refresh all firm collection caches after firm dynamics may have changed active status."""
 function refresh_firm_caches!(ctx::StepContext, firms::Vector{Firm})
     ctx.active_firms = filter(f -> f.is_active, firms)
@@ -730,10 +732,64 @@ Phase 8-9a3: Wage payment, government fiscal, spending allocation, donations, no
 
 Sets `ctx.n_employed`, `ctx.total_wages_paid`, `ctx.current_unemployment` for later phases.
 """
+function _fiscal_labor_transfer_uplift_multiplier!(
+    economy::Economy,
+    params::FiscalLaborStabilizerParams,
+    current_unemployment::Float64,
+    debt_ratio::Float64,
+)
+    if !params.enabled
+        _FISCAL_LABOR_MULTIPLIER_STATE[economy] = 1.0
+        return 1.0
+    end
+
+    u3_gap = max(0.0, current_unemployment - params.u3_target)
+    slack_uplift = min(params.max_transfer_uplift, params.u3_response_gain * u3_gap)
+
+    debt_brake = if debt_ratio <= params.debt_brake_start
+        1.0
+    elseif debt_ratio >= params.debt_brake_full
+        0.0
+    else
+        1.0 - (debt_ratio - params.debt_brake_start) / (params.debt_brake_full - params.debt_brake_start)
+    end
+
+    raw_multiplier = 1.0 + slack_uplift * clamp(debt_brake, 0.0, 1.0)
+    bounded_multiplier = clamp(raw_multiplier, 1.0, 1.0 + params.max_transfer_uplift)
+
+    smooth_n = max(1, params.smoothing_months)
+    alpha = 1.0 / smooth_n
+    previous = max(1.0, get(_FISCAL_LABOR_MULTIPLIER_STATE, economy, 1.0))
+    smoothed = previous + alpha * (bounded_multiplier - previous)
+    smoothed = clamp(smoothed, 1.0, 1.0 + params.max_transfer_uplift)
+
+    _FISCAL_LABOR_MULTIPLIER_STATE[economy] = smoothed
+    return smoothed
+end
+
+function _current_fiscal_labor_multiplier(economy::Economy)
+    return max(1.0, get(_FISCAL_LABOR_MULTIPLIER_STATE, economy, 1.0))
+end
+
+function _rebalance_transfer_flow!(
+    gf::GovtSpendingFlow,
+    transfer_multiplier::Float64,
+)
+    transfer_multiplier <= 1.0 && return
+
+    target_transfers = gf.transfers * transfer_multiplier
+    uplift_needed = max(0.0, target_transfers - gf.transfers)
+    uplift_taken = min(uplift_needed, gf.contracts)
+
+    gf.contracts -= uplift_taken
+    gf.transfers += uplift_taken
+end
+
 function fiscal_phase!(
     economy::Economy, ctx::StepContext,
     params::EconomyParams, transfer_params::TransferParams,
     nonprofit_params::NonprofitParams,
+    fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams,
     last_metrics::Union{StepMetrics, Nothing}
 )
     households = economy.households
@@ -874,34 +930,6 @@ end
 
 govt.tax_revenue = income_tax + corporate_tax
 
-#==========================================================================
-# Phase 9 (transfer programs): EITC, SNAP, Medicaid
-# Applied AFTER tax collection, BEFORE consumption.
-# These boost disposable income for eligible low-income households.
-# Median wage is the reference point for all thresholds.
-==========================================================================#
-
-# Compute median wage from employed households for transfer thresholds
-# PERFORMANCE: Use partial sort (selection algorithm) — O(n) vs O(n log n)
-if n_employed > 0
-    _wage_buf_transfers = [h.wage for h in households if h.employed]
-    _mid_idx_transfers = max(1, length(_wage_buf_transfers) ÷ 2)
-    partialsort!(_wage_buf_transfers, _mid_idx_transfers)
-    _median_wage_transfers = _wage_buf_transfers[_mid_idx_transfers]
-else
-    _median_wage_transfers = 10.0  # Fallback
-end
-
-# Reset transfer tracking
-govt.monthly_eitc_spending = 0.0
-govt.monthly_snap_spending = 0.0
-govt.monthly_medicaid_spending = 0.0
-
-process_government_transfers!(
-    households, govt, transfer_params,
-    _median_wage_transfers, current_unemployment
-)
-
 # Update potential GDP estimate (structural capacity of the economy)
 # CRITICAL: Potential GDP must be ASYMMETRIC — fast up, very slow down.
 # If it tracks actual GDP downward, government spending becomes pro-cyclical:
@@ -922,6 +950,49 @@ if last_metrics !== nothing
         govt.potential_gdp = govt.potential_gdp * 0.99 + private_sector_gdp * 0.01
     end
 end
+
+# Baseline debt ratio for fiscal-labor stabilizer and fiscal-space gating.
+annual_potential_gdp = govt.potential_gdp * 12
+debt_ratio = govt.debt / max(annual_potential_gdp, 1.0)
+
+#==========================================================================
+# Phase 9 (transfer programs): EITC, SNAP, Medicaid
+# Applied AFTER tax collection, BEFORE consumption.
+# These boost disposable income for eligible low-income households.
+# Median wage is the reference point for all thresholds.
+#
+# Phase 6 scaffold: transfer-program generosity multiplier responds to labor
+# slack and debt pressure while staying bounded/smoothed.
+==========================================================================#
+
+# Compute median wage from employed households for transfer thresholds
+# PERFORMANCE: Use partial sort (selection algorithm) — O(n) vs O(n log n)
+if n_employed > 0
+    _wage_buf_transfers = [h.wage for h in households if h.employed]
+    _mid_idx_transfers = max(1, length(_wage_buf_transfers) ÷ 2)
+    partialsort!(_wage_buf_transfers, _mid_idx_transfers)
+    _median_wage_transfers = _wage_buf_transfers[_mid_idx_transfers]
+else
+    _median_wage_transfers = 10.0  # Fallback
+end
+
+transfer_uplift_multiplier = _fiscal_labor_transfer_uplift_multiplier!(
+    economy,
+    fiscal_labor_stabilizer_params,
+    current_unemployment,
+    debt_ratio,
+)
+
+# Reset transfer tracking
+govt.monthly_eitc_spending = 0.0
+govt.monthly_snap_spending = 0.0
+govt.monthly_medicaid_spending = 0.0
+
+process_government_transfers!(
+    households, govt, transfer_params,
+    _median_wage_transfers, current_unemployment;
+    transfer_uplift_multiplier = transfer_uplift_multiplier,
+)
 
 # Calculate counter-cyclical government spending
 base_spending = govt.potential_gdp * govt.base_spending
@@ -1056,6 +1127,7 @@ gf.direct_payroll = total_govt_spend * sp.govt_direct_payroll_share
 gf.grants = total_govt_spend * sp.govt_grants_share
 gf.contracts = total_govt_spend * sp.govt_contracts_share
 gf.transfers = total_govt_spend * sp.govt_transfers_share
+_rebalance_transfer_flow!(gf, transfer_uplift_multiplier)
 
 # --- Direct payroll: fund government establishments by gap to required cash ---
 direct_payroll_budget = gf.direct_payroll
@@ -2349,6 +2421,7 @@ end
 # === Phase 12a: Unemployment Insurance (Duration-Limited) ===
 # Pay benefits to unemployed based on prior wage and weeks claimed
 # PERFORMANCE: Iterate households directly instead of filter() (avoids allocation)
+ui_stabilizer_multiplier = _current_fiscal_labor_multiplier(economy)
 
 total_base_ui_paid = 0.0
 total_enhanced_ui_paid = 0.0
@@ -2373,9 +2446,11 @@ for h in households
             h.months_unemployed,
             stimulus_params
         )
+        base_ui_benefit *= ui_stabilizer_multiplier
     else
         # Fallback to legacy fund.benefit_rate
         base_ui_benefit = avg_wage * fund.benefit_rate
+        base_ui_benefit *= ui_stabilizer_multiplier
     end
     
     # Calculate enhanced UI benefit (if crisis mode active)
@@ -2387,6 +2462,7 @@ for h in households
             stimulus_params,
             stimulus_state
         )
+        enhanced_ui_benefit *= ui_stabilizer_multiplier
         if enhanced_ui_benefit > 0
             n_receiving_enhanced_ui += 1
         end
