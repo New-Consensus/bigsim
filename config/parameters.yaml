@@ -12,3 +12,9 @@
 labor_force:
   employed_to_caregiver: 0.0002
   caregiver_to_unemployed: 0.03
+
+transfer:
+  eitc_max_benefit_rate: 0.13
+  snap_max_benefit: 0.065
+  snap_recession_multiplier: 0.10
+  medicaid_consumption_boost: 0.04

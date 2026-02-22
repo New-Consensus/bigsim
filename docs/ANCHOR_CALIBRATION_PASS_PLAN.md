@@ -123,6 +123,7 @@ Domain order:
 Progress:
 
 - [x] Labor domain loop #1 completed (2026-02-21): bounded labor rule/parameter tuning + full validation rerun.
+- [x] Fiscal domain loop #1 completed (2026-02-22): bounded transfer-program intensity tuning + full validation rerun; debt/GDP mean improved while labor-loop gains were preserved.
 
 Acceptance:
 
@@ -343,6 +344,61 @@ Phase 2 is done when:
   - None (labor loop completed and stable), but anchor gate remains FAIL across domains.
 - Next task:
   - Phase 2C fiscal domain loop (debt/GDP) while preserving labor improvements and regression stability.
+
+### 2026-02-22 (Session 5)
+
+- Date: 2026-02-22
+- Scope: Phase 2C fiscal domain loop #1 (debt/GDP), artifact refresh, and full validation rerun.
+- Tasks completed:
+  - Diagnosed fiscal anchor dynamics from current labor-loop baseline and confirmed debt/GDP remained the largest critical fiscal miss.
+  - Tested bounded fiscal calibration candidates and retained the stable fiscal-tuning set that preserved labor behavior.
+  - Added moderate transfer-program intensity overrides in baseline YAML (`transfer` group) to reduce persistent fiscal deficits without destabilizing labor-loop improvements.
+  - Re-ran anchor gate at calibration tier and refreshed anchor artifacts.
+  - Re-ran the full required 12-command validation set.
+  - Confirmed fiscal and labor movement vs prior labor-loop baseline:
+    - `anchor.fiscal.debt_to_gdp`: `1.368 -> 1.017` (improved, still above band `0.40..0.52`)
+    - `anchor.labor.unemployment_u3`: `13.696 -> 11.426` (improved)
+    - `anchor.labor.participation`: `58.157 -> 58.566` (slight improvement)
+    - `anchor.labor.unemployment_u6_like`: `49.687 -> 47.908` (improved, still high)
+    - `anchor.labor.nominal_hourly_wage`: `12.816 -> 12.067` (improved, still above band)
+  - Reduced fiscal hard-fail pressure:
+    - `debt_explosion` hard-fail seeds: `5/5 -> 3/5`.
+- Files changed:
+  - `config/parameters.yaml`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+  - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+  - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL`; outputs written.
+  - `test_registry_sync.jl`: PASS (`13/13`).
+  - `test_registry_schema.jl`: PASS (`20/20`).
+  - `test_registry_invariants.jl`: PASS (`21/21`).
+  - `test_registry_directionality.jl`: PASS (`89/89`).
+  - `test_runtime_parameters.jl`: PASS (`18/18`).
+  - `test_baseline_regression.jl`: PASS (`19/19`).
+  - `generate_parameter_reference.jl` (`CHECK=1`): PASS (`Parameter reference is up to date.`).
+  - `generate_registry_docs.jl` (`CHECK=1`): PASS (`Registry generated docs are up to date.`).
+  - `check_generated_docs.sh`: PASS (`Generated docs are up to date`).
+- Blockers:
+  - None for fiscal loop #1 completion. Anchor gate remains overall `FAIL` due unresolved multi-domain misses (including debt/GDP still above band in 5/5 seeds).
+- Next task:
+  - Start Phase 2C housing domain loop #1 (`anchor.housing.homeownership_rate`, `anchor.housing.price_to_income_proxy`) while preserving labor and fiscal-loop improvements.
 
 ### Session Log Template
 

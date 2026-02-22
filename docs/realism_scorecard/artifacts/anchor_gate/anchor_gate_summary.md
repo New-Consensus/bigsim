@@ -1,6 +1,6 @@
 # Anchor Gate Summary
 
-Generated: 2026-02-21T21:03:40Z
+Generated: 2026-02-22T00:11:04Z
 
 ## Configuration
 - Tier: `calibration`
@@ -14,17 +14,17 @@ Generated: 2026-02-21T21:03:40Z
 - Gate verdict: **FAIL**
 - Hard-fail seeds: `5`
 - Critical metrics below threshold: `3`
-- Non-critical metrics below threshold: `9`
+- Non-critical metrics below threshold: `8`
 - Strict errors: `0`
 
 ## Per-Seed Results
 | seed | metric_pass | metric_total | hard_fail | hard_fail_ids |
 |---:|---:|---:|---|---|
-| 42 | 0 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
-| 123 | 1 | 12 | YES | participation_state_impossible, debt_explosion |
+| 42 | 2 | 12 | YES | participation_state_impossible |
+| 123 | 2 | 12 | YES | participation_state_impossible |
 | 456 | 0 | 12 | YES | participation_state_impossible, debt_explosion |
-| 789 | 0 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
-| 101112 | 0 | 12 | YES | participation_state_impossible, debt_explosion |
+| 789 | 2 | 12 | YES | participation_state_impossible, debt_explosion |
+| 101112 | 2 | 12 | YES | participation_state_impossible, debt_explosion |
 
 ## Metric Pass Fractions
 | metric_id | severity | critical | pass_count | seed_count | pass_fraction | required | threshold_passed |
@@ -32,11 +32,11 @@ Generated: 2026-02-21T21:03:40Z
 | anchor.credit.bank_loans_stock | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.firm.establishment_count_proxy | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.fiscal.debt_to_gdp | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
-| anchor.housing.homeownership_rate | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
-| anchor.housing.price_to_income_proxy | P1 | NO | 1 | 5 | 0.200 | 0.600 | FAIL |
+| anchor.housing.homeownership_rate | P1 | NO | 2 | 5 | 0.400 | 0.600 | FAIL |
+| anchor.housing.price_to_income_proxy | P1 | NO | 4 | 5 | 0.800 | 0.600 | PASS |
 | anchor.labor.nominal_hourly_wage | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.labor.participation | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
-| anchor.labor.unemployment_u3 | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
+| anchor.labor.unemployment_u3 | P0 | YES | 2 | 5 | 0.400 | 0.800 | FAIL |
 | anchor.labor.unemployment_u6_like | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.output.nominal_gdp_level | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.output.real_gdp_level | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
