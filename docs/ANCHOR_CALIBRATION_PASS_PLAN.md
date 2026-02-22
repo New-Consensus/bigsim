@@ -1920,3 +1920,74 @@ Phase 2 is done when:
   - None.
 - Next task:
   - Run a bounded Phase 6 follow-up calibration probe that tunes only `fiscal_labor_stabilizer` parameters (`u3_response_gain`, `debt_brake_start`, `debt_brake_full`, `max_transfer_uplift`) against anchor hard-fail count (`participation_state_impossible`, `debt_explosion`) while preserving registry/directionality/invariant green status.
+
+### 2026-02-22 (Session 32)
+
+- Date: 2026-02-22
+- Scope: Phase 6 bounded follow-up calibration probe for `fiscal_labor_stabilizer` (`u3_response_gain`, `debt_brake_start`, `debt_brake_full`, `max_transfer_uplift`) with retained-baseline restore and targeted validation.
+- Tasks completed:
+  - Re-read all run-start-required files and confirmed latest explicit next task from Session 31.
+  - Ran a bounded three-case anchor probe (baseline + 2 candidates) by overriding only:
+    - `fiscal_labor_stabilizer.u3_response_gain`
+    - `fiscal_labor_stabilizer.debt_brake_start`
+    - `fiscal_labor_stabilizer.debt_brake_full`
+    - `fiscal_labor_stabilizer.max_transfer_uplift`
+  - Candidate settings tested:
+    - `stab_a`: `u3_response_gain=1.2`, `debt_brake_start=0.12`, `debt_brake_full=0.45`, `max_transfer_uplift=0.15`
+    - `stab_b`: `u3_response_gain=1.6`, `debt_brake_start=0.08`, `debt_brake_full=0.30`, `max_transfer_uplift=0.20`
+  - Rejected both candidates (no hard-fail reduction and/or regression vs retained baseline), restored baseline parameter file, and re-ran strict anchor gate to refresh retained artifacts.
+  - Re-ran targeted registry/runtime guardrails to confirm green status stayed intact.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `cat AGENTS.md`
+  - `cat docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `cat docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `cat docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `cat docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `cat docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `cat scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `rg -n "fiscal_labor_stabilizer|u3_response_gain|debt_brake_start|debt_brake_full|max_transfer_uplift" src/econsim/types/economy.jl src/econsim/step_phases.jl src/econsim/runtime_parameters.jl`
+  - bounded probe sweep (single shell loop; baseline + `stab_a` + `stab_b` with temporary config overrides):
+    - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (three runs, one per case)
+    - `jq` extracts from `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json` for verdict/hard-fail and metric means
+  - retained-baseline artifact refresh:
+    - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - targeted validation guards:
+    - `julia --project=. test/test_registry_sync.jl`
+    - `julia --project=. test/test_registry_schema.jl`
+    - `julia --project=. test/test_registry_invariants.jl`
+    - `julia --project=. test/test_registry_directionality.jl`
+    - `julia --project=. test/test_runtime_parameters.jl`
+  - post-run evidence extraction:
+    - `jq -r '.generated_at,.verdict.verdict,.verdict.hard_fail_seed_count,.verdict.critical_metric_failures,.verdict.noncritical_metric_failures' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+    - `jq -r '["anchor.fiscal.debt_to_gdp","anchor.labor.participation","anchor.labor.unemployment_u3"] as $ids | ...' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+    - `jq -r '.seed_results[] | [.seed, (.hard_fail_ids|join(","))] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+- Exact results:
+  - Probe-case summary (from TSV extraction):
+    - `baseline`: verdict `FAIL`; hard-fail seeds `5`; `debt_explosion=4/5`; `participation_state_impossible=5/5`; means: debt/GDP `1.1314`, participation `58.1225`, U3 `12.7043`.
+    - `stab_a`: verdict `FAIL`; hard-fail seeds `5`; `debt_explosion=4/5`; `participation_state_impossible=5/5`; means: debt/GDP `1.1449`, participation `57.8649`, U3 `13.1089`.
+    - `stab_b`: verdict `FAIL`; hard-fail seeds `5`; `debt_explosion=5/5`; `participation_state_impossible=5/5`; means: debt/GDP `1.1004`, participation `59.0246`, U3 `12.9340`.
+  - Retained baseline decision: no candidate achieved non-regressive hard-fail improvement; baseline restored and retained.
+  - Retained-baseline strict anchor gate refresh: PASS for execution; gate verdict remains `FAIL`.
+    - `generated_at`: `2026-02-22T18:36:50.089`
+    - verdict: `FAIL`
+    - hard-fail seeds: `5`
+    - critical failures: `3`
+    - non-critical failures: `8`
+    - hard-fail IDs by seed: `participation_state_impossible` on all `5/5`; `debt_explosion` on `4/5` seeds (`42,123,456,101112`).
+  - Targeted validation guards:
+    - `test_registry_sync.jl`: PASS (`13/13`).
+    - `test_registry_schema.jl`: PASS (`20/20`).
+    - `test_registry_invariants.jl`: PASS (`23/23`).
+    - `test_registry_directionality.jl`: PASS (`95/95`).
+    - `test_runtime_parameters.jl`: PASS (`18/18`).
+- Blockers:
+  - None.
+- Next task:
+  - Run a second bounded Phase 6 stabilizer probe focused on response-shape parameters (`fiscal_labor_stabilizer.u3_target`, `fiscal_labor_stabilizer.smoothing_months`) while keeping current retained values for `u3_response_gain`, `debt_brake_start`, `debt_brake_full`, and `max_transfer_uplift`, then retain only if hard-fail count improves without fiscal/labor regressions.
