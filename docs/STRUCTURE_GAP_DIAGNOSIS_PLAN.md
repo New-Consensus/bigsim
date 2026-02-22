@@ -1,7 +1,7 @@
 # Structure Gap Diagnosis Plan (Phase 5)
 
 Date: 2026-02-22  
-Status: Ready for execution  
+Status: Complete (diagnosis + Phase 6 handoff ready)  
 Owner: Core simulator realism loop  
 Predecessor: Phase 2 Anchor Calibration Pass
 
@@ -241,7 +241,7 @@ Deliverables:
 3. Minimal helper scripts for standardized decomposition exports.
 
 Acceptance:
-- [ ] All five gaps have artifact templates and runner stubs.
+- [x] All five gaps have artifact templates and runner stubs.
 
 ## Phase 5B: Gap-by-Gap Diagnosis
 
@@ -253,10 +253,10 @@ Execution order:
 5. Price-output
 
 Acceptance per gap:
-- [ ] Required measurements exported.
-- [ ] Cross-domain spillovers documented.
-- [ ] Classification assigned (`parameter-limited`, `rule-limited`, `structure-limited`).
-- [ ] Phase 6 implication written.
+- [x] Required measurements exported.
+- [x] Cross-domain spillovers documented.
+- [x] Classification assigned (`parameter-limited`, `rule-limited`, `structure-limited`).
+- [x] Phase 6 implication written.
 
 ### Gap Execution Status (Loop Tracking)
 
@@ -292,12 +292,12 @@ Acceptance:
 ## Exit Criteria (Phase 5 Complete)
 
 Phase 5 is complete when all of the following are true:
-- [ ] Every priority gap has a completed evidence bundle.
-- [ ] Every priority gap has an explicit classification and rationale.
-- [ ] At least one Phase 6 slice spec is implementation-ready for the top-ranked structure-limited gap.
-- [ ] Cross-gap coupling matrix and ranked backlog are finalized.
-- [ ] Validation gates remain green in retained baseline state.
-- [ ] Session log in this plan records exact commands and outputs for each loop session.
+- [x] Every priority gap has a completed evidence bundle.
+- [x] Every priority gap has an explicit classification and rationale.
+- [x] At least one Phase 6 slice spec is implementation-ready for the top-ranked structure-limited gap.
+- [x] Cross-gap coupling matrix and ranked backlog are finalized.
+- [x] Validation gates remain green in retained baseline state.
+- [x] Session log in this plan records exact commands and outputs for each loop session.
 
 ## Deliverables
 
@@ -671,3 +671,45 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Reconcile and update Phase 5 exit-criteria checkboxes, then decide whether to close Phase 5 or run an additional documentation-validation pass.
+
+- Date: 2026-02-22
+- Scope: Phase 5 closure reconciliation + validation artifact set (diagnostic-only; no tuning or structure edits)
+- Gap ID: `phase5_closure_validation`
+- Tasks completed:
+  - Ran full strict validation sweep in retained baseline state and captured outputs.
+  - Added validation evidence artifact for closure traceability.
+  - Reconciled remaining Phase 5 checklist and exit-criteria checkboxes in this plan.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/structure_gap/phase5_validation_pass_20260222T232349Z.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `ls -1 scripts/realism_scorecard/structure_gap`
+  - `ls -1 docs/realism_scorecard/artifacts/structure_gap`
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - Validation artifact written: `docs/realism_scorecard/artifacts/structure_gap/phase5_validation_pass_20260222T232349Z.md`.
+  - Historical fetch completed with `16` results and `0` failures.
+  - Scorecard snapshot build completed (`12` anchor metrics, `21` path metrics).
+  - Anchor gate strict evaluation completed with expected verdict `FAIL` (unchanged retained baseline diagnosis).
+  - Validation guards passed: registry sync (`13/13`), registry schema (`20/20`), registry invariants (`23/23`), registry directionality (`95/95`), runtime parameters (`18/18`), baseline regression (`19/19`).
+  - Generated docs checks passed: parameter reference up to date, registry docs up to date, docs freshness check passed.
+- Classification decision:
+  - none (closure/validation bundle only; retains prior per-gap classifications).
+- Blockers:
+  - none
+- Next task:
+  - Phase 5 diagnostic scope is complete; move to Phase 6 implementation sequencing using approved slice specs.
