@@ -1768,3 +1768,59 @@ Phase 2 is done when:
   - None.
 - Next task:
   - Convert ranked backlog item `sgap.fiscal_labor_stock_flow_coupling` into a bounded Phase 6 structure-slice implementation plan with explicit registry touch-list and pre-declared invariant/directionality additions.
+
+### 2026-02-22 (Session 30)
+
+- Date: 2026-02-22
+- Scope: Convert ranked backlog item `sgap.fiscal_labor_stock_flow_coupling` into a bounded Phase 6 structure-slice implementation plan artifact.
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Confirmed latest explicit next task from Session 29 and aligned scope to a single docs-only logical chunk.
+  - Reviewed existing structure-gap backlog + Phase 5/6 requirements and extracted current fiscal/labor registry IDs to build an explicit touch list.
+  - Authored `docs/realism_scorecard/PHASE6_SLICE_PLAN_FISCAL_LABOR.md` with:
+    - bounded scope and non-goals,
+    - explicit parameter/rule/entity/flow/invariant/evidence touch list,
+    - pre-declared invariant additions,
+    - pre-declared directionality case additions,
+    - planned validation set and slice acceptance criteria.
+- Files changed:
+  - `docs/realism_scorecard/PHASE6_SLICE_PLAN_FISCAL_LABOR.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,320p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '320,760p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `tail -n 260 docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `sed -n '1,260p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '120,220p' docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `sed -n '1,260p' docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `sed -n '1,320p' scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `sed -n '1,320p' docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+  - `sed -n '1,180p' docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`
+  - `rg -n "Phase 5|Phase 6|structure|sgap\\.fiscal_labor_stock_flow_coupling|fiscal_labor" docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md docs/realism_scorecard/ANCHOR_PHASE_DECISION.md docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `rg -n "param\\.stimulus|param\\.labor_force|param\\.transfer|param\\.wage|param\\.fiscal|param\\.government|fiscal|labor" docs/registry/data/parameters.yaml | sed -n '1,220p'`
+  - `rg -n "rule\\.fiscal|rule\\.labor|rule\\.backbone\\.stabilizer_accounting_phase|rule\\.backbone\\.wage_labor_phase|government_flow|participation" docs/registry/data/rules.yaml | sed -n '1,260p'`
+  - `rg -n "inv\\.fiscal|inv\\.labor|government_debt|participation|unemployment" docs/registry/data/invariants.yaml | sed -n '1,260p'`
+  - `rg -n "ev\\.fiscal|ev\\.labor" docs/registry/data/evidence.yaml | sed -n '1,260p'`
+  - `rg -n "id: \\\"entity\\.(government|household|firm|labor|treasury|bank)|government|labor_force|unemployment|participation|transfer|tax|debt" docs/registry/data/entities.yaml | sed -n '1,260p'`
+  - `rg -n "id: \\\"flow\\.|government|transfer|tax|ui|debt|wage|labor|benefit|stabilizer" docs/registry/data/flows.yaml | sed -n '1,320p'`
+  - `sed -n '1,260p' test/test_registry_directionality.jl`
+  - `sed -n '1,320p' scripts/registry/run_sensitivity_smoke.jl`
+  - `sed -n '320,520p' scripts/registry/run_sensitivity_smoke.jl`
+  - `rg -n "function _metric_from_history|metric_field ==|:govt_|:unemployment_rate_u3|:labor_force_participation|case_id" scripts/registry/run_sensitivity_smoke.jl | sed -n '1,260p'`
+  - `rg -n "directionality|sensitivity|expect|cases|registry" docs/registry -g'*.yaml' | sed -n '1,260p'`
+  - `rg -n "Directionality|directionality" docs -g'*.md' | sed -n '1,220p'`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main`, `?? ralph-loop.sh`).
+  - Planning analysis queries: PASS.
+  - Phase 6 slice-plan artifact creation: PASS (`docs/realism_scorecard/PHASE6_SLICE_PLAN_FISCAL_LABOR.md` added).
+  - Validation runs this session: not run (docs-only planning artifact + session-log update; no simulator/config/runtime behavior changes).
+  - Anchor-gate artifacts: unchanged this session (`anchor_gate_results.json`, `anchor_gate_results.csv`, `anchor_gate_summary.md`).
+- Blockers:
+  - None.
+- Next task:
+  - Implement the bounded Phase 6 fiscal-labor stabilizer slice scaffold in code/registry (new parameter group + rule wiring + invariant/directionality stubs) and run the full required validation set.
