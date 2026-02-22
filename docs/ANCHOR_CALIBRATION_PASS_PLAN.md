@@ -1718,3 +1718,53 @@ Phase 2 is done when:
   - None.
 - Next task:
   - Start Phase 5 structure-gap diagnosis planning for the highest-impact unresolved anchors (`anchor.fiscal.debt_to_gdp`, labor participation/U3/U6-like, `anchor.credit.bank_loans_stock`, `anchor.firm.establishment_count_proxy`, prices/output anchors), and draft the initial ranked structure-gap backlog artifact.
+
+### 2026-02-22 (Session 29)
+
+- Date: 2026-02-22
+- Scope: Phase 5 kickoff artifact creation (initial ranked structure-gap backlog from retained anchor evidence).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Confirmed latest explicit next task and verified no existing Phase 5 backlog artifact was present in `docs/realism_scorecard/`.
+  - Extracted retained-baseline hard-fail and per-metric anchor evidence from `anchor_gate_results.json`.
+  - Authored new artifact `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md` with:
+    - ranked backlog IDs,
+    - anchor evidence snapshots,
+    - expected impact and implementation complexity,
+    - sequencing recommendation,
+    - entry criteria for the first Phase 6 structure slice.
+- Files changed:
+  - `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `cat AGENTS.md`
+  - `cat docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+  - `cat docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
+  - `cat docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+  - `cat docs/realism_scorecard/data/anchor_metrics.yaml`
+  - `cat docs/realism_scorecard/data/seed_batch_policy.yaml`
+  - `cat scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `rg -n "structure-gap|structure gap|Phase 5|backlog" docs | sed -n '1,220p'`
+  - `ls -la docs/realism_scorecard`
+  - `cat docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`
+  - `jq -r '.generated_at,.verdict.verdict,.verdict.hard_fail_seed_count,.verdict.critical_metric_failures,.verdict.noncritical_metric_failures' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '["anchor.fiscal.debt_to_gdp","anchor.labor.unemployment_u3","anchor.labor.participation","anchor.labor.unemployment_u6_like","anchor.credit.bank_loans_stock","anchor.firm.establishment_count_proxy","anchor.prices.inflation_yoy","anchor.output.real_gdp_level","anchor.output.nominal_gdp_level"] as $ids | $ids[] as $id | [ .seed_results[].metrics[] | select(.id==$id and .observed_value!=null) | .observed_value ] as $vals | [ .metric_summary[] | select(.id==$id) | .pass_count, .seed_count, .pass_fraction ] as $pass | [$id, (($vals|add)/($vals|length)), ($vals|min), ($vals|max), $pass[0], $pass[1], $pass[2]] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `jq -r '.seed_results[] | [.seed, (.hard_fail_ids|join(","))] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+- Exact results:
+  - Run-start re-read + repo-state check: PASS (`## main...origin/main [ahead 1]`, `?? ralph-loop.sh`).
+  - Backlog discovery scan: PASS; no existing `STRUCTURE_GAP_BACKLOG` artifact found.
+  - Anchor evidence extraction: PASS.
+    - `generated_at`: `2026-02-22T18:05:11.096`
+    - gate verdict: `FAIL`
+    - hard-fail seeds: `5`
+    - critical metric failures: `3`
+    - non-critical metric failures: `7`
+    - hard-fail IDs on every seed: `participation_state_impossible`, `debt_explosion`
+  - Artifact creation: PASS (`docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md` added).
+  - Validation runs this session: not run (docs-only artifact and session-log updates; no simulator/config/rule code changes).
+- Blockers:
+  - None.
+- Next task:
+  - Convert ranked backlog item `sgap.fiscal_labor_stock_flow_coupling` into a bounded Phase 6 structure-slice implementation plan with explicit registry touch-list and pre-declared invariant/directionality additions.
