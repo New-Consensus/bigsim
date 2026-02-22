@@ -124,6 +124,7 @@ Progress:
 
 - [x] Labor domain loop #1 completed (2026-02-21): bounded labor rule/parameter tuning + full validation rerun.
 - [x] Fiscal domain loop #1 completed (2026-02-22): bounded transfer-program intensity tuning + full validation rerun; debt/GDP mean improved while labor-loop gains were preserved.
+- [x] Housing domain loop #1 completed (2026-02-22): bounded housing price-drift tuning (`housing_market.base_appreciation: 0.05 -> 0.0495`) + full validation rerun; homeownership pass fraction improved (`2/5 -> 4/5`) while price-to-income pass fraction stayed at threshold (`4/5`).
 
 Acceptance:
 
@@ -399,6 +400,60 @@ Phase 2 is done when:
   - None for fiscal loop #1 completion. Anchor gate remains overall `FAIL` due unresolved multi-domain misses (including debt/GDP still above band in 5/5 seeds).
 - Next task:
   - Start Phase 2C housing domain loop #1 (`anchor.housing.homeownership_rate`, `anchor.housing.price_to_income_proxy`) while preserving labor and fiscal-loop improvements.
+
+### 2026-02-22 (Session 6)
+
+- Date: 2026-02-22
+- Scope: Phase 2C housing domain loop #1 (homeownership + price-to-income), bounded tuning, anchor artifact refresh, and full validation rerun.
+- Tasks completed:
+  - Ran bounded housing calibration sweeps and rejected candidate settings that failed directionality checks or introduced larger cross-domain drift.
+  - Applied final housing-loop tuning in baseline YAML: `housing_market.base_appreciation: 0.0495` (from preset value `0.05`).
+  - Re-ran anchor gate at calibration tier and refreshed `anchor_gate` artifacts.
+  - Re-ran the full required 12-command validation set.
+  - Confirmed housing movement vs fiscal-loop baseline (`d2bf0e9` artifacts):
+    - `anchor.housing.homeownership_rate`: mean `64.284 -> 63.487`, pass fraction `2/5 -> 4/5`.
+    - `anchor.housing.price_to_income_proxy`: mean `2.138 -> 2.146`, pass fraction `4/5 -> 4/5`, max reduced `3.358 -> 2.444`.
+  - Recorded labor/fiscal side-effects to carry into next domain loop:
+    - `anchor.labor.unemployment_u3`: mean `11.426 -> 12.659`.
+    - `anchor.fiscal.debt_to_gdp`: mean `1.017 -> 1.080`.
+    - `debt_explosion` hard-fail seeds: `3/5 -> 5/5`.
+- Files changed:
+  - `config/parameters.yaml`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+  - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+  - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL`; outputs written.
+  - `test_registry_sync.jl`: PASS (`13/13`).
+  - `test_registry_schema.jl`: PASS (`20/20`).
+  - `test_registry_invariants.jl`: PASS (`21/21`).
+  - `test_registry_directionality.jl`: PASS (`89/89`).
+  - `test_runtime_parameters.jl`: PASS (`18/18`).
+  - `test_baseline_regression.jl`: PASS (`19/19`).
+  - `generate_parameter_reference.jl` (`CHECK=1`): PASS (`Parameter reference is up to date.`).
+  - `generate_registry_docs.jl` (`CHECK=1`): PASS (`Registry generated docs are up to date.`).
+  - `check_generated_docs.sh`: PASS (`Generated docs are up to date`).
+- Blockers:
+  - No validation blockers for the housing loop #1 change set.
+  - Anchor gate remains overall `FAIL` with unresolved critical labor/fiscal misses and elevated fiscal hard-fail pressure.
+- Next task:
+  - Start Phase 2C credit domain loop #1 (`anchor.credit.bank_loans_stock`) while monitoring fiscal/labor side-effects from housing calibration.
 
 ### Session Log Template
 
