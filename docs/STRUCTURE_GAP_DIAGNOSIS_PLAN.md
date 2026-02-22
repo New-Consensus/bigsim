@@ -872,3 +872,34 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Phase 5 is evidence-complete; if continuing diagnostics, reconcile orphan untracked structure-gap traces into an explicit artifact provenance note or archive decision.
+
+- Date: 2026-02-22
+- Scope: Phase 5 orphan trace provenance reconciliation bundle (diagnostic documentation only; no tuning or structure edits)
+- Gap ID: `phase5_orphan_trace_provenance`
+- Tasks completed:
+  - Enumerated orphan untracked structure-gap trace files from working tree state.
+  - Reconciled each orphan artifact to its retained superseding evidence artifact.
+  - Added explicit provenance memo documenting archive decision and non-impact on retained classification.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/structure_gap/phase5_orphan_trace_provenance_20260222T235625Z.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,320p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '1,320p' docs/PHASE_2_EVALUATION_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `ls -lt docs/realism_scorecard/artifacts/structure_gap`
+  - `git ls-files docs/realism_scorecard/artifacts/structure_gap`
+  - `cat > docs/realism_scorecard/artifacts/structure_gap/phase5_orphan_trace_provenance_20260222T235625Z.md <<'EOF' ... EOF`
+- Exact results:
+  - Identified orphan untracked traces: `labor_transition_trace_*_20260222T221859.csv` and `price_output_transmission_trace_20260222T230102.csv`, `...230758.csv`, `...234028.csv`.
+  - Confirmed each orphan trace is superseded by retained, tracked artifacts referenced in Gap 1 and Gap 5 evidence bundles.
+  - Recorded explicit provenance + archive decision in `phase5_orphan_trace_provenance_20260222T235625Z.md`.
+  - No model code, no parameter files, and no anchor thresholds modified.
+- Classification decision:
+  - none (provenance hygiene bundle only; retained per-gap classifications unchanged).
+- Blockers:
+  - none
+- Next task:
+  - Phase 5 diagnostics are fully reconciled; await direction to begin Phase 6 implementation sequencing or archive untracked scratch traces.
