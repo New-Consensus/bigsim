@@ -1548,3 +1548,65 @@ Phase 2 is done when:
   - Network-disabled runtime prevents in-session dependency bootstrap via `Pkg.instantiate()`.
 - Next task:
   - Provide an accessible pre-populated Julia depot within writable roots (for example `/tmp/julia-depot` or repo-local `.julia_depot`) containing dependencies from `Project.toml`, then execute Phase 2C firm stock proxy loop #1 with bounded `firm_dynamics` candidates, refresh anchor-gate artifacts, and run required validations for touched scope.
+
+### 2026-02-22 (Session 26)
+
+- Date: 2026-02-22
+- Scope: Phase 2C firm stock proxy loop #1 execution after runtime recovery (bounded candidate sweep + baseline restore + strict scorecard validation trio).
+- Tasks completed:
+  - Re-read all run-start-required files and re-checked repository state before edits.
+  - Confirmed runtime dependency availability in this run (`JSON3`, `YAML`) and executed deferred firm-domain bounded candidate sweep.
+  - Ran two bounded `firm_dynamics` candidates via temporary YAML overrides:
+    - Candidate A: `entry_rate=0.0160`, `exit_loss_months=25`
+    - Candidate B: `entry_rate=0.0170`, `exit_loss_months=25`
+  - Evaluated candidates against firm target plus cross-domain guardrails (fiscal, labor, housing, credit).
+  - Restored baseline `config/parameters.yaml` and re-ran strict anchor gate to refresh retained baseline artifacts.
+  - Ran strict scorecard trio for this bounded loop checkpoint:
+    - `fetch_historical_series --strict`
+    - `build_scorecard_snapshot --strict`
+    - `evaluate_anchor_gate --strict`
+- Files changed:
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/ANCHOR_CALIBRATION_PASS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `julia --version`
+  - `julia --startup-file=no --project=. -e 'using Pkg; Pkg.status()'`
+  - `julia --startup-file=no --project=. -e 'using Pkg; Pkg.instantiate(); println("INSTANTIATE_DONE")'`
+  - `julia --startup-file=no --project=. -e 'try using JSON3; println("JSON3 OK"); catch e; println("JSON3 FAIL: ", e); end; try using YAML; println("YAML OK"); catch e; println("YAML FAIL: ", e); end'`
+  - `cp config/parameters.yaml /tmp/parameters.yaml.bak.before_firm_loop`
+  - Candidate sweep driver (temporary `config/parameters.yaml` overrides + per-candidate strict anchor-gate runs):
+    - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (candidate A)
+    - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (candidate B)
+    - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` (post-restore baseline refresh)
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Exact results:
+  - Repo state at start: PASS (`## main...origin/main`, `?? ralph-loop.sh`).
+  - Runtime recovery probe: PASS.
+    - `Pkg.status()` listed required deps including `JSON3 v1.14.3` and `YAML v0.4.16`.
+    - `Pkg.instantiate()`: PASS (`INSTANTIATE_DONE`).
+    - Package load probe: PASS (`JSON3 OK`, `YAML OK`).
+  - Candidate A (`entry_rate=0.0160`, `exit_loss_months=25`):
+    - `anchor.firm.establishment_count_proxy`: mean `6978.862` (vs retained baseline `6726.522`), pass fraction `0/5`.
+    - Guardrails regressed vs retained baseline: debt/GDP mean `1.235` (from `1.080`), U3 mean `14.225` (from `12.659`), housing pass fractions dropped to `3/5` and `3/5`, bank loans mean `81.589` (from `90.565`).
+    - Verdict: rejected.
+  - Candidate B (`entry_rate=0.0170`, `exit_loss_months=25`):
+    - `anchor.firm.establishment_count_proxy`: mean `6487.590` (worse than retained baseline `6726.522`), pass fraction `0/5`.
+    - Housing price-to-income guardrail regressed sharply to pass fraction `1/5`; debt/GDP and U3 remained elevated.
+    - Verdict: rejected.
+  - Post-restore strict scorecard trio:
+    - `fetch_historical_series --strict`: PASS (`16 result(s), 0 failure(s)`).
+    - `build_scorecard_snapshot --strict`: PASS (`12 anchor metrics, 21 path metrics`).
+    - `evaluate_anchor_gate --strict`: PASS (execution + strict checks) with gate verdict `FAIL`; refreshed baseline artifacts written.
+  - Retained baseline anchor snapshot after this session remains:
+    - `anchor.firm.establishment_count_proxy`: pass fraction `0/5`.
+    - `anchor.housing.homeownership_rate`: pass fraction `4/5`.
+    - `anchor.housing.price_to_income_proxy`: pass fraction `4/5`.
+- Blockers:
+  - Runtime blocker resolved in this run.
+  - No validation blocker for this bounded firm-loop pass.
+- Next task:
+  - Start Phase 2C prices/output domain loop #1 (`anchor.prices.inflation_yoy`, `anchor.output.real_gdp_level`, `anchor.output.nominal_gdp_level`) with bounded, evidence-plausible goods-price/output tuning while preserving housing pass fractions (`4/5`, `4/5`) and avoiding further fiscal/labor regression.
