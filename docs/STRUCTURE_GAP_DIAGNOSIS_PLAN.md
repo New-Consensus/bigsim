@@ -276,8 +276,8 @@ Deliverables:
 3. Dependency-aware execution sequence for Phase 6.
 
 Acceptance:
-- [ ] Coupling matrix complete and traceable to artifacts.
-- [ ] Ranking justified with measured evidence.
+- [x] Coupling matrix complete and traceable to artifacts.
+- [x] Ranking justified with measured evidence.
 
 ## Phase 5D: Phase 6 Handoff Pack
 
@@ -540,3 +540,42 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Start Phase 5C cross-gap synthesis bundle (`structure_gap_coupling_matrix.md` + ranked Phase 6 intervention ordering).
+
+- Date: 2026-02-22
+- Scope: Phase 5C cross-gap synthesis artifact set (diagnostic synthesis only; no tuning/structure edits)
+- Gap ID: `phase5c_cross_gap_synthesis`
+- Tasks completed:
+  - Built coupling matrix artifact at `docs/realism_scorecard/artifacts/structure_gap/structure_gap_coupling_matrix.md`.
+  - Finalized evidence-backed ranking and dependency order in `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`.
+  - Marked Phase 5C acceptance checklist items complete in this plan.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/structure_gap/structure_gap_coupling_matrix.md`
+  - `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `cat AGENTS.md`
+  - `cat docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `cat docs/PHASE_2_EVALUATION_REPORT.md`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `git status --short --branch`
+  - `rg --files docs/realism_scorecard | rg 'structure_gap_coupling_matrix|STRUCTURE_GAP_BACKLOG|PHASE6_SLICE_PLAN'`
+  - `ls -la docs/realism_scorecard/artifacts/structure_gap`
+  - `cat docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+  - `cat docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`
+  - `cat docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md`
+  - `cat docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md`
+  - `cat docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md`
+  - `cat docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md`
+  - `rg -n "Phase 5C|Acceptance:|Session Log|Exit Criteria|structure_gap_coupling_matrix|Next task:" docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '260,320p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '520,620p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Exact results:
+  - Cross-gap coupling matrix now exists and references all five per-gap evidence bundles.
+  - Ranked backlog now reflects completed Phase 5 classifications (`1` rule-limited, `4` structure-limited) and dependency-aware Phase 6 order.
+  - Phase 5C acceptance items are now checked.
+- Classification decision:
+  - none (synthesis pass used previously assigned per-gap classifications).
+- Blockers:
+  - none
+- Next task:
+  - Start Phase 5D handoff pack by adding/expanding Phase 6 slice specs for remaining structure-limited gaps (credit, firm, price-output) with registry touch lists and acceptance criteria.
