@@ -1,44 +1,44 @@
 # Gap 3 Credit Spillover Matrix
 
-Generated: 2026-02-23T00:26:51Z
+Generated: 2026-02-23T01:34:04Z
 
 ## Scope
 - Tier: calibration (`20000` households, `920` firms)
 - Seeds: `42,123,456,789,101112`
 - Scenarios: `baseline`, `demand_investment_pull`, `demand_investment_credit_bias`, `supply_credit_looser`, `supply_credit_tighter`
-- Monthly pipeline artifact: `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T002401.csv`
+- Monthly pipeline artifact: `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T013117.csv`
 
 ## Scenario Means (full horizon)
 | scenario | axis | bank_loans_stock | working_capital_stock | investment_loan_stock | approval_rate_proxy | request_coverage_ratio | demand_block_expected | supply_block_collateral | supply_block_bank_capacity | loans_created | loan_destruction |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| baseline | baseline | 13926151.087 | 2521066.533 | 71893.607 | 0.084 | 0.253 | 0.000 | 36.185 | 69.858 | 400500.090 | 374202.837 |
-| demand_investment_pull | demand | 13760746.355 | 2892350.744 | 31236.649 | 0.050 | 0.273 | 0.000 | 38.161 | 62.697 | 432940.856 | 400732.118 |
-| demand_investment_credit_bias | demand | 12297900.304 | 2977476.803 | 7204.142 | 0.041 | 0.270 | 0.000 | 35.019 | 47.742 | 461304.347 | 429907.633 |
-| supply_credit_looser | supply | 11971831.984 | 2624019.987 | 39251.886 | 0.038 | 0.271 | 0.000 | 34.559 | 63.443 | 351236.293 | 324892.071 |
-| supply_credit_tighter | supply | 11371705.340 | 2476120.837 | 40002.591 | 0.041 | 0.215 | 0.000 | 37.331 | 93.768 | 407596.192 | 382171.681 |
+| baseline | baseline | 13400208.032 | 2854340.525 | 55085.820 | 0.058 | 0.267 | 0.000 | 42.155 | 65.188 | 426930.431 | 397742.011 |
+| demand_investment_pull | demand | 12631182.051 | 2761368.775 | 23959.878 | 0.134 | 0.272 | 0.000 | 48.860 | 52.729 | 446993.159 | 418489.328 |
+| demand_investment_credit_bias | demand | 12802070.169 | 2842544.434 | 16175.165 | 0.147 | 0.286 | 0.000 | 46.898 | 58.053 | 468736.324 | 438559.503 |
+| supply_credit_looser | supply | 13088343.209 | 3086076.758 | 14425.784 | 0.107 | 0.298 | 0.000 | 47.485 | 46.591 | 418727.433 | 384936.014 |
+| supply_credit_tighter | supply | 11911889.306 | 2784812.891 | 37782.387 | 0.131 | 0.267 | 0.000 | 46.586 | 55.193 | 514626.500 | 489142.327 |
 
 ## Cross-Domain Spillovers
 | scenario | mean_home_price_to_income | mean_debt_to_gdp | mean_u3 | mean_participation |
 |---|---:|---:|---:|---:|
-| baseline | 1.842 | 0.707 | 4.716 | 85.362 |
-| demand_investment_pull | 1.940 | 0.814 | 5.738 | 82.620 |
-| demand_investment_credit_bias | 2.087 | 0.863 | 5.673 | 82.897 |
-| supply_credit_looser | 1.956 | 0.772 | 5.195 | 83.946 |
-| supply_credit_tighter | 2.146 | 0.889 | 5.259 | 84.075 |
+| baseline | 2.248 | 0.956 | 7.814 | 78.230 |
+| demand_investment_pull | 2.145 | 1.252 | 11.568 | 69.502 |
+| demand_investment_credit_bias | 2.682 | 1.283 | 12.669 | 67.492 |
+| supply_credit_looser | 1.955 | 1.157 | 9.962 | 72.827 |
+| supply_credit_tighter | 2.267 | 1.273 | 12.155 | 68.759 |
 
 ## Year-40 Credit Anchor Feasibility (`anchor.credit.bank_loans_stock`)
 - Anchor band (billions): `430..600`
 | scenario | seeds_in_band | mean_year40_loans_billion |
 |---|---:|---:|
-| baseline | 0 | 0.020 |
-| demand_investment_pull | 0 | 0.022 |
+| baseline | 0 | 0.021 |
+| demand_investment_pull | 0 | 0.020 |
 | demand_investment_credit_bias | 0 | 0.021 |
-| supply_credit_looser | 0 | 0.019 |
+| supply_credit_looser | 0 | 0.022 |
 | supply_credit_tighter | 0 | 0.018 |
 
 ## Quantified Attribution
-- Best demand-side relative loan-stock uplift vs baseline: `-1.188%`.
-- Best supply-side relative loan-stock uplift vs baseline: `-14.033%`.
+- Best demand-side relative loan-stock uplift vs baseline: `-4.464%`.
+- Best supply-side relative loan-stock uplift vs baseline: `-2.327%`.
 - Interpretation: under-scaling attribution is to **both demand and supply path limits** when neither bounded axis closes seed-level anchor feasibility.
 
 ## Classification
