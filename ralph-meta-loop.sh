@@ -507,7 +507,7 @@ notify_openclaw() {
   "summary": $(echo "${INNER_SUMMARY:-No summary}" | jq -Rs .),
   "remaining": $(echo "${INNER_REMAINING:-N/A}" | jq -Rs .),
   "concerns": $(echo "${OUTER_CONCERNS:-None}" | jq -Rs .),
-  "needs_human_ack": $(( phase <= EARLY_PHASE_CUTOFF ? 1 : 0 )),
+  "needs_human_ack": $(echo "$phase <= $EARLY_PHASE_CUTOFF" | bc),
   "cycle_report": "cycle-report-$(printf '%03d' "$outer_iter").md"
 }
 EOF
@@ -669,7 +669,7 @@ main() {
         notify_openclaw "$outer_iter" "$OUTER_PHASE" "$OUTER_PHASE_NAME" "$INNER_STATUS"
 
         # ── Human ACK for early phases ──
-        if [[ "$phase_done" == true ]] && (( OUTER_PHASE <= EARLY_PHASE_CUTOFF )); then
+        if [[ "$phase_done" == true ]] && [ "$(echo "$OUTER_PHASE <= $EARLY_PHASE_CUTOFF" | bc)" = "1" ]; then
             log "Early phase $OUTER_PHASE complete — waiting for human ACK."
             wait_for_ack "$OUTER_PHASE"
         fi
