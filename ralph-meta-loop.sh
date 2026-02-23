@@ -1,7 +1,14 @@
 #!/bin/bash
-# Meta-Loop: Outer loop (strategist) driving inner loop (executor)
+# Meta-Loop: Opus (strategist) driving Codex (executor)
 # Usage: ./ralph-meta-loop.sh [max_outer_iterations] [max_inner_iterations_per_outer]
+#
+# Outer loop: Claude Opus 4.6 — strategic reasoning, action selection
+# Inner loop: Codex 5.3 — code implementation, testing, validation
+#
+# Requires: ANTHROPIC_API_KEY env var (for Opus API calls)
+#           codex CLI (for inner loop execution)
 
+set -euo pipefail
 export PATH=/opt/homebrew/bin:$PATH
 export LANG=en_US.UTF-8
 
@@ -11,8 +18,16 @@ MAX_INNER=${2:-5}
 LOG_DIR="$REPO_DIR/docs/meta_loop/logs"
 SPEC_DIR="$REPO_DIR/docs/meta_loop/specs"
 STATE_FILE="$REPO_DIR/docs/META_LOOP_STATE.md"
+OUTER_PROMPT_FILE="$REPO_DIR/docs/meta_loop/OUTER_LOOP_PROMPT.md"
+INNER_PROMPT_FILE="$REPO_DIR/docs/meta_loop/INNER_LOOP_PROMPT.md"
 
 mkdir -p "$LOG_DIR" "$SPEC_DIR"
+
+# Check for API key
+if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+  echo "ERROR: ANTHROPIC_API_KEY not set"
+  exit 1
+fi
 
 # Initialize state file if it doesn't exist
 if [ ! -f "$STATE_FILE" ]; then
@@ -26,127 +41,177 @@ Tracks outer loop decisions, inner loop results, and anchor gate deltas.
 EOF
 fi
 
-# Read the outer loop prompt template
-OUTER_PROMPT=$(cat "$REPO_DIR/docs/meta_loop/OUTER_LOOP_PROMPT.md")
+# Helper: call Opus API
+call_opus() {
+  local prompt="$1"
+  local max_tokens="${2:-16000}"
+  curl -s https://api.anthropic.com/v1/messages \
+    -H "x-api-key: $ANTHROPIC_API_KEY" \
+    -H "content-type: application/json" \
+    -H "anthropic-version: 2023-06-01" \
+    -d "{
+      \"model\": \"claude-opus-4-6\",
+      \"max_tokens\": $max_tokens,
+      \"thinking\": {\"type\": \"enabled\", \"budget_tokens\": 10000},
+      \"messages\": [{\"role\": \"user\", \"content\": $(echo "$prompt" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')}]
+    }" 2>&1 | python3 -c 'import json,sys; r=json.load(sys.stdin); blocks=r.get("content",[]); print("\n".join(b.get("text","") for b in blocks if b.get("type")=="text"))'
+}
 
 echo "========================================================"
-echo "  Meta-Loop: Autonomous Economic Model Development"
-echo "  Outer iterations: $MAX_OUTER"
-echo "  Inner iterations per outer: $MAX_INNER"
+echo "  Meta-Loop: Opus (strategist) + Codex (executor)"
+echo "  Outer iterations: $MAX_OUTER (Opus 4.6)"
+echo "  Inner iterations per outer: $MAX_INNER (Codex 5.3)"
 echo "  Repo: $REPO_DIR"
 echo "  Started: $(date)"
 echo "========================================================"
 
 for outer_i in $(seq 1 $MAX_OUTER); do
   OUTER_TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-  OUTER_LOG="$LOG_DIR/outer-${outer_i}-${OUTER_TIMESTAMP}.log"
 
   echo ""
   echo "================================================================"
   echo "  OUTER LOOP — Iteration $outer_i of $MAX_OUTER — $(date)"
   echo "================================================================"
-  echo ""
 
-  # --- OUTER LOOP: Strategist decides what to do ---
   cd "$REPO_DIR"
-  echo ">>> Running strategist (outer loop)..."
 
-  outer_result=$(codex exec --dangerously-bypass-approvals-and-sandbox "$OUTER_PROMPT" 2>&1)
-  echo "$outer_result" > "$OUTER_LOG"
-  echo "$outer_result" | tail -20
+  # ─── STEP 1: Codex gathers context (it can read repo files) ───
+  echo "  >>> Step 1: Codex gathering context..."
+  context=$(codex exec --dangerously-bypass-approvals-and-sandbox \
+    "Read and output the FULL contents of these files, separated by ===FILE: <path>=== headers. Also run the listed commands and include their output. No commentary — just file contents and command output.
 
-  # Extract the spec path
-  spec_path=$(echo "$outer_result" | grep 'INNER_LOOP_SPEC:' | head -1 | sed 's/INNER_LOOP_SPEC: *//')
-  outer_status=$(echo "$outer_result" | grep 'OUTER_STATUS:' | head -1 | sed 's/OUTER_STATUS: *//')
-  action=$(echo "$outer_result" | grep 'ACTION:' | head -1 | sed 's/ACTION: *//')
+Files:
+1. docs/META_LOOP_STATE.md
+2. docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+3. docs/meta_loop/META_LOOP_DESIGN.md (only the 'Project Mission' and 'Allowed Actions' sections)
 
+Commands (include output):
+1. git log --oneline -10
+2. ls docs/realism_scorecard/artifacts/structure_gap/ 2>/dev/null || echo 'no artifacts yet'
+3. ls -t docs/meta_loop/logs/inner-*.log 2>/dev/null | head -1 | xargs tail -30 2>/dev/null || echo 'no inner logs yet'" 2>&1)
+
+  echo "$context" > "$LOG_DIR/outer-${outer_i}-context-${OUTER_TIMESTAMP}.txt"
+  echo "  Context gathered ($(echo "$context" | wc -c | tr -d ' ') bytes)"
+
+  # ─── STEP 2: Opus does strategic thinking ───
+  echo "  >>> Step 2: Opus strategic reasoning..."
+  OUTER_PROMPT=$(cat "$OUTER_PROMPT_FILE")
+
+  opus_output=$(call_opus "$OUTER_PROMPT
+
+--- BEGIN CURRENT STATE (gathered by Codex from repo) ---
+$context
+--- END CURRENT STATE ---
+
+This is outer loop iteration $outer_i. Based on the above state, select your next action and produce the full spec.
+Write the complete spec content in your response (it will be saved to a file by Codex in the next step).
+End with the required OUTER_STATUS footer.")
+
+  echo "$opus_output" > "$LOG_DIR/outer-${outer_i}-opus-${OUTER_TIMESTAMP}.txt"
+  echo "$opus_output" | tail -10
   echo ""
-  echo "--- Outer loop decided: $action ---"
-  echo "--- Spec: $spec_path ---"
-  echo "--- Status: $outer_status ---"
+
+  # Extract status
+  outer_status=$(echo "$opus_output" | grep 'OUTER_STATUS:' | head -1 | sed 's/.*OUTER_STATUS: *//')
+  action=$(echo "$opus_output" | grep '^ACTION:' | head -1 | sed 's/ACTION: *//')
+  spec_ref=$(echo "$opus_output" | grep 'INNER_LOOP_SPEC:' | head -1 | sed 's/.*INNER_LOOP_SPEC: *//')
+
+  echo "  Decision: $action"
+  echo "  Spec: $spec_ref"
+  echo "  Status: $outer_status"
 
   if [ "$outer_status" = "COMPLETE" ]; then
-    echo ""
-    echo "🎉 OUTER LOOP REPORTS COMPLETE after $outer_i iterations!"
+    echo "  🎉 OUTER LOOP COMPLETE after $outer_i iterations!"
     break
   elif [ "$outer_status" = "BLOCKED" ]; then
-    echo ""
-    echo "🚫 OUTER LOOP BLOCKED after $outer_i iterations!"
-    echo "$outer_result" | grep 'BLOCKER:' | head -1
+    echo "  🚫 OUTER LOOP BLOCKED"
     break
   fi
 
-  # Check that spec file exists
-  if [ ! -f "$REPO_DIR/$spec_path" ] && [ ! -f "$spec_path" ]; then
-    echo "⚠️  Spec file not found: $spec_path — skipping inner loop"
-    continue
-  fi
+  # ─── STEP 3: Codex saves the spec file and updates state ───
+  echo "  >>> Step 3: Codex saving spec and state..."
+  codex exec --dangerously-bypass-approvals-and-sandbox \
+    "The strategic layer (Claude Opus 4.6) produced the following output for meta-loop iteration $outer_i.
 
-  # --- INNER LOOP: Executor implements the spec ---
-  echo ""
-  echo ">>> Running executor (inner loop, up to $MAX_INNER iterations)..."
-  echo ""
+Your tasks:
+1. Extract the spec content from the output and write it to: $spec_ref
+   (Create parent directories if needed)
+2. Append a summary entry to docs/META_LOOP_STATE.md for iteration $outer_i
+3. git add and commit with message: 'meta-loop outer $outer_i: $action'
+4. git push
 
-  INNER_PROMPT=$(cat "$REPO_DIR/docs/meta_loop/INNER_LOOP_PROMPT.md")
-  # Inject the spec path
-  INNER_PROMPT=$(echo "$INNER_PROMPT" | sed "s|\[SPEC_PATH will be injected\]|$spec_path|")
+Opus output:
+$opus_output" > "$LOG_DIR/outer-${outer_i}-save-${OUTER_TIMESTAMP}.log" 2>&1
+
+  # ─── STEP 4: Inner loop (Codex executes the spec) ───
+  echo ""
+  echo "  >>> Step 4: Inner loop (Codex executor, up to $MAX_INNER iterations)..."
+
+  INNER_PROMPT=$(cat "$INNER_PROMPT_FILE" | sed "s|\[SPEC_PATH will be injected\]|$spec_ref|")
 
   for inner_i in $(seq 1 $MAX_INNER); do
     INNER_TIMESTAMP=$(date +%Y%m%d-%H%M%S)
     INNER_LOG="$LOG_DIR/inner-${outer_i}.${inner_i}-${INNER_TIMESTAMP}.log"
 
-    echo "  --- Inner iteration $inner_i of $MAX_INNER — $(date) ---"
+    echo "    --- Inner $inner_i/$MAX_INNER — $(date) ---"
 
     cd "$REPO_DIR"
     inner_result=$(codex exec --dangerously-bypass-approvals-and-sandbox "$INNER_PROMPT" 2>&1)
     echo "$inner_result" > "$INNER_LOG"
-    echo "$inner_result" | tail -15
+    echo "$inner_result" | tail -12
 
-    inner_status=$(echo "$inner_result" | grep 'INNER_STATUS:' | head -1 | sed 's/INNER_STATUS: *//')
+    inner_status=$(echo "$inner_result" | grep 'INNER_STATUS:' | head -1 | sed 's/.*INNER_STATUS: *//')
 
     if [ "$inner_status" = "COMPLETE" ]; then
-      echo "  ✅ Inner loop COMPLETE"
+      echo "    ✅ Inner loop COMPLETE"
       break
     elif [ "$inner_status" = "BLOCKED" ]; then
-      echo "  🚫 Inner loop BLOCKED"
+      echo "    🚫 Inner loop BLOCKED"
       break
     else
-      echo "  ↻ Inner loop continuing..."
+      echo "    ↻ Continuing..."
       sleep 10
     fi
   done
 
-  # --- EVALUATION: Outer loop evaluates results ---
+  # ─── STEP 5: Opus evaluates results ───
   echo ""
-  echo ">>> Evaluating results..."
+  echo "  >>> Step 5: Opus evaluating results..."
 
-  eval_result=$(codex exec --dangerously-bypass-approvals-and-sandbox "You are evaluating the results of an inner loop execution for the meta-loop.
+  eval_context=$(codex exec --dangerously-bypass-approvals-and-sandbox \
+    "Output full contents with ===FILE=== headers:
+1. $spec_ref
+2. docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+3. git log --oneline -5 (run command)" 2>&1)
 
-Read:
-1. The spec that was executed: $spec_path
-2. The current anchor gate: docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
-3. The meta-loop state: docs/META_LOOP_STATE.md
-4. Recent git log: run git log --oneline -5
+  eval_output=$(call_opus "You are evaluating meta-loop iteration $outer_i (action: $action).
 
-Write a brief evaluation (append to docs/META_LOOP_STATE.md):
+$eval_context
+
+Write a concise evaluation (10-15 lines):
 - Did the action achieve its success criteria?
-- Which metrics improved/worsened/unchanged?
-- Should we continue in this direction, try something else, or is there a blocker?
-- What should the next outer loop iteration focus on?
+- Which anchor metrics improved/worsened/unchanged?
+- Should we continue this direction, pivot, or is there a blocker?
+- What should iteration $((outer_i+1)) focus on?
+- Rate confidence: HIGH/MEDIUM/LOW that we're making real progress." 4000)
 
-Keep it concise (10-15 lines max). Commit the updated state file." 2>&1)
+  echo "$eval_output" | tee "$LOG_DIR/outer-${outer_i}-eval-${OUTER_TIMESTAMP}.txt"
 
-  echo "$eval_result" | tail -10
+  # Have Codex append evaluation to state file
+  codex exec --dangerously-bypass-approvals-and-sandbox \
+    "Append this evaluation to docs/META_LOOP_STATE.md under a new section '### Iteration $outer_i Evaluation', then commit with message 'meta-loop eval $outer_i' and push:
+
+$eval_output" > "$LOG_DIR/outer-${outer_i}-eval-save.log" 2>&1
+
   echo ""
-  echo "  ✅ Evaluation complete for outer iteration $outer_i"
-
+  echo "  ✅ Outer iteration $outer_i complete"
   sleep 10
 done
 
 echo ""
 echo "========================================================"
 echo "  Meta-Loop finished at $(date)"
-echo "  Outer iterations completed: $outer_i"
+echo "  Outer iterations completed: ${outer_i:-0}"
 echo "  Logs: $LOG_DIR"
 echo "  State: $STATE_FILE"
 echo "========================================================"
