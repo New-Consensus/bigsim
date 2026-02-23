@@ -388,43 +388,9 @@ function _evaluate_set(metric_root::Dict{String, Any}, source_meta::Dict{String,
     return out
 end
 
-function _validate_hard_invariant_contract(hard_fail_conditions)::Vector{String}
-    errors = String[]
-    registry_ids = load_registry_invariant_ids()
-    supported_ids = supported_hard_invariant_ids()
-    resolved_ids = Set{String}()
-
-    for condition_raw in hard_fail_conditions
-        condition_raw isa AbstractDict || continue
-        condition = Dict{String, Any}(string(k) => v for (k, v) in pairs(condition_raw))
-        condition_id = String(get(condition, "id", ""))
-        invariant_id = resolve_condition_to_invariant_id(condition)
-
-        if isnothing(invariant_id)
-            push!(errors, "hard_fail condition `$(condition_id)` is missing invariant mapping")
-            continue
-        end
-
-        push!(resolved_ids, invariant_id)
-        if !(invariant_id in supported_ids)
-            push!(errors, "hard_fail condition `$(condition_id)` maps to unsupported invariant `$(invariant_id)`")
-        end
-        if !(invariant_id in registry_ids)
-            push!(errors, "hard_fail condition `$(condition_id)` maps to non-registry invariant `$(invariant_id)`")
-        end
-    end
-
-    missing_ids = sort(collect(setdiff(supported_ids, resolved_ids)))
-    for invariant_id in missing_ids
-        push!(errors, "supported hard invariant `$(invariant_id)` is not mapped from seed policy hard_fail_conditions")
-    end
-
-    return errors
-end
-
 function _build_hard_invariant_surface()::Tuple{Dict{String, Any}, Vector{String}}
     hard_fail_conditions = load_seed_policy_hard_fail_conditions()
-    validation_errors = _validate_hard_invariant_contract(hard_fail_conditions)
+    validation_errors = validate_hard_invariant_contract(hard_fail_conditions)
 
     rows_by_invariant = Dict{String, Dict{String, Any}}()
     for condition_raw in hard_fail_conditions

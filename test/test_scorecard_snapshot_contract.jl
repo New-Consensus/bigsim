@@ -41,7 +41,7 @@ end
             "label" => "Bad mapping",
         ),
     ]
-    errors = ScorecardSnapshotBuilder._validate_hard_invariant_contract(bad_conditions)
+    errors = validate_hard_invariant_contract(bad_conditions)
     @test !isempty(errors)
     @test any(occursin("unsupported invariant", err) for err in errors)
 end

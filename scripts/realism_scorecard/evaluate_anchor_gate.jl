@@ -855,10 +855,12 @@ end
 function run_gate(cfg::GateConfig)
     metrics = _load_anchor_metrics(cfg.anchor_metrics)
     policy = _load_seed_policy(cfg.seed_policy, cfg.tier)
+    contract_validation_errors = validate_hard_invariant_contract(policy.hard_fail_conditions)
 
     runtime = _build_runtime(policy.tier.households, policy.tier.firms)
 
     strict_errors = String[]
+    append!(strict_errors, contract_validation_errors)
     seed_results = Dict{String, Any}[]
 
     for seed in policy.tier.seeds
@@ -916,6 +918,8 @@ function run_gate(cfg::GateConfig)
                 for condition_raw in policy.hard_fail_conditions
                 if condition_raw isa AbstractDict
             ])),
+            "hard_invariant_validation_error_count" => length(contract_validation_errors),
+            "hard_invariant_validation_errors" => contract_validation_errors,
         ),
         "verdict" => verdict,
         "strict_errors" => strict_errors,

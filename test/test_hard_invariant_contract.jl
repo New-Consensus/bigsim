@@ -43,3 +43,20 @@ end
     @test "inv.hard_invariant.participation_state_possible" in supported
     @test "inv.hard_invariant.debt_explosion_absent" in supported
 end
+
+@testset "Hard invariant contract validation" begin
+    good_conditions = load_seed_policy_hard_fail_conditions()
+    @test isempty(validate_hard_invariant_contract(good_conditions))
+
+    bad_conditions = Any[
+        Dict{String, Any}(
+            "id" => "unknown_hard_fail",
+            "invariant_id" => "inv.hard_invariant.unknown",
+            "label" => "Unknown mapping",
+        ),
+    ]
+    bad_errors = validate_hard_invariant_contract(bad_conditions)
+    @test !isempty(bad_errors)
+    @test any(occursin("unsupported invariant", err) for err in bad_errors)
+    @test any(occursin("non-registry invariant", err) for err in bad_errors)
+end

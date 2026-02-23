@@ -214,3 +214,105 @@ Observed executable invariant families:
 
 - The previously observed `inv.fiscal.stock_flow.government_channel_reconciliation` failure was not reproducible on rerun; current registry invariant baseline is green.
 - Remaining failing check in required validation set is `test/test_baseline_regression.jl` unemployment lower-bound, which is outside Phase 1 hard-invariant contract unification scope.
+
+## Implementation Iteration 5 Outcomes
+
+### Validation Re-Run (No New Code Changes)
+
+- `julia --project=. test/test_registry_invariants.jl`: pass (`36/36`).
+- `julia --project=. test/test_hard_invariant_contract.jl`: pass (`6/6`).
+- `julia --project=. test/test_scorecard_snapshot_contract.jl`: pass (`17/17`).
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: execution pass; verdict `FAIL` with hard-invariant seed failures (`5/5`) and canonical IDs:
+  - `inv.hard_invariant.labor_state_possible`
+  - `inv.hard_invariant.participation_state_possible`
+  - `inv.hard_invariant.debt_explosion_absent`
+- `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`: pass.
+- `julia --project=. scripts/registry/validate_registries.jl --strict-data`: pass.
+- `julia --project=. test/test_registry_schema.jl`: pass (`20/20`).
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: pass.
+- `julia --project=. test/test_runtime_parameters.jl`: pass (`18/18`).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
+- `julia --project=. test/test_baseline_regression.jl`: fails existing Year-40 unemployment lower-bound checks (`u3=0.0132057`, trailing average `0.0097005`).
+
+### Observations
+
+- Hard-invariant contract surfaces remain stable across anchor evaluation and snapshot artifacts after rerun.
+- Strict anchor gate still fails for calibration reasons; contract unification behavior is unchanged and functioning.
+- The only persistent failure in the AGENTS required set remains baseline unemployment floor in `test/test_baseline_regression.jl`, outside Phase 1 contract unification scope.
+
+## Implementation Iteration 6 Outcomes
+
+### Validation Re-Run (No New Code Changes)
+
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: execution pass; verdict `FAIL`.
+  - Hard-fail seeds: `5/5`.
+  - Canonical hard-invariant IDs on every failed seed:
+    - `inv.hard_invariant.labor_state_possible`
+    - `inv.hard_invariant.participation_state_possible`
+    - `inv.hard_invariant.debt_explosion_absent`
+  - Critical metric failures: `3`; non-critical metric failures: `8`; strict errors: `0`.
+- `julia --project=. test/test_baseline_regression.jl`: fails existing Year-40 unemployment lower-bound checks:
+  - `final.unemployment_rate_u3 = 0.01320571223831704` (`< 0.02`)
+  - `trailing_avg_unemp_u3 = 0.00970054945202556` (`< 0.02`)
+- `julia --project=. test/test_registry_invariants.jl`: pass (`36/36`).
+- `julia --project=. test/test_hard_invariant_contract.jl`: pass (`6/6`).
+- `julia --project=. test/test_scorecard_snapshot_contract.jl`: pass (`17/17`).
+- `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`: pass.
+- `julia --project=. scripts/registry/validate_registries.jl --strict-data`: pass.
+- `julia --project=. test/test_registry_schema.jl`: pass (`20/20`).
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: pass.
+- `julia --project=. test/test_runtime_parameters.jl`: pass (`18/18`).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass (up to date).
+
+### Observations
+
+- Phase-1 hard-invariant contract unification remains stable and fully exercised by dedicated tests and strict artifact builds.
+- Hard invariant failures in strict anchor gate are persistent simulation/calibration outcomes, not contract-surface mismatches.
+- The AGENTS required validation set still has one pre-existing failure (`test/test_baseline_regression.jl` Year-40 unemployment floor), outside this phase's contract-unification implementation scope.
+
+## Implementation Iteration 7 Outcomes
+
+### Implemented
+
+- Centralized hard-invariant contract mapping validation in shared module:
+  - Added `validate_hard_invariant_contract(...)` to `scripts/realism_scorecard/hard_invariant_contract.jl`.
+  - Validation now checks:
+    - seed-policy hard-fail condition resolves to invariant ID,
+    - invariant ID is supported by shared evaluator,
+    - invariant ID exists in registry,
+    - every supported hard-invariant ID is mapped from policy (full coverage).
+
+- Removed duplicated snapshot-local validation logic:
+  - `scripts/realism_scorecard/build_scorecard_snapshot.jl` now calls shared `validate_hard_invariant_contract(...)` instead of maintaining an internal copy.
+
+- Added anchor-gate preflight contract validation:
+  - `scripts/realism_scorecard/evaluate_anchor_gate.jl` now runs shared contract validation before seed evaluation.
+  - Validation errors are surfaced in payload metadata:
+    - `policy.hard_invariant_validation_error_count`
+    - `policy.hard_invariant_validation_errors`
+  - In strict mode, mapping drift now fails gate execution via unified strict error handling.
+
+- Expanded tests:
+  - `test/test_hard_invariant_contract.jl` now asserts:
+    - valid policy mappings produce zero validation errors,
+    - invalid mappings produce unsupported/non-registry errors.
+  - `test/test_scorecard_snapshot_contract.jl` drift test now calls shared validator directly.
+
+### Validation (Iteration 7)
+
+- `julia --project=. test/test_hard_invariant_contract.jl`: pass (`10/10`).
+- `julia --project=. test/test_scorecard_snapshot_contract.jl`: pass (`17/17`).
+- `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`: pass.
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: execution pass; verdict remains `FAIL` with hard-invariant seed failures (`5/5`) due simulation outcomes.
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: pass.
+- `julia --project=. test/test_runtime_parameters.jl`: pass (`18/18`).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
+- `julia --project=. scripts/registry/validate_registries.jl --strict-data`: pass.
+- `julia --project=. test/test_registry_schema.jl`: pass (`20/20`).
+- `julia --project=. test/test_baseline_regression.jl`: fails existing Year-40 unemployment lower-bound checks (`u3=0.0132057`, trailing average `0.0097005`).
+- `julia --project=. test/test_registry_invariants.jl`: fails `inv.fiscal.stock_flow.government_channel_reconciliation` at month index 20 in this workspace run.
+
+### Observations
+
+- Phase-1 hard-invariant contract validation is now fully centralized and reused by both anchor and snapshot pipelines.
+- Registry invariant failure is in fiscal stock-flow reconciliation logic and was pre-observed in earlier iterations; this is outside Phase-1 contract unification code paths.
