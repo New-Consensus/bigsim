@@ -36,20 +36,98 @@ end
 
 Process monthly labor force status transitions:
 - employed → caregiver (small random chance, income-neutral)
-- caregiver → unemployed (re-enters labor force, starts looking)
+- caregiver → employed (re-enters active participation)
 - unemployed → discouraged (gives up after long unemployment)
 - discouraged → unemployed (starts looking again, economy-dependent)
 
-When someone becomes a caregiver: removed from firm, becomes non-participant.
-When someone re-enters (caregiver/discouraged → unemployed): joins labor force,
-the existing job search mechanism finds them work.
+When someone becomes a caregiver: household remains income-continuous under
+the partner-income abstraction, but exits labor-force participation metrics.
+Discouraged re-entry still joins labor force through `:unemployed`.
 """
 function process_labor_transitions!(households, firms, labor_params::LaborForceParams, 
                                      unemployment_rate_u3::Float64, rng)
-    # Build firm lookup for removing employees from firms
-    firm_by_id = Dict{Int, Firm}()
-    for f in firms
-        firm_by_id[f.id] = f
+    # Track current status stocks so transition probabilities can be damped
+    # near feasibility boundaries (LFPR/U3), avoiding open-loop drift.
+    n_employed = 0
+    n_unemployed = 0
+    n_caregivers = 0
+    n_discouraged = 0
+    for h in households
+        if h.labor_status == :employed
+            n_employed += 1
+        elseif h.labor_status == :unemployed
+            n_unemployed += 1
+        elseif h.labor_status == :caregiver
+            n_caregivers += 1
+        elseif h.labor_status == :discouraged
+            n_discouraged += 1
+        end
+    end
+    n_households = max(length(households), 1)
+
+    function _state_rates()
+        labor_force = n_employed + n_unemployed
+        lfpr = labor_force / n_households
+        # Use current in-function stocks for feedback; external U3 is only fallback.
+        u3 = labor_force > 0 ? (n_unemployed / labor_force) : unemployment_rate_u3
+        return lfpr, u3
+    end
+
+    function _feedback_scale(
+        base_prob::Float64;
+        adds_labor_force::Bool,
+        subtracts_labor_force::Bool,
+        raises_u3::Bool,
+        improves_u3::Bool = false,
+    )
+        lfpr, u3 = _state_rates()
+        gain = max(labor_params.feasibility_feedback_gain, 0.0)
+        nonparticipant_share = (n_caregivers + n_discouraged) / n_households
+        low_gap = max(0.0, labor_params.feasible_lfpr_floor - lfpr)
+        high_gap = max(0.0, lfpr - labor_params.feasible_lfpr_ceiling)
+        u3_gap = max(0.0, u3 - labor_params.feasible_u3_ceiling)
+
+        # Allow temporary LFPR floor relaxation when U3 is far above its
+        # feasibility ceiling. This prevents getting trapped at the soft LFPR
+        # floor with persistently impossible U3.
+        u3_pressure = clamp(
+            u3_gap / max(labor_params.feasible_u3_ceiling, 1.0e-9),
+            0.0,
+            1.0,
+        )
+        floor_gap = max(0.0, labor_params.feasible_lfpr_floor - labor_params.feasible_lfpr_floor_emergency)
+        effective_lfpr_floor = labor_params.feasible_lfpr_floor - floor_gap * u3_pressure
+
+        nonparticipant_floor = max(0.0, 1.0 - labor_params.feasible_lfpr_ceiling)
+        nonparticipant_ceiling = min(1.0, 1.0 - effective_lfpr_floor)
+        low_gap = max(0.0, effective_lfpr_floor - lfpr)
+
+        if adds_labor_force && nonparticipant_share <= nonparticipant_floor
+            return 0.0
+        elseif subtracts_labor_force && nonparticipant_share >= nonparticipant_ceiling
+            return 0.0
+        end
+
+        scale = 1.0
+        if adds_labor_force
+            scale *= (1.0 + gain * low_gap)
+            scale *= 1.0 / (1.0 + gain * high_gap)
+        end
+        if subtracts_labor_force
+            scale *= (1.0 + gain * high_gap)
+            scale *= 1.0 / (1.0 + gain * low_gap)
+        end
+        if raises_u3
+            # Use stronger-than-linear dampening so U3-worsening flows
+            # collapse quickly once slack breaches the feasibility ceiling.
+            scale *= 1.0 / (1.0 + gain * u3_gap)^2
+        end
+        if improves_u3
+            # Symmetric strong boost for U3-relieving transitions.
+            scale *= (1.0 + gain * u3_gap)^2
+        end
+
+        return clamp(base_prob * scale, 0.0, 1.0)
     end
     
     for h in households
@@ -60,21 +138,63 @@ function process_labor_transitions!(households, firms, labor_params::LaborForceP
             # This models a dual-adult household where one person stays home
             # but the household still earns income and works at a firm.
             # The "caregiver" is not the whole household — just one member.
-            if rand(rng) < labor_params.employed_to_caregiver
+            p = _feedback_scale(
+                labor_params.employed_to_caregiver;
+                adds_labor_force = false,
+                subtracts_labor_force = true,
+                raises_u3 = true,
+            )
+            lfpr_now, u3_now = _state_rates()
+            # Phase 3 frontier guard: near hard U3 ceiling and close to the
+            # emergency LFPR floor, do not allow employed->caregiver churn to
+            # erode the employed stock.
+            if u3_now > labor_params.feasible_u3_ceiling &&
+               lfpr_now < (labor_params.feasible_lfpr_floor_emergency + 0.02)
+                p = 0.0
+            end
+            if rand(rng) < p
                 h.labor_status = :caregiver
                 # employed stays true — partner still works
                 # wage stays same — household income from partner
                 # employer_id stays same — partner's employer
                 h.prior_wage = h.wage  # Record for stats
+                n_employed = max(0, n_employed - 1)
+                n_caregivers += 1
             end
             
         elseif h.labor_status == :caregiver
-            # caregiver → unemployed (re-enters labor force)
-            if rand(rng) < labor_params.caregiver_to_unemployed
-                h.labor_status = :unemployed
-                # Caregiver returns to being "just employed" — the person who was
-                # staying home is now also looking for work or has re-entered.
-                # Household was already employed (partner), status just changes back.
+            # caregiver → employed (re-enters active participation while household
+            # remains income-continuous under the partner-income abstraction)
+            p = _feedback_scale(
+                labor_params.caregiver_to_unemployed;
+                adds_labor_force = true,
+                subtracts_labor_force = false,
+                raises_u3 = false,
+                improves_u3 = true,
+            )
+            lfpr_now, u3_now = _state_rates()
+            if u3_now > labor_params.feasible_u3_ceiling &&
+               lfpr_now < (labor_params.feasible_lfpr_floor_emergency + 0.03)
+                # Restore employed stock in collapse branches where LFPR has
+                # little downside headroom but U3 exceeds feasibility.
+                u3_pressure = clamp(
+                    (u3_now - labor_params.feasible_u3_ceiling) /
+                    max(0.35 - labor_params.feasible_u3_ceiling, 1.0e-9),
+                    0.0,
+                    1.0,
+                )
+                lfpr_safety = clamp(
+                    (lfpr_now - labor_params.feasible_lfpr_floor_emergency) / 0.03,
+                    0.0,
+                    1.0,
+                )
+                emergency_reentry_prob = 0.05 + 0.55 * u3_pressure * (1.0 - lfpr_safety)
+                p = max(p, clamp(emergency_reentry_prob, 0.0, 0.9))
+            end
+            if rand(rng) < p
+                h.labor_status = :employed
+                n_caregivers = max(0, n_caregivers - 1)
+                n_employed += 1
             end
             
         elseif h.labor_status == :unemployed
@@ -86,8 +206,33 @@ function process_labor_transitions!(households, firms, labor_params::LaborForceP
             elseif h.months_unemployed >= 6
                 discouraged_rate = labor_params.unemployed_to_discouraged_6mo
             end
-            if rand(rng) < discouraged_rate
+            p = _feedback_scale(
+                discouraged_rate;
+                adds_labor_force = false,
+                subtracts_labor_force = true,
+                raises_u3 = false,
+                improves_u3 = true,
+            )
+            lfpr_now, u3_now = _state_rates()
+            if u3_now > labor_params.feasible_u3_ceiling && lfpr_now > labor_params.feasible_lfpr_floor_emergency
+                # Emergency U3 relief: compute how much unemployment stock is
+                # above the soft U3 ceiling and convert that excess into a
+                # bounded discouraged-flow probability, clipped by LFPR floor
+                # headroom so we never force participation below emergency floor.
+                labor_force_now = n_employed + n_unemployed
+                target_unemployed = floor(Int, labor_params.feasible_u3_ceiling * labor_force_now)
+                excess_unemployed = max(0, n_unemployed - target_unemployed)
+                max_lf_exit = floor(Int, max(0.0, (lfpr_now - labor_params.feasible_lfpr_floor_emergency) * n_households))
+                required_discouragement = min(excess_unemployed, max_lf_exit)
+                if n_unemployed > 0 && required_discouragement > 0
+                    emergency_prob = clamp(required_discouragement / n_unemployed, 0.0, 1.0)
+                    p = max(p, emergency_prob)
+                end
+            end
+            if rand(rng) < p
                 h.labor_status = :discouraged
+                n_unemployed = max(0, n_unemployed - 1)
+                n_discouraged += 1
             end
             
         elseif h.labor_status == :discouraged
@@ -101,9 +246,30 @@ function process_labor_transitions!(households, firms, labor_params::LaborForceP
             # Also a small random chance regardless of conditions
             reentry_rate = max(reentry_rate, labor_params.discouraged_to_unemployed_random)
             
-            if rand(rng) < reentry_rate
+            p = _feedback_scale(
+                reentry_rate;
+                adds_labor_force = true,
+                subtracts_labor_force = false,
+                raises_u3 = true,
+            )
+            lfpr_now, u3_now = _state_rates()
+            if u3_now > labor_params.feasible_u3_ceiling &&
+               lfpr_now < (labor_params.feasible_lfpr_floor_emergency + 0.03)
+                # Suppress discouraged re-entry into unemployment while U3 is
+                # already above feasibility in low-headroom participation states.
+                u3_pressure = clamp(
+                    (u3_now - labor_params.feasible_u3_ceiling) /
+                    max(0.35 - labor_params.feasible_u3_ceiling, 1.0e-9),
+                    0.0,
+                    1.0,
+                )
+                p *= (1.0 - 0.98 * u3_pressure)
+            end
+            if rand(rng) < p
                 h.labor_status = :unemployed
                 h.months_unemployed = 0  # Fresh start looking
+                n_discouraged = max(0, n_discouraged - 1)
+                n_unemployed += 1
             end
         end
     end
@@ -360,13 +526,13 @@ function step!(
     # Phase 13-14: Profit and Investment (profits, dividends, stock market, firm dynamics)
     profit_and_investment_phase!(economy, ctx,
         investment_params, stock_market_params, firm_debt_params,
-        firm_dynamics_params, banking_params, params, rng)
+        firm_dynamics_params, banking_params, labor_force_params, params, rng)
     
     # Phase 15-17: Stabilizer and Accounting (UI, stimulus, bank accounting, Fed, metrics)
     return stabilizer_and_accounting_phase!(economy, ctx,
         stimulus_params, wage_params, fed_params, qe_params,
         bailout_params, foreclosure_params, housing_market_params,
-        params, last_metrics, rng)
+        labor_force_params, params, last_metrics, rng)
 end
 
 #==============================================================================#

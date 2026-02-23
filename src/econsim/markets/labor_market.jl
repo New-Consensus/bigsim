@@ -348,11 +348,57 @@ For each firm:
 - `households[j].employed`: Set to false for laid off workers
 - `households[j].employer_id`: Set to nothing
 """
-function process_layoffs!(firms::Vector{Firm}, households::Vector{Household};
-                          labor_params::LaborForceParams = LaborForceParams())
+function process_layoffs!(
+    firms::Vector{Firm},
+    households::Vector{Household};
+    labor_params::LaborForceParams = LaborForceParams(),
+    rng::AbstractRNG = Random.default_rng(),
+)
     # PERFORMANCE: Use direct vector indexing instead of Dict.
     # Household IDs match vector indices (set in initialize_economy).
     n_hh = length(households)
+    # Phase 3: Use labor-force semantics (status-based employed count), not
+    # household-income semantics (`h.employed` includes caregivers). This keeps
+    # feasibility control aligned with hard-invariant U3/LFPR definitions.
+    n_employed_status = count(h -> h.labor_status == :employed, households)
+    n_unemployed_status = count(h -> h.labor_status == :unemployed, households)
+    labor_force_now = n_employed_status + n_unemployed_status
+    u3_now = labor_force_now > 0 ? n_unemployed_status / labor_force_now : 0.0
+    lfpr_now = labor_force_now / max(n_hh, 1)
+    u3_gap = max(0.0, u3_now - labor_params.feasible_u3_ceiling)
+    u3_layoff_dampening = 1.0 / (1.0 + labor_params.feasibility_feedback_gain * u3_gap)^2
+    hard_u3_guard = 0.35
+    u3_emergency_pressure = clamp(
+        u3_gap / max(hard_u3_guard - labor_params.feasible_u3_ceiling, 1.0e-9),
+        0.0,
+        1.0,
+    )
+    # Phase 3: Under severe U3 stress near the emergency LFPR floor, preserve
+    # incumbent jobs so labor-state feasibility is not lost via forced downsizing.
+    lfpr_floor_distance = max(0.0, lfpr_now - labor_params.feasible_lfpr_floor_emergency)
+    lfpr_safety = clamp(lfpr_floor_distance / 0.03, 0.0, 1.0)
+    collapse_preservation = (1.0 - u3_emergency_pressure * (1.0 - lfpr_safety))^2
+    # Phase 3: At the U3 hard-feasibility frontier (near 35%) and near the
+    # emergency LFPR floor, fully suppress incremental layoffs from this channel.
+    # This avoids deterministic employment-stock erosion when labor-force
+    # headroom is too thin to absorb additional unemployment.
+    if u3_emergency_pressure > 0.75 && lfpr_floor_distance < 0.03
+        collapse_preservation = 0.0
+    end
+    caregiver_unemployment_risk = 1.0 / (1.0 + labor_params.feasibility_feedback_gain * u3_gap)^2
+    lfpr_headroom = max(0.0, lfpr_now - labor_params.feasible_lfpr_floor_emergency)
+    lfpr_headroom_scale = clamp(lfpr_headroom / 0.05, 0.0, 1.0)
+    displacement_to_discouraged_prob = clamp(
+        (1.0 - caregiver_unemployment_risk) * lfpr_headroom_scale,
+        0.0,
+        0.95,
+    )
+    _route_discouraged(worker_id::Int, p::Float64) = begin
+        p <= 0.0 && return false
+        p >= 1.0 && return true
+        bucket = mod(worker_id * 7919 + 104729, 10_000) / 10_000
+        return bucket < p
+    end
 
     for f in firms
         n_current = length(f.employees)
@@ -373,9 +419,19 @@ function process_layoffs!(firms::Vector{Firm}, households::Vector{Household};
         if f.sector == :contractor && f.govt_contract_share > 0.4
             effective_layoff_rate = labor_params.max_layoff_rate * labor_params.contractor_layoff_dampening
         end
+        effective_layoff_rate *= u3_layoff_dampening * collapse_preservation
         
-        # Limit to max layoff rate of workforce per period
-        max_layoffs = max(1, ceil(Int, n_current * effective_layoff_rate))
+        # Use expected layoffs with stochastic rounding so the layoff channel
+        # can taper to zero under U3 stress instead of forcing at least one
+        # layoff per overstaffed firm each month.
+        expected_layoffs = max(0.0, n_current * effective_layoff_rate)
+        max_layoffs = floor(Int, expected_layoffs)
+        if rand(rng) < (expected_layoffs - max_layoffs)
+            max_layoffs += 1
+        end
+        if max_layoffs <= 0
+            continue
+        end
         n_to_layoff = min(excess, max_layoffs)
         
         # Select workers to lay off (last hired first - LIFO)
@@ -393,9 +449,17 @@ function process_layoffs!(firms::Vector{Firm}, households::Vector{Household};
                 h = households[worker_id]
                 h.employed = false
                 if h.labor_status == :caregiver
-                    h.labor_status = :unemployed  # Partner lost job, caregiver enters labor force
+                    # Under severe U3 stress and while LFPR has emergency-floor
+                    # headroom, route some displacements to discouraged to avoid
+                    # unemployment-stock feedback loops.
+                    if _route_discouraged(worker_id, displacement_to_discouraged_prob)
+                        h.labor_status = :discouraged
+                    else
+                        h.labor_status = rand(rng) < caregiver_unemployment_risk ? :unemployed : :discouraged
+                    end
                 else
-                    h.labor_status = :unemployed  # Phase 13: sync labor_status
+                    # Apply the same bounded U3-pressure routing for non-caregivers.
+                    h.labor_status = _route_discouraged(worker_id, displacement_to_discouraged_prob) ? :discouraged : :unemployed
                 end
                 h.employer_id = nothing
                 h.wage = 0.0
@@ -483,6 +547,15 @@ function process_hiring!(
     
     # ECONOMY-WIDE HIRING CAP
     unemp_rate_now = n_unemployed_now / max(length(households), 1)
+    match_prob = if unemp_rate_now > 0.18
+        0.95
+    elseif unemp_rate_now > 0.12
+        0.85
+    elseif unemp_rate_now > 0.08
+        0.75
+    else
+        0.60
+    end
     
     # HIRING CAP: Scale-aware friction to maintain frictional unemployment at ~4-5%.
     #
@@ -522,6 +595,12 @@ function process_hiring!(
         cap_rate = 0.011
     end
     max_hires_economy = max(12, round(Int, length(households) * cap_rate))
+    # Phase 3: emergency hiring throughput when unemployment stock is deeply elevated.
+    if unemp_rate_now > 0.10
+        stress_uplift = clamp((unemp_rate_now - 0.10) / 0.10, 0.0, 1.0)
+        emergency_cap = round(Int, length(households) * (0.10 + 0.10 * stress_uplift))
+        max_hires_economy = max(max_hires_economy, emergency_cap)
+    end
     total_hired = 0
     
     # Match workers to firms
@@ -531,6 +610,10 @@ function process_hiring!(
         # Hiring friction: firms can fill at most 2 positions per month or 35% of vacancies
         # Job search, interviews, onboarding take time — you can't hire instantly
         max_hires_this_period = max(2, ceil(Int, total_vacancies * 0.35))
+        if unemp_rate_now > 0.10
+            stress_uplift = clamp((unemp_rate_now - 0.10) / 0.10, 0.0, 1.0)
+            max_hires_this_period = max(max_hires_this_period, ceil(Int, total_vacancies * (0.65 + 0.30 * stress_uplift)))
+        end
         vacancies = min(total_vacancies, max_hires_this_period)
         
         for _ui in _unemployed_indices
@@ -547,7 +630,6 @@ function process_hiring!(
             # Worker accepts if wage >= reservation wage
             if f.wage_offer >= h.reservation_wage
                 # HIRING FRICTION: Not every match succeeds (interviews, skill mismatches)
-                match_prob = 0.60  # 60% of eligible matches hire
                 if rand(rng) > match_prob
                     continue  # Match failed — try next worker
                 end
@@ -628,6 +710,48 @@ function run_labor_market!(
     for f in firms
         firm_by_id[f.id] = f
     end
+
+    # Phase 3: damp unemployment inflows when U3 is already above the
+    # feasibility ceiling, so separation mechanics do not force impossible
+    # labor-state trajectories.
+    # Keep U3/LFPR feedback aligned to contract semantics.
+    n_employed_status = count(h -> h.labor_status == :employed, households)
+    n_unemployed_status = count(h -> h.labor_status == :unemployed, households)
+    n_households = max(length(households), 1)
+    labor_force_now = n_employed_status + n_unemployed_status
+    u3_now = labor_force_now > 0 ? n_unemployed_status / labor_force_now : 0.0
+    lfpr_now = labor_force_now / n_households
+    u3_gap = max(0.0, u3_now - labor_force_params.feasible_u3_ceiling)
+    u3_separation_dampening = 1.0 / (1.0 + labor_force_params.feasibility_feedback_gain * u3_gap)^2
+    hard_u3_guard = 0.35
+    u3_emergency_pressure = clamp(
+        u3_gap / max(hard_u3_guard - labor_force_params.feasible_u3_ceiling, 1.0e-9),
+        0.0,
+        1.0,
+    )
+    # Phase 3: mirror layoff preservation in natural separations when U3 is high
+    # and LFPR is close to the emergency floor.
+    lfpr_floor_distance = max(0.0, lfpr_now - labor_force_params.feasible_lfpr_floor_emergency)
+    lfpr_safety = clamp(lfpr_floor_distance / 0.03, 0.0, 1.0)
+    collapse_preservation = (1.0 - u3_emergency_pressure * (1.0 - lfpr_safety))^2
+    # Mirror layoff hard-frontier protection for natural separations.
+    if u3_emergency_pressure > 0.75 && lfpr_floor_distance < 0.03
+        collapse_preservation = 0.0
+    end
+    caregiver_unemployment_risk = 1.0 / (1.0 + labor_force_params.feasibility_feedback_gain * u3_gap)^2
+    lfpr_headroom = max(0.0, lfpr_now - labor_force_params.feasible_lfpr_floor_emergency)
+    lfpr_headroom_scale = clamp(lfpr_headroom / 0.05, 0.0, 1.0)
+    displacement_to_discouraged_prob = clamp(
+        (1.0 - caregiver_unemployment_risk) * lfpr_headroom_scale,
+        0.0,
+        0.95,
+    )
+    _route_discouraged(worker_id::Int, p::Float64) = begin
+        p <= 0.0 && return false
+        p >= 1.0 && return true
+        bucket = mod(worker_id * 7919 + 104729, 10_000) / 10_000
+        return bucket < p
+    end
     
     for h in households
         if h.employed && h.employer_id !== nothing && h.employer_id > 0  # Not govt
@@ -646,6 +770,7 @@ function run_labor_market!(
                     sep_rate = 0.002  # Self-employed: you do not randomly fire yourself
                 end
             end
+            sep_rate *= u3_separation_dampening * collapse_preservation
             
             if rand(rng) < sep_rate
                 # Remove from firm's employee list
@@ -657,7 +782,17 @@ function run_labor_market!(
                     end
                 end
                 h.employed = false
-                h.labor_status = :unemployed  # Phase 13: sync labor_status
+                if h.labor_status == :caregiver
+                    # Mirror layoff behavior: when U3 is already elevated,
+                    # separations should not force caregivers into job search.
+                    if _route_discouraged(h.id, displacement_to_discouraged_prob)
+                        h.labor_status = :discouraged
+                    else
+                        h.labor_status = rand(rng) < caregiver_unemployment_risk ? :unemployed : :discouraged
+                    end
+                else
+                    h.labor_status = _route_discouraged(h.id, displacement_to_discouraged_prob) ? :discouraged : :unemployed
+                end
                 h.employer_id = nothing
                 h.wage = 0.0
                 h.months_unemployed = 0
@@ -680,6 +815,33 @@ function run_labor_market!(
     for f in private_sector_firms
         f.target_employees = calculate_target_employees(f, params;
             business_sentiment=business_sentiment, ai_disruption=ai_disruption)
+        # Phase 3 emergency feasibility guard:
+        # when U3 is near hard-fail and LFPR is close to the floor, avoid
+        # abrupt target cuts that can trigger reinforcing layoff spirals.
+        if u3_now > labor_force_params.feasible_u3_ceiling &&
+           lfpr_now < (labor_force_params.feasible_lfpr_floor_emergency + 0.08)
+            u3_emergency_pressure = clamp(
+                (u3_now - labor_force_params.feasible_u3_ceiling) /
+                max(0.35 - labor_force_params.feasible_u3_ceiling, 1.0e-9),
+                0.0,
+                1.0,
+            )
+            lfpr_safety = clamp(
+                (lfpr_now - labor_force_params.feasible_lfpr_floor_emergency) / 0.03,
+                0.0,
+                1.0,
+            )
+            # Keep demand targeting active, but sharply limit cuts as the state
+            # approaches hard-feasibility limits. At the frontier, freeze target
+            # to current headcount so private targets cannot force a layoff spiral.
+            preserve_share = if u3_emergency_pressure > 0.75 && lfpr_safety < 0.55
+                1.0
+            else
+                1.0 - 0.005 * u3_emergency_pressure * (1.0 - lfpr_safety)^2
+            end
+            emergency_target_floor = round(Int, length(f.employees) * clamp(preserve_share, 0.0, 1.0))
+            f.target_employees = max(f.target_employees, emergency_target_floor)
+        end
         
         # Phase 5: Cap contractor hiring based on initial establishment size
         # Government contracts specify staffing levels — contractors can't unilaterally
@@ -698,7 +860,7 @@ function run_labor_market!(
     end
     
     # Phase 3: Process layoffs (private sector only)
-    process_layoffs!(private_sector_firms, households; labor_params=labor_force_params)
+    process_layoffs!(private_sector_firms, households; labor_params=labor_force_params, rng=rng)
     
     # Phase 4: Process hiring (PRIVATE sector firms only — non-private hire in Phases 15b/c/d)
     process_hiring!(private_sector_firms, households, params; rng=rng)
