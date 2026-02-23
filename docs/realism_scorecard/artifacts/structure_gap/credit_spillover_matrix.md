@@ -1,44 +1,44 @@
 # Gap 3 Credit Spillover Matrix
 
-Generated: 2026-02-22T22:44:15Z
+Generated: 2026-02-23T00:26:51Z
 
 ## Scope
 - Tier: calibration (`20000` households, `920` firms)
 - Seeds: `42,123,456,789,101112`
 - Scenarios: `baseline`, `demand_investment_pull`, `demand_investment_credit_bias`, `supply_credit_looser`, `supply_credit_tighter`
-- Monthly pipeline artifact: `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260222T224126.csv`
+- Monthly pipeline artifact: `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T002401.csv`
 
 ## Scenario Means (full horizon)
 | scenario | axis | bank_loans_stock | working_capital_stock | investment_loan_stock | approval_rate_proxy | request_coverage_ratio | demand_block_expected | supply_block_collateral | supply_block_bank_capacity | loans_created | loan_destruction |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| baseline | baseline | 12966900.443 | 3089664.743 | 60568.948 | 0.053 | 0.252 | 0.000 | 33.727 | 42.695 | 448759.720 | 412807.251 |
-| demand_investment_pull | demand | 12175088.040 | 2846036.175 | 18274.008 | 0.040 | 0.250 | 0.000 | 36.572 | 49.641 | 451740.307 | 420094.563 |
-| demand_investment_credit_bias | demand | 13043149.532 | 3069264.039 | 71878.743 | 0.063 | 0.294 | 0.000 | 35.110 | 44.330 | 462896.501 | 430307.457 |
-| supply_credit_looser | supply | 11198947.140 | 2333811.692 | 13426.661 | 0.034 | 0.224 | 0.000 | 37.307 | 61.090 | 291449.383 | 266482.581 |
-| supply_credit_tighter | supply | 13508748.065 | 3261603.310 | 78108.155 | 0.062 | 0.257 | 0.000 | 35.398 | 61.436 | 542388.882 | 505810.960 |
+| baseline | baseline | 13926151.087 | 2521066.533 | 71893.607 | 0.084 | 0.253 | 0.000 | 36.185 | 69.858 | 400500.090 | 374202.837 |
+| demand_investment_pull | demand | 13760746.355 | 2892350.744 | 31236.649 | 0.050 | 0.273 | 0.000 | 38.161 | 62.697 | 432940.856 | 400732.118 |
+| demand_investment_credit_bias | demand | 12297900.304 | 2977476.803 | 7204.142 | 0.041 | 0.270 | 0.000 | 35.019 | 47.742 | 461304.347 | 429907.633 |
+| supply_credit_looser | supply | 11971831.984 | 2624019.987 | 39251.886 | 0.038 | 0.271 | 0.000 | 34.559 | 63.443 | 351236.293 | 324892.071 |
+| supply_credit_tighter | supply | 11371705.340 | 2476120.837 | 40002.591 | 0.041 | 0.215 | 0.000 | 37.331 | 93.768 | 407596.192 | 382171.681 |
 
 ## Cross-Domain Spillovers
 | scenario | mean_home_price_to_income | mean_debt_to_gdp | mean_u3 | mean_participation |
 |---|---:|---:|---:|---:|
-| baseline | 1.826 | 0.749 | 4.577 | 85.749 |
-| demand_investment_pull | 1.853 | 0.873 | 4.981 | 84.131 |
-| demand_investment_credit_bias | 1.891 | 0.759 | 4.727 | 84.713 |
-| supply_credit_looser | 1.876 | 0.842 | 5.722 | 83.171 |
-| supply_credit_tighter | 1.757 | 0.727 | 5.025 | 84.981 |
+| baseline | 1.842 | 0.707 | 4.716 | 85.362 |
+| demand_investment_pull | 1.940 | 0.814 | 5.738 | 82.620 |
+| demand_investment_credit_bias | 2.087 | 0.863 | 5.673 | 82.897 |
+| supply_credit_looser | 1.956 | 0.772 | 5.195 | 83.946 |
+| supply_credit_tighter | 2.146 | 0.889 | 5.259 | 84.075 |
 
 ## Year-40 Credit Anchor Feasibility (`anchor.credit.bank_loans_stock`)
 - Anchor band (billions): `430..600`
 | scenario | seeds_in_band | mean_year40_loans_billion |
 |---|---:|---:|
-| baseline | 0 | 0.023 |
-| demand_investment_pull | 0 | 0.021 |
-| demand_investment_credit_bias | 0 | 0.022 |
-| supply_credit_looser | 0 | 0.018 |
-| supply_credit_tighter | 0 | 0.023 |
+| baseline | 0 | 0.020 |
+| demand_investment_pull | 0 | 0.022 |
+| demand_investment_credit_bias | 0 | 0.021 |
+| supply_credit_looser | 0 | 0.019 |
+| supply_credit_tighter | 0 | 0.018 |
 
 ## Quantified Attribution
-- Best demand-side relative loan-stock uplift vs baseline: `0.588%`.
-- Best supply-side relative loan-stock uplift vs baseline: `4.179%`.
+- Best demand-side relative loan-stock uplift vs baseline: `-1.188%`.
+- Best supply-side relative loan-stock uplift vs baseline: `-14.033%`.
 - Interpretation: under-scaling attribution is to **both demand and supply path limits** when neither bounded axis closes seed-level anchor feasibility.
 
 ## Classification
