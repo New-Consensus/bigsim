@@ -187,24 +187,46 @@ function process_bankruptcy!(
     end
     empty!(firm.employees)
     
-    # BUG 14 FIX: Calculate liquidation value BEFORE writing off debt.
-    # Creditors are senior to shareholders — remaining cash goes to debt first,
-    # only the remainder (if any) goes to shareholders.
-    total_debt = firm.loan_balance + firm.investment_loan
-    liquidation_value = max(0.0, firm.cash - total_debt)
+    # BUG 14 FIX + Phase 6 credit-depth repair:
+    # Creditors are senior to shareholders. Use available firm cash to repay
+    # bank principal first, then write off only the residual debt shortfall.
+    # Writing off full balances before applying cash overstates bank losses,
+    # erodes bank capital, and can mechanically shut down lending capacity.
+    available_cash = max(0.0, firm.cash)
+    wc_debt = max(0.0, firm.loan_balance)
+    inv_debt = max(0.0, firm.investment_loan)
+    total_debt = wc_debt + inv_debt
     
-    # Write off loans through CommercialBank.
-    # Bank loss = shortfall between total debt and available cash.
+    if total_debt > 0 && available_cash > 0
+        debt_repayment = min(available_cash, total_debt)
+        wc_share = wc_debt / total_debt
+        wc_principal_paid = debt_repayment * wc_share
+        inv_principal_paid = debt_repayment - wc_principal_paid
+
+        if wc_principal_paid > 0
+            firm.loan_balance = max(0.0, firm.loan_balance - wc_principal_paid)
+            receive_loan_payment!(cbank, wc_principal_paid, 0.0)
+        end
+        if inv_principal_paid > 0
+            firm.investment_loan = max(0.0, firm.investment_loan - inv_principal_paid)
+            receive_loan_payment!(cbank, inv_principal_paid, 0.0)
+        end
+
+        firm.cash = max(0.0, firm.cash - debt_repayment)
+    end
+
+    # Write off residual balances through CommercialBank.
     if firm.loan_balance > 0
         write_off_loan!(cbank, firm.loan_balance)
         firm.loan_balance = 0.0
     end
-    
-    # Write off investment loans (commercial bank)
     if firm.investment_loan > 0
         write_off_loan!(cbank, firm.investment_loan)
         firm.investment_loan = 0.0
     end
+
+    # Any cash left after senior creditor repayment goes to shareholders.
+    liquidation_value = max(0.0, firm.cash)
     
     # Liquidate remaining assets to shareholders (households).
     # After debt repayment, any remaining cash goes to shareholders.

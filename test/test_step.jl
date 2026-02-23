@@ -510,35 +510,45 @@ using .EconSim
         end
     end
     
-    @testset "bankruptcy handling" begin
+    @testset "bankruptcy handling preserves creditor seniority" begin
         rng = Random.MersenneTwister(42)
         params = EconomyParams(n_households = 100, n_firms = 10)
         economy = initialize_economy(params, rng)
-        
-        # Force a firm into insolvency
-        economy.firms[1].cash = -1000.0
-        economy.firms[1].months_insolvent = 3
-        economy.firms[1].loan_balance = 500.0
-        
-        initial_loans = economy.bank.loans_outstanding + 500.0  # Add the loan
-        economy.bank.loans_outstanding = initial_loans
-        
-        # Get employees of bankrupt firm
-        bankrupt_employees = copy(economy.firms[1].employees)
-        
-        # Run step
-        step!(economy, params; rng=rng)
-        
-        # Firm should have been cleaned up
-        @test length(economy.firms[1].employees) == 0
-        @test economy.firms[1].cash == 0.0
-        @test economy.firms[1].inventory == 0.0
-        @test economy.firms[1].loan_balance == 0.0
-        
-        # Bad debt should have increased
-        @test economy.bank.bad_debt >= 500.0
-        
-        # Former employees should be unemployed
+
+        firm = economy.firms[1]
+        firm.cash = 200.0
+        firm.loan_balance = 500.0
+        firm.investment_loan = 100.0
+        firm.months_insolvent = 3
+        firm.is_active = true
+
+        # Ensure outstanding loan stock can absorb repayment + writeoff.
+        economy.commercial_bank.loans_outstanding += 600.0
+
+        initial_bad_debt = economy.commercial_bank.total_bad_debt
+        initial_loans = economy.commercial_bank.loans_outstanding
+        bankrupt_employees = copy(firm.employees)
+
+        EconSim.process_bankruptcy!(
+            firm,
+            economy.households,
+            economy.commercial_bank,
+            economy.bank;
+            rng = rng,
+        )
+
+        # Firm should be fully cleaned up.
+        @test length(firm.employees) == 0
+        @test firm.cash == 0.0
+        @test firm.inventory == 0.0
+        @test firm.loan_balance == 0.0
+        @test firm.investment_loan == 0.0
+
+        # Debt resolution should be: 200 principal repaid, 400 written off.
+        @test economy.commercial_bank.total_bad_debt ≈ initial_bad_debt + 400.0 atol = 1e-6
+        @test economy.commercial_bank.loans_outstanding ≈ initial_loans - 600.0 atol = 1e-6
+
+        # Former employees should be detached from employer.
         for emp_id in bankrupt_employees
             h = findfirst(h -> h.id == emp_id, economy.households)
             if !isnothing(h)
