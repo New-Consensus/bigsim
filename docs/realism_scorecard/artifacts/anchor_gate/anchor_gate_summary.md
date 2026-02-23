@@ -1,6 +1,6 @@
 # Anchor Gate Summary
 
-Generated: 2026-02-23T00:44:38Z
+Generated: 2026-02-23T01:07:07Z
 
 ## Configuration
 - Tier: `calibration`
@@ -20,11 +20,11 @@ Generated: 2026-02-23T00:44:38Z
 ## Per-Seed Results
 | seed | metric_pass | metric_total | hard_fail | hard_fail_ids |
 |---:|---:|---:|---|---|
-| 42 | 1 | 12 | YES | participation_state_impossible, debt_explosion |
-| 123 | 1 | 12 | YES | participation_state_impossible, debt_explosion |
-| 456 | 1 | 12 | YES | participation_state_impossible, debt_explosion |
-| 789 | 2 | 12 | YES | participation_state_impossible |
-| 101112 | 1 | 12 | YES | participation_state_impossible, debt_explosion |
+| 42 | 0 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
+| 123 | 2 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
+| 456 | 1 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
+| 789 | 1 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
+| 101112 | 2 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
 
 ## Metric Pass Fractions
 | metric_id | severity | critical | pass_count | seed_count | pass_fraction | required | threshold_passed |
@@ -32,8 +32,8 @@ Generated: 2026-02-23T00:44:38Z
 | anchor.credit.bank_loans_stock | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.firm.establishment_count_proxy | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.fiscal.debt_to_gdp | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
-| anchor.housing.homeownership_rate | P1 | NO | 5 | 5 | 1.000 | 0.600 | PASS |
-| anchor.housing.price_to_income_proxy | P1 | NO | 1 | 5 | 0.200 | 0.600 | FAIL |
+| anchor.housing.homeownership_rate | P1 | NO | 4 | 5 | 0.800 | 0.600 | PASS |
+| anchor.housing.price_to_income_proxy | P1 | NO | 2 | 5 | 0.400 | 0.600 | FAIL |
 | anchor.labor.nominal_hourly_wage | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.labor.participation | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
 | anchor.labor.unemployment_u3 | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |

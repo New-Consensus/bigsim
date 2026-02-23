@@ -1192,3 +1192,54 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Stop after this completed diagnostic bundle per stopping policy; if another loop is requested, resume from Gap 1 evidence-refresh bundle.
+
+- Date: 2026-02-23
+- Scope: Phase 5 Gap 1 evidence-refresh bundle (diagnostic rerun + strict validation refresh; no tuning or structure edits)
+- Gap ID: `gap1_labor_participation_unemployment`
+- Tasks completed:
+  - Re-ran Gap 1 bounded labor-transition diagnostics with calibration-tier seed matrix using the retained runner.
+  - Exported fresh labor transition matrix/state traces and refreshed impossible-state incident memo.
+  - Refreshed strict scorecard snapshot + anchor-gate artifacts for comparability.
+  - Ran required validation/doc-freshness commands and recorded failures in this run state.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_matrix_20260223T010003.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_states_20260223T010003.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/realism_scorecard/artifacts/structure_gap/gap1_evidence_refresh_20260223T010800Z.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `cat AGENTS.md`
+  - `cat docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `cat docs/PHASE_2_EVALUATION_REPORT.md`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap1_labor.jl`
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl` (failed, rerun failed)
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl` (failed)
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - Gap 1 rerun completed all `25` scenario/seed runs and wrote `labor_transition_trace_matrix_20260223T010003.csv` + `labor_transition_trace_states_20260223T010003.csv`.
+  - Participation hard-fail occurred in `25/25` scenario/seed pairs.
+  - Hard-fail onset month range refreshed to `1..217`.
+  - Strict anchor-gate refresh remained `FAIL` with `5/5` hard-fail seeds, `3` critical threshold misses, and `8` non-critical threshold misses.
+  - Validation/doc checks: registry sync (`13/13`) PASS, registry schema (`20/20`) PASS, registry invariants (`23/23`) PASS, runtime parameters (`18/18`) PASS, parameter/registry docs freshness PASS.
+  - Validation blockers: registry directionality (`90/95`) FAIL and baseline regression (`17/19`) FAIL (U3 Year-40 lower-bound assertions).
+- Classification decision:
+  - `rule-limited` (retained) for Gap 1.
+- Blockers:
+  - `test/test_registry_directionality.jl` failing reproducibly (`90/95`).
+  - `test/test_baseline_regression.jl` failing reproducibly (`17/19`, U3 lower-bound checks).
+- Next task:
+  - Stop after this completed diagnostic bundle per stopping policy; resolve validation blockers or re-baseline run state before next gap refresh loop.
