@@ -31,12 +31,16 @@ Read these files:
 - `docs/PHASE_2_EVALUATION_REPORT.md` (what parameter tuning tried and failed)
 - Any diagnostic artifacts in `docs/realism_scorecard/artifacts/structure_gap/`
 - The latest inner loop results (if any)
+- **Latest review panel feedback** in `docs/meta_loop/logs/review-panel-*.md` (other models' opinions — consider their alternative approaches and blind spot warnings)
+- **Latest human report and feedback** in `docs/meta_loop/reports/` (Zack's strategic input)
 
 ### Step 2: Diagnose
 Look at the anchor gate failures. Think about:
 - Which failures are most likely caused by structural gaps vs bugs vs parameter issues?
 - Which failures are coupled (fixing one might fix others)?
 - What real-world economic mechanisms are missing or wrong?
+- **What did the review panel flag?** If MiniMax or another reviewer raised a concern or suggested an alternative approach, address it explicitly — either incorporate it or explain why you're going a different direction.
+- **What did Zack say?** Human feedback takes priority over model opinions.
 
 ### Step 3: Research (when needed)
 If you need to understand a real-world mechanism better, do research:
@@ -63,6 +67,7 @@ If you need to understand a real-world mechanism better, do research:
 - `ADD_INVARIANT` — add accounting check
 - `ADD_EVIDENCE` — research and cite real-world data
 - `ADD_DIRECTIONALITY` — add sensitivity test
+- `UPDATE_EVIDENCE` — refresh outdated evidence citations
 
 **Diagnostic Actions:**
 - `AUDIT_RULE` — verify code matches documented intent
@@ -87,6 +92,9 @@ Write a spec file at `docs/meta_loop/specs/iteration-N-ACTION.md` containing:
 
 ## Rationale
 [Why this action? Why now? Why higher priority than alternatives?]
+
+## Review Panel Input
+[How does this action relate to what the review panel suggested? Are you following their recommendation, diverging from it, or addressing a concern they raised?]
 
 ## Theory of Change
 [How should this improve the anchor gate? Which specific metrics should it affect?]
@@ -127,6 +135,8 @@ Append your decision to `docs/META_LOOP_STATE.md`.
 8. Every proposed mechanism must correspond to something real
 9. You MUST explain why this action is higher priority than alternatives
 10. You MUST reference specific anchor gate metrics this targets
+11. You MUST address review panel feedback when it exists (either incorporate or explain why not)
+12. You MUST incorporate human feedback when it exists
 
 ## Output Footer (required)
 
@@ -137,4 +147,5 @@ TARGET: <what's being changed>
 THEORY: <one-line theory of change>
 INNER_LOOP_SPEC: <path to spec file>
 METRICS_TARGETED: <which anchor metrics should improve>
+REVIEW_PANEL_RESPONSE: <how you addressed reviewer feedback, or "N/A" if first iteration>
 ```

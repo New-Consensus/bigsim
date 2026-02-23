@@ -1,7 +1,8 @@
 # Meta-Loop Architecture: Autonomous Economic Model Development
 
-Status: Draft  
+Status: Draft v2  
 Created: 2026-02-22  
+Updated: 2026-02-22 (added review panel + human-in-the-loop)  
 Owner: Zack + Evan  
 Repo: `New-Consensus/econsim` (`beforeit-sim`)
 
@@ -21,9 +22,11 @@ Build an agent-based simulation of the US economy that:
 
 ## Meta-Loop Mission
 
-Build a self-improving development process through a two-layer autonomous loop:
+Build a self-improving development process through a multi-layer autonomous loop:
 - **Outer loop** (Strategist): decides *what* to change and *why*
 - **Inner loop** (Executor): implements, tests, and validates each change
+- **Review panel** (Consultants): independent model reviews for fresh perspectives
+- **Human checkpoint** (Zack): strategic sign-off after each full cycle
 
 The system must stay grounded in real economics — no magic, no exogenous forcing, no made-up mechanisms.
 
@@ -36,6 +39,7 @@ The system must stay grounded in real economics — no magic, no exogenous forci
 5. **Simplicity over complexity.** Prefer the simplest mechanism that captures the essential behavior. Each new mechanism adds coupling risk.
 6. **Emergent behavior over scripted outcomes.** Crises, booms, and transitions must emerge from rules and interactions, never from forced events.
 7. **The code must match the model.** Documentation says X, code must do X. Discrepancies are bugs, not features.
+8. **Fresh eyes catch blind spots.** Different models have different strengths — use multi-model review to surface issues the primary model might miss.
 
 ## The Vocabulary: What Things Are
 
@@ -118,14 +122,16 @@ The outer loop may ONLY request actions from this menu. The inner loop may ONLY 
 
 ## Outer Loop Design
 
-The outer loop runs as a Codex session that:
+The outer loop runs as a Claude session that:
 1. Reads the current state (gap reports, anchor gate results, evidence artifacts)
 2. Thinks strategically about what the model needs
 3. Selects an action from the menu with full rationale
 4. Writes a detailed spec for the inner loop
 5. Launches the inner loop
 6. Evaluates results when the inner loop completes
-7. Decides next action
+7. **Solicits review panel opinions** (multi-model consultation)
+8. **Reports to Zack** with summary + review panel insights
+9. Decides next action (after Zack's input, at least in early iterations)
 
 ### Outer Loop Prompt Contract
 
@@ -136,6 +142,7 @@ Every outer loop iteration must:
    - `docs/PHASE_2_EVALUATION_REPORT.md` (or latest evaluation)
    - `docs/META_LOOP_STATE.md` (running log of outer loop decisions)
    - Latest inner loop results
+   - Latest review panel feedback (if any)
 
 2. **Select exactly one action** from the allowed menu
 
@@ -213,6 +220,97 @@ Every inner loop iteration must:
 - MUST revert changes that fail validation (unless the spec explicitly expects temporary failures during multi-step work)
 - MUST report honestly whether the change improved things
 
+## Review Panel Design
+
+After each inner loop completion (and before the outer loop picks its next action), a **review panel** step solicits independent opinions from other AI models. This serves as a "second opinion" mechanism to catch blind spots, surface alternative approaches, and unstick the process when progress stalls.
+
+### Available Reviewers
+
+| Model | Strength | Provider | Status |
+|-------|----------|----------|--------|
+| MiniMax M2.5 | Strong reasoning, good at novel approaches | minimax-portal | ✅ Available |
+| Gemini 2.5 Pro | Math/science reasoning, broad knowledge | Google | ⏳ Not yet configured |
+
+*(Add more models as they become available)*
+
+### Review Panel Prompt
+
+Each reviewer receives the same structured prompt:
+
+```
+You are reviewing a change to an agent-based US economic simulation (1986-present).
+
+The simulation models households, firms, banks, and government interacting through flows of money, goods, and labor. The goal is realistic emergent behavior — not curve-fitting to historical data.
+
+## What just happened
+- Action taken: [ACTION_TYPE] — [TARGET]
+- Theory of change: [THEORY]
+- Files changed: [FILES]
+- Anchor gate before: [BEFORE]
+- Anchor gate after: [AFTER]
+
+## Current spec
+[Full spec content]
+
+## Current anchor gate summary
+[Gate summary]
+
+## Your review (answer each):
+1. **Economic validity:** Does this change make economic sense? Does the mechanism correspond to how the real economy works?
+2. **Conservation check:** Could this change cause money to appear or disappear? Any accounting identity violations?
+3. **Coupling risk:** Could this change break other parts of the model in non-obvious ways?
+4. **Alternative approaches:** If you were making this model more realistic, what would YOU prioritize instead or in addition?
+5. **Blind spots:** What might the primary model (Claude Opus) be missing or getting wrong?
+6. **Confidence:** HIGH/MEDIUM/LOW that this change moves the model toward being a trustworthy policy laboratory.
+```
+
+### Review Panel Rules
+
+- Reviews are **advisory**, not binding — the outer loop considers them but makes its own decisions
+- Review panel feedback is saved to `docs/meta_loop/logs/review-panel-N.md`
+- If reviewers flag conservation violations or serious economic errors → treat as blocking concern
+- If reviewers suggest a fundamentally different approach → outer loop must address it in its next rationale
+- Panel runs after EVERY inner loop completion (at least in early iterations; can be reduced once trust is established)
+
+## Human-in-the-Loop Reporting
+
+After each complete cycle (inner loop done + review panel done), a **human report** is generated and sent to Zack via WhatsApp. This ensures human strategic oversight and provides a natural point for course correction.
+
+### Report Format
+
+```
+🔄 Meta-Loop Cycle [N] Complete
+
+**Action:** [ACTION_TYPE] — [TARGET]
+**Theory:** [one-line theory of change]
+
+**Results:**
+- Anchor gate: [BEFORE] → [AFTER]
+- Metrics improved: [list]
+- Metrics worsened: [list]
+- Self-review: [PASS/FAIL + key findings]
+
+**Review Panel:**
+- MiniMax M2.5: [key takeaway, confidence level]
+- [Other reviewer]: [key takeaway, confidence level]
+- Consensus: [agree/disagree on direction]
+
+**Recommendation:** [Continue this direction / Pivot to X / Need human decision on Y]
+
+Reply with feedback, or 👍 to continue.
+```
+
+### Human Checkpoint Rules
+
+- **Early phase (iterations 1-10):** Report after EVERY cycle, wait for Zack's input before proceeding
+- **Mid phase (iterations 11-30):** Report every 3 cycles, proceed unless Zack intervenes
+- **Late phase (30+):** Report every 5 cycles, proceed unless Zack intervenes
+- **Always report immediately if:**
+  - Anchor gate gets worse (regression)
+  - Review panel flags a serious concern
+  - The outer loop is stuck/blocked
+  - A fundamental strategic pivot is proposed
+
 ## State Tracking
 
 ### `docs/META_LOOP_STATE.md`
@@ -222,6 +320,8 @@ Running log of outer loop decisions. Each entry records:
 - Action selected
 - Rationale summary
 - Inner loop result summary
+- Review panel consensus
+- Human feedback received
 - Anchor gate delta
 - Decision: continue this direction or pivot?
 
@@ -231,14 +331,20 @@ After each inner loop completion, the anchor gate summary serves as the objectiv
 ## Orchestration
 
 ```
-ralph-meta-loop.sh (outer loop, runs on Mac mini):
-  for each iteration:
-    1. Run codex exec with outer loop prompt → produces spec file
-    2. Run ralph-loop-inner.sh with spec file → N iterations of execution
-    3. Run codex exec with evaluation prompt → evaluates results
-    4. Log to META_LOOP_STATE.md
-    5. Check: COMPLETE or BLOCKED? → stop
-    6. Otherwise → next outer iteration
+ralph-meta-loop.sh (runs on Mac mini):
+  for each outer iteration:
+    1. Codex gathers context from repo
+    2. Claude Opus strategizes → produces spec file
+    3. Codex saves spec, commits
+    4. Codex executes spec (inner loop, up to N iterations)
+    5. Claude Opus evaluates results
+    6. Review panel: query MiniMax M2.5 (+ others when available)
+    7. Generate human report, save to logs
+    8. Send report to Zack via WhatsApp (through Evan/OpenClaw)
+    9. Wait for human input (early phase) or continue (later phases)
+   10. Log everything to META_LOOP_STATE.md
+   11. Check: COMPLETE or BLOCKED? → stop
+   12. Otherwise → next outer iteration
 ```
 
 ## When Is It Done?
@@ -249,5 +355,6 @@ The meta-loop is complete when:
 3. No directionality regressions
 4. All structural additions have evidence grounding
 5. Code review finds no spec-vs-implementation discrepancies
+6. Review panel has no outstanding blocking concerns
 
 At that point, proceed to Phase 3 (path calibration) using the same meta-loop architecture but with 40-year trajectory targets instead of anchor targets.

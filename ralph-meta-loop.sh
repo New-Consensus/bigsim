@@ -1,9 +1,13 @@
 #!/bin/bash
-# Meta-Loop: Opus (strategist) driving Codex (executor)
+# Meta-Loop v2: Opus (strategist) + Codex (executor) + Review Panel + Human Reports
 # Usage: ./ralph-meta-loop.sh [max_outer_iterations] [max_inner_iterations_per_outer]
 #
 # Outer loop: Claude Opus 4.6 via `claude` CLI — strategic reasoning
 # Inner loop: Codex 5.3 via `codex exec` — code implementation
+# Review panel + Human reports: Handled by OpenClaw (Evan) via cron job
+#   - Script writes cycle context to docs/meta_loop/reports/
+#   - OpenClaw cron picks it up, runs multi-model reviews, sends report to Zack
+#   - Script pauses (early iterations) until .human-ack appears
 #
 # Both CLIs authenticated via subscription (no API keys needed)
 
@@ -19,15 +23,17 @@ SPEC_DIR="$REPO_DIR/docs/meta_loop/specs"
 STATE_FILE="$REPO_DIR/docs/META_LOOP_STATE.md"
 OUTER_PROMPT_FILE="$REPO_DIR/docs/meta_loop/OUTER_LOOP_PROMPT.md"
 INNER_PROMPT_FILE="$REPO_DIR/docs/meta_loop/INNER_LOOP_PROMPT.md"
+REPORT_DIR="$REPO_DIR/docs/meta_loop/reports"
+SIGNAL_DIR="$REPO_DIR/docs/meta_loop"
 
-mkdir -p "$LOG_DIR" "$SPEC_DIR"
+mkdir -p "$LOG_DIR" "$SPEC_DIR" "$REPORT_DIR"
 
 # Initialize state file if it doesn't exist
 if [ ! -f "$STATE_FILE" ]; then
   cat > "$STATE_FILE" << 'EOF'
 # Meta-Loop State Log
 
-Tracks outer loop decisions, inner loop results, and anchor gate deltas.
+Tracks outer loop decisions, inner loop results, review panel feedback, and anchor gate deltas.
 
 ## Iteration Log
 
@@ -35,7 +41,7 @@ EOF
 fi
 
 echo "========================================================"
-echo "  Meta-Loop: Opus 4.6 (strategist) + Codex 5.3 (executor)"
+echo "  Meta-Loop v2: Opus 4.6 + Codex 5.3 + Review Panel"
 echo "  Outer iterations: $MAX_OUTER"
 echo "  Inner iterations per outer: $MAX_INNER"
 echo "  Repo: $REPO_DIR"
@@ -52,7 +58,14 @@ for outer_i in $(seq 1 $MAX_OUTER); do
 
   cd "$REPO_DIR"
 
-  # ─── STEP 1: Codex gathers context (it can read repo files) ───
+  # Check for human stop signal
+  if [ -f "$SIGNAL_DIR/.human-stop" ]; then
+    echo "  🛑 Human stop signal found — exiting"
+    rm -f "$SIGNAL_DIR/.human-stop"
+    break
+  fi
+
+  # ─── STEP 1: Codex gathers context ───
   echo "  >>> Step 1: Codex gathering context..."
   context=$(codex exec --dangerously-bypass-approvals-and-sandbox \
     "Read and output the FULL contents of these files, separated by ===FILE: <path>=== headers. Also run the listed commands and include their output. No commentary — just file contents and command output.
@@ -65,12 +78,14 @@ Files:
 Commands (include output after ===COMMAND: <cmd>=== header):
 1. git log --oneline -10
 2. ls docs/realism_scorecard/artifacts/structure_gap/ 2>/dev/null || echo 'no artifacts yet'
-3. ls -t docs/meta_loop/logs/inner-*.log 2>/dev/null | head -1 | xargs tail -30 2>/dev/null || echo 'no inner logs yet'" 2>&1)
+3. ls -t docs/meta_loop/logs/inner-*.log 2>/dev/null | head -1 | xargs tail -30 2>/dev/null || echo 'no inner logs yet'
+4. ls -t docs/meta_loop/logs/review-panel-*.md 2>/dev/null | head -1 | xargs cat 2>/dev/null || echo 'no review panel feedback yet'
+5. ls -t docs/meta_loop/reports/cycle-*-reviews.md 2>/dev/null | head -1 | xargs cat 2>/dev/null || echo 'no review panel results yet'" 2>&1)
 
   echo "$context" > "$LOG_DIR/outer-${outer_i}-context-${OUTER_TIMESTAMP}.txt"
   echo "  Context gathered ($(echo "$context" | wc -c | tr -d ' ') bytes)"
 
-  # ─── STEP 2: Opus does strategic thinking ───
+  # ─── STEP 2: Opus strategic thinking ───
   echo "  >>> Step 2: Opus 4.6 strategic reasoning..."
   OUTER_PROMPT=$(cat "$OUTER_PROMPT_FILE")
 
@@ -90,13 +105,16 @@ End with the required OUTER_STATUS footer."
   echo "$opus_output" | tail -10
   echo ""
 
-  # Extract status
+  # Extract status fields
   outer_status=$(echo "$opus_output" | grep 'OUTER_STATUS:' | head -1 | sed 's/.*OUTER_STATUS: *//')
   action=$(echo "$opus_output" | grep '^ACTION:' | head -1 | sed 's/ACTION: *//')
   spec_ref=$(echo "$opus_output" | grep 'INNER_LOOP_SPEC:' | head -1 | sed 's/.*INNER_LOOP_SPEC: *//')
+  theory=$(echo "$opus_output" | grep '^THEORY:' | head -1 | sed 's/THEORY: *//')
+  metrics_targeted=$(echo "$opus_output" | grep 'METRICS_TARGETED:' | head -1 | sed 's/.*METRICS_TARGETED: *//')
 
   echo "  Decision: $action"
   echo "  Spec: $spec_ref"
+  echo "  Theory: $theory"
   echo "  Status: $outer_status"
 
   if [ "$outer_status" = "COMPLETE" ]; then
@@ -104,10 +122,10 @@ End with the required OUTER_STATUS footer."
     break
   elif [ "$outer_status" = "BLOCKED" ]; then
     echo "  🚫 OUTER LOOP BLOCKED"
-    break
+    # Still generate report so human can unblock
   fi
 
-  # ─── STEP 3: Codex saves the spec file and updates state ───
+  # ─── STEP 3: Codex saves spec and updates state ───
   echo "  >>> Step 3: Codex saving spec and state..."
   codex exec --dangerously-bypass-approvals-and-sandbox \
     "The strategic layer (Claude Opus 4.6) produced the following output for meta-loop iteration $outer_i.
@@ -124,48 +142,73 @@ $opus_output" > "$LOG_DIR/outer-${outer_i}-save-${OUTER_TIMESTAMP}.log" 2>&1
 
   echo "  Spec saved and committed"
 
-  # ─── STEP 4: Inner loop (Codex executes the spec) ───
-  echo ""
-  echo "  >>> Step 4: Inner loop (Codex 5.3, up to $MAX_INNER iterations)..."
+  if [ "$outer_status" = "BLOCKED" ]; then
+    echo "  Skipping inner loop (BLOCKED)"
+    inner_final_status="BLOCKED"
+    inner_last_output="BLOCKED by outer loop"
+    inner_files="N/A"
+    inner_self_review="N/A"
+    anchor_before="N/A"
+    anchor_after="N/A"
+    improvement="N/A"
+    last_commit="N/A"
+    eval_output="Outer loop BLOCKED — awaiting human input"
+  else
+    # ─── STEP 4: Inner loop (Codex executes the spec) ───
+    echo ""
+    echo "  >>> Step 4: Inner loop (Codex 5.3, up to $MAX_INNER iterations)..."
 
-  INNER_PROMPT=$(sed "s|\[SPEC_PATH will be injected\]|$spec_ref|" "$INNER_PROMPT_FILE")
+    INNER_PROMPT=$(sed "s|\[SPEC_PATH will be injected\]|$spec_ref|" "$INNER_PROMPT_FILE")
 
-  for inner_i in $(seq 1 $MAX_INNER); do
-    INNER_TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-    INNER_LOG="$LOG_DIR/inner-${outer_i}.${inner_i}-${INNER_TIMESTAMP}.log"
+    inner_final_status="UNKNOWN"
+    inner_last_output=""
 
-    echo "    --- Inner $inner_i/$MAX_INNER — $(date) ---"
+    for inner_i in $(seq 1 $MAX_INNER); do
+      INNER_TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+      INNER_LOG="$LOG_DIR/inner-${outer_i}.${inner_i}-${INNER_TIMESTAMP}.log"
 
-    cd "$REPO_DIR"
-    inner_result=$(codex exec --dangerously-bypass-approvals-and-sandbox "$INNER_PROMPT" 2>&1)
-    echo "$inner_result" > "$INNER_LOG"
-    echo "$inner_result" | tail -12
+      echo "    --- Inner $inner_i/$MAX_INNER — $(date) ---"
 
-    inner_status=$(echo "$inner_result" | grep 'INNER_STATUS:' | head -1 | sed 's/.*INNER_STATUS: *//')
+      cd "$REPO_DIR"
+      inner_result=$(codex exec --dangerously-bypass-approvals-and-sandbox "$INNER_PROMPT" 2>&1)
+      echo "$inner_result" > "$INNER_LOG"
+      echo "$inner_result" | tail -12
+      inner_last_output="$inner_result"
 
-    if [ "$inner_status" = "COMPLETE" ]; then
-      echo "    ✅ Inner loop COMPLETE"
-      break
-    elif [ "$inner_status" = "BLOCKED" ]; then
-      echo "    🚫 Inner loop BLOCKED"
-      break
-    else
-      echo "    ↻ Continuing..."
-      sleep 10
-    fi
-  done
+      inner_status=$(echo "$inner_result" | grep 'INNER_STATUS:' | head -1 | sed 's/.*INNER_STATUS: *//')
+      inner_final_status="$inner_status"
 
-  # ─── STEP 5: Opus evaluates results ───
-  echo ""
-  echo "  >>> Step 5: Opus evaluating results..."
+      if [ "$inner_status" = "COMPLETE" ]; then
+        echo "    ✅ Inner loop COMPLETE"
+        break
+      elif [ "$inner_status" = "BLOCKED" ]; then
+        echo "    🚫 Inner loop BLOCKED"
+        break
+      else
+        echo "    ↻ Continuing..."
+        sleep 10
+      fi
+    done
 
-  eval_context=$(codex exec --dangerously-bypass-approvals-and-sandbox \
-    "Output full contents with ===FILE=== headers:
+    # Extract inner loop metrics
+    inner_files=$(echo "$inner_last_output" | grep 'FILES_CHANGED:' | head -1 | sed 's/.*FILES_CHANGED: *//')
+    inner_self_review=$(echo "$inner_last_output" | grep 'SELF_REVIEW:' | head -1 | sed 's/.*SELF_REVIEW: *//')
+    anchor_before=$(echo "$inner_last_output" | grep 'ANCHOR_GATE_BEFORE:' | head -1 | sed 's/.*ANCHOR_GATE_BEFORE: *//')
+    anchor_after=$(echo "$inner_last_output" | grep 'ANCHOR_GATE_AFTER:' | head -1 | sed 's/.*ANCHOR_GATE_AFTER: *//')
+    improvement=$(echo "$inner_last_output" | grep 'IMPROVEMENT:' | head -1 | sed 's/.*IMPROVEMENT: *//')
+    last_commit=$(echo "$inner_last_output" | grep 'LAST_COMMIT:' | head -1 | sed 's/.*LAST_COMMIT: *//')
+
+    # ─── STEP 5: Opus evaluates results ───
+    echo ""
+    echo "  >>> Step 5: Opus evaluating results..."
+
+    eval_context=$(codex exec --dangerously-bypass-approvals-and-sandbox \
+      "Output full contents with ===FILE=== headers:
 1. $spec_ref
 2. docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
 3. Run: git log --oneline -5" 2>&1)
 
-  eval_output=$(echo "You are evaluating meta-loop iteration $outer_i (action: $action).
+    eval_output=$(echo "You are evaluating meta-loop iteration $outer_i (action: $action).
 
 $eval_context
 
@@ -176,13 +219,101 @@ Write a concise evaluation (10-15 lines):
 - What should iteration $((outer_i+1)) focus on?
 - Rate confidence: HIGH/MEDIUM/LOW that we're making real progress." | claude -p --model claude-opus-4-6 2>&1)
 
-  echo "$eval_output" | tee "$LOG_DIR/outer-${outer_i}-eval-${OUTER_TIMESTAMP}.txt"
+    echo "$eval_output" | tee "$LOG_DIR/outer-${outer_i}-eval-${OUTER_TIMESTAMP}.txt"
 
-  # Codex appends evaluation to state file
-  codex exec --dangerously-bypass-approvals-and-sandbox \
-    "Append this evaluation to docs/META_LOOP_STATE.md under '### Iteration $outer_i Evaluation', then commit 'meta-loop eval $outer_i' and push:
+    # Codex appends evaluation to state file
+    codex exec --dangerously-bypass-approvals-and-sandbox \
+      "Append this evaluation to docs/META_LOOP_STATE.md under '### Iteration $outer_i Evaluation', then commit 'meta-loop eval $outer_i' and push:
 
 $eval_output" > "$LOG_DIR/outer-${outer_i}-eval-save.log" 2>&1
+  fi
+
+  # ─── STEP 6: Write report for OpenClaw (review panel + human delivery) ───
+  echo ""
+  echo "  >>> Step 6: Writing cycle report for review panel + human delivery..."
+
+  REPORT_FILE="$REPORT_DIR/cycle-${outer_i}-context.md"
+
+  cat > "$REPORT_FILE" << REPORT_EOF
+# Meta-Loop Cycle $outer_i Context
+
+**Date:** $(date)
+**Iteration:** $outer_i
+**Action:** $action
+**Theory:** $theory
+**Metrics Targeted:** $metrics_targeted
+
+## Inner Loop Results
+- **Status:** $inner_final_status
+- **Anchor gate before:** $anchor_before
+- **Anchor gate after:** $anchor_after
+- **Improvement:** $improvement
+- **Self-review:** $inner_self_review
+- **Last commit:** $last_commit
+- **Files changed:** $inner_files
+
+## Opus Evaluation
+$eval_output
+
+## Spec
+$(cat "$spec_ref" 2>/dev/null || echo "Spec not found at $spec_ref")
+
+## Anchor Gate Summary
+$(cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md 2>/dev/null || echo "Not found")
+REPORT_EOF
+
+  # Signal to OpenClaw that a report needs review panel + human delivery
+  echo "$outer_i" > "$SIGNAL_DIR/.pending-review"
+  
+  cd "$REPO_DIR"
+  git add "$REPORT_FILE" "$SIGNAL_DIR/.pending-review" 2>/dev/null
+  git commit -m "meta-loop cycle $outer_i: report ready for review" --allow-empty 2>/dev/null
+  git push 2>/dev/null
+
+  echo "  📋 Report written and flagged for OpenClaw pickup"
+
+  # ─── STEP 7: Wait for human acknowledgment (early phase) ───
+  if [ "$outer_i" -le 10 ]; then
+    echo ""
+    echo "  ⏸️  PAUSED — Waiting for review panel + human input (iteration $outer_i ≤ 10)"
+    echo "  Report: $REPORT_FILE"
+    echo "  To continue: touch $SIGNAL_DIR/.human-ack"
+    echo "  To stop: touch $SIGNAL_DIR/.human-stop"
+
+    # Wait for acknowledgment (check every 60s, timeout after 24h)
+    wait_count=0
+    while [ ! -f "$SIGNAL_DIR/.human-ack" ] && [ ! -f "$SIGNAL_DIR/.human-stop" ]; do
+      sleep 60
+      wait_count=$((wait_count + 1))
+      if [ $wait_count -ge 1440 ]; then
+        echo "  ⏰ Timed out waiting for input after 24h"
+        break
+      fi
+      # Print a dot every 5 minutes
+      if [ $((wait_count % 5)) -eq 0 ]; then
+        echo "  ... still waiting ($((wait_count)) min)"
+      fi
+    done
+
+    if [ -f "$SIGNAL_DIR/.human-stop" ]; then
+      echo "  🛑 Human requested stop"
+      rm -f "$SIGNAL_DIR/.human-stop"
+      break
+    fi
+
+    rm -f "$SIGNAL_DIR/.human-ack"
+    rm -f "$SIGNAL_DIR/.pending-review"
+    echo "  ▶️  Acknowledged — continuing to next iteration"
+  else
+    # Later phase: don't wait, but still write reports
+    echo "  ▶️  Late phase (iteration $outer_i > 10) — continuing without waiting"
+    sleep 15
+  fi
+
+  if [ "$outer_status" = "BLOCKED" ]; then
+    echo "  🚫 Outer loop was BLOCKED — stopping"
+    break
+  fi
 
   echo ""
   echo "  ✅ Outer iteration $outer_i complete"
@@ -194,5 +325,6 @@ echo "========================================================"
 echo "  Meta-Loop finished at $(date)"
 echo "  Outer iterations completed: ${outer_i:-0}"
 echo "  Logs: $LOG_DIR"
+echo "  Reports: $REPORT_DIR"
 echo "  State: $STATE_FILE"
 echo "========================================================"
