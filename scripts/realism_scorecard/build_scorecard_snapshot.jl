@@ -388,16 +388,52 @@ function _evaluate_set(metric_root::Dict{String, Any}, source_meta::Dict{String,
     return out
 end
 
-function _build_hard_invariant_surface()::Dict{String, Any}
+function _validate_hard_invariant_contract(hard_fail_conditions)::Vector{String}
+    errors = String[]
+    registry_ids = load_registry_invariant_ids()
+    supported_ids = supported_hard_invariant_ids()
+    resolved_ids = Set{String}()
+
+    for condition_raw in hard_fail_conditions
+        condition_raw isa AbstractDict || continue
+        condition = Dict{String, Any}(string(k) => v for (k, v) in pairs(condition_raw))
+        condition_id = String(get(condition, "id", ""))
+        invariant_id = resolve_condition_to_invariant_id(condition)
+
+        if isnothing(invariant_id)
+            push!(errors, "hard_fail condition `$(condition_id)` is missing invariant mapping")
+            continue
+        end
+
+        push!(resolved_ids, invariant_id)
+        if !(invariant_id in supported_ids)
+            push!(errors, "hard_fail condition `$(condition_id)` maps to unsupported invariant `$(invariant_id)`")
+        end
+        if !(invariant_id in registry_ids)
+            push!(errors, "hard_fail condition `$(condition_id)` maps to non-registry invariant `$(invariant_id)`")
+        end
+    end
+
+    missing_ids = sort(collect(setdiff(supported_ids, resolved_ids)))
+    for invariant_id in missing_ids
+        push!(errors, "supported hard invariant `$(invariant_id)` is not mapped from seed policy hard_fail_conditions")
+    end
+
+    return errors
+end
+
+function _build_hard_invariant_surface()::Tuple{Dict{String, Any}, Vector{String}}
     hard_fail_conditions = load_seed_policy_hard_fail_conditions()
-    contract_rows = Dict{String, Any}[]
+    validation_errors = _validate_hard_invariant_contract(hard_fail_conditions)
+
+    rows_by_invariant = Dict{String, Dict{String, Any}}()
     for condition_raw in hard_fail_conditions
         condition_raw isa AbstractDict || continue
         condition = Dict{String, Any}(string(k) => v for (k, v) in pairs(condition_raw))
         invariant_id = resolve_condition_to_invariant_id(condition)
         isnothing(invariant_id) && continue
         spec = get(HARD_INVARIANT_SPECS, invariant_id, nothing)
-        push!(contract_rows, Dict(
+        rows_by_invariant[invariant_id] = Dict(
             "invariant_id" => invariant_id,
             "condition_id" => String(get(condition, "id", get(spec, :condition_id, ""))),
             "label" => String(get(condition, "label", "")),
@@ -405,26 +441,29 @@ function _build_hard_invariant_surface()::Dict{String, Any}
             "status" => "not_evaluated_in_snapshot",
             "triggered" => nothing,
             "pass" => nothing,
-        ))
+        )
     end
 
-    sort!(contract_rows, by = row -> String(get(row, "invariant_id", "")))
+    contract_rows = sort!(collect(values(rows_by_invariant)); by = row -> String(get(row, "invariant_id", "")))
 
-    return Dict(
+    surface = Dict(
         "status" => "not_evaluated_in_snapshot",
         "contract_source" => "docs/realism_scorecard/data/seed_batch_policy.yaml",
         "registry_source" => "docs/registry/data/invariants.yaml",
         "invariant_count" => length(contract_rows),
         "invariant_ids" => [String(get(row, "invariant_id", "")) for row in contract_rows],
+        "validation_error_count" => length(validation_errors),
+        "validation_errors" => validation_errors,
         "results" => contract_rows,
     )
+    return surface, validation_errors
 end
 
 function run_snapshot(cfg::SnapshotConfig)
     source_meta = _load_source_map(cfg.source_map)
     anchor_root = _load_yaml(cfg.anchor_metrics)
     path_root = _load_yaml(cfg.path_metrics)
-    hard_invariants = _build_hard_invariant_surface()
+    hard_invariants, hard_invariant_contract_errors = _build_hard_invariant_surface()
 
     anchor_results = _evaluate_set(anchor_root, source_meta, cfg.input_dir)
     path_results = _evaluate_set(path_root, source_meta, cfg.input_dir)
@@ -465,6 +504,9 @@ function run_snapshot(cfg::SnapshotConfig)
     @info "Wrote path snapshot: $path_path"
     @info "Wrote summary: $summary_path"
 
+    if cfg.strict && !isempty(hard_invariant_contract_errors)
+        error("Strict snapshot build failed: $(length(hard_invariant_contract_errors)) hard invariant contract error(s)")
+    end
     if cfg.strict && failures > 0
         error("Strict snapshot build failed: $failures metric(s) produced non-ok status")
     end
