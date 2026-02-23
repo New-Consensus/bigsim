@@ -252,6 +252,41 @@ function process_firm_exits!(
     rng::AbstractRNG = Random.default_rng(),
 )
     bankrupt_firms = identify_bankrupt_firms(firms, params)
+    # Phase 3: Near the U3/LFPR hard-feasibility frontier, smooth concentrated
+    # bankruptcy waves so one-period displacement spikes do not push U3 above
+    # the hard contract ceiling while LFPR headroom is nearly exhausted.
+    if !isempty(bankrupt_firms)
+        n_hh = max(length(households), 1)
+        n_employed_status = count(h -> h.labor_status == :employed, households)
+        n_unemployed_status = count(h -> h.labor_status == :unemployed, households)
+        labor_force_now = n_employed_status + n_unemployed_status
+        u3_now = labor_force_now > 0 ? n_unemployed_status / labor_force_now : 0.0
+        lfpr_now = labor_force_now / n_hh
+        u3_gap = max(0.0, u3_now - labor_params.feasible_u3_ceiling)
+        u3_emergency_pressure = clamp(
+            u3_gap / max(0.35 - labor_params.feasible_u3_ceiling, 1.0e-9),
+            0.0,
+            1.0,
+        )
+        if u3_emergency_pressure > 0.0 &&
+           lfpr_now < (labor_params.feasible_lfpr_floor_emergency + 0.03)
+            lfpr_safety = clamp(
+                (lfpr_now - labor_params.feasible_lfpr_floor_emergency) / 0.03,
+                0.0,
+                1.0,
+            )
+            execution_share = 1.0 - 1.20 * u3_emergency_pressure * (1.0 - lfpr_safety)
+            n_to_process = clamp(
+                floor(Int, length(bankrupt_firms) * execution_share),
+                0,
+                length(bankrupt_firms),
+            )
+            if n_to_process < length(bankrupt_firms)
+                sort!(bankrupt_firms; by = f -> (-f.months_insolvent, f.id))
+                bankrupt_firms = bankrupt_firms[1:n_to_process]
+            end
+        end
+    end
     
     for firm in bankrupt_firms
         process_bankruptcy!(

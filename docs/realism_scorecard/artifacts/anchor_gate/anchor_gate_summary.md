@@ -1,6 +1,6 @@
 # Anchor Gate Summary
 
-Generated: 2026-02-23T17:26:26Z
+Generated: 2026-02-23T17:43:30Z
 
 ## Configuration
 - Tier: `calibration`
@@ -21,7 +21,7 @@ Generated: 2026-02-23T17:26:26Z
 | seed | metric_pass | metric_total | hard_fail | hard_fail_ids | hard_invariant_ids |
 |---:|---:|---:|---|---|---|
 | 42 | 0 | 12 | YES | debt_explosion | inv.hard_invariant.debt_explosion_absent |
-| 123 | 0 | 12 | YES | labor_state_impossible, debt_explosion | inv.hard_invariant.labor_state_possible, inv.hard_invariant.debt_explosion_absent |
+| 123 | 0 | 12 | YES | debt_explosion | inv.hard_invariant.debt_explosion_absent |
 | 456 | 1 | 12 | YES | debt_explosion | inv.hard_invariant.debt_explosion_absent |
 | 789 | 0 | 12 | YES | debt_explosion | inv.hard_invariant.debt_explosion_absent |
 | 101112 | 1 | 12 | NO | - | - |
