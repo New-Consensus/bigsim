@@ -1,360 +1,284 @@
-# Meta-Loop Architecture: Autonomous Economic Model Development
-
-Status: Draft v2  
-Created: 2026-02-22  
-Updated: 2026-02-22 (added review panel + human-in-the-loop)  
-Owner: Zack + Evan  
-Repo: `New-Consensus/econsim` (`beforeit-sim`)
+# BeforeIT-Sim Meta-Loop Architecture v3 — "Overseer" Model
 
 ## Project Mission
 
-Build an agent-based simulation of the US economy that:
+Build a trustworthy, evidence-grounded agent-based macroeconomic simulation of the United States economy from 1986 to the present day, suitable for use as a **policy laboratory**. The simulator must:
 
-1. **Runs from 1986 to the present (~40 years)** and produces behavior that resembles the real US economy — not by reproducing exact historical events or hitting exact indicator ranges year-by-year, but by functioning *like* the real economy: the same kinds of dynamics, crises, cycles, and structural relationships.
-
-2. **Serves as a laboratory for understanding how the economy works.** The simulator should be realistic enough that when you look at why something happens in the sim, the explanation maps to real economic reasoning.
-
-3. **Can then be extended 10-20 years into the future** to test scenarios where we introduce exogenous shocks — specifically, AI-driven labor displacement at various scales — and examine how different government policy responses affect outcomes.
-
-**Critical distinction:** During the historical period (1986-present), nothing is forced exogenously. All behavior must emerge from agents, rules, and structure. Exogenous forcing (AI layoffs, policy interventions) only happens in the *future scenario* period, and that's the whole point — to see how the economy responds to those shocks under different policy regimes.
-
-**What "good enough" means:** The simulation doesn't need to match 1986 GDP to three decimal places. It needs to produce an economy where unemployment, debt, inflation, credit, and growth behave in realistic ranges and respond to each other the way the real economy does. The test is: "Is this a plausible US economy that we can trust as a laboratory?" — not "Does this exactly reproduce FRED data?"
-
-## Meta-Loop Mission
-
-Build a self-improving development process through a multi-layer autonomous loop:
-- **Outer loop** (Strategist): decides *what* to change and *why*
-- **Inner loop** (Executor): implements, tests, and validates each change
-- **Review panel** (Consultants): independent model reviews for fresh perspectives
-- **Human checkpoint** (Zack): strategic sign-off after each full cycle
-
-The system must stay grounded in real economics — no magic, no exogenous forcing, no made-up mechanisms.
+- Reproduce key macroeconomic dynamics (GDP growth, inflation, unemployment, sectoral output, trade balance, government fiscal flows)
+- Be grounded in real data: national accounts, labor statistics, trade data, monetary policy records
+- Serve as an experimental platform where users can inject counterfactual policies (tax changes, spending programs, tariffs, monetary rules) and observe plausible macroeconomic consequences
+- Maintain internal consistency: every dollar spent is a dollar earned; every job filled is a worker employed; every good produced is a good consumed, exported, or inventoried
 
 ## Core Principles
 
-1. **Everything must correspond to reality.** Every entity is a real actor. Every flow is a real transaction. Every rule is a real behavioral mechanism. Every parameter has real-world meaning.
-2. **Nothing happens by magic.** No exogenous forcing of variables to target values. No "adjustment factors" that exist only to make math work. All outcomes must emerge from agent behavior.
-3. **Conservation always holds.** Money cannot appear or disappear. Every flow has a source and destination. Accounting identities are inviolable.
-4. **Evidence over intuition.** When adding a mechanism, cite why it exists in reality. Prefer well-documented mechanisms over clever inventions.
-5. **Simplicity over complexity.** Prefer the simplest mechanism that captures the essential behavior. Each new mechanism adds coupling risk.
-6. **Emergent behavior over scripted outcomes.** Crises, booms, and transitions must emerge from rules and interactions, never from forced events.
-7. **The code must match the model.** Documentation says X, code must do X. Discrepancies are bugs, not features.
-8. **Fresh eyes catch blind spots.** Different models have different strengths — use multi-model review to surface issues the primary model might miss.
+### 1. Conservation
+Every flow must balance. Money, goods, labor, and time are conserved quantities. If the government spends, someone receives. If a firm hires, the labor pool shrinks. No flow appears from nothing or vanishes into nothing.
 
-## The Vocabulary: What Things Are
+### 2. No Magic Numbers
+Every parameter must trace back to either (a) published data, (b) an explicit calibration target with a citation, or (c) a clearly documented assumption with sensitivity analysis. "It seemed reasonable" is not a source.
 
-The model consists of six types of registered objects:
+### 3. Evidence-Grounded
+The simulation must be validated against real historical data. Anchor gates define quantitative pass/fail criteria. If the sim can't reproduce history within stated tolerances, it isn't ready for counterfactual experiments.
 
-### Entities (the nouns — who/what exists)
-Actors in the economy. Each has state (stocks), can participate in flows, and is subject to rules.
-- Examples: `entity.household.worker_household`, `entity.firm.private_establishment`, `entity.bank.commercial_bank`, `entity.government.fiscal_authority`
-- Current count: 12
+### 4. Transparency Over Cleverness
+Simple, readable code with clear intent beats clever optimizations. Every behavioral rule should be understandable by an economist who doesn't code. Comments explain *why*, not *what*.
 
-### Rules (the verbs — what happens and why)
-Behavioral logic that governs how entities act and interact. Each rule has documented intent, inputs, outputs, and expected directional effects.
-- Examples: `rule.backbone.fiscal_phase`, `rule.labor.job_search_matching`, `rule.credit.working_capital_lending`
-- Current count: 20+
+### 5. Incremental Progress
+Each change should be small enough to validate independently. Large refactors are decomposed into phases. Each phase has clear entry/exit criteria.
 
-### Flows (the transactions — what moves between entities)
-Money, goods, or services moving from one entity to another. Each flow has a source, sink, instrument type, and conservation treatment.
-- Examples: `flow.contractor_firm_to_household.wage`, `flow.household_to_government.income_tax`, `flow.government_to_household.transfer`
-- Current count: 37
+---
 
-### Parameters (the settings — how much, how fast, how strong)
-Numerical values within rules that control behavior. Each must have real-world units, plausible ranges, and ideally evidence backing.
-- Examples: `param.labor.base_hiring_rate`, `param.housing_market.base_appreciation`, `param.fiscal_labor_stabilizer.u3_target`
-- Current count: 200+
+## v3 Architecture: The Overseer Model
 
-### Invariants (the constraints — what must always be true)
-Accounting and consistency checks that the simulation must satisfy at all times. Violations indicate bugs or structural problems.
-- Examples: `inv.fiscal.household_wealth.non_negative`, `inv.fiscal.stock_flow.government_channel_reconciliation`
-- Current count: 18
+### Problem with v2
 
-### Evidence (the grounding — why we believe this)
-Real-world citations, datasets, and empirical findings that justify parameters and rules.
-- Examples: `ev.fiscal.2024.sector_employment_shares`, `ev.fiscal.2024.govt_flow_channel_mix`
+v2 had Claude (outer loop) writing detailed implementation specifications: which files to change, what functions to modify, what the code should look like. This failed because:
 
-## Allowed Actions (the menu)
+- Claude couldn't see the actual code — it was generating specs from memory and summaries
+- When bugs appeared, Claude tried to diagnose them without seeing the source, leading to hallucinated fixes
+- Codex (inner loop) was reduced to a code typist rather than an engineer
+- The specs were often wrong or out of date by the time Codex executed them
 
-The outer loop may ONLY request actions from this menu. The inner loop may ONLY execute actions from this menu. No freeform code rewriting.
+### v3 Solution: Flip the Responsibility
 
-### Structural Actions (changing the model)
+**Claude becomes the Taskmaster. Codex becomes the Engineer.**
 
-| Action | Description | Requirements |
-|--------|-------------|--------------|
-| `ADD_ENTITY` | Add a new type of actor | Must correspond to a real-world actor. Must define stocks, constraints, and objective. |
-| `ADD_RULE` | Add new behavioral logic | Must cite real mechanism. Must define intent, inputs, outputs, expected directions. |
-| `ADD_FLOW` | Add a new transaction channel | Must have real source and sink entities. Must specify conservation and GDP treatment. |
-| `MODIFY_RULE` | Change how existing logic works | Must explain why current logic is wrong/incomplete. Must preserve or update intent documentation. |
-| `MODIFY_FLOW` | Change how a flow is calculated | Must explain the economic rationale for the change. |
-| `SPLIT_ENTITY` | Differentiate an entity into subtypes | Must justify why the distinction matters economically (e.g., employed vs unemployed households). |
-| `ADD_PARAMETER` | Add a new control knob to a rule | Must have real-world units, plausible range, and evidence or assumption note. |
-| `MODIFY_PARAMETER` | Change a parameter's value or range | Must stay within plausible bounds. Must have rationale. |
-| `REMOVE_RULE` | Remove unrealistic or redundant logic | Must explain why removal improves realism. Must not break invariants. |
-| `REMOVE_FLOW` | Remove a flow that doesn't reflect reality | Must explain why the flow is unrealistic. |
-| `SIMPLIFY` | Reduce complexity of a mechanism | Must preserve essential behavior while removing unnecessary detail. |
+Claude's job is strategic: pick the next phase, monitor results, course-correct. Claude never writes implementation specs, never names specific files or functions, never diagnoses code bugs.
 
-### Governance Actions (keeping it honest)
+Codex's job is tactical: understand the codebase deeply, write its own plans, implement, test, validate. Codex has full engineering autonomy within its assigned phase.
 
-| Action | Description | Requirements |
-|--------|-------------|--------------|
-| `ADD_INVARIANT` | Add a new accounting/consistency check | Must be an identity that holds in real economies. |
-| `ADD_EVIDENCE` | Research and cite real-world data | Must reference specific sources (papers, datasets, FRED series). |
-| `ADD_DIRECTIONALITY` | Add a sensitivity test | Must express a real causal expectation (e.g., "higher interest rates reduce borrowing"). |
-| `UPDATE_EVIDENCE` | Refresh outdated evidence citations | Must reference current data. |
-
-### Diagnostic Actions (understanding the model)
-
-| Action | Description | Requirements |
-|--------|-------------|--------------|
-| `AUDIT_RULE` | Verify code matches documented intent | Must compare function implementation to rule spec line by line. |
-| `AUDIT_FLOW` | Verify flow implementation matches spec | Must trace actual source/sink/calculation in code. |
-| `TRACE_MECHANISM` | Instrument and trace a mechanism through a run | Must produce artifact with per-step/per-seed trace data. |
-| `BUG_HUNT` | Systematically find code-vs-spec discrepancies | Must document each finding with file/line reference. |
-| `RESEARCH` | Study real-world economics for a domain | Must produce summary with citations and mechanism candidates. |
-
-### Calibration Actions (tuning within structure)
-
-| Action | Description | Requirements |
-|--------|-------------|--------------|
-| `CALIBRATE_DOMAIN` | Bounded parameter tuning within a domain | Must not use implausible values. Must not break other domains. |
-| `RECALIBRATE` | Re-tune after structural change | Run after any structural action to find best settings within new structure. |
-
-## Outer Loop Design
-
-The outer loop runs as a Claude session that:
-1. Reads the current state (gap reports, anchor gate results, evidence artifacts)
-2. Thinks strategically about what the model needs
-3. Selects an action from the menu with full rationale
-4. Writes a detailed spec for the inner loop
-5. Launches the inner loop
-6. Evaluates results when the inner loop completes
-7. **Solicits review panel opinions** (multi-model consultation)
-8. **Reports to Zack** with summary + review panel insights
-9. Decides next action (after Zack's input, at least in early iterations)
-
-### Outer Loop Prompt Contract
-
-Every outer loop iteration must:
-
-1. **Read current state:**
-   - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
-   - `docs/PHASE_2_EVALUATION_REPORT.md` (or latest evaluation)
-   - `docs/META_LOOP_STATE.md` (running log of outer loop decisions)
-   - Latest inner loop results
-   - Latest review panel feedback (if any)
-
-2. **Select exactly one action** from the allowed menu
-
-3. **Produce a spec** with:
-   - Action type (from menu)
-   - Rationale (why this action, why now)
-   - Theory of change (how this should improve realism)
-   - Real-world grounding (evidence or mechanism citation)
-   - Detailed implementation spec for the inner loop
-   - Success criteria (how to know if it worked)
-   - Anti-regression checklist (what must NOT break)
-
-4. **Update `docs/META_LOOP_STATE.md`** with the decision
-
-5. **Output footer:**
-   ```
-   OUTER_STATUS: CONTINUE | COMPLETE | BLOCKED
-   ACTION: <action_type>
-   TARGET: <what's being changed>
-   THEORY: <one-line theory of change>
-   INNER_LOOP_SPEC: <path to spec file>
-   ```
-
-### Outer Loop Guardrails
-
-- May NOT write implementation code directly
-- May NOT modify parameters.yaml or any source file
-- May NOT skip the rationale/evidence requirements
-- May NOT select actions outside the menu
-- MUST explain why this action is higher priority than alternatives
-- MUST reference the anchor gate metrics that this action targets
-
-## Inner Loop Design
-
-The inner loop runs as a Codex session that:
-1. Reads the spec from the outer loop
-2. Implements the specified action
-3. Runs validation
-4. Does a self-review of its own code
-5. Reports results
-
-### Inner Loop Prompt Contract
-
-Every inner loop iteration must:
-
-1. **Read the spec** from the outer loop
-2. **Implement the action** as specified (no freelancing)
-3. **Run full validation suite** (all 12 checks)
-4. **Self-review step** (MANDATORY):
-   - Re-read every file it changed
-   - For each change, verify: does the code actually do what the spec says?
-   - Document any discrepancies found
-   - Fix discrepancies before committing
-5. **Run anchor gate** to measure impact
-6. **Commit and push**
-
-7. **Output footer:**
-   ```
-   INNER_STATUS: CONTINUE | COMPLETE | BLOCKED
-   ACTION_COMPLETED: <action_type>
-   FILES_CHANGED: <paths>
-   SELF_REVIEW: <pass/fail + findings>
-   ANCHOR_GATE_BEFORE: <verdict + hard-fail count>
-   ANCHOR_GATE_AFTER: <verdict + hard-fail count>
-   IMPROVEMENT: <yes/no + details>
-   LAST_COMMIT: <hash>
-   ```
-
-### Inner Loop Guardrails
-
-- May NOT deviate from the outer loop's spec
-- May NOT make changes the spec doesn't call for
-- MUST run self-review before committing
-- MUST run full validation suite
-- MUST revert changes that fail validation (unless the spec explicitly expects temporary failures during multi-step work)
-- MUST report honestly whether the change improved things
-
-## Review Panel Design
-
-After each inner loop completion (and before the outer loop picks its next action), a **review panel** step solicits independent opinions from other AI models. This serves as a "second opinion" mechanism to catch blind spots, surface alternative approaches, and unstick the process when progress stalls.
-
-### Available Reviewers
-
-| Model | Strength | Provider | Status |
-|-------|----------|----------|--------|
-| MiniMax M2.5 | Strong reasoning, good at novel approaches | minimax-portal | ✅ Available |
-| Gemini 2.5 Pro | Math/science reasoning, broad knowledge | Google | ⏳ Not yet configured |
-
-*(Add more models as they become available)*
-
-### Review Panel Prompt
-
-Each reviewer receives the same structured prompt:
+### Two-Layer Loop Structure
 
 ```
-You are reviewing a change to an agent-based US economic simulation (1986-present).
-
-The simulation models households, firms, banks, and government interacting through flows of money, goods, and labor. The goal is realistic emergent behavior — not curve-fitting to historical data.
-
-## What just happened
-- Action taken: [ACTION_TYPE] — [TARGET]
-- Theory of change: [THEORY]
-- Files changed: [FILES]
-- Anchor gate before: [BEFORE]
-- Anchor gate after: [AFTER]
-
-## Current spec
-[Full spec content]
-
-## Current anchor gate summary
-[Gate summary]
-
-## Your review (answer each):
-1. **Economic validity:** Does this change make economic sense? Does the mechanism correspond to how the real economy works?
-2. **Conservation check:** Could this change cause money to appear or disappear? Any accounting identity violations?
-3. **Coupling risk:** Could this change break other parts of the model in non-obvious ways?
-4. **Alternative approaches:** If you were making this model more realistic, what would YOU prioritize instead or in addition?
-5. **Blind spots:** What might the primary model (Claude Opus) be missing or getting wrong?
-6. **Confidence:** HIGH/MEDIUM/LOW that this change moves the model toward being a trustworthy policy laboratory.
+┌─────────────────────────────────────────────────────┐
+│                   OUTER LOOP (Claude)                │
+│                                                       │
+│  Reads: long-term plan, current state, anchor gates  │
+│  Decides: which phase, continue/restart/rollback     │
+│  Outputs: directive for Codex (high-level only)      │
+│                                                       │
+│  ┌─────────────────────────────────────────────────┐ │
+│  │              INNER LOOP (Codex)                  │ │
+│  │                                                   │ │
+│  │  Reads: assigned phase, full codebase            │ │
+│  │  Writes: detailed plan for phase                 │ │
+│  │  Executes: plan step by step                     │ │
+│  │  Validates: full anchor gate suite               │ │
+│  │  Reports: honest results                         │ │
+│  │                                                   │ │
+│  │  [Runs N iterations until phase complete          │ │
+│  │   or max iterations reached]                      │ │
+│  └─────────────────────────────────────────────────┘ │
+│                                                       │
+│  Post-phase: review panel → human report → next      │
+└─────────────────────────────────────────────────────┘
 ```
 
-### Review Panel Rules
+### Outer Loop (Claude) — The Taskmaster
 
-- Reviews are **advisory**, not binding — the outer loop considers them but makes its own decisions
-- Review panel feedback is saved to `docs/meta_loop/logs/review-panel-N.md`
-- If reviewers flag conservation violations or serious economic errors → treat as blocking concern
-- If reviewers suggest a fundamentally different approach → outer loop must address it in its next rationale
-- Panel runs after EVERY inner loop completion (at least in early iterations; can be reduced once trust is established)
+Claude's responsibilities:
 
-## Human-in-the-Loop Reporting
+1. **Phase Selection**: Read the long-term plan and current state. Pick the next phase to work on.
+2. **Directive Issuance**: Tell Codex what phase to execute. Keep it high-level: "Execute Phase 3: Fiscal Flow Repair" — not "Open `src/government.jl` and fix the `collect_taxes` function."
+3. **Continuation Decisions**: If Codex's inner loop ends without completing the phase (max iterations, stuck, partial progress), Claude decides: restart the inner loop, move to next phase, roll back, or adjust the plan.
+4. **Quality Monitoring**: Compare anchor gate results before and after each phase. Detect regressions.
+5. **Plan Adjustment**: If what Codex learned during a phase changes the landscape, Claude updates the long-term plan.
+6. **Pacing Enforcement**: Ensure Codex takes time to understand the codebase before making changes. If Codex rushes, Claude tells it to slow down.
 
-After each complete cycle (inner loop done + review panel done), a **human report** is generated and sent to Zack via WhatsApp. This ensures human strategic oversight and provides a natural point for course correction.
+Claude does NOT:
+- Write implementation specifications
+- Name specific files or functions to change
+- Diagnose code bugs
+- Prescribe solutions to technical problems
+- Micromanage how Codex structures its work
 
-### Report Format
+### Inner Loop (Codex) — The Engineer
 
-```
-🔄 Meta-Loop Cycle [N] Complete
+Codex's responsibilities:
 
-**Action:** [ACTION_TYPE] — [TARGET]
-**Theory:** [one-line theory of change]
+1. **Deep Understanding**: Read the assigned phase description. Study the relevant parts of the codebase thoroughly. Take notes.
+2. **Planning**: Write a detailed implementation plan for the phase. Save to `docs/meta_loop/plans/phase-N-plan.md`. This plan is Codex's own — it decides the approach.
+3. **Iterative Execution**: Execute the plan step by step. Each iteration: make changes, run tests, check anchor gates, assess progress.
+4. **Self-Review**: After implementation, review own changes for correctness, conservation law compliance, and code quality.
+5. **Validation**: Run the full 12-check anchor gate suite. Record before/after metrics.
+6. **Honest Reporting**: Report what worked, what didn't, what's left to do. No sugar-coating.
 
-**Results:**
-- Anchor gate: [BEFORE] → [AFTER]
-- Metrics improved: [list]
-- Metrics worsened: [list]
-- Self-review: [PASS/FAIL + key findings]
+Codex has FULL autonomy over:
+- Which files to modify
+- What approach to take
+- How to structure the code
+- How to debug problems
+- How many iterations to use within its allocation
 
-**Review Panel:**
-- MiniMax M2.5: [key takeaway, confidence level]
-- [Other reviewer]: [key takeaway, confidence level]
-- Consensus: [agree/disagree on direction]
+### Pre-requisite: Long-term Plan (Step 0)
 
-**Recommendation:** [Continue this direction / Pivot to X / Need human decision on Y]
+Before the meta-loop starts its outer/inner cycle, Codex generates an initial multi-phase long-term plan. This plan lives in `docs/LONG_TERM_PLAN.md` and contains:
 
-Reply with feedback, or 👍 to continue.
-```
+- Ordered phases (highest priority first)
+- Each phase: name, goal, success criteria, estimated complexity
+- Dependencies between phases
+- Current status tracking
 
-### Human Checkpoint Rules
+**Critical**: Detailed implementation plans for each phase are NOT written upfront. Only the phase-level descriptions exist in the long-term plan. Detailed plans are written one-at-a-time by Codex when it begins a phase, because earlier phases change the codebase landscape.
 
-- **Early phase (iterations 1-10):** Report after EVERY cycle, wait for Zack's input before proceeding
-- **Mid phase (iterations 11-30):** Report every 3 cycles, proceed unless Zack intervenes
-- **Late phase (30+):** Report every 5 cycles, proceed unless Zack intervenes
-- **Always report immediately if:**
-  - Anchor gate gets worse (regression)
-  - Review panel flags a serious concern
-  - The outer loop is stuck/blocked
-  - A fundamental strategic pivot is proposed
+---
+
+## Vocabulary
+
+Consistent terminology across all prompts, logs, and documentation:
+
+| Term | Definition |
+|------|-----------|
+| **Entity** | An agent in the simulation: household, firm, bank, government, central bank, foreign sector |
+| **Rule** | A behavioral equation or decision procedure that an entity follows (e.g., consumption function, pricing rule, hiring decision) |
+| **Flow** | A transfer of money, goods, or labor between entities in a single time step. Every flow has a source and a sink. |
+| **Parameter** | A numerical constant or calibrated coefficient used in a rule. Must have a source citation. |
+| **Invariant** | A conservation law or accounting identity that must hold at all times (e.g., ΣΔM = 0 for money creation/destruction) |
+| **Evidence** | Real-world data used for calibration or validation. Must include: source, date range, units, and retrieval method. |
+| **Anchor Gate** | A quantitative test comparing simulation output to historical data. Has a metric, tolerance, and pass/fail threshold. |
+| **Phase** | A unit of work in the long-term plan. Has a name, goal, success criteria, and estimated complexity. |
+| **Cycle** | One complete outer-loop iteration: Claude decides → Codex executes → review → report. |
+| **Directive** | The high-level instruction Claude gives Codex for a phase. Strategic, not tactical. |
+
+---
+
+## Anchor Gate Suite (12 Checks)
+
+The anchor gate suite validates simulation fidelity against historical data:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data (when endogenous)
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact)
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact)
+11. **Goods Market Clearing** — Production = Consumption + Investment + Government + Net Exports + ΔInventory (within numerical tolerance)
+12. **Flow-of-Funds Consistency** — Every flow has matching source and sink entries (exact)
+
+Checks 9-12 are **hard invariants** — any violation is a critical failure regardless of other results.
+
+---
 
 ## State Tracking
 
-### `docs/META_LOOP_STATE.md`
-Running log of outer loop decisions. Each entry records:
-- Iteration number
-- Date
-- Action selected
-- Rationale summary
-- Inner loop result summary
-- Review panel consensus
-- Human feedback received
-- Anchor gate delta
-- Decision: continue this direction or pivot?
+The meta-loop maintains state in `docs/meta_loop/state/`:
 
-### Anchor Gate Dashboard
-After each inner loop completion, the anchor gate summary serves as the objective scorecard. The outer loop uses the delta between before/after to evaluate whether its strategy is working.
-
-## Orchestration
-
-```
-ralph-meta-loop.sh (runs on Mac mini):
-  for each outer iteration:
-    1. Codex gathers context from repo
-    2. Claude Opus strategizes → produces spec file
-    3. Codex saves spec, commits
-    4. Codex executes spec (inner loop, up to N iterations)
-    5. Claude Opus evaluates results
-    6. Review panel: query MiniMax M2.5 (+ others when available)
-    7. Generate human report, save to logs
-    8. Send report to Zack via WhatsApp (through Evan/OpenClaw)
-    9. Wait for human input (early phase) or continue (later phases)
-   10. Log everything to META_LOOP_STATE.md
-   11. Check: COMPLETE or BLOCKED? → stop
-   12. Otherwise → next outer iteration
+### `current-state.json`
+```json
+{
+  "current_phase": 3,
+  "phase_status": "in_progress",
+  "outer_iteration": 7,
+  "inner_iteration": 3,
+  "last_anchor_gate": {
+    "timestamp": "2026-02-22T19:00:00Z",
+    "passed": 8,
+    "failed": 4,
+    "hard_invariant_violations": 0,
+    "details_file": "anchor-gate-results-007.json"
+  },
+  "long_term_plan_version": 2,
+  "human_ack_required": false,
+  "last_human_ack": "2026-02-22T15:30:00Z"
+}
 ```
 
-## When Is It Done?
+### `cycle-report-NNN.md`
+Written after each outer iteration. Contains:
+- Phase worked on
+- Directive given
+- Inner loop iterations used
+- Anchor gate before/after
+- Files changed
+- Codex's self-assessment
+- Claude's evaluation
+- Next action decision
 
-The meta-loop is complete when:
-1. Anchor gate passes for required metrics at calibration seed tier
-2. No critical invariant regressions
-3. No directionality regressions
-4. All structural additions have evidence grounding
-5. Code review finds no spec-vs-implementation discrepancies
-6. Review panel has no outstanding blocking concerns
+### `anchor-gate-results-NNN.json`
+Full anchor gate results for each cycle. Machine-readable for trend analysis.
 
-At that point, proceed to Phase 3 (path calibration) using the same meta-loop architecture but with 40-year trajectory targets instead of anchor targets.
+---
+
+## Review Panel
+
+After each phase completes, a review panel evaluates the work:
+
+### Reviewers
+- **MiniMax M2.5** — Reviews code changes, architecture decisions, and conservation law compliance. Invoked as an OpenClaw sub-agent (not part of the shell script).
+
+### Review Process
+1. Cycle report is written to `docs/meta_loop/state/cycle-report-NNN.md`
+2. OpenClaw detects the new report (or is notified by the script)
+3. OpenClaw spawns a sub-agent with MiniMax M2.5 to review
+4. Review results are appended to the cycle report
+5. If review flags critical issues → human notification is escalated
+
+### Review Criteria
+- **Conservation compliance**: Do all flows balance? Any new invariant violations?
+- **Code quality**: Is the code readable, well-commented, and consistent with project style?
+- **Anchor gate trajectory**: Are we making progress? Any unexpected regressions?
+- **Scope discipline**: Did the phase stay within its defined boundaries?
+
+---
+
+## Human-in-the-Loop Reporting
+
+### WhatsApp Reports
+After each completed phase (not each inner iteration), a summary is sent to Zack via WhatsApp:
+- Phase name and status (complete/partial/failed)
+- Anchor gates: passed/failed counts, any new invariant violations
+- Key changes made
+- Claude's next-phase recommendation
+- Any decisions that need human input
+
+### Pause Points
+- **Phases 1-3** (early phases): Pause after completion and wait for Zack's acknowledgment before proceeding. These phases lay the foundation — human oversight is critical.
+- **Phases 4+**: Continue automatically unless the script detects a critical issue (invariant violation, anchor gate regression > 2 checks, Claude requests human input).
+
+### Human Control Signals
+- **STOP file** (`docs/meta_loop/STOP`): If this file exists, the loop halts immediately after the current inner iteration completes. Used for emergency stops.
+- **ACK file** (`docs/meta_loop/ACK`): Human acknowledgment. When the loop is paused waiting for human input, creating this file (with optional contents) resumes execution. The file is consumed (deleted) after reading.
+- **SKIP file** (`docs/meta_loop/SKIP`): Skip the current phase and move to the next one. Useful when a phase is stuck and human decides to deprioritize it.
+
+---
+
+## Rate Limit Protection
+
+All API calls (Claude CLI, Codex CLI) go through a `run_with_backoff` wrapper:
+
+- **Retries**: 3 attempts
+- **Backoff schedule**: 2 minutes → 4 minutes → 8 minutes (exponential)
+- **On transient failure** (rate limit, timeout, 5xx): retry with backoff
+- **On permanent failure** (auth error, invalid request, all retries exhausted): 
+  1. Stop the loop
+  2. Write error report to `docs/meta_loop/state/error-report.md`
+  3. Create a flag file for OpenClaw: `docs/meta_loop/ERROR`
+  4. Send WhatsApp notification
+
+---
+
+## File Layout
+
+```
+docs/
+  LONG_TERM_PLAN.md              ← Multi-phase plan (generated by Step 0)
+  meta_loop/
+    state/
+      current-state.json          ← Live state tracking
+      cycle-report-NNN.md         ← Per-cycle reports
+      anchor-gate-results-NNN.json ← Per-cycle anchor gate data
+      error-report.md             ← Written on permanent failure
+    plans/
+      phase-N-plan.md             ← Codex's detailed plan per phase
+    logs/
+      outer-NNN.log               ← Raw Claude output per outer iteration
+      inner-NNN-MMM.log           ← Raw Codex output per inner iteration
+    STOP                          ← Human stop signal (presence = stop)
+    ACK                           ← Human acknowledgment (presence = continue)
+    SKIP                          ← Human skip signal (presence = skip phase)
+    ERROR                         ← Error flag for OpenClaw
+```

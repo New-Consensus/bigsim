@@ -1,401 +1,662 @@
-#!/bin/bash
-# Meta-Loop v2: Opus (strategist) + Codex (executor) + Review Panel + Human Reports
-# Usage: ./ralph-meta-loop.sh [max_outer_iterations] [max_inner_iterations_per_outer]
+#!/usr/bin/env bash
+# ralph-meta-loop-v3.sh — Overseer Model orchestration script
+# Runs on Mac mini. Orchestrates Claude (outer loop) + Codex (inner loop).
 #
-# Outer loop: Claude Opus 4.6 via `claude` CLI — strategic reasoning
-# Inner loop: Codex 5.3 via `codex exec` — code implementation
-# Review panel + Human reports: Handled by OpenClaw (Evan) via cron job
-#   - Script writes cycle context to docs/meta_loop/reports/
-#   - OpenClaw cron picks it up, runs multi-model reviews, sends report to Zack
-#   - Script pauses (early iterations) until .human-ack appears
-#
-# Both CLIs authenticated via subscription (no API keys needed)
+# Usage: ./ralph-meta-loop-v3.sh [--resume]
+#   --resume: Skip Step 0 (long-term plan generation), resume from current state
 
 set -euo pipefail
-export PATH=/Users/evan/.local/bin:/opt/homebrew/bin:$PATH
-export LANG=en_US.UTF-8
 
-REPO_DIR=/Users/evan/repos/beforeit-sim
-MAX_OUTER=${1:-10}
-MAX_INNER=${2:-5}
-LOG_DIR="$REPO_DIR/docs/meta_loop/logs"
-SPEC_DIR="$REPO_DIR/docs/meta_loop/specs"
-STATE_FILE="$REPO_DIR/docs/META_LOOP_STATE.md"
-OUTER_PROMPT_FILE="$REPO_DIR/docs/meta_loop/OUTER_LOOP_PROMPT.md"
-INNER_PROMPT_FILE="$REPO_DIR/docs/meta_loop/INNER_LOOP_PROMPT.md"
-REPORT_DIR="$REPO_DIR/docs/meta_loop/reports"
-SIGNAL_DIR="$REPO_DIR/docs/meta_loop"
+# ─────────────────────────────────────────────────────
+# Configuration
+# ─────────────────────────────────────────────────────
+REPO="/Users/evan/repos/beforeit-sim"
+STATE_DIR="$REPO/docs/meta_loop/state"
+PLANS_DIR="$REPO/docs/meta_loop/plans"
+LOGS_DIR="$REPO/docs/meta_loop/logs"
+SIGNALS_DIR="$REPO/docs/meta_loop"
+PROMPTS_DIR="$REPO/docs/meta_loop/prompts"
 
-MAX_RATE_LIMIT_RETRIES=3
-RATE_LIMIT_BACKOFF_BASE=120  # seconds, doubles each retry
+MAX_OUTER=50          # Maximum outer loop iterations
+MAX_INNER=8           # Maximum inner loop iterations per phase
+EARLY_PHASE_CUTOFF=3  # Phases <= this number pause for human ACK
 
-mkdir -p "$LOG_DIR" "$SPEC_DIR" "$REPORT_DIR"
+# Rate limit backoff
+BACKOFF_BASE=120      # 2 minutes in seconds
+BACKOFF_MAX=480       # 8 minutes in seconds
+MAX_RETRIES=3
 
-# ─── Rate limit detection and backoff ───
-# Checks output for rate limit / quota / overloaded signals
-# Returns 0 if rate-limited, 1 if not
-check_rate_limit() {
-  local output="$1"
-  if echo "$output" | grep -qiE 'rate.?limit|too many requests|429|quota exceeded|overloaded|capacity|try again later|billing|usage limit|throttl'; then
-    return 0
-  fi
-  return 1
-}
+# Environment
+export PATH="/Users/evan/.local/bin:/opt/homebrew/bin:$PATH"
+export LANG="en_US.UTF-8"
+export LC_ALL="en_US.UTF-8"
 
-# Runs a command with rate-limit retry + exponential backoff
-# Usage: run_with_backoff "description" command args...
-# Sets global $LAST_OUTPUT with the command output
-# Returns 0 on success, 1 on permanent rate limit failure
-run_with_backoff() {
-  local desc="$1"
-  shift
-  local retry=0
-  local backoff=$RATE_LIMIT_BACKOFF_BASE
+# Timestamp helper
+ts() { date '+%Y-%m-%d %H:%M:%S'; }
+log() { echo "[$(ts)] $*" | tee -a "$LOGS_DIR/meta-loop.log"; }
 
-  while [ $retry -le $MAX_RATE_LIMIT_RETRIES ]; do
-    LAST_OUTPUT=$("$@" 2>&1) || true
-
-    if check_rate_limit "$LAST_OUTPUT"; then
-      retry=$((retry + 1))
-      if [ $retry -gt $MAX_RATE_LIMIT_RETRIES ]; then
-        echo "  ❌ RATE LIMITED: $desc — failed after $MAX_RATE_LIMIT_RETRIES retries"
-        echo "  Last error: $(echo "$LAST_OUTPUT" | grep -iE 'rate.?limit|429|quota|overloaded|throttl' | head -3)"
-        echo "  ⏸️  STOPPING — fix the rate limit issue and restart the script"
-
-        # Write error report so OpenClaw can notify Zack
-        cat > "$REPORT_DIR/rate-limit-error.md" << RLERR
-# ⚠️ Meta-Loop Rate Limited
-
-**Time:** $(date)
-**Step:** $desc
-**Iteration:** ${outer_i:-unknown}
-**Retries exhausted:** $MAX_RATE_LIMIT_RETRIES attempts with backoff
-
-**Error output:**
-\`\`\`
-$(echo "$LAST_OUTPUT" | grep -iE 'rate.?limit|429|quota|overloaded|throttl|error' | head -10)
-\`\`\`
-
-**Action needed:** Check API quotas/billing, then restart: \`./ralph-meta-loop.sh\`
-RLERR
-        echo "rate-limit" > "$SIGNAL_DIR/.pending-review"
-        return 1
-      fi
-
-      echo "  ⚠️  Rate limited on $desc (attempt $retry/$MAX_RATE_LIMIT_RETRIES)"
-      echo "  Backing off for ${backoff}s..."
-      sleep $backoff
-      backoff=$((backoff * 2))
-    else
-      return 0
-    fi
-  done
+# ─────────────────────────────────────────────────────
+# Setup
+# ─────────────────────────────────────────────────────
+setup_dirs() {
+    mkdir -p "$STATE_DIR" "$PLANS_DIR" "$LOGS_DIR" "$PROMPTS_DIR"
+    log "Directories initialized"
 }
 
 # Initialize state file if it doesn't exist
-if [ ! -f "$STATE_FILE" ]; then
-  cat > "$STATE_FILE" << 'EOF'
-# Meta-Loop State Log
-
-Tracks outer loop decisions, inner loop results, review panel feedback, and anchor gate deltas.
-
-## Iteration Log
-
+init_state() {
+    local state_file="$STATE_DIR/current-state.json"
+    if [[ ! -f "$state_file" ]]; then
+        cat > "$state_file" << 'EOF'
+{
+  "current_phase": 0,
+  "phase_status": "not_started",
+  "outer_iteration": 0,
+  "inner_iteration": 0,
+  "last_anchor_gate": {
+    "timestamp": null,
+    "passed": 0,
+    "failed": 12,
+    "hard_invariant_violations": 0,
+    "details_file": null
+  },
+  "long_term_plan_version": 0,
+  "human_ack_required": false,
+  "last_human_ack": null
+}
 EOF
-fi
+        log "State file initialized"
+    fi
+}
 
-echo "========================================================"
-echo "  Meta-Loop v2: Opus 4.6 + Codex 5.3 + Review Panel"
-echo "  Outer iterations: $MAX_OUTER"
-echo "  Inner iterations per outer: $MAX_INNER"
-echo "  Repo: $REPO_DIR"
-echo "  Started: $(date)"
-echo "========================================================"
+# ─────────────────────────────────────────────────────
+# Rate-limited execution wrapper
+# ─────────────────────────────────────────────────────
+run_with_backoff() {
+    local description="$1"
+    shift
+    local attempt=0
+    local backoff=$BACKOFF_BASE
 
-for outer_i in $(seq 1 $MAX_OUTER); do
-  OUTER_TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+    while (( attempt < MAX_RETRIES )); do
+        attempt=$((attempt + 1))
+        log "[$description] Attempt $attempt/$MAX_RETRIES"
 
-  echo ""
-  echo "================================================================"
-  echo "  OUTER LOOP — Iteration $outer_i of $MAX_OUTER — $(date)"
-  echo "================================================================"
+        # Run the command, capture exit code
+        local exit_code=0
+        "$@" || exit_code=$?
 
-  cd "$REPO_DIR"
+        if (( exit_code == 0 )); then
+            return 0
+        fi
 
-  # Check for human stop signal
-  if [ -f "$SIGNAL_DIR/.human-stop" ]; then
-    echo "  🛑 Human stop signal found — exiting"
-    rm -f "$SIGNAL_DIR/.human-stop"
-    break
-  fi
-
-  # ─── STEP 1: Codex gathers context ───
-  echo "  >>> Step 1: Codex gathering context..."
-  run_with_backoff "Step 1: Codex context gathering" codex exec --dangerously-bypass-approvals-and-sandbox \
-    "Read and output the FULL contents of these files, separated by ===FILE: <path>=== headers. Also run the listed commands and include their output. No commentary — just file contents and command output.
-
-Files:
-1. docs/META_LOOP_STATE.md
-2. docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
-3. docs/meta_loop/META_LOOP_DESIGN.md (only the 'Project Mission' and 'Allowed Actions' sections)
-
-Commands (include output after ===COMMAND: <cmd>=== header):
-1. git log --oneline -10
-2. ls docs/realism_scorecard/artifacts/structure_gap/ 2>/dev/null || echo 'no artifacts yet'
-3. ls -t docs/meta_loop/logs/inner-*.log 2>/dev/null | head -1 | xargs tail -30 2>/dev/null || echo 'no inner logs yet'
-4. ls -t docs/meta_loop/logs/review-panel-*.md 2>/dev/null | head -1 | xargs cat 2>/dev/null || echo 'no review panel feedback yet'
-5. ls -t docs/meta_loop/reports/cycle-*-reviews.md 2>/dev/null | head -1 | xargs cat 2>/dev/null || echo 'no review panel results yet'" || { echo "  💀 Aborting iteration due to rate limit"; break; }
-  context="$LAST_OUTPUT"
-
-  echo "$context" > "$LOG_DIR/outer-${outer_i}-context-${OUTER_TIMESTAMP}.txt"
-  echo "  Context gathered ($(echo "$context" | wc -c | tr -d ' ') bytes)"
-
-  # ─── STEP 2: Opus strategic thinking ───
-  echo "  >>> Step 2: Opus 4.6 strategic reasoning..."
-  OUTER_PROMPT=$(cat "$OUTER_PROMPT_FILE")
-
-  FULL_OUTER_PROMPT="$OUTER_PROMPT
-
---- BEGIN CURRENT STATE (gathered by Codex from repo) ---
-$context
---- END CURRENT STATE ---
-
-This is outer loop iteration $outer_i. Based on the above state, select your next action and produce the full spec.
-Write the complete spec content in your response (it will be saved to a file by Codex in the next step).
-End with the required OUTER_STATUS footer."
-
-  run_with_backoff "Step 2: Opus strategic reasoning" bash -c "echo \"\$FULL_OUTER_PROMPT\" | claude -p --model claude-opus-4-6" || { echo "  💀 Aborting iteration due to rate limit"; break; }
-  opus_output="$LAST_OUTPUT"
-
-  echo "$opus_output" > "$LOG_DIR/outer-${outer_i}-opus-${OUTER_TIMESTAMP}.txt"
-  echo "$opus_output" | tail -10
-  echo ""
-
-  # Extract status fields
-  outer_status=$(echo "$opus_output" | grep 'OUTER_STATUS:' | head -1 | sed 's/.*OUTER_STATUS: *//')
-  action=$(echo "$opus_output" | grep '^ACTION:' | head -1 | sed 's/ACTION: *//')
-  spec_ref=$(echo "$opus_output" | grep 'INNER_LOOP_SPEC:' | head -1 | sed 's/.*INNER_LOOP_SPEC: *//')
-  theory=$(echo "$opus_output" | grep '^THEORY:' | head -1 | sed 's/THEORY: *//')
-  metrics_targeted=$(echo "$opus_output" | grep 'METRICS_TARGETED:' | head -1 | sed 's/.*METRICS_TARGETED: *//')
-
-  echo "  Decision: $action"
-  echo "  Spec: $spec_ref"
-  echo "  Theory: $theory"
-  echo "  Status: $outer_status"
-
-  if [ "$outer_status" = "COMPLETE" ]; then
-    echo "  🎉 OUTER LOOP COMPLETE after $outer_i iterations!"
-    break
-  elif [ "$outer_status" = "BLOCKED" ]; then
-    echo "  🚫 OUTER LOOP BLOCKED"
-    # Still generate report so human can unblock
-  fi
-
-  # ─── STEP 3: Codex saves spec and updates state ───
-  echo "  >>> Step 3: Codex saving spec and state..."
-  run_with_backoff "Step 3: Codex saving spec" codex exec --dangerously-bypass-approvals-and-sandbox \
-    "The strategic layer (Claude Opus 4.6) produced the following output for meta-loop iteration $outer_i.
-
-Your tasks:
-1. Extract the spec content from the output and write it to: $spec_ref
-   (Create parent directories if needed)
-2. Append a summary entry to docs/META_LOOP_STATE.md for iteration $outer_i
-3. git add and commit with message: 'meta-loop outer $outer_i: $action'
-4. git push
-
-Opus output:
-$opus_output" || { echo "  💀 Aborting iteration due to rate limit"; break; }
-  echo "$LAST_OUTPUT" > "$LOG_DIR/outer-${outer_i}-save-${OUTER_TIMESTAMP}.log"
-
-  echo "  Spec saved and committed"
-
-  if [ "$outer_status" = "BLOCKED" ]; then
-    echo "  Skipping inner loop (BLOCKED)"
-    inner_final_status="BLOCKED"
-    inner_last_output="BLOCKED by outer loop"
-    inner_files="N/A"
-    inner_self_review="N/A"
-    anchor_before="N/A"
-    anchor_after="N/A"
-    improvement="N/A"
-    last_commit="N/A"
-    eval_output="Outer loop BLOCKED — awaiting human input"
-  else
-    # ─── STEP 4: Inner loop (Codex executes the spec) ───
-    echo ""
-    echo "  >>> Step 4: Inner loop (Codex 5.3, up to $MAX_INNER iterations)..."
-
-    INNER_PROMPT=$(sed "s|\[SPEC_PATH will be injected\]|$spec_ref|" "$INNER_PROMPT_FILE")
-
-    inner_final_status="UNKNOWN"
-    inner_last_output=""
-
-    for inner_i in $(seq 1 $MAX_INNER); do
-      INNER_TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-      INNER_LOG="$LOG_DIR/inner-${outer_i}.${inner_i}-${INNER_TIMESTAMP}.log"
-
-      echo "    --- Inner $inner_i/$MAX_INNER — $(date) ---"
-
-      cd "$REPO_DIR"
-      run_with_backoff "Inner loop $inner_i" codex exec --dangerously-bypass-approvals-and-sandbox "$INNER_PROMPT" || { echo "  💀 Inner loop aborted due to rate limit"; inner_final_status="RATE_LIMITED"; break; }
-      inner_result="$LAST_OUTPUT"
-      echo "$inner_result" > "$INNER_LOG"
-      echo "$inner_result" | tail -12
-      inner_last_output="$inner_result"
-
-      inner_status=$(echo "$inner_result" | grep 'INNER_STATUS:' | head -1 | sed 's/.*INNER_STATUS: *//')
-      inner_final_status="$inner_status"
-
-      if [ "$inner_status" = "COMPLETE" ]; then
-        echo "    ✅ Inner loop COMPLETE"
-        break
-      elif [ "$inner_status" = "BLOCKED" ]; then
-        echo "    🚫 Inner loop BLOCKED"
-        break
-      else
-        echo "    ↻ Continuing..."
-        sleep 10
-      fi
+        # Check if it's a rate limit / transient error (non-zero exit)
+        if (( attempt < MAX_RETRIES )); then
+            log "[$description] Failed (exit $exit_code). Backing off ${backoff}s..."
+            sleep "$backoff"
+            backoff=$((backoff * 2))
+            if (( backoff > BACKOFF_MAX )); then
+                backoff=$BACKOFF_MAX
+            fi
+        fi
     done
 
-    # Extract inner loop metrics
-    inner_files=$(echo "$inner_last_output" | grep 'FILES_CHANGED:' | head -1 | sed 's/.*FILES_CHANGED: *//')
-    inner_self_review=$(echo "$inner_last_output" | grep 'SELF_REVIEW:' | head -1 | sed 's/.*SELF_REVIEW: *//')
-    anchor_before=$(echo "$inner_last_output" | grep 'ANCHOR_GATE_BEFORE:' | head -1 | sed 's/.*ANCHOR_GATE_BEFORE: *//')
-    anchor_after=$(echo "$inner_last_output" | grep 'ANCHOR_GATE_AFTER:' | head -1 | sed 's/.*ANCHOR_GATE_AFTER: *//')
-    improvement=$(echo "$inner_last_output" | grep 'IMPROVEMENT:' | head -1 | sed 's/.*IMPROVEMENT: *//')
-    last_commit=$(echo "$inner_last_output" | grep 'LAST_COMMIT:' | head -1 | sed 's/.*LAST_COMMIT: *//')
+    # All retries exhausted — permanent failure
+    log "[$description] PERMANENT FAILURE after $MAX_RETRIES attempts"
+    write_error_report "$description" "$exit_code"
+    return 1
+}
 
-    # ─── STEP 5: Opus evaluates results ───
-    echo ""
-    echo "  >>> Step 5: Opus evaluating results..."
+# ─────────────────────────────────────────────────────
+# Error handling
+# ─────────────────────────────────────────────────────
+write_error_report() {
+    local description="$1"
+    local exit_code="$2"
+    cat > "$STATE_DIR/error-report.md" << EOF
+# Meta-Loop Error Report
 
-    run_with_backoff "Step 5a: Codex gathering eval context" codex exec --dangerously-bypass-approvals-and-sandbox \
-      "Output full contents with ===FILE=== headers:
-1. $spec_ref
-2. docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
-3. Run: git log --oneline -5" || { echo "  ⚠️ Eval context gather failed, using fallback"; LAST_OUTPUT="eval context unavailable"; }
-    eval_context="$LAST_OUTPUT"
+**Time**: $(ts)
+**Failed Operation**: $description
+**Exit Code**: $exit_code
+**Retries Exhausted**: $MAX_RETRIES attempts with exponential backoff
 
-    run_with_backoff "Step 5b: Opus evaluation" bash -c "echo \"You are evaluating meta-loop iteration $outer_i (action: $action).
+## State at Failure
+$(cat "$STATE_DIR/current-state.json" 2>/dev/null || echo "State file unreadable")
 
-$eval_context
+## Action Required
+The meta-loop has stopped due to a permanent failure. Human intervention needed.
+Check logs at: $LOGS_DIR/meta-loop.log
+EOF
+    touch "$SIGNALS_DIR/ERROR"
+    log "Error report written. ERROR flag set."
+}
 
-Write a concise evaluation (10-15 lines):
-- Did the action achieve its success criteria?
-- Which anchor metrics improved/worsened/unchanged?
-- Should we continue this direction, pivot, or is there a blocker?
-- What should iteration $((outer_i+1)) focus on?
-- Rate confidence: HIGH/MEDIUM/LOW that we're making real progress.\" | claude -p --model claude-opus-4-6" || { echo "  ⚠️ Opus eval failed, continuing with partial results"; LAST_OUTPUT="Evaluation unavailable due to rate limit"; }
-    eval_output="$LAST_OUTPUT"
+# ─────────────────────────────────────────────────────
+# Signal checking
+# ─────────────────────────────────────────────────────
+check_stop() {
+    if [[ -f "$SIGNALS_DIR/STOP" ]]; then
+        log "STOP signal detected. Halting."
+        exit 0
+    fi
+}
 
-    echo "$eval_output" | tee "$LOG_DIR/outer-${outer_i}-eval-${OUTER_TIMESTAMP}.txt"
+check_skip() {
+    if [[ -f "$SIGNALS_DIR/SKIP" ]]; then
+        log "SKIP signal detected. Skipping current phase."
+        rm -f "$SIGNALS_DIR/SKIP"
+        return 0
+    fi
+    return 1
+}
 
-    # Codex appends evaluation to state file
-    run_with_backoff "Step 5c: Codex saving evaluation" codex exec --dangerously-bypass-approvals-and-sandbox \
-      "Append this evaluation to docs/META_LOOP_STATE.md under '### Iteration $outer_i Evaluation', then commit 'meta-loop eval $outer_i' and push:
+wait_for_ack() {
+    local phase="$1"
+    log "Phase $phase complete. Waiting for human ACK..."
+    log "Create $SIGNALS_DIR/ACK to continue."
 
-$eval_output" || echo "  ⚠️ Eval save failed, continuing"
-    echo "$LAST_OUTPUT" > "$LOG_DIR/outer-${outer_i}-eval-save.log"
-  fi
+    # Update state to reflect waiting
+    update_state ".human_ack_required = true"
 
-  # ─── STEP 6: Write report for OpenClaw (review panel + human delivery) ───
-  echo ""
-  echo "  >>> Step 6: Writing cycle report for review panel + human delivery..."
-
-  REPORT_FILE="$REPORT_DIR/cycle-${outer_i}-context.md"
-
-  cat > "$REPORT_FILE" << REPORT_EOF
-# Meta-Loop Cycle $outer_i Context
-
-**Date:** $(date)
-**Iteration:** $outer_i
-**Action:** $action
-**Theory:** $theory
-**Metrics Targeted:** $metrics_targeted
-
-## Inner Loop Results
-- **Status:** $inner_final_status
-- **Anchor gate before:** $anchor_before
-- **Anchor gate after:** $anchor_after
-- **Improvement:** $improvement
-- **Self-review:** $inner_self_review
-- **Last commit:** $last_commit
-- **Files changed:** $inner_files
-
-## Opus Evaluation
-$eval_output
-
-## Spec
-$(cat "$spec_ref" 2>/dev/null || echo "Spec not found at $spec_ref")
-
-## Anchor Gate Summary
-$(cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md 2>/dev/null || echo "Not found")
-REPORT_EOF
-
-  # Signal to OpenClaw that a report needs review panel + human delivery
-  echo "$outer_i" > "$SIGNAL_DIR/.pending-review"
-  
-  cd "$REPO_DIR"
-  git add "$REPORT_FILE" "$SIGNAL_DIR/.pending-review" 2>/dev/null
-  git commit -m "meta-loop cycle $outer_i: report ready for review" --allow-empty 2>/dev/null
-  git push 2>/dev/null
-
-  echo "  📋 Report written and flagged for OpenClaw pickup"
-
-  # ─── STEP 7: Wait for human acknowledgment (early phase) ───
-  if [ "$outer_i" -le 10 ]; then
-    echo ""
-    echo "  ⏸️  PAUSED — Waiting for review panel + human input (iteration $outer_i ≤ 10)"
-    echo "  Report: $REPORT_FILE"
-    echo "  To continue: touch $SIGNAL_DIR/.human-ack"
-    echo "  To stop: touch $SIGNAL_DIR/.human-stop"
-
-    # Wait for acknowledgment (check every 60s, timeout after 24h)
-    wait_count=0
-    while [ ! -f "$SIGNAL_DIR/.human-ack" ] && [ ! -f "$SIGNAL_DIR/.human-stop" ]; do
-      sleep 60
-      wait_count=$((wait_count + 1))
-      if [ $wait_count -ge 1440 ]; then
-        echo "  ⏰ Timed out waiting for input after 24h"
-        break
-      fi
-      # Print a dot every 5 minutes
-      if [ $((wait_count % 5)) -eq 0 ]; then
-        echo "  ... still waiting ($((wait_count)) min)"
-      fi
+    while [[ ! -f "$SIGNALS_DIR/ACK" ]]; do
+        check_stop
+        sleep 30
     done
 
-    if [ -f "$SIGNAL_DIR/.human-stop" ]; then
-      echo "  🛑 Human requested stop"
-      rm -f "$SIGNAL_DIR/.human-stop"
-      break
+    # Read ACK contents if any, then consume
+    local ack_msg=""
+    if [[ -s "$SIGNALS_DIR/ACK" ]]; then
+        ack_msg=$(cat "$SIGNALS_DIR/ACK")
+        log "ACK received with message: $ack_msg"
+    else
+        log "ACK received (no message)"
+    fi
+    rm -f "$SIGNALS_DIR/ACK"
+
+    update_state ".human_ack_required = false | .last_human_ack = \"$(ts)\""
+}
+
+# ─────────────────────────────────────────────────────
+# State management (requires jq)
+# ─────────────────────────────────────────────────────
+update_state() {
+    local expr="$1"
+    local state_file="$STATE_DIR/current-state.json"
+    local tmp_file="$state_file.tmp"
+    jq "$expr" "$state_file" > "$tmp_file" && mv "$tmp_file" "$state_file"
+}
+
+read_state() {
+    local field="$1"
+    jq -r "$field" "$STATE_DIR/current-state.json"
+}
+
+# ─────────────────────────────────────────────────────
+# Step 0: Generate Long-Term Plan
+# ─────────────────────────────────────────────────────
+generate_long_term_plan() {
+    log "=== STEP 0: Generating Long-Term Plan ==="
+
+    local prompt_file="$PROMPTS_DIR/generate-long-term-plan-prompt.md"
+    local output_file="$LOGS_DIR/step0-plan-generation.log"
+
+    if [[ ! -f "$prompt_file" ]]; then
+        log "ERROR: Plan generation prompt not found at $prompt_file"
+        log "Copy generate-long-term-plan-prompt.md to $prompt_file"
+        exit 1
     fi
 
-    rm -f "$SIGNAL_DIR/.human-ack"
-    rm -f "$SIGNAL_DIR/.pending-review"
-    echo "  ▶️  Acknowledged — continuing to next iteration"
-  else
-    # Later phase: don't wait, but still write reports
-    echo "  ▶️  Late phase (iteration $outer_i > 10) — continuing without waiting"
-    sleep 15
-  fi
+    local prompt
+    prompt=$(cat "$prompt_file")
 
-  if [ "$outer_status" = "BLOCKED" ]; then
-    echo "  🚫 Outer loop was BLOCKED — stopping"
-    break
-  fi
+    run_with_backoff "Step0-PlanGeneration" \
+        codex exec \
+            --dangerously-bypass-approvals-and-sandbox \
+            -q "$prompt" \
+        2>&1 | tee "$output_file"
 
-  echo ""
-  echo "  ✅ Outer iteration $outer_i complete"
-  sleep 10
-done
+    if [[ ! -f "$REPO/docs/LONG_TERM_PLAN.md" ]]; then
+        log "WARNING: LONG_TERM_PLAN.md not created. Checking output..."
+        # Codex might have written it — verify
+        if grep -q "LONG_TERM_PLAN" "$output_file"; then
+            log "Plan generation output references LONG_TERM_PLAN but file not found."
+            log "This may need manual intervention."
+            write_error_report "Step0: LONG_TERM_PLAN.md not created" "1"
+            exit 1
+        fi
+    fi
 
-echo ""
-echo "========================================================"
-echo "  Meta-Loop finished at $(date)"
-echo "  Outer iterations completed: ${outer_i:-0}"
-echo "  Logs: $LOG_DIR"
-echo "  Reports: $REPORT_DIR"
-echo "  State: $STATE_FILE"
-echo "========================================================"
+    update_state '.long_term_plan_version = 1 | .phase_status = "plan_generated"'
+    log "Long-term plan generated successfully"
+
+    # Commit the plan
+    cd "$REPO"
+    git add docs/LONG_TERM_PLAN.md
+    git commit -m "Step 0: Generate initial long-term plan" || true
+}
+
+# ─────────────────────────────────────────────────────
+# Outer Loop: Claude decides
+# ─────────────────────────────────────────────────────
+run_outer_loop() {
+    local outer_iter="$1"
+    local outer_log="$LOGS_DIR/outer-$(printf '%03d' "$outer_iter").log"
+    local prompt_file="$PROMPTS_DIR/outer-loop-prompt-v3.md"
+
+    log "--- Outer iteration $outer_iter ---"
+
+    if [[ ! -f "$prompt_file" ]]; then
+        log "ERROR: Outer loop prompt not found at $prompt_file"
+        exit 1
+    fi
+
+    # Build the context: prompt + current files
+    local context=""
+    context+="$(cat "$prompt_file")"
+    context+=$'\n\n---\n\n## Current State\n\n'
+
+    if [[ -f "$STATE_DIR/current-state.json" ]]; then
+        context+='```json\n'
+        context+="$(cat "$STATE_DIR/current-state.json")"
+        context+=$'\n```\n\n'
+    fi
+
+    context+="## Long-Term Plan\n\n"
+    if [[ -f "$REPO/docs/LONG_TERM_PLAN.md" ]]; then
+        context+="$(cat "$REPO/docs/LONG_TERM_PLAN.md")"
+    else
+        context+="*No long-term plan found.*"
+    fi
+    context+=$'\n\n'
+
+    # Include latest cycle report if exists
+    local latest_report
+    latest_report=$(ls -t "$STATE_DIR"/cycle-report-*.md 2>/dev/null | head -1 || true)
+    if [[ -n "$latest_report" ]]; then
+        context+="## Latest Cycle Report\n\n"
+        context+="$(cat "$latest_report")"
+        context+=$'\n\n'
+    fi
+
+    # Include latest anchor gate results
+    local latest_ag
+    latest_ag=$(ls -t "$STATE_DIR"/anchor-gate-results-*.json 2>/dev/null | head -1 || true)
+    if [[ -n "$latest_ag" ]]; then
+        context+="## Latest Anchor Gate Results\n\n"
+        context+='```json\n'
+        context+="$(cat "$latest_ag")"
+        context+=$'\n```\n\n'
+    fi
+
+    # Include current phase plan if exists
+    local current_phase
+    current_phase=$(read_state '.current_phase')
+    if [[ -f "$PLANS_DIR/phase-${current_phase}-plan.md" ]]; then
+        context+="## Current Phase Plan\n\n"
+        context+="$(cat "$PLANS_DIR/phase-${current_phase}-plan.md")"
+        context+=$'\n\n'
+    fi
+
+    # Call Claude
+    local claude_output=""
+    claude_output=$(run_with_backoff "Outer-$outer_iter" \
+        claude -p "$context" \
+        2>"$outer_log.stderr") || {
+            log "Outer loop Claude call failed permanently"
+            return 1
+        }
+
+    echo "$claude_output" > "$outer_log"
+    log "Claude output written to $outer_log"
+
+    # Parse the footer
+    OUTER_STATUS=$(echo "$claude_output" | grep '^OUTER_STATUS:' | head -1 | sed 's/^OUTER_STATUS: *//')
+    OUTER_PHASE=$(echo "$claude_output" | grep '^PHASE:' | head -1 | sed 's/^PHASE: *//')
+    OUTER_PHASE_NAME=$(echo "$claude_output" | grep '^PHASE_NAME:' | head -1 | sed 's/^PHASE_NAME: *//')
+    OUTER_AG_SUMMARY=$(echo "$claude_output" | grep '^ANCHOR_GATE_SUMMARY:' | head -1 | sed 's/^ANCHOR_GATE_SUMMARY: *//')
+    OUTER_CONCERNS=$(echo "$claude_output" | grep '^CONCERNS:' | head -1 | sed 's/^CONCERNS: *//')
+
+    # Extract multi-line DIRECTIVE
+    OUTER_DIRECTIVE=$(echo "$claude_output" | sed -n '/^DIRECTIVE: |/,/^[A-Z_]*:/{ /^DIRECTIVE: |/d; /^[A-Z_]*:/d; p; }')
+    # Fallback: single-line directive
+    if [[ -z "$OUTER_DIRECTIVE" ]]; then
+        OUTER_DIRECTIVE=$(echo "$claude_output" | grep '^DIRECTIVE:' | head -1 | sed 's/^DIRECTIVE: *//')
+    fi
+
+    log "OUTER_STATUS=$OUTER_STATUS PHASE=$OUTER_PHASE"
+
+    # Update state
+    update_state ".outer_iteration = $outer_iter | .current_phase = ${OUTER_PHASE:-0} | .phase_status = \"$OUTER_STATUS\""
+}
+
+# ─────────────────────────────────────────────────────
+# Inner Loop: Codex executes
+# ─────────────────────────────────────────────────────
+run_inner_loop() {
+    local outer_iter="$1"
+    local inner_iter="$2"
+    local directive="$3"
+    local phase="$4"
+    local inner_log="$LOGS_DIR/inner-$(printf '%03d' "$outer_iter")-$(printf '%03d' "$inner_iter").log"
+
+    log "    Inner iteration $outer_iter.$inner_iter (Phase $phase)"
+
+    local prompt_file="$PROMPTS_DIR/inner-loop-prompt-v3.md"
+
+    if [[ ! -f "$prompt_file" ]]; then
+        log "ERROR: Inner loop prompt not found at $prompt_file"
+        exit 1
+    fi
+
+    # Build Codex prompt: base prompt + directive + iteration context
+    local codex_prompt=""
+    codex_prompt+="$(cat "$prompt_file")"
+    codex_prompt+=$'\n\n---\n\n'
+    codex_prompt+="## Taskmaster Directive\n\n"
+    codex_prompt+="$directive"
+    codex_prompt+=$'\n\n'
+    codex_prompt+="## Iteration Context\n\n"
+    codex_prompt+="- Phase: $phase"$'\n'
+    codex_prompt+="- Inner iteration: $inner_iter of $MAX_INNER"$'\n'
+    codex_prompt+="- Outer iteration: $outer_iter"$'\n'
+
+    # Include phase plan if it exists (for continuation iterations)
+    if [[ -f "$PLANS_DIR/phase-${phase}-plan.md" ]]; then
+        codex_prompt+=$'\n## Your Phase Plan\n\n'
+        codex_prompt+="$(cat "$PLANS_DIR/phase-${phase}-plan.md")"
+        codex_prompt+=$'\n\n'
+    fi
+
+    # Include phase notes if they exist
+    if [[ -f "$PLANS_DIR/phase-${phase}-notes.md" ]]; then
+        codex_prompt+=$'\n## Your Phase Notes\n\n'
+        codex_prompt+="$(cat "$PLANS_DIR/phase-${phase}-notes.md")"
+        codex_prompt+=$'\n\n'
+    fi
+
+    # Call Codex
+    local codex_output=""
+    cd "$REPO"
+    codex_output=$(run_with_backoff "Inner-$outer_iter.$inner_iter" \
+        codex exec \
+            --dangerously-bypass-approvals-and-sandbox \
+            -q "$codex_prompt" \
+        2>"$inner_log.stderr") || {
+            log "Inner loop Codex call failed permanently"
+            return 1
+        }
+
+    echo "$codex_output" > "$inner_log"
+    log "    Codex output written to $inner_log"
+
+    # Parse the footer
+    INNER_STATUS=$(echo "$codex_output" | grep '^INNER_STATUS:' | tail -1 | sed 's/^INNER_STATUS: *//')
+    INNER_FILES=$(echo "$codex_output" | grep '^FILES_CHANGED:' | tail -1 | sed 's/^FILES_CHANGED: *//')
+    INNER_AG_BEFORE=$(echo "$codex_output" | grep '^ANCHOR_GATE_BEFORE:' | tail -1 | sed 's/^ANCHOR_GATE_BEFORE: *//')
+    INNER_AG_AFTER=$(echo "$codex_output" | grep '^ANCHOR_GATE_AFTER:' | tail -1 | sed 's/^ANCHOR_GATE_AFTER: *//')
+    INNER_HARD=$(echo "$codex_output" | grep '^HARD_INVARIANTS:' | tail -1 | sed 's/^HARD_INVARIANTS: *//')
+    INNER_SELF_REVIEW=$(echo "$codex_output" | grep '^SELF_REVIEW:' | tail -1 | sed 's/^SELF_REVIEW: *//')
+
+    # Extract multi-line SUMMARY
+    INNER_SUMMARY=$(echo "$codex_output" | sed -n '/^SUMMARY: |/,/^[A-Z_]*:/{ /^SUMMARY: |/d; /^[A-Z_]*:/d; p; }')
+    if [[ -z "$INNER_SUMMARY" ]]; then
+        INNER_SUMMARY=$(echo "$codex_output" | grep '^SUMMARY:' | tail -1 | sed 's/^SUMMARY: *//')
+    fi
+
+    # Extract multi-line REMAINING
+    INNER_REMAINING=$(echo "$codex_output" | sed -n '/^REMAINING: |/,/^[A-Z_]*:\|$/{ /^REMAINING: |/d; /^[A-Z_]*:/d; p; }')
+    if [[ -z "$INNER_REMAINING" ]]; then
+        INNER_REMAINING=$(echo "$codex_output" | grep '^REMAINING:' | tail -1 | sed 's/^REMAINING: *//')
+    fi
+
+    log "    INNER_STATUS=$INNER_STATUS AG=$INNER_AG_BEFORE→$INNER_AG_AFTER HARD=$INNER_HARD"
+
+    # Update state
+    update_state ".inner_iteration = $inner_iter"
+}
+
+# ─────────────────────────────────────────────────────
+# Cycle Report
+# ─────────────────────────────────────────────────────
+write_cycle_report() {
+    local outer_iter="$1"
+    local phase="$2"
+    local phase_name="$3"
+    local report_file="$STATE_DIR/cycle-report-$(printf '%03d' "$outer_iter").md"
+
+    cat > "$report_file" << EOF
+# Cycle Report — Outer Iteration $outer_iter
+
+**Time**: $(ts)
+**Phase**: $phase — $phase_name
+
+## Outer Loop Decision
+- **Status**: $OUTER_STATUS
+- **Anchor Gate Summary**: $OUTER_AG_SUMMARY
+- **Concerns**: $OUTER_CONCERNS
+
+## Inner Loop Results (last iteration)
+- **Status**: ${INNER_STATUS:-N/A}
+- **Files Changed**: ${INNER_FILES:-N/A}
+- **Anchor Gate**: ${INNER_AG_BEFORE:-?} → ${INNER_AG_AFTER:-?}
+- **Hard Invariants**: ${INNER_HARD:-N/A}
+- **Self-Review**: ${INNER_SELF_REVIEW:-N/A}
+
+## Summary
+${INNER_SUMMARY:-No inner loop ran this cycle.}
+
+## Remaining Work
+${INNER_REMAINING:-N/A}
+
+---
+*Report generated by ralph-meta-loop-v3.sh*
+EOF
+
+    log "Cycle report written to $report_file"
+}
+
+# ─────────────────────────────────────────────────────
+# OpenClaw notification (writes file for OpenClaw to pick up)
+# ─────────────────────────────────────────────────────
+notify_openclaw() {
+    local outer_iter="$1"
+    local phase="$2"
+    local phase_name="$3"
+    local status="$4"
+
+    local notify_file="$STATE_DIR/openclaw-notify-$(printf '%03d' "$outer_iter").json"
+    cat > "$notify_file" << EOF
+{
+  "type": "phase_report",
+  "timestamp": "$(date -u '+%Y-%m-%dT%H:%M:%SZ')",
+  "outer_iteration": $outer_iter,
+  "phase": $phase,
+  "phase_name": "$phase_name",
+  "outer_status": "$OUTER_STATUS",
+  "inner_status": "${INNER_STATUS:-N/A}",
+  "anchor_gate_before": "${INNER_AG_BEFORE:-N/A}",
+  "anchor_gate_after": "${INNER_AG_AFTER:-N/A}",
+  "hard_invariants": "${INNER_HARD:-N/A}",
+  "summary": $(echo "${INNER_SUMMARY:-No summary}" | jq -Rs .),
+  "remaining": $(echo "${INNER_REMAINING:-N/A}" | jq -Rs .),
+  "concerns": $(echo "${OUTER_CONCERNS:-None}" | jq -Rs .),
+  "needs_human_ack": $(( phase <= EARLY_PHASE_CUTOFF ? 1 : 0 )),
+  "cycle_report": "cycle-report-$(printf '%03d' "$outer_iter").md"
+}
+EOF
+
+    log "OpenClaw notification written to $notify_file"
+}
+
+# ─────────────────────────────────────────────────────
+# Main Loop
+# ─────────────────────────────────────────────────────
+main() {
+    local resume=false
+    if [[ "${1:-}" == "--resume" ]]; then
+        resume=true
+    fi
+
+    cd "$REPO"
+    setup_dirs
+    init_state
+
+    log "=========================================="
+    log "BeforeIT-Sim Meta-Loop v3 — Overseer Model"
+    log "=========================================="
+
+    # Copy prompts to repo if not already there
+    for pfile in outer-loop-prompt-v3.md inner-loop-prompt-v3.md generate-long-term-plan-prompt.md; do
+        if [[ ! -f "$PROMPTS_DIR/$pfile" ]] && [[ -f "$(dirname "$0")/$pfile" ]]; then
+            cp "$(dirname "$0")/$pfile" "$PROMPTS_DIR/$pfile"
+            log "Copied $pfile to prompts directory"
+        fi
+    done
+
+    # Step 0: Generate long-term plan (skip if resuming or plan exists)
+    if [[ "$resume" == false ]] && [[ ! -f "$REPO/docs/LONG_TERM_PLAN.md" ]]; then
+        generate_long_term_plan
+    else
+        log "Long-term plan exists or --resume flag set. Skipping Step 0."
+    fi
+
+    # Main outer loop
+    local outer_iter
+    outer_iter=$(read_state '.outer_iteration')
+
+    while (( outer_iter < MAX_OUTER )); do
+        outer_iter=$((outer_iter + 1))
+        check_stop
+
+        log "====== OUTER ITERATION $outer_iter ======"
+
+        # ── Outer loop: Claude decides ──
+        if ! run_outer_loop "$outer_iter"; then
+            log "Outer loop failed. Stopping."
+            exit 1
+        fi
+
+        # Handle outer loop decisions
+        case "$OUTER_STATUS" in
+            COMPLETE)
+                log "🎉 Meta-loop COMPLETE. All phases done."
+                write_cycle_report "$outer_iter" "${OUTER_PHASE:-0}" "${OUTER_PHASE_NAME:-Complete}"
+                notify_openclaw "$outer_iter" "${OUTER_PHASE:-0}" "${OUTER_PHASE_NAME:-Complete}" "COMPLETE"
+                exit 0
+                ;;
+
+            REQUEST_HUMAN)
+                log "Claude requests human input."
+                write_cycle_report "$outer_iter" "${OUTER_PHASE:-0}" "${OUTER_PHASE_NAME:-N/A}"
+                notify_openclaw "$outer_iter" "${OUTER_PHASE:-0}" "${OUTER_PHASE_NAME:-N/A}" "REQUEST_HUMAN"
+                wait_for_ack "${OUTER_PHASE:-0}"
+                continue
+                ;;
+
+            ROLLBACK_PHASE)
+                log "Claude says ROLLBACK. Passing rollback directive to Codex."
+                # Run one inner iteration with the rollback directive
+                run_inner_loop "$outer_iter" 1 "$OUTER_DIRECTIVE" "${OUTER_PHASE:-0}" || true
+                write_cycle_report "$outer_iter" "${OUTER_PHASE:-0}" "${OUTER_PHASE_NAME:-Rollback}"
+                notify_openclaw "$outer_iter" "${OUTER_PHASE:-0}" "${OUTER_PHASE_NAME:-Rollback}" "ROLLBACK"
+                continue
+                ;;
+
+            ADJUST_PLAN)
+                log "Claude says ADJUST_PLAN."
+                # Run one inner iteration to update the plan
+                run_inner_loop "$outer_iter" 1 "$OUTER_DIRECTIVE" "${OUTER_PHASE:-0}" || true
+                write_cycle_report "$outer_iter" "${OUTER_PHASE:-0}" "${OUTER_PHASE_NAME:-Plan Adjustment}"
+                continue
+                ;;
+
+            ASK_CODEX)
+                log "Claude asking Codex a diagnostic question."
+                run_inner_loop "$outer_iter" 1 "$OUTER_DIRECTIVE" "${OUTER_PHASE:-0}" || true
+                write_cycle_report "$outer_iter" "${OUTER_PHASE:-0}" "${OUTER_PHASE_NAME:-Diagnostic}"
+                # Next outer iteration will see Codex's answer in the cycle report
+                continue
+                ;;
+
+            START_PHASE|GENERATE_PLAN|CONTINUE_PHASE)
+                # These all involve running the inner loop
+                log "Running inner loop for Phase $OUTER_PHASE: $OUTER_PHASE_NAME ($OUTER_STATUS)"
+                ;;
+
+            *)
+                log "WARNING: Unknown OUTER_STATUS '$OUTER_STATUS'. Treating as CONTINUE_PHASE."
+                ;;
+        esac
+
+        # ── Inner loop: Codex executes ──
+        local inner_iter=0
+        local phase_done=false
+
+        while (( inner_iter < MAX_INNER )) && [[ "$phase_done" == false ]]; do
+            inner_iter=$((inner_iter + 1))
+            check_stop
+
+            if check_skip; then
+                log "SKIP signal — breaking inner loop"
+                INNER_STATUS="SKIPPED"
+                break
+            fi
+
+            if ! run_inner_loop "$outer_iter" "$inner_iter" "$OUTER_DIRECTIVE" "$OUTER_PHASE"; then
+                log "Inner loop failed at iteration $inner_iter. Breaking."
+                INNER_STATUS="FAILED"
+                break
+            fi
+
+            case "$INNER_STATUS" in
+                PHASE_COMPLETE)
+                    log "    ✅ Phase $OUTER_PHASE complete!"
+                    phase_done=true
+                    ;;
+                BLOCKED|NEEDS_GUIDANCE)
+                    log "    ⚠️ Codex reports: $INNER_STATUS"
+                    break  # Let the outer loop handle it
+                    ;;
+                PLANNING|IN_PROGRESS)
+                    log "    ⏳ Codex still working ($INNER_STATUS)"
+                    # Update directive for continuation: tell Codex to keep going
+                    OUTER_DIRECTIVE="Continue your current work on Phase $OUTER_PHASE. Pick up where you left off — review your plan and notes, then proceed to the next step."
+                    ;;
+                PHASE_PARTIAL)
+                    log "    📊 Partial progress. Continuing..."
+                    OUTER_DIRECTIVE="Continue Phase $OUTER_PHASE. You reported partial progress — review what's done and what remains, then keep going."
+                    ;;
+                *)
+                    log "    ❓ Unknown INNER_STATUS: $INNER_STATUS"
+                    ;;
+            esac
+        done
+
+        if (( inner_iter >= MAX_INNER )) && [[ "$phase_done" == false ]]; then
+            log "    Max inner iterations reached ($MAX_INNER). Returning to outer loop."
+            INNER_STATUS="${INNER_STATUS:-PHASE_PARTIAL}"
+        fi
+
+        # ── Write cycle report ──
+        write_cycle_report "$outer_iter" "$OUTER_PHASE" "$OUTER_PHASE_NAME"
+        notify_openclaw "$outer_iter" "$OUTER_PHASE" "$OUTER_PHASE_NAME" "$INNER_STATUS"
+
+        # ── Human ACK for early phases ──
+        if [[ "$phase_done" == true ]] && (( OUTER_PHASE <= EARLY_PHASE_CUTOFF )); then
+            log "Early phase $OUTER_PHASE complete — waiting for human ACK."
+            wait_for_ack "$OUTER_PHASE"
+        fi
+
+        log "====== END OUTER ITERATION $outer_iter ======"
+        echo ""
+    done
+
+    log "Max outer iterations reached ($MAX_OUTER). Stopping."
+    write_error_report "Max outer iterations reached" "0"
+}
+
+# ─────────────────────────────────────────────────────
+# Entry point
+# ─────────────────────────────────────────────────────
+main "$@"
