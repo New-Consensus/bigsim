@@ -2,7 +2,7 @@
 
 **Generated**: 2026-02-23
 **Plan Version**: 1
-**Baseline Anchor Gates**: 1/12 threshold-passing metrics (`anchor.housing.homeownership_rate` only) on latest anchor artifact (`2026-02-23T01:43:25.795`); hard-fail conditions active on 5/5 seeds (`labor_state_impossible`, `participation_state_impossible`, `debt_explosion`)
+**Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T15:14:33.985`); hard-fail conditions active on 5/5 seeds (`labor_state_impossible`, `debt_explosion`)
 
 ## Executive Summary
 The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
@@ -13,9 +13,9 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 ## Phase Overview
 | Phase | Name | Goal | Complexity | Status |
 |-------|------|------|-----------|--------|
-| 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Not Started |
-| 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Not Started |
-| 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Not Started |
+| 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+| 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+| 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | In Progress |
 | 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Not Started |
 | 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
 | 6 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
@@ -43,7 +43,7 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Risks**: Overlapping definitions can create false disagreement between gates; tightening checks may initially increase visible failures.
 
-**Status**: Not Started
+**Status**: Complete
 
 ## Phase 2: Stock-Flow Reconciliation Backbone
 
@@ -62,7 +62,7 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Risks**: Reconciliation logic can expose latent model-design assumptions that require broader mechanism changes.
 
-**Status**: Not Started
+**Status**: Complete
 
 ## Phase 3: Labor-State Feasibility Repair
 
@@ -81,7 +81,7 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Risks**: Fixing labor-state feasibility may shift unemployment dynamics and expose calibration debt elsewhere.
 
-**Status**: Not Started
+**Status**: In Progress
 
 ## Phase 4: Fiscal-Labor Coupling Redesign
 
@@ -268,4 +268,3 @@ Mitigation: tiered validation workflow (smoke -> calibration -> promotion) with 
 - This plan intentionally avoids prescribing implementation-level edits; those belong in per-phase execution plans.
 - Current baseline includes mixed validation state: registry invariants pass, but directionality and baseline regression currently fail in specific slices and must be treated as first-class blockers.
 - `ANCHOR_GATE_AFTER` is expected unchanged for Step 0 because this phase is planning-only.
-

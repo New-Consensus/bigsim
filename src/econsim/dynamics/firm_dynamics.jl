@@ -134,22 +134,51 @@ function process_bankruptcy!(
     firm::Firm,
     households::Vector{Household},
     cbank::CommercialBank,
-    central_bank::CentralBank
+    central_bank::CentralBank;
+    labor_params::LaborForceParams = LaborForceParams(),
+    rng::AbstractRNG = Random.default_rng(),
 )
     # PERFORMANCE: Use direct vector indexing (h.id == vector index)
     n_hh = length(households)
+    # Phase 3: Align bankruptcy displacement feedback with labor-state contract
+    # semantics; caregiver households are non-participants for U3/LFPR.
+    n_employed_now = count(h -> h.labor_status == :employed, households)
+    n_unemployed_now = count(h -> h.labor_status == :unemployed, households)
+    labor_force_now = n_employed_now + n_unemployed_now
+    u3_now = labor_force_now > 0 ? n_unemployed_now / labor_force_now : 0.0
+    lfpr_now = labor_force_now / max(n_hh, 1)
+    u3_gap = max(0.0, u3_now - labor_params.feasible_u3_ceiling)
+    caregiver_unemployment_risk = 1.0 / (1.0 + labor_params.feasibility_feedback_gain * u3_gap)^2
+    lfpr_headroom = max(0.0, lfpr_now - labor_params.feasible_lfpr_floor_emergency)
+    lfpr_headroom_scale = clamp(lfpr_headroom / 0.05, 0.0, 1.0)
+    displacement_to_discouraged_prob = clamp(
+        (1.0 - caregiver_unemployment_risk) * lfpr_headroom_scale,
+        0.0,
+        0.95,
+    )
+    _route_discouraged(worker_id::Int, p::Float64) = begin
+        p <= 0.0 && return false
+        p >= 1.0 && return true
+        bucket = mod(worker_id * 7919 + 104729, 10_000) / 10_000
+        return bucket < p
+    end
     
     # Fire all employees
     for emp_id in firm.employees
         if 1 <= emp_id <= n_hh
             h = households[emp_id]
             h.employed = false
-            # Phase 13: caregivers whose partner lost their job become unemployed
-            # (they need to find work now). Others were already unemployed-equivalent.
+            # Under severe U3 stress, route part of bankruptcy displacement to
+            # discouraged (bounded by LFPR emergency-floor headroom) to avoid
+            # unemployment-stock blowups from concentrated exit events.
             if h.labor_status == :caregiver
-                h.labor_status = :unemployed  # Partner lost job, need to work
+                if _route_discouraged(h.id, displacement_to_discouraged_prob)
+                    h.labor_status = :discouraged
+                else
+                    h.labor_status = _route_discouraged(h.id + 17, 1.0 - caregiver_unemployment_risk) ? :discouraged : :unemployed
+                end
             else
-                h.labor_status = :unemployed
+                h.labor_status = _route_discouraged(h.id, displacement_to_discouraged_prob) ? :discouraged : :unemployed
             end
             h.employer_id = nothing
             h.wage = 0.0
@@ -218,12 +247,21 @@ function process_firm_exits!(
     households::Vector{Household},
     cbank::CommercialBank,
     central_bank::CentralBank,
-    params::FirmDynamicsParams
+    params::FirmDynamicsParams;
+    labor_params::LaborForceParams = LaborForceParams(),
+    rng::AbstractRNG = Random.default_rng(),
 )
     bankrupt_firms = identify_bankrupt_firms(firms, params)
     
     for firm in bankrupt_firms
-        process_bankruptcy!(firm, households, cbank, central_bank)
+        process_bankruptcy!(
+            firm,
+            households,
+            cbank,
+            central_bank;
+            labor_params = labor_params,
+            rng = rng,
+        )
     end
     
     return length(bankrupt_firms)
@@ -634,6 +672,7 @@ function run_firm_dynamics!(
     economy,  # Can't type this as Economy due to circular dependency
     params::FirmDynamicsParams,
     econ_params::EconomyParams;
+    labor_params::LaborForceParams = LaborForceParams(),
     rng::AbstractRNG = Random.default_rng()
 )
     firms = economy.firms
@@ -643,7 +682,15 @@ function run_firm_dynamics!(
     govt = economy.government
     
     # Step 1: Process exits
-    n_exits = process_firm_exits!(firms, households, cbank, central_bank, params)
+    n_exits = process_firm_exits!(
+        firms,
+        households,
+        cbank,
+        central_bank,
+        params;
+        labor_params = labor_params,
+        rng = rng,
+    )
     
     # Step 2: Process entries
     # Calculate debt ratio for emergency lending decisions
@@ -666,11 +713,12 @@ function run_firm_dynamics!(
     n_entries = entry_result.new_firms
     emergency_spending = entry_result.emergency_spending
     
-    # Add emergency spending to government debt (if used)
+    # Record emergency support as fiscal outlay only.
+    # Debt is updated once per step via the authoritative recurrence:
+    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
+    # Direct debt mutation here would double-count the same flow.
     if emergency_spending > 0
         govt.spending += emergency_spending
-        govt.deficit += emergency_spending
-        govt.debt += emergency_spending
     end
     
     # Calculate final statistics

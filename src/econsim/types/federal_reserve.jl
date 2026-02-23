@@ -766,7 +766,6 @@ function execute_forced_merger!(
     fed.forced_mergers += 1
     fed.total_bank_bailout_cost += bad_asset_guarantee
     govt.debt += bad_asset_guarantee
-    
     return bad_asset_guarantee
 end
 
@@ -909,7 +908,6 @@ function execute_homeowner_bailout!(
     fed.total_homeowner_bailout_cost += total_cost
     fed.homeowners_helped += 1
     govt.debt += total_cost
-    
     return total_cost
 end
 

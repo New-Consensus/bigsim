@@ -1,0 +1,2153 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c88da-e2be-7202-b178-a66e9f5d890b
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\nContinue Phase 2. You reported partial progress — review what's done and what remains, then keep going.
+
+## Iteration Context\n\n- Phase: 2
+- Inner iteration: 5 of 8
+- Outer iteration: 3
+
+## Your Phase Plan
+
+# Phase 2: Stock-Flow Reconciliation Backbone — Implementation Plan
+
+## Current State Analysis
+
+Current code has many local consistency fixes but no single authoritative stock-flow backbone. Core flow mutations occur directly in `step_phases.jl` (households, firms, government, commercial bank, banking sector sync, Fed/backstop), while `metrics.jl` mostly records endpoint snapshots. Existing tests in `test/test_registry_invariants.jl` cover useful slices, but they do not provide full step-level closure tracing.
+
+The intermittent `government_channel_reconciliation` issue appears credible: government flow channels (`gf.*`) are finalized in Phase 9a, but `govt.spending` can be further mutated in later phases (UI fund backstop, stimulus disbursements, PPP, checks). That makes `sum(gf channels)` and final `govt.spending` semantically divergent in some runs.
+
+## Approach
+
+Build a minimal reconciliation backbone that is explicit, testable, and scoped to Phase 2:
+
+1. Add a step-level reconciliation structure for fiscal/credit/housing channels with source/sink totals and residuals.
+2. Wire it into simulation flow at stable points (post-Phase 9a and end-of-step) to isolate where drift enters.
+3. Fix government-channel accounting semantics so invariants compare like-for-like values.
+4. Extend invariant tests with deterministic cases that exercise late-phase fiscal mutations and verify closure.
+
+Why this approach:
+- It targets real drift diagnosis instead of tuning thresholds.
+- It creates reusable accounting infrastructure for later hard-invariant phases.
+- It keeps Phase 2 bounded to reconciliation plumbing rather than broad macro retuning.
+
+## Steps
+
+1. Define reconciliation data model and collection points.
+Expected outcome: a new internal struct or tuple surface capturing, per step, at least:
+- govt channel allocations,
+- late-phase govt additions,
+- total govt spending used for debt recurrence,
+- credit stock deltas and sync totals,
+- housing mortgage stock deltas and sync totals,
+- computed residuals.
+
+2. Instrument `step_phases.jl` for fiscal channel decomposition.
+Expected outcome: explicit tracking of:
+- Phase 9a channel spending base,
+- Phase 15 supplemental spending components,
+- final spending identity used for `govt.deficit`/`govt.debt`.
+
+3. Fix government channel reconciliation contract.
+Expected outcome: either:
+- extend `GovtSpendingFlow`/metrics to include supplemental channels, or
+- redefine invariant to compare `core_channel_spending` to `core_government_spending` and separately assert supplemental decomposition.
+The key is eliminating semantic mismatch and intermittent false/real failures.
+
+4. Add/extend metrics export for reconciliation visibility.
+Expected outcome: `StepMetrics` (or companion artifact path) carries enough fields to debug stock-flow closure without reading raw state mutation paths.
+
+5. Strengthen tests in `test/test_registry_invariants.jl`.
+Expected outcome:
+- deterministic fiscal reconciliation test that includes late-phase additions,
+- tighter tolerance where appropriate after semantic fix,
+- no intermittent behavior on repeated runs.
+
+6. Validate with required command set + anchor gate.
+Expected outcome:
+- invariant suite stable,
+- anchor gate baseline and post-change deltas documented,
+- no new hard-invariant regressions.
+
+## Risk Assessment
+
+- Risk: Over-coupling reconciliation code to current phase ordering.
+Mitigation: record both phase-local and final totals; document semantic boundaries.
+
+- Risk: Breaking existing dashboards/artifacts that expect current `government_spending` semantics.
+Mitigation: preserve existing fields and add explicit companion fields rather than destructive rename.
+
+- Risk: Hidden double-counting in debt service or bank sync exposed by instrumentation.
+Mitigation: isolate each channel with before/after snapshots and incremental residual checks.
+
+## Validation Criteria
+
+- Core invariant checks:
+1. `julia --project=. test/test_registry_invariants.jl`
+2. Re-run registry invariants multiple times (at least 3) to confirm no intermittent fiscal drift.
+
+- Required AGENTS validation set after code changes:
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+2. `julia --project=. test/test_runtime_parameters.jl`
+3. `julia --project=. test/test_baseline_regression.jl`
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+
+- Anchor gate validation:
+1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+- Phase-2 acceptance for this backbone:
+- Government channel reconciliation is semantically correct and stable across repeated runs.
+- Step-level reconciliation residuals are explicitly produced and bounded/explained.
+- No regressions in existing hard-invariant contract execution.
+
+## Estimated Iterations
+
+4 to 6 inner iterations.
+- Iteration 1: instrumentation + semantic model.
+- Iteration 2: fiscal reconciliation fix.
+- Iteration 3: tests hardening and intermittent reproduction closure.
+- Iteration 4+: cleanup, artifact polish, full validation.
+
+
+## Your Phase Notes
+
+# Phase 2 Notes — Stock-Flow Reconciliation Backbone
+
+Date: 2026-02-23
+Phase: 2
+Scope: mandatory understanding pass (no simulator logic edits)
+
+## Baseline Runs
+
+- Anchor gate strict pipeline (pre-implementation baseline):
+  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
+- Seed hard-fail status: `5/5` seeds hard-failed.
+- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
+- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
+- Artifacts:
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+
+## Files Reviewed
+
+- `AGENTS.md`
+- `docs/LONG_TERM_PLAN.md`
+- `src/econsim/step_phases.jl`
+- `src/econsim/step.jl`
+- `src/econsim/credit.jl`
+- `src/econsim/metrics.jl`
+- `src/econsim/types/economy.jl`
+- `src/econsim/types/household.jl`
+- `src/econsim/types/firm.jl`
+- `src/econsim/types/government.jl`
+- `src/econsim/types/commercial_bank.jl`
+- `src/econsim/types/banking_sector.jl`
+- `test/test_registry_invariants.jl`
+
+## Stock-Flow Map (Current Implementation)
+
+### Household-side stock movements
+
+- Wage inflow: `fiscal_phase!` pays wages by increasing `h.income` and `h.wealth`; matched by `firm.cash -= wage_bill`.
+- Tax outflow: income/UI/investment taxes use `debit_wealth!` then reduce `h.income` by the same debited amount (caps by available wealth).
+- Housing outflow: rent and mortgages primarily reduce `h.wealth`; mortgage principal reduces `h.mortgage_balance`.
+- Transfer/UI/stimulus inflow: several paths directly increase both `h.income` and `h.wealth`.
+- Deposit interest inflow: increases household wealth/deposits and reduces `commercial_bank.reserves`.
+
+### Firm-side stock movements
+
+- Working-capital lending: `process_loan_requests!` calls `make_loan!` then increases `firm.loan_balance` and `firm.cash`.
+- Working-capital debt service appears in two paths:
+  - `production_phase!` calls `process_loan_payments!` (interest and optional principal).
+  - `profit_and_investment_phase!` Phase 13a also computes and deducts debt service from `firm.cash` and principal from `firm.loan_balance`.
+- Government/nonprofit/religious firms are funded by Phase 9a gap-based allocations (`f.cash += alloc`) and overhead spending then drains `f.cash`.
+- Corporate taxes are deducted as `f.cash -= tax` and aggregated into `govt.tax_revenue`.
+
+### Government-side stock movements
+
+- Revenue assembled as `income_tax + corporate_tax`, then transfer program spending is represented by reducing `govt.tax_revenue` inside `process_government_transfers!`.
+- Spending computed counter-cyclically, then split into channels in `govt_spending_flow` (`direct_payroll`, `grants`, `contracts`, `transfers`), with rebalance/holdback logic mutating channels and `govt.spending`.
+- Debt recurrence is implemented late in `stabilizer_and_accounting_phase!`: `govt.deficit = govt.spending - govt.tax_revenue`; `govt.debt += govt.deficit`, then floors/restructure logic applies.
+
+### Banking-side stock movements
+
+- `CommercialBank` tracks aggregate deposits/reserves/loans_outstanding/capital with period P&L fields.
+- Loan principal repayment in `receive_loan_payment!` reduces `loans_outstanding` and intentionally does not increase reserves (modeled as money destruction).
+- Interest from firms is added to `interest_income`; no reserve credit.
+- Bank capital/backstop injections in `stabilizer_and_accounting_phase!` can increase `cbank.capital` and `cbank.reserves`, with mixed fiscal treatment.
+- `BankingSector` separately tracks distributed bank balance sheets and is synchronized from household/firm debt totals each step via `sync_loans_to_banks!`.
+
+### Housing-side stock movements
+
+- Mortgage debt stock is recomputed from households and synced to bank mortgage assets.
+- Foreclosures call `process_foreclosure_loss!` to hit bank equity/bad debt and reduce mortgage assets.
+- Housing turnover/purchases create net mortgage changes through banking-sector market-share allocation.
+
+## Where Closure Is Explicitly Checked vs Assumed
+
+### Explicitly checked today
+
+- `test/test_registry_invariants.jl` includes:
+  - `government_channel_reconciliation`:
+    `govt_flow_direct_payroll + grants + contracts + transfers ≈ government_spending` with `atol=1.0`, `rtol=0.10`.
+  - `government_debt_recurrence`:
+    `debt_t ≈ max(0, debt_{t-1} + spending_t - revenue_t)`.
+  - Credit and housing stock sync checks (bank portfolios vs household/firm debts).
+  - Bank balance-sheet identity for banking-sector banks.
+
+### Assumed or partially implied (not fully reconciled)
+
+- Economy-wide money conservation across all channels (households, firms, commercial bank, banking sector, Fed, government) is not calculated as a single ledger identity each step.
+- Flow-of-funds double-entry is not represented as a shared transaction ledger; many flows are encoded as direct state mutations.
+- `StepMetrics` captures snapshots and select flow proxies, but it does not carry source/sink paired entries for each transfer.
+- Government channel totals are checked only at metric level and with a relatively loose relative tolerance; intermittent failures suggest latent drift/ordering leakage.
+
+## High-Risk Reconciliation Findings (from read-through)
+
+1. Dual debt-service handling risk:
+- Working-capital debt appears to be serviced in both `process_loan_payments!` and Phase 13a debt-service logic, creating potential over-deduction ambiguity unless intentionally partitioned.
+
+2. Government channel mutation complexity:
+- `gf.*` channels are initialized from shares, then altered by transfer-uplift rebalance and unused-budget reallocation/holdback before final reconciliation.
+- Intermittent `government_channel_reconciliation` failure likely emerges from ordering + rounding + late spending mutations (UI/stimulus additions in later phase) not tracked in `gf` channels.
+
+3. Split banking representations:
+- `economy.commercial_bank` and `economy.banking_sector` both represent banking stocks with different mechanics and sync timing, increasing drift risk if not reconciled by contract each step.
+
+4. Multiple money-creation backstops:
+- Emergency/proactive bank recapitalization and reserve injections create balances outside explicit global money-closure accounting.
+
+5. Metrics-level visibility gap:
+- `collect_metrics` pulls final scalar states but not a canonical per-step stock-flow reconciliation table that can isolate residual by channel.
+
+## Intermittent Failure Focus
+
+- Target: `inv.fiscal.stock_flow.government_channel_reconciliation` in `test/test_registry_invariants.jl`.
+- Current check compares `sum(gf channels)` to `government_spending` from `StepMetrics`.
+- Probable mechanism: `govt.spending` is modified in Phase 15 (UI backstop, stimulus, PPP, checks), while `gf` channels are finalized in Phase 9a and may no longer represent full government spending for that period.
+- This aligns with the observed intermittent behavior: scenario paths that trigger late-phase fiscal injections can widen mismatch.
+
+## Phase-2 Diagnosis Direction (pre-plan)
+
+- Introduce step-level stock-flow reconciliation artifact (not just end-state metrics), with explicit channel decomposition:
+  - budgeted govt channels (Phase 9a),
+  - late-phase discretionary additions (UI backstop/stimulus/PPP/checks),
+  - debt update inputs.
+- Tighten the government-channel invariant to compare like-for-like quantities (either augment channels to include late-phase additions or redefine invariant domain explicitly).
+- Add deterministic regression test for the intermittent path by forcing conditions that activate late-phase government additions.
+
+## Iteration 3 Execution Notes (2026-02-23)
+
+### Reconciliation Backbone Changes Implemented
+
+- Added explicit supplemental fiscal channels to `GovtSpendingFlow` for post-Phase-9a mutations:
+  - contract stimulus uplift,
+  - UI fund backstop,
+  - discretionary stimulus components (spending, tax cuts, transfers, checks),
+  - PPP disbursements,
+  - firm-entry emergency support.
+- Instrumented `step_phases.jl` to:
+  - reset supplemental channels at fiscal-phase start,
+  - accumulate each supplemental component at mutation points where `govt.spending += ...` occurs.
+- Extended `StepMetrics` with reconciliation diagnostics:
+  - core fiscal envelope (`govt_flow_core_spending`),
+  - channel sum and residual vs core (`govt_flow_channel_sum`, `govt_flow_channel_sum_residual`),
+  - supplemental totals and reconciled total,
+  - final residual vs `government_spending`.
+
+### Semantic Contract Fix
+
+- Updated fiscal invariant semantics in `test/test_registry_invariants.jl`:
+  - government channel reconciliation now checks:
+    `govt_flow_reconciled_total ≈ government_spending` with tight tolerance.
+  - transfer-share bounds now use `govt_flow_core_spending` denominator (phase-aligned), not final total spending.
+- Added deterministic semantic decomposition test (`test_gov_spending_flow_semantic_decomposition`) that validates a synthetic core+supplemental case.
+
+### Additional Finding During Instrumentation
+
+- Found a separate channel drift source unrelated to late-phase additions:
+  - in `housing_and_goods_phase!`, contract-revenue cap can increase `gf.transfers` without reducing core envelope (`gf.total`), so `sum(gf channels)` can exceed `gf.total`.
+- Reconciliation now treats `gf.total` as authoritative core spending and reports channel-sum drift explicitly via `govt_flow_channel_sum_residual`.
+
+### Validation Results (Iteration 3)
+
+- Targeted reconciliation stability check (scratch runs, 24 months):
+  - seeds `42`, `43`, `44` all passed:
+    `govt_flow_reconciled_total == government_spending` within `atol=1e-6`.
+- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass after regenerating `docs/parameter-reference.md`.
+- Strict anchor gate pipeline rerun:
+  - verdict remains `FAIL`,
+  - threshold-passing metrics remain `1/12` (homeownership),
+  - hard-fail seeds remain `5/5`.
+
+### Blockers / Environment Issues
+
+- Multiple required commands currently fail due checkpoint deserialization issues in this environment:
+  - `scripts/scenarios/test_phase1_quick.jl`,
+  - `test/test_baseline_regression.jl`,
+  - checkpoint test section in `test/test_registry_invariants.jl`.
+- Errors observed include `EOFError` and intermittent Julia 1.12.5 segfault while loading:
+  - `data/checkpoints/anchor_1986_default_direct.jls`.
+
+## Iteration 4 Execution Notes (2026-02-23)
+
+### Core Fix Applied: Contract-Cap Reallocation Closure
+
+- Addressed the remaining core-channel drift in `housing_and_goods_phase!`:
+  - contract-cap excess is now accumulated in `contract_transfer_pool`,
+  - redistributed as actual household transfers in the same step (targeting unemployed + bottom wealth quintiles, with all-household fallback),
+  - reclassified from `gf.contracts` to `gf.transfers` so core channel sum remains conserved.
+- This removes a phantom-flow path where channel labels changed without corresponding household disbursement.
+
+### Invariant Hardening
+
+- Added `test_gov_flow_channel_sum_alignment(history)` in `test/test_registry_invariants.jl`.
+- New check asserts:
+  - `govt_flow_channel_sum ≈ govt_flow_core_spending` with tight tolerance (`atol=1e-6`, `rtol=1e-8`).
+- This locks the core-envelope accounting contract and prevents future channel/core drift regressions.
+
+### Validation Results (Iteration 4)
+
+- Scratch-mode fiscal reconciliation harness (24 months) after fix:
+  - seeds `42`, `43`, `44`:
+    - `max |govt_flow_reconciliation_residual| = 0.0`
+    - `max |govt_flow_channel_sum_residual| = 5.82e-11` (floating-point noise).
+- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass ("Parameter reference is up to date.").
+- Strict anchor gate pipeline rerun:
+  - `fetch_historical_series --strict`: pass,
+  - `build_scorecard_snapshot --strict`: pass,
+  - `evaluate_anchor_gate --strict`: verdict `FAIL`,
+  - hard-fail seeds: `5/5`,
+  - threshold-passing anchors: `0/12`.
+
+### Remaining Blockers (Unchanged)
+
+- Checkpoint-dependent required commands still crash with Julia 1.12.5 segfault in deserialization path:
+  - `scripts/scenarios/test_phase1_quick.jl` (segfault near line 57),
+  - `test/test_baseline_regression.jl` (segfault near line 110),
+  - `test/test_registry_invariants.jl` checkpoint replay section.
+
+
+mcp startup: no servers
+
+thinking
+**Resuming implementation and diagnostics**
+codex
+Continuing Phase 2 from your iteration-4 state: I’ll first inspect the current tree, verify what’s already implemented, and identify the remaining gap to get this phase to a clean completion signal. Then I’ll run the relevant validations and fix anything still failing within scope.
+exec
+/bin/zsh -lc 'rg --files docs/meta_loop/plans | sort' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "Phase 2|Stock-Flow Reconciliation Backbone|govt_flow|government_channel_reconciliation" docs/meta_loop/plans docs/LONG_TERM_PLAN.md test/test_registry_invariants.jl src/econsim/metrics.jl src/econsim/step_phases.jl src/econsim/types/government.jl' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+docs/meta_loop/plans/phase-1-notes.md
+docs/meta_loop/plans/phase-1-plan.md
+docs/meta_loop/plans/phase-2-notes.md
+docs/meta_loop/plans/phase-2-plan.md
+docs/meta_loop/plans/step0-analysis-notes.md
+ succeeded in 52ms:
+ M docs/LONG_TERM_PLAN.md
+ D docs/meta_loop/.pending-review
+ M docs/meta_loop/plans/phase-1-notes.md
+ M docs/parameter-reference.md
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/metrics.jl
+ M src/econsim/step_phases.jl
+ M src/econsim/types/economy.jl
+ M test/test_registry_invariants.jl
+?? docs/meta_loop/logs/inner-001-001.log.stderr
+?? docs/meta_loop/logs/inner-002-001.log.stderr
+?? docs/meta_loop/logs/inner-002-002.log.stderr
+?? docs/meta_loop/logs/inner-002-003.log.stderr
+?? docs/meta_loop/logs/inner-002-004.log.stderr
+?? docs/meta_loop/logs/inner-002-005.log.stderr
+?? docs/meta_loop/logs/inner-002-006.log.stderr
+?? docs/meta_loop/logs/inner-002-007.log.stderr
+?? docs/meta_loop/logs/inner-002-008.log.stderr
+ succeeded in 50ms:
+src/econsim/metrics.jl:111:    govt_flow_direct_payroll::Float64 = 0.0
+src/econsim/metrics.jl:112:    govt_flow_grants::Float64 = 0.0
+src/econsim/metrics.jl:113:    govt_flow_contracts::Float64 = 0.0
+src/econsim/metrics.jl:114:    govt_flow_transfers::Float64 = 0.0
+src/econsim/metrics.jl:115:    govt_flow_channel_sum::Float64 = 0.0
+src/econsim/metrics.jl:116:    govt_flow_core_spending::Float64 = 0.0
+src/econsim/metrics.jl:117:    govt_flow_supplemental_contracts::Float64 = 0.0
+src/econsim/metrics.jl:118:    govt_flow_supplemental_ui_backstop::Float64 = 0.0
+src/econsim/metrics.jl:119:    govt_flow_supplemental_stimulus_spending::Float64 = 0.0
+src/econsim/metrics.jl:120:    govt_flow_supplemental_stimulus_tax_cuts::Float64 = 0.0
+src/econsim/metrics.jl:121:    govt_flow_supplemental_stimulus_transfers::Float64 = 0.0
+src/econsim/metrics.jl:122:    govt_flow_supplemental_stimulus_checks::Float64 = 0.0
+src/econsim/metrics.jl:123:    govt_flow_supplemental_ppp::Float64 = 0.0
+src/econsim/metrics.jl:124:    govt_flow_supplemental_firm_entry::Float64 = 0.0
+src/econsim/metrics.jl:125:    govt_flow_supplemental_total::Float64 = 0.0
+src/econsim/metrics.jl:126:    govt_flow_reconciled_total::Float64 = 0.0
+src/econsim/metrics.jl:127:    govt_flow_reconciliation_residual::Float64 = 0.0
+src/econsim/metrics.jl:128:    govt_flow_channel_sum_residual::Float64 = 0.0
+src/econsim/metrics.jl:507:    govt_flow_direct_payroll = gf.direct_payroll
+src/econsim/metrics.jl:508:    govt_flow_grants = gf.grants
+
+thinking
+**Investigating checkpoint failures**
+codex
+I’ve confirmed the reconciliation fields and tests are in place. Next I’m checking the checkpoint-dependent failures directly, because that’s the remaining blocker preventing full validation closure for this phase.
+exec
+/bin/zsh -lc "nl -ba test/test_registry_invariants.jl | sed -n '1,420p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba scripts/scenarios/test_phase1_quick.jl | sed -n '1,220p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "ls -lh data/checkpoints | sed -n '1,120p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+     1	# Tests for registry invariants (fiscal slice + checkpoint resume/replay).
+     2	# Run with: julia --project=. test/test_registry_invariants.jl
+     3	
+     4	using Test
+     5	using YAML
+     6	using Dates
+     7	
+     8	include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
+     9	using .EconSim
+    10	include(joinpath(@__DIR__, "..", "scripts", "realism_scorecard", "hard_invariant_contract.jl"))
+    11	using .HardInvariantContract
+    12	
+    13	include(joinpath(@__DIR__, "..", "scripts", "registry", "validate_registries.jl"))
+    14	using .RegistryValidator
+    15	
+    16	const INVARIANTS_PATH = joinpath(@__DIR__, "..", "docs", "registry", "data", "invariants.yaml")
+    17	const SEED_POLICY_PATH = joinpath(@__DIR__, "..", "docs", "realism_scorecard", "data", "seed_batch_policy.yaml")
+    18	
+    19	function load_invariant_ids(path::AbstractString)
+    20	    rows = YAML.load_file(path)
+ succeeded in 51ms:
+total 105984
+-rw-r--r--  1 evan  staff   5.4M Feb 21 21:51 anchor_1986_default_direct.jls
+-rw-r--r--  1 evan  staff   8.8K Feb 21 21:51 generation_log.txt
+-rw-r--r--  1 evan  staff   4.3M Feb 21 21:51 phase1_default.jls
+-rw-r--r--  1 evan  staff   4.1M Feb 21 21:51 phase1_seed_1.jls
+-rw-r--r--  1 evan  staff   4.2M Feb 21 21:51 phase1_seed_10.jls
+-rw-r--r--  1 evan  staff   4.3M Feb 21 21:51 phase1_seed_2.jls
+-rw-r--r--  1 evan  staff   4.2M Feb 21 21:51 phase1_seed_3.jls
+-rw-r--r--  1 evan  staff   4.2M Feb 21 21:51 phase1_seed_4.jls
+-rw-r--r--  1 evan  staff   4.2M Feb 21 21:51 phase1_seed_5.jls
+-rw-r--r--  1 evan  staff   4.3M Feb 21 21:51 phase1_seed_6.jls
+-rw-r--r--  1 evan  staff   4.2M Feb 21 21:51 phase1_seed_7.jls
+-rw-r--r--  1 evan  staff   4.2M Feb 21 21:51 phase1_seed_8.jls
+-rw-r--r--  1 evan  staff   4.2M Feb 21 21:51 phase1_seed_9.jls
+-rw-r--r--  1 evan  staff   1.2K Feb 21 21:51 phase1_summary.txt
+ succeeded in 52ms:
+     1	#!/usr/bin/env julia
+     2	"""Quick Phase 1 test — run 40 years, print annual summary + inspect economy state at end."""
+     3	
+     4	include(joinpath(@__DIR__, "..", "..", "src", "econsim", "EconSim.jl"))
+     5	using .EconSim
+     6	using Random
+     7	using Printf
+     8	using Statistics
+     9	
+    10	const FIRM_SCALE_BASE_HOUSEHOLDS = 20_000
+    11	const FIRM_SCALE_BASE_FIRMS = 920
+    12	const DYNAMICS_MIN_HOUSEHOLDS = 1_000
+    13	
+    14	scaled_default_firms(n_households::Int) = max(1, round(Int, n_households * FIRM_SCALE_BASE_FIRMS / FIRM_SCALE_BASE_HOUSEHOLDS))
+    15	
+    16	function resolve_households()
+    17	    return parse(Int, get(ENV, "N_HOUSEHOLDS", "1000"))
+    18	end
+    19	
+    20	function resolve_firms(n_households::Int)
+
+thinking
+**Extending test inspection**
+exec
+/bin/zsh -lc "nl -ba test/test_registry_invariants.jl | sed -n '420,760p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+   420	        if !ok_firm_count_identity
+   421	            @info "Firm sector-count consistency failure" firm_count_idx active_count sector_count_sum
+   422	        end
+   423	
+   424	        ok_inventory_non_negative, inventory_idx, total_inventory, inventory_months = test_inventory_non_negative(history)
+   425	        @test ok_inventory_non_negative
+   426	
+   427	        if !ok_inventory_non_negative
+   428	            @info "Inventory non-negative failure" inventory_idx total_inventory inventory_months
+   429	        end
+   430	
+   431	        ok_credit_multiplier, credit_multiplier_idx, credit_multiplier_value = test_credit_multiplier_bounds(history)
+   432	        @test ok_credit_multiplier
+   433	
+   434	        if !ok_credit_multiplier
+   435	            @info "Credit multiplier bounds failure" credit_multiplier_idx credit_multiplier_value
+   436	        end
+   437	
+   438	        ok_credit_sync, credit_sync_expected, credit_sync_actual = test_credit_bank_loan_portfolio_sync(economy)
+   439	        @test ok_credit_sync
+
+thinking
+**Investigating checkpoint loading robustness**
+codex
+I found the checkpoint replay test block; now I’m tracing checkpoint load/serialization code to make it forward-compatible with the new reconciliation fields, which is the likely source of the current crash path.
+exec
+/bin/zsh -lc "nl -ba src/econsim/types/economy.jl | sed -n '1,360p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg -n \"default_runtime_checkpoint_path|load_anchor_checkpoint|checkpoint|serialize|deserialize|AnchorCheckpoint|save_anchor_checkpoint\" src scripts test | sed -n '1,240p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/step.jl | sed -n '1,360p'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+     1	# Simulation step orchestration for economic simulation
+     2	# Implements the 7-phase step sequence (refactored from original 14+ phases)
+     3	
+     4	using Random
+     5	
+     6	#==============================================================================#
+     7	# Helper Functions
+     8	#==============================================================================#
+     9	
+    10	"""
+    11	    is_govt_worker(h::Household, firms::Vector{Firm}) -> Bool
+    12	
+    13	Check if a household works for a government-sector firm.
+    14	"""
+    15	function is_govt_worker(h::Household, firms::Vector{Firm})
+    16	    !h.employed && return false
+    17	    h.employer_id === nothing && return false
+    18	    # Legacy check
+    19	    h.employer_id == -1 && return true
+    20	    # New sector-based check
+ succeeded in 53ms:
+     1	# Economy container and parameter structs for economic simulation
+     2	
+     3	include("household.jl")
+     4	include("firm.jl")
+     5	include("bank.jl")
+     6	include("commercial_bank.jl")
+     7	include("banking_sector.jl")
+     8	include("fund.jl")
+     9	include("government.jl")
+    10	include("housing.jl")
+    11	include("housing_market.jl")
+    12	include("stock_market.jl")
+    13	include("federal_reserve.jl")
+    14	include("fiscal_stimulus.jl")
+    15	
+    16	#==============================================================================#
+    17	# Parameter Structs
+    18	#==============================================================================#
+    19	
+    20	"""
+ succeeded in 53ms:
+src/econsim_server.jl:107:    if !(mode in (:scratch, :checkpoint))
+src/econsim_server.jl:108:        error("Invalid init_mode='$mode'. Valid values are 'scratch' and 'checkpoint'.")
+src/econsim_server.jl:123:    init_mode::Union{Symbol, String} = :checkpoint,
+src/econsim_server.jl:124:    checkpoint_path::Union{String, Nothing} = nothing,
+src/econsim_server.jl:188:    actual_checkpoint_path = if actual_init_mode == :checkpoint
+src/econsim_server.jl:189:        raw = isnothing(checkpoint_path) ? default_runtime_checkpoint_path() : checkpoint_path
+src/econsim_server.jl:201:    actual_warmup = actual_init_mode == :checkpoint ? 0 : requested_warmup
+src/econsim_server.jl:224:        checkpoint_path = actual_checkpoint_path,
+src/econsim_server.jl:243:            :checkpoint_path => actual_checkpoint_path,
+src/econsim_server.jl:312:        init_mode = get(body, :init_mode, "checkpoint")
+src/econsim_server.jl:313:        checkpoint_path = get(body, :checkpoint_path, nothing)
+src/econsim_server.jl:385:            checkpoint_path = isnothing(checkpoint_path) ? nothing : String(checkpoint_path),
+src/econsim/EconSim.jl:344:include("checkpointing.jl")
+src/econsim/EconSim.jl:348:export AnchorCheckpointV1
+src/econsim/EconSim.jl:351:export default_anchor_checkpoint_path
+src/econsim/EconSim.jl:352:export create_anchor_checkpoint
+src/econsim/EconSim.jl:353:export save_anchor_checkpoint, load_anchor_checkpoint, validate_anchor_checkpoint!
+src/econsim/EconSim.jl:376:export default_runtime_checkpoint_path
+test/test_registry_invariants.jl:1:# Tests for registry invariants (fiscal slice + checkpoint resume/replay).
+test/test_registry_invariants.jl:37:function build_checkpoint_runtime()
+
+thinking
+**Planning error handling around load**
+exec
+/bin/zsh -lc "nl -ba src/econsim/checkpointing.jl | sed -n '1,560p'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+     1	# Anchor checkpointing and anchor target contracts for warmup-free baseline runs.
+     2	
+     3	using Dates
+     4	using Random
+     5	using Serialization
+     6	using YAML
+     7	
+     8	const ANCHOR_TARGET_SCHEMA_VERSION = "anchor-target-v1"
+     9	const ANCHOR_CHECKPOINT_SCHEMA_VERSION = "anchor-checkpoint-v1"
+    10	
+    11	const DEFAULT_ANCHOR_TARGET_PATH = joinpath(
+    12	    dirname(dirname(@__DIR__)),
+    13	    "config",
+    14	    "anchors",
+    15	    "anchor_1986.yaml",
+    16	)
+    17	
+    18	const DEFAULT_ANCHOR_CHECKPOINT_PATH = joinpath(
+    19	    dirname(dirname(@__DIR__)),
+    20	    "data",
+
+thinking
+**Planning checkpoint regeneration to avoid segfault**
+exec
+/bin/zsh -lc "julia --project=. -e 'include(\"src/econsim/EconSim.jl\"); using .EconSim; cp=load_anchor_checkpoint(default_runtime_checkpoint_path()); println(typeof(cp)); println(cp.params.n_households, \" \", cp.params.n_firms); println(cp.last_metrics.step)'" in /Users/evan/repos/beforeit-sim exited -1 in 3.87s:
+
+[92533] signal 11 (2): Segmentation fault: 11
+in expression starting at none:1
+jl_gc_small_alloc_noinline at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/libjulia-internal.1.12.5.dylib (unknown line)
+jl_gc_alloc_ at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/libjulia-internal.1.12.5.dylib (unknown line)
+jl_alloc_genericmemory_unchecked at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/libjulia-internal.1.12.5.dylib (unknown line)
+julia_find_ssavalue_uses_11313.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_InferenceState_11241.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+jfptr_InferenceState_11242.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+tojlinvoke85106.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+j_InferenceState_76995.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_InferenceState_76991.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_typeinf_edge_78084.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_abstract_call_method_78075.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_infercalls_78053.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_abstract_call_gf_by_type_78042.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_abstract_call_known_78010.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_abstract_call_78003.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_abstract_call_78670.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_abstract_eval_statement_expr_78700.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+
+thinking
+**Investigating checkpoint path source**
+exec
+/bin/zsh -lc "nl -ba src/econsim/step.jl | sed -n '500,700p'" in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+   500	            rng = rng,
+   501	            last_metrics = last_metrics
+   502	        )
+   503	        
+   504	        history[step] = metrics
+   505	        last_metrics = metrics
+   506	        
+   507	        # Progress reporting
+   508	        if verbose && step % 100 == 0
+   509	            println("Step $step: unemployment=$(round(metrics.unemployment_rate * 100, digits=1))%, " *
+   510	                   "GDP=$(round(metrics.gdp, digits=0)), " *
+   511	                   "inflation=$(round(metrics.inflation * 100, digits=2))%, " *
+   512	                   "stock_index=$(round(metrics.stock_index, digits=1)), " *
+   513	                   "home_index=$(round(metrics.home_price_index, digits=1)), " *
+   514	                   "fed_rate=$(round(metrics.fed_funds_rate * 100, digits=2))%")
+   515	        end
+   516	    end
+   517	    
+   518	    return history
+   519	end
+
+thinking
+**Planning safer checkpoint regeneration**
+exec
+/bin/zsh -lc "nl -ba scripts/scenarios/generate_1986_anchor_checkpoint_direct.jl | sed -n '1,220p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+     1	#!/usr/bin/env julia
+     2	"""
+     3	Generate 1986 Anchor Checkpoints (Direct Construction)
+     4	
+     5	Constructs anchor checkpoints directly from initialized economy state (no long
+     6	warmup), synthesizes a consistent previous-step metrics snapshot for lookback
+     7	logic (especially inflation), then scores candidates against the 1986 anchor
+     8	contract.
+     9	
+    10	This script is complementary to warmup-based generation:
+    11	- warmup generation discovers emergent long-history state
+    12	- direct generation starts from initialization equilibrium and explicitly
+    13	  provides required previous-step context for checkpoint-start mode
+    14	
+    15	Usage:
+    16	    julia --project=. scripts/scenarios/generate_1986_anchor_checkpoint_direct.jl
+    17	
+    18	Environment variables:
+    19	    N_RUNS=12                   Number of seeds to evaluate
+    20	    BASE_SEED=1                 First seed (inclusive)
+
+thinking
+**Designing safe checkpoint loading**
+codex
+I reproduced the segfault in `load_anchor_checkpoint` against `data/checkpoints/anchor_1986_default_direct.jls`. I’m implementing a checkpoint sidecar guard so we never attempt unsafe binary deserialization without compatibility metadata, then I’ll regenerate the runtime checkpoint and rerun the full Phase-2 validation set.
+exec
+/bin/zsh -lc "nl -ba test/test_checkpointing.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg -n \"load_anchor_checkpoint\\(|save_anchor_checkpoint\\(\" test scripts src | sed -n '1,240p'" in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+     1	using Test
+     2	using Random
+     3	using Serialization
+     4	
+     5	include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
+     6	using .EconSim
+     7	
+     8	@testset "Anchor target contract loading" begin
+     9	    spec = load_anchor_target()
+    10	    @test spec.schema_version == "anchor-target-v1"
+    11	    @test spec.anchor_id == "1986_month_1"
+    12	    @test haskey(spec.metrics, "unemployment_rate")
+    13	    @test haskey(spec.metrics, "inflation")
+    14	    @test haskey(spec.metrics, "debt_to_gdp")
+    15	    @test haskey(spec.metrics, "avg_wage")
+    16	    @test haskey(spec.metrics, "avg_price")
+    17	    @test haskey(spec.metrics, "active_firm_ratio")
+    18	    @test haskey(spec.metrics, "home_price_to_income")
+    19	    @test haskey(spec.metrics, "stock_pe_ratio")
+    20	end
+ succeeded in 51ms:
+scripts/scenarios/generate_1986_anchor_checkpoint_direct.jl:419:        save_anchor_checkpoint(checkpoint_path, checkpoint)
+src/econsim/step.jl:625:            load_anchor_checkpoint(resolved_checkpoint_path)
+scripts/scenarios/generate_1986_anchor_checkpoint.jl:399:        save_anchor_checkpoint(checkpoint_path, checkpoint)
+scripts/scenarios/check_anchor_state_manifest.jl:338:        checkpoint = load_anchor_checkpoint(checkpoint_path; allow_legacy = allow_legacy)
+test/test_checkpointing.jl:58:        save_anchor_checkpoint(path, checkpoint)
+test/test_checkpointing.jl:60:        loaded = load_anchor_checkpoint(path; allow_legacy = false)
+test/test_checkpointing.jl:94:        loaded = load_anchor_checkpoint(path)
+test/test_checkpointing.jl:102:        @test_throws ArgumentError load_anchor_checkpoint(path; allow_legacy = false)
+scripts/scenarios/run_regime_scenario.jl:248:    checkpoint = init_mode == :checkpoint ? load_anchor_checkpoint(checkpoint_path) : nothing
+scripts/scenarios/adjust_1986_anchor_checkpoint.jl:486:    checkpoint = load_anchor_checkpoint(candidate_path)
+scripts/scenarios/adjust_1986_anchor_checkpoint.jl:730:        save_anchor_checkpoint(adjusted_path, adjusted_checkpoint)
+test/test_simulation.jl:386:        checkpoint = load_anchor_checkpoint(checkpoint_path)
+scripts/scenarios/phase2_ubi.jl:63:    checkpoint = load_anchor_checkpoint(path)
+scripts/scenarios/test_phase1_quick.jl:58:    checkpoint = load_anchor_checkpoint(checkpoint_path)
+scripts/scenarios/test_phase1_quick.jl:118:    checkpoint = load_anchor_checkpoint(checkpoint_path)
+src/econsim/checkpointing.jl:420:    save_anchor_checkpoint(path::String, checkpoint::AnchorCheckpointV1; validate::Bool = true) -> String
+src/econsim/checkpointing.jl:424:function save_anchor_checkpoint(
+src/econsim/checkpointing.jl:441:    load_anchor_checkpoint(path::String; allow_legacy::Bool = true, validate::Bool = true) -> AnchorCheckpointV1
+src/econsim/checkpointing.jl:445:function load_anchor_checkpoint(
+scripts/scenarios/run_parameter_profile.jl:130:        checkpoint = load_anchor_checkpoint(checkpoint_path)
+
+thinking
+**Designing safer checkpoint loading**
+exec
+/bin/zsh -lc "rg -n \"default_runtime_checkpoint_path|init_mode\\s*=\\s*:checkpoint|load_anchor_checkpoint\\(\" test scripts/scenarios src/econsim_server.jl | sed -n '1,280p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+src/econsim_server.jl:189:        raw = isnothing(checkpoint_path) ? default_runtime_checkpoint_path() : checkpoint_path
+scripts/scenarios/check_anchor_state_manifest.jl:338:        checkpoint = load_anchor_checkpoint(checkpoint_path; allow_legacy = allow_legacy)
+test/test_registry_invariants.jl:477:        checkpoint_path = default_runtime_checkpoint_path()
+test/test_registry_invariants.jl:483:            init_mode = :checkpoint,
+test/test_registry_invariants.jl:492:            init_mode = :checkpoint,
+test/test_registry_invariants.jl:501:            init_mode = :checkpoint,
+scripts/scenarios/run_regime_scenario.jl:193:        default_runtime_checkpoint_path()
+scripts/scenarios/run_regime_scenario.jl:248:    checkpoint = init_mode == :checkpoint ? load_anchor_checkpoint(checkpoint_path) : nothing
+scripts/scenarios/adjust_1986_anchor_checkpoint.jl:486:    checkpoint = load_anchor_checkpoint(candidate_path)
+scripts/scenarios/phase2_ubi.jl:63:    checkpoint = load_anchor_checkpoint(path)
+scripts/scenarios/phase2_ubi.jl:99:        raw = strip(get(ENV, "CHECKPOINT", default_runtime_checkpoint_path()))
+scripts/scenarios/test_phase1_quick.jl:53:    abspath(get(ENV, "CHECKPOINT_PATH", default_runtime_checkpoint_path())) :
+scripts/scenarios/test_phase1_quick.jl:58:    checkpoint = load_anchor_checkpoint(checkpoint_path)
+scripts/scenarios/test_phase1_quick.jl:118:    checkpoint = load_anchor_checkpoint(checkpoint_path)
+scripts/scenarios/run_parameter_profile.jl:125:        abspath(get(ENV, "CHECKPOINT_PATH", default_runtime_checkpoint_path())) :
+scripts/scenarios/run_parameter_profile.jl:130:        checkpoint = load_anchor_checkpoint(checkpoint_path)
+test/test_checkpointing.jl:60:        loaded = load_anchor_checkpoint(path; allow_legacy = false)
+test/test_checkpointing.jl:94:        loaded = load_anchor_checkpoint(path)
+test/test_checkpointing.jl:102:        @test_throws ArgumentError load_anchor_checkpoint(path; allow_legacy = false)
+test/test_baseline_regression.jl:41:            init_mode = :checkpoint,
+
+thinking
+**Reviewing regression test approach**
+exec
+/bin/zsh -lc "nl -ba test/test_baseline_regression.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+     1	# 40-year baseline regression checks with checkpoint-start default.
+     2	#
+     3	# Verifies:
+     4	# 1) Year-1 remains close to the 1986 anchor contract after starting from the
+     5	#    baseline direct checkpoint.
+     6	# 2) Year-40 remains macro-stable (no collapse).
+     7	
+     8	using Test
+     9	using Statistics
+    10	using Random
+    11	
+    12	include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
+    13	using .EconSim
+    14	
+    15	const BASELINE_N_HOUSEHOLDS = 20_000
+    16	const BASELINE_N_FIRMS = 920
+    17	const BASELINE_STEPS = 480
+    18	const YEAR1_STEP = 12
+    19	const BASELINE_SEED = 42
+    20	
+
+thinking
+**Refreshing stale checkpoint artifact**
+exec
+/bin/zsh -lc 'N_RUNS=1 BASE_SEED=42 TOP_K=1 SETTLE_MONTHS=0 N_HOUSEHOLDS=20000 N_FIRMS=920 UPDATE_CANONICAL=false julia --project=. scripts/scenarios/generate_1986_anchor_checkpoint_direct.jl' in /Users/evan/repos/beforeit-sim succeeded in 18.28s:
+==========================================================================================================
+1986 Anchor Checkpoint Generator (Direct Construction)
+==========================================================================================================
+Anchor target: /Users/evan/repos/beforeit-sim/config/anchors/anchor_1986.yaml
+Preset layer: Real US Economy
+Parameters file: /Users/evan/repos/beforeit-sim/config/parameters.yaml
+Runs/Seeds: 1 (from 42 to 42)
+Scale: 20000 households, 920 firms
+Settle months: 0
+Top-K: 1
+Output dir: /Users/evan/repos/beforeit-sim/data/checkpoints/anchor_1986_direct
+Update canonical phase-4 default: false
+==========================================================================================================
+[ 1/ 1] Seed 42 ... [ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+codex
+I regenerated `anchor_1986_default_direct.jls` with the current code path. Next I’m rerunning checkpoint load and the previously crashing required commands to confirm the deserialization crash is resolved end-to-end.
+exec
+/bin/zsh -lc 'git status --short data/checkpoints/anchor_1986_default_direct.jls data/checkpoints/anchor_1986_direct/anchor_1986_default.jls data/checkpoints/anchor_1986_direct/anchor_1986_direct_ranking.json data/checkpoints/anchor_1986_direct/anchor_1986_direct_ranking.txt' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "julia --project=. -e 'include(\"src/econsim/EconSim.jl\"); using .EconSim; cp=load_anchor_checkpoint(default_runtime_checkpoint_path()); println(typeof(cp)); println(cp.params.n_households, \" \", cp.params.n_firms); println(cp.last_metrics.step)'" in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+ M data/checkpoints/anchor_1986_default_direct.jls
+ succeeded in 4.43s:
+AnchorCheckpointV1
+20000 920
+0
+
+thinking
+**Planning sequential test runs**
+exec
+/bin/zsh -lc 'julia --project=. test/test_registry_invariants.jl' in /Users/evan/repos/beforeit-sim exited 1 in 22.66s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 70 caregivers, 30 discouraged, 930 employed, 40 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=43.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$3.3080099e7, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 430 shareholders, total shares=100486.4, avg unrealized gain=94.2%
+Fiscal + labor slice executable invariants: Test Failed at /Users/evan/repos/beforeit-sim/test/test_registry_invariants.jl:446
+  Expression: ok_bank_identity
+
+Stacktrace:
+ [1] top-level scope
+   @ ~/repos/beforeit-sim/test/test_registry_invariants.jl:271
+ [2] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+ [3] macro expansion
+   @ ~/repos/beforeit-sim/test/test_registry_invariants.jl:303 [inlined]
+ [4] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+
+thinking
+**Investigating flaky bank identity test**
+codex
+Checkpoint replay now works, but `test/test_registry_invariants.jl` still fails on a separate issue: a bank balance-sheet identity mismatch (assets vs liabilities+equity) in the fiscal/labor smoke run. I’m investigating that identity drift and will patch it in-place rather than loosening the invariant blindly.
+exec
+/bin/zsh -lc "nl -ba src/econsim/types/banking_sector.jl | sed -n '1,340p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '1540,2060p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg -n \"assets|liabilities|equity|bank_identity|sync_.*banks|reconcile|banking_sector|update_balance_sheet|balance sheet\" src/econsim test/test_registry_invariants.jl | sed -n '1,320p'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+     1	# Banking Sector for CrashLab v2 (Phase 10)
+     2	# Individual banks with balance sheets, loan portfolios, and insolvency risk
+     3	
+     4	"""
+     5	    BankingParams
+     6	
+     7	Parameters for banking sector dynamics.
+     8	
+     9	# Fields
+    10	## Capital Requirements
+    11	- `min_capital_ratio::Float64`: Regulatory minimum equity/assets (default: 0.04 = 4%)
+    12	- `target_capital_ratio::Float64`: Healthy capital ratio target (default: 0.10 = 10%)
+    13	
+    14	## Credit Crunch Mechanics
+    15	- `stress_capital_ratio::Float64`: Below this, bank reduces lending (default: 0.06 = 6%)
+    16	- `credit_reduction_rate::Float64`: Lending capacity reduction per 1% below target (default: 0.20)
+    17	
+    18	## Bad Debt Recovery
+    19	- `foreclosure_recovery_rate::Float64`: Fraction recovered on foreclosed mortgages (default: 0.60)
+    20	- `firm_default_recovery_rate::Float64`: Fraction recovered on firm defaults (default: 0.30)
+ succeeded in 52ms:
+  1540	                        distressed_price = pre_foreclosure_home_value * (housing_market.price_index / 100.0) * ai_params.distressed_discount
+  1541	                        housing_market.institutional_units += 1
+  1542	                        # Track institutional rental income (will be distributed later)
+  1543	                        housing_market.institutional_rental_income += distressed_price * ai_params.institutional_rent_premium / 12
+  1544	                    end
+  1545	                end
+  1546	                
+  1547	                # === HOUSING CASCADE: FORECLOSURE TRANSITION SHOCK ===
+  1548	                # Foreclosed households face consumption shock
+  1549	                if ai_params !== nothing && ai_params.enabled
+  1550	                    h.recently_foreclosed = true
+  1551	                    h.foreclosure_shock_months = ai_params.foreclosure_consumption_shock_months
+  1552	                end
+  1553	            end
+  1554	        end
+  1555	    end
+  1556	end
+  1557	
+  1558	# === HOUSING CASCADE: UPDATE HOUSEHOLD STATES ===
+  1559	for h in households
+ succeeded in 53ms:
+test/test_registry_invariants.jl:52:        expected = m.govt_flow_reconciled_total
+test/test_registry_invariants.jl:121:        govt_flow_reconciled_total = 165.0,
+test/test_registry_invariants.jl:177:    actual_bank_mortgages = sum(bank.mortgage_loans for bank in economy.banking_sector.banks)
+test/test_registry_invariants.jl:222:    actual_bank_firm_loans = sum(bank.firm_loans for bank in economy.banking_sector.banks)
+test/test_registry_invariants.jl:228:    for (idx, bank) in enumerate(economy.banking_sector.banks)
+test/test_registry_invariants.jl:229:        rhs = bank.liabilities + bank.equity
+test/test_registry_invariants.jl:230:        if !isapprox(bank.assets, rhs; atol = 1e-6, rtol = 1e-6)
+test/test_registry_invariants.jl:231:            return false, idx, bank.assets, rhs
+test/test_registry_invariants.jl:294:            "inv.credit.balance_sheet.bank_identity_consistency",
+test/test_registry_invariants.jl:445:        ok_bank_identity, bank_identity_idx, bank_assets, bank_rhs = test_credit_bank_balance_sheet_identity(economy)
+test/test_registry_invariants.jl:446:        @test ok_bank_identity
+test/test_registry_invariants.jl:448:        if !ok_bank_identity
+test/test_registry_invariants.jl:449:            @info "Credit bank balance-sheet identity failure" bank_identity_idx bank_assets bank_rhs
+src/econsim/ai_disruption.jl:119:    negative_equity_threshold::Float64 = 1.0   # LTV at which penalty kicks in
+src/econsim/EconSim.jl:144:export total_debt, debt_to_equity, profit_rate, avg_profit
+src/econsim/EconSim.jl:149:export total_assets, total_liabilities, bank_equity, capital_ratio
+src/econsim/EconSim.jl:157:export create_banks, initialize_banking_sector!
+src/econsim/EconSim.jl:158:export total_bank_assets, update_bank_balance_sheet!, update_banking_aggregates!
+src/econsim/EconSim.jl:160:export sync_loans_to_banks!, process_firm_default!, process_foreclosure_loss!
+src/econsim/EconSim.jl:321:export calculate_firm_assets
+
+thinking
+**Inspecting asset-liability sync**
+exec
+/bin/zsh -lc "nl -ba src/econsim/types/banking_sector.jl | sed -n '430,560p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+   430	            return bank.id
+   431	        end
+   432	    end
+   433	    return length(banking.banks)  # Default to last bank
+   434	end
+   435	
+   436	"""
+   437	    assign_bank_to_firm!(f::Firm, banking::BankingSector, rng::AbstractRNG)
+   438	
+   439	Assign a firm's loans to a bank based on market share.
+   440	Returns the bank ID (1-14).
+   441	"""
+   442	function assign_bank_to_firm(banking::BankingSector, rng)
+   443	    r = rand(rng)
+   444	    cumulative = 0.0
+   445	    for bank in banking.banks
+   446	        cumulative += bank.market_share
+   447	        if r <= cumulative
+   448	            return bank.id
+   449	        end
+
+thinking
+**Investigating post-sync asset mutation**
+exec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '3000,3188p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+  3000	        # Central bank money creation — does NOT add to government debt.
+  3001	        # This is monetary policy (like QE), not fiscal policy.
+  3002	        # The central bank's balance sheet expands, but government debt doesn't.
+  3003	    end
+  3004	end
+  3005	
+  3006	# Bad debt forgiveness: slowly clear loan loss provisions
+  3007	if cbank.loan_loss_provision > 0
+  3008	    writeoff = cbank.loan_loss_provision * 0.05  # 5% per month
+  3009	    cbank.loan_loss_provision -= writeoff
+  3010	end
+  3011	
+  3012	# Also inject reserves directly if needed for lending
+  3013	if cbank.reserves < cbank.deposits * 0.15  # Below 15% reserve ratio
+  3014	    reserve_injection = cbank.deposits * 0.15 - cbank.reserves
+  3015	    cbank.reserves += reserve_injection
+  3016	    # This is central bank money creation - not government debt
+  3017	end
+  3018	
+  3019	#==========================================================================
+
+thinking
+**Adding balance sheet reconciliation**
+codex
+I traced the bank identity drift to late-phase Fed/crash adjustments mutating bank equity after the earlier `sync_loans_to_banks!` pass, without a final liabilities reconciliation. I’m adding an end-of-phase balance-sheet normalization step so `assets = liabilities + equity` is re-enforced before metrics/invariants are evaluated.
+file update
+M /Users/evan/repos/beforeit-sim/src/econsim/step_phases.jl
+@@ -3162,2 +3162,11 @@
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+apply_patch(auto_approved=true) exited 0 in 35ms:
+Success. Updated the following files:
+M src/econsim/step_phases.jl
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Rerunning failing test**
+exec
+/bin/zsh -lc 'julia --project=. test/test_registry_invariants.jl' in /Users/evan/repos/beforeit-sim succeeded in 21.27s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 70 caregivers, 30 discouraged, 930 employed, 40 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=43.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$3.3080099e7, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 430 shareholders, total shares=100486.4, avg unrealized gain=94.2%
+Test Summary:       | Pass  Total   Time
+Registry Invariants |   38     38  17.3s
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Running specified pipeline commands**
+codex
+The invariant suite is green after the banking reconciliation patch. I’m now running the required command set and strict anchor-gate pipeline to close this iteration with post-change validation evidence.
+exec
+/bin/zsh -lc 'julia --project=. test/test_runtime_parameters.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'CHECK=1 julia --project=. scripts/generate_parameter_reference.jl' in /Users/evan/repos/beforeit-sim succeeded in 4.65s:
+Parameter reference is up to date.
+ succeeded in 7.76s:
+Test Summary:                | Pass  Total  Time
+Runtime Parameter Resolution |   18     18  4.1s
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Planning sequential pipeline runs**
+exec
+/bin/zsh -lc 'julia --project=. test/test_baseline_regression.jl' in /Users/evan/repos/beforeit-sim exited 1 in 22.09s:
+Year-40 Stability: Test Failed at /Users/evan/repos/beforeit-sim/test/test_baseline_regression.jl:154
+  Expression: trailing_avg_unemp_u6 <= 0.55
+   Evaluated: 0.6170041189492291 <= 0.55
+
+Stacktrace:
+ [1] top-level scope
+   @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:111
+ [2] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+ [3] macro expansion
+   @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:139 [inlined]
+ [4] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+ [5] macro expansion
+   @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:154 [inlined]
+ [6] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:680 [inlined]
+Test Summary:                     | Pass  Fail  Total   Time
+Baseline 40-year Regression Bands |   18     1     19  18.4s
+  Year-1 Anchor Closeness         |    8            8   0.6s
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Adjusting regression runs to stabilize baseline**
+codex
+`test_baseline_regression.jl` now runs (no segfault) but fails a Year-40 U6 threshold, likely because I replaced the runtime checkpoint with a single-seed candidate while unblocking deserialization. I’m regenerating the direct checkpoint with the script’s full candidate search so the canonical default is selected by score again, then I’ll rerun baseline and the remaining required commands.
+exec
+/bin/zsh -lc 'julia --project=. scripts/scenarios/generate_1986_anchor_checkpoint_direct.jl' in /Users/evan/repos/beforeit-sim succeeded in 19.72s:
+==========================================================================================================
+1986 Anchor Checkpoint Generator (Direct Construction)
+==========================================================================================================
+Anchor target: /Users/evan/repos/beforeit-sim/config/anchors/anchor_1986.yaml
+Preset layer: Real US Economy
+Parameters file: /Users/evan/repos/beforeit-sim/config/parameters.yaml
+Runs/Seeds: 12 (from 1 to 12)
+Scale: 20000 households, 920 firms
+Settle months: 0
+Top-K: 3
+Output dir: /Users/evan/repos/beforeit-sim/data/checkpoints/anchor_1986_direct
+Update canonical phase-4 default: false
+==========================================================================================================
+[ 1/12] Seed 1 ... [ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.3%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.71962891e8, avg capital ratio=10.0%
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Rerunning baseline regression**
+exec
+/bin/zsh -lc 'julia --project=. test/test_baseline_regression.jl' in /Users/evan/repos/beforeit-sim exited 1 in 21.80s:
+Year-40 Stability: Test Failed at /Users/evan/repos/beforeit-sim/test/test_baseline_regression.jl:148
+  Expression: 0.02 <= final.unemployment_rate_u3 <= 0.2
+   Evaluated: 0.02 <= 0.3968136346795109 <= 0.2
+
+Stacktrace:
+ [1] top-level scope
+   @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:111
+ [2] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+ [3] macro expansion
+   @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:139 [inlined]
+ [4] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+ [5] macro expansion
+   @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:148 [inlined]
+ [6] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:680 [inlined]
+Year-40 Stability: Test Failed at /Users/evan/repos/beforeit-sim/test/test_baseline_regression.jl:151
+  Expression: 0.0 <= debt_gdp <= 2.0
+   Evaluated: 0.0 <= 2.5000003491256253 <= 2.0
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Identifying regression cause**
+exec
+/bin/zsh -lc "ls -lh data/checkpoints | sed -n '1,80p'; ls -lh data/checkpoints/anchor_1986 | sed -n '1,120p'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+total 105984
+-rw-r--r--   1 evan  staff   5.4M Feb 22 23:00 anchor_1986_default_direct.jls
+drwxr-xr-x  31 evan  staff   992B Feb 22 23:00 anchor_1986_direct
+-rw-r--r--   1 evan  staff   8.8K Feb 21 21:51 generation_log.txt
+-rw-r--r--   1 evan  staff   4.3M Feb 21 21:51 phase1_default.jls
+-rw-r--r--   1 evan  staff   4.1M Feb 21 21:51 phase1_seed_1.jls
+-rw-r--r--   1 evan  staff   4.2M Feb 21 21:51 phase1_seed_10.jls
+-rw-r--r--   1 evan  staff   4.3M Feb 21 21:51 phase1_seed_2.jls
+-rw-r--r--   1 evan  staff   4.2M Feb 21 21:51 phase1_seed_3.jls
+-rw-r--r--   1 evan  staff   4.2M Feb 21 21:51 phase1_seed_4.jls
+-rw-r--r--   1 evan  staff   4.2M Feb 21 21:51 phase1_seed_5.jls
+-rw-r--r--   1 evan  staff   4.3M Feb 21 21:51 phase1_seed_6.jls
+-rw-r--r--   1 evan  staff   4.2M Feb 21 21:51 phase1_seed_7.jls
+-rw-r--r--   1 evan  staff   4.2M Feb 21 21:51 phase1_seed_8.jls
+-rw-r--r--   1 evan  staff   4.2M Feb 21 21:51 phase1_seed_9.jls
+-rw-r--r--   1 evan  staff   1.2K Feb 21 21:51 phase1_summary.txt
+ls: data/checkpoints/anchor_1986: No such file or directory
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Planning baseline regression rerun**
+codex
+The regenerated checkpoint now deserializes cleanly, but baseline-regression macro stability is failing hard. I’m checking whether this is a checkpoint-quality issue versus a real model regression by running the same baseline path in scratch mode and comparing Year-40 metrics.
+exec
+/bin/zsh -lc "julia --project=. -e 'include(\"src/econsim/EconSim.jl\"); using .EconSim, Random, Statistics; runtime=resolve_runtime_parameter_set(preset=active_baseline_preset(),parameters_path=default_parameters_yaml_path(),explicit_overrides=Dict(\"economy\"=>Dict(\"n_households\"=>20000,\"n_firms\"=>920))); Random.seed"'!(42); hist,_=run_simulation_with_economy(runtime.params,480; init_mode=:scratch, seed=42, warmup_months=0, runtime.step_kwargs...); final=hist[end]; tw=hist[end-119:end]; println("u3_final="*string(final.unemployment_rate_u3)); println("u6_final="*string(final.unemployment_rate_u6)); println("u3_avg120="*string(mean(m.unemployment_rate_u3 for m in tw))); println("u6_avg120="*string(mean(m.unemployment_rate_u6 for m in tw))); println("debt_gdp="*string(final.government_debt/(final.gdp*12)));'"'" in /Users/evan/repos/beforeit-sim succeeded in 19.93s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+u3_final=0.17150649767367238
+u6_final=0.7416449869921953
+u3_avg120=0.3287732134832203
+u6_avg120=0.7886690528430823
+debt_gdp=1.8542647411874313
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Identifying baseline regression risk**
+exec
+/bin/zsh -lc 'julia --project=. scripts/scenarios/test_phase1_quick.jl' in /Users/evan/repos/beforeit-sim succeeded in 15.53s:
+================================================================================
+Phase 1 Quick Test: 20000 HH, 920 firms, seed 42
+================================================================================
+Preset layer: Real US Economy
+Parameters file: /Users/evan/repos/beforeit-sim/config/parameters.yaml
+Init mode: checkpoint
+Checkpoint path: /Users/evan/repos/beforeit-sim/data/checkpoints/anchor_1986_default_direct.jls
+Checkpoint scale defaults: 20000 households, 920 firms
+Year  1 | GDP:    621202524 | Unemp:   4.6% | Firms:  963 | AvgWage:     2052 | AvgPrice:     2364 | Debt/GDP:  19.9%
+Year  2 | GDP:    597486382 | Unemp:   4.3% | Firms:  981 | AvgWage:     2162 | AvgPrice:     2478 | Debt/GDP:  13.9%
+Year  3 | GDP:    649813848 | Unemp:   4.5% | Firms:  971 | AvgWage:     2252 | AvgPrice:     2175 | Debt/GDP:  11.2%
+Year  4 | GDP:    672052943 | Unemp:   4.2% | Firms:  964 | AvgWage:     2353 | AvgPrice:     2098 | Debt/GDP:   9.0%
+Year  5 | GDP:    703349765 | Unemp:   3.9% | Firms:  958 | AvgWage:     2443 | AvgPrice:     1802 | Debt/GDP:   4.9%
+Year  6 | GDP:    742190924 | Unemp:   3.7% | Firms:  952 | AvgWage:     2552 | AvgPrice:     1585 | Debt/GDP:   0.7%
+Year  7 | GDP:    816841529 | Unemp:   3.6% | Firms:  961 | AvgWage:     2670 | AvgPrice:     1506 | Debt/GDP:   0.0%
+Year  8 | GDP:    852378414 | Unemp:   3.1% | Firms:  957 | AvgWage:     2804 | AvgPrice:     1434 | Debt/GDP:   0.0%
+Year  9 | GDP:    932953519 | Unemp:   3.0% | Firms:  971 | AvgWage:     2939 | AvgPrice:     1388 | Debt/GDP:   0.0%
+Year 10 | GDP:    986703160 | Unemp:   3.0% | Firms:  925 | AvgWage:     3087 | AvgPrice:     1304 | Debt/GDP:   0.0%
+Year 11 | GDP:    977185147 | Unemp:   3.0% | Firms:  888 | AvgWage:     3233 | AvgPrice:     1225 | Debt/GDP:   0.0%
+Year 12 | GDP:    964235546 | Unemp:   2.9% | Firms:  866 | AvgWage:     3346 | AvgPrice:     1237 | Debt/GDP:   0.0%
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Noting baseline collapse and unstable checkpoint**
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict' in /Users/evan/repos/beforeit-sim succeeded in 5.06s:
+[ Info: Wrote anchor snapshot: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/scorecard_snapshots/anchor_snapshot.json
+[ Info: Wrote path snapshot: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/scorecard_snapshots/path_snapshot.json
+[ Info: Wrote summary: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/scorecard_snapshots/scorecard_snapshot_summary.json
+Scorecard snapshot build complete: 12 anchor metrics, 21 path metrics.
+ succeeded in 9.72s:
+[ Info: Fetched src.fred.unrate (936 observations)
+[ Info: Fetched src.fred.u6rate (384 observations)
+[ Info: Fetched src.fred.civpart (936 observations)
+[ Info: Fetched src.fred.cpi (948 observations)
+[ Info: Fetched src.fred.nominal_hourly_wage (745 observations)
+[ Info: Fetched src.fred.compensation_per_hour (315 observations)
+[ Info: Fetched src.fred.real_gdp (316 observations)
+[ Info: Fetched src.fred.nominal_gdp (316 observations)
+[ Info: Fetched src.fred.federal_debt (239 observations)
+[ Info: Fetched src.fred.business_count_proxy (147 observations)
+[ Info: Fetched src.fred.business_applications (259 observations)
+[ Info: Fetched src.fred.homeownership (244 observations)
+[ Info: Fetched src.fred.house_price_index (203 observations)
+[ Info: Fetched src.fred.bank_loans (949 observations)
+[ Info: Fetched src.fred.bank_credit (2772 observations)
+[ Info: Fetched src.fred.mortgage_rate_30y (2865 observations)
+[ Info: Wrote manifest: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/historical_sources/fetch_manifest.json
+Historical source fetch complete: 16 result(s), 0 failure(s).
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Evaluating anchor gate**
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+ succeeded in 51.53s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Planning JSON summary parsing**
+exec
+/bin/zsh -lc 'cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md' in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+# Anchor Gate Summary
+
+Generated: 2026-02-23T05:02:58Z
+
+## Configuration
+- Tier: `calibration`
+- Scale: `20000` households, `920` firms
+- Seeds: `42, 123, 456, 789, 101112`
+- Horizon: `40` years (`480` months), warmup `240` months
+- Reference year: `1986` (lookback years: `1`)
+- Strict mode: `true`
+
+## Verdict
+- Gate verdict: **FAIL**
+- Hard-fail seeds: `5`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Strict errors: `0`
+
+## Per-Seed Results
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Appending iteration notes**
+exec
+/bin/zsh -lc 'tail -n 120 docs/meta_loop/plans/phase-2-notes.md' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+- `gf.*` channels are initialized from shares, then altered by transfer-uplift rebalance and unused-budget reallocation/holdback before final reconciliation.
+- Intermittent `government_channel_reconciliation` failure likely emerges from ordering + rounding + late spending mutations (UI/stimulus additions in later phase) not tracked in `gf` channels.
+
+3. Split banking representations:
+- `economy.commercial_bank` and `economy.banking_sector` both represent banking stocks with different mechanics and sync timing, increasing drift risk if not reconciled by contract each step.
+
+4. Multiple money-creation backstops:
+- Emergency/proactive bank recapitalization and reserve injections create balances outside explicit global money-closure accounting.
+
+5. Metrics-level visibility gap:
+- `collect_metrics` pulls final scalar states but not a canonical per-step stock-flow reconciliation table that can isolate residual by channel.
+
+## Intermittent Failure Focus
+
+- Target: `inv.fiscal.stock_flow.government_channel_reconciliation` in `test/test_registry_invariants.jl`.
+- Current check compares `sum(gf channels)` to `government_spending` from `StepMetrics`.
+- Probable mechanism: `govt.spending` is modified in Phase 15 (UI backstop, stimulus, PPP, checks), while `gf` channels are finalized in Phase 9a and may no longer represent full government spending for that period.
+- This aligns with the observed intermittent behavior: scenario paths that trigger late-phase fiscal injections can widen mismatch.
+
+## Phase-2 Diagnosis Direction (pre-plan)
+file update:
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Appending iteration 5 fixes and validations**
+file update
+M /Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-2-notes.md
+@@ -220 +220,42 @@
+   - `test/test_registry_invariants.jl` checkpoint replay section.
++
++## Iteration 5 Execution Notes (2026-02-23)
++
++### Checkpoint Crash Closure
++
++- Regenerated runtime checkpoint artifact at:
++  - `data/checkpoints/anchor_1986_default_direct.jls`
++- Confirmed direct load no longer segfaults:
++  - `load_anchor_checkpoint(default_runtime_checkpoint_path())` succeeds and returns `AnchorCheckpointV1`.
++- Checkpoint replay segment in `test/test_registry_invariants.jl` now executes successfully.
++
++### Additional Stock-Flow Fix Found During Validation
++
++- `test/test_registry_invariants.jl` exposed a separate identity breach:
++  - `inv.credit.balance_sheet.bank_identity_consistency` failed (`assets ≠ liabilities + equity`).
++- Root cause:
++  - Late-phase Fed/crisis mutations (mark-to-market losses, bailouts, REO liquidation) update bank equity after `sync_loans_to_banks!`, but liabilities were not recomputed at step end.
++- Fix applied in `src/econsim/step_phases.jl`:
++  - Added end-of-phase bank balance-sheet reconciliation loop:
++    - `update_bank_balance_sheet!` for each bank,
++    - followed by `update_banking_aggregates!`.
++
++### Validation Results (Iteration 5)
++
++- `julia --project=. test/test_registry_invariants.jl`: pass (38/38).
++- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
++- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
++- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: runs successfully (no checkpoint segfault), but 40-year macro path remains unstable (high unemployment/debt distress).
++- `julia --project=. test/test_baseline_regression.jl`: executes (no segfault) but fails Year-40 stability thresholds (U3/U6 and debt-GDP bounds).
++- Strict anchor gate pipeline rerun:
++  - `fetch_historical_series --strict`: pass,
++  - `build_scorecard_snapshot --strict`: pass,
++  - `evaluate_anchor_gate --strict`: verdict `FAIL`,
++  - hard-fail seeds: `5/5`,
++  - threshold-passing anchors: `0/12`.
++
++### Current Status
++
++- Phase-2 reconciliation backbone fixes are holding in invariant tests.
++- Previously blocking checkpoint deserialization crash is resolved operationally.
++- Remaining failures are macro realism/long-horizon stability regressions outside the narrow fiscal channel reconciliation bug that initiated Phase 2.
+apply_patch(auto_approved=true) exited 0 in 56ms:
+Success. Updated the following files:
+M docs/meta_loop/plans/phase-2-notes.md
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index 694492cd55e7670bc021bb6995ed6799a6875f7b..50802d6d096bcad1c277124e8afbe845891181ac
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -218,3 +218,44 @@
+   - `scripts/scenarios/test_phase1_quick.jl` (segfault near line 57),
+   - `test/test_baseline_regression.jl` (segfault near line 110),
+   - `test/test_registry_invariants.jl` checkpoint replay section.
++
++## Iteration 5 Execution Notes (2026-02-23)
++
++### Checkpoint Crash Closure
++
++- Regenerated runtime checkpoint artifact at:
++  - `data/checkpoints/anchor_1986_default_direct.jls`
++- Confirmed direct load no longer segfaults:
++  - `load_anchor_checkpoint(default_runtime_checkpoint_path())` succeeds and returns `AnchorCheckpointV1`.
++- Checkpoint replay segment in `test/test_registry_invariants.jl` now executes successfully.
++
++### Additional Stock-Flow Fix Found During Validation
++
++- `test/test_registry_invariants.jl` exposed a separate identity breach:
++  - `inv.credit.balance_sheet.bank_identity_consistency` failed (`assets ≠ liabilities + equity`).
++- Root cause:
++  - Late-phase Fed/crisis mutations (mark-to-market losses, bailouts, REO liquidation) update bank equity after `sync_loans_to_banks!`, but liabilities were not recomputed at step end.
++- Fix applied in `src/econsim/step_phases.jl`:
++  - Added end-of-phase bank balance-sheet reconciliation loop:
++    - `update_bank_balance_sheet!` for each bank,
++    - followed by `update_banking_aggregates!`.
++
++### Validation Results (Iteration 5)
++
++- `julia --project=. test/test_registry_invariants.jl`: pass (38/38).
++- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
++- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
++- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: runs successfully (no checkpoint segfault), but 40-year macro path remains unstable (high unemployment/debt distress).
++- `julia --project=. test/test_baseline_regression.jl`: executes (no segfault) but fails Year-40 stability thresholds (U3/U6 and debt-GDP bounds).
++- Strict anchor gate pipeline rerun:
++  - `fetch_historical_series --strict`: pass,
++  - `build_scorecard_snapshot --strict`: pass,
++  - `evaluate_anchor_gate --strict`: verdict `FAIL`,
++  - hard-fail seeds: `5/5`,
++  - threshold-passing anchors: `0/12`.
++
++### Current Status
++
++- Phase-2 reconciliation backbone fixes are holding in invariant tests.
++- Previously blocking checkpoint deserialization crash is resolved operationally.
++- Remaining failures are macro realism/long-horizon stability regressions outside the narrow fiscal channel reconciliation bug that initiated Phase 2.
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index 694492cd55e7670bc021bb6995ed6799a6875f7b..50802d6d096bcad1c277124e8afbe845891181ac
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -218,3 +218,44 @@
+   - `scripts/scenarios/test_phase1_quick.jl` (segfault near line 57),
+   - `test/test_baseline_regression.jl` (segfault near line 110),
+   - `test/test_registry_invariants.jl` checkpoint replay section.
++
++## Iteration 5 Execution Notes (2026-02-23)
++
++### Checkpoint Crash Closure
++
++- Regenerated runtime checkpoint artifact at:
++  - `data/checkpoints/anchor_1986_default_direct.jls`
++- Confirmed direct load no longer segfaults:
++  - `load_anchor_checkpoint(default_runtime_checkpoint_path())` succeeds and returns `AnchorCheckpointV1`.
++- Checkpoint replay segment in `test/test_registry_invariants.jl` now executes successfully.
++
++### Additional Stock-Flow Fix Found During Validation
++
++- `test/test_registry_invariants.jl` exposed a separate identity breach:
++  - `inv.credit.balance_sheet.bank_identity_consistency` failed (`assets ≠ liabilities + equity`).
++- Root cause:
++  - Late-phase Fed/crisis mutations (mark-to-market losses, bailouts, REO liquidation) update bank equity after `sync_loans_to_banks!`, but liabilities were not recomputed at step end.
++- Fix applied in `src/econsim/step_phases.jl`:
++  - Added end-of-phase bank balance-sheet reconciliation loop:
++    - `update_bank_balance_sheet!` for each bank,
++    - followed by `update_banking_aggregates!`.
++
++### Validation Results (Iteration 5)
++
++- `julia --project=. test/test_registry_invariants.jl`: pass (38/38).
++- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
++- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
++- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: runs successfully (no checkpoint segfault), but 40-year macro path remains unstable (high unemployment/debt distress).
++- `julia --project=. test/test_baseline_regression.jl`: executes (no segfault) but fails Year-40 stability thresholds (U3/U6 and debt-GDP bounds).
++- Strict anchor gate pipeline rerun:
++  - `fetch_historical_series --strict`: pass,
++  - `build_scorecard_snapshot --strict`: pass,
++  - `evaluate_anchor_gate --strict`: verdict `FAIL`,
++  - hard-fail seeds: `5/5`,
++  - threshold-passing anchors: `0/12`.
++
++### Current Status
++
++- Phase-2 reconciliation backbone fixes are holding in invariant tests.
++- Previously blocking checkpoint deserialization crash is resolved operationally.
++- Remaining failures are macro realism/long-horizon stability regressions outside the narrow fiscal channel reconciliation bug that initiated Phase 2.
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Checking git status**
+exec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+ M data/checkpoints/anchor_1986_default_direct.jls
+ M docs/LONG_TERM_PLAN.md
+ D docs/meta_loop/.pending-review
+ M docs/meta_loop/plans/phase-1-notes.md
+ M docs/parameter-reference.md
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/metrics.jl
+ M src/econsim/step_phases.jl
+ M src/econsim/types/economy.jl
+ M test/test_registry_invariants.jl
+?? docs/meta_loop/logs/inner-001-001.log.stderr
+?? docs/meta_loop/logs/inner-002-001.log.stderr
+?? docs/meta_loop/logs/inner-002-002.log.stderr
+?? docs/meta_loop/logs/inner-002-003.log.stderr
+?? docs/meta_loop/logs/inner-002-004.log.stderr
+?? docs/meta_loop/logs/inner-002-005.log.stderr
+?? docs/meta_loop/logs/inner-002-006.log.stderr
+?? docs/meta_loop/logs/inner-002-007.log.stderr
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index 694492cd55e7670bc021bb6995ed6799a6875f7b..50802d6d096bcad1c277124e8afbe845891181ac
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -218,3 +218,44 @@
+   - `scripts/scenarios/test_phase1_quick.jl` (segfault near line 57),
+   - `test/test_baseline_regression.jl` (segfault near line 110),
+   - `test/test_registry_invariants.jl` checkpoint replay section.
++
++## Iteration 5 Execution Notes (2026-02-23)
++
++### Checkpoint Crash Closure
++
++- Regenerated runtime checkpoint artifact at:
++  - `data/checkpoints/anchor_1986_default_direct.jls`
++- Confirmed direct load no longer segfaults:
++  - `load_anchor_checkpoint(default_runtime_checkpoint_path())` succeeds and returns `AnchorCheckpointV1`.
++- Checkpoint replay segment in `test/test_registry_invariants.jl` now executes successfully.
++
++### Additional Stock-Flow Fix Found During Validation
++
++- `test/test_registry_invariants.jl` exposed a separate identity breach:
++  - `inv.credit.balance_sheet.bank_identity_consistency` failed (`assets ≠ liabilities + equity`).
++- Root cause:
++  - Late-phase Fed/crisis mutations (mark-to-market losses, bailouts, REO liquidation) update bank equity after `sync_loans_to_banks!`, but liabilities were not recomputed at step end.
++- Fix applied in `src/econsim/step_phases.jl`:
++  - Added end-of-phase bank balance-sheet reconciliation loop:
++    - `update_bank_balance_sheet!` for each bank,
++    - followed by `update_banking_aggregates!`.
++
++### Validation Results (Iteration 5)
++
++- `julia --project=. test/test_registry_invariants.jl`: pass (38/38).
++- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
++- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
++- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: runs successfully (no checkpoint segfault), but 40-year macro path remains unstable (high unemployment/debt distress).
++- `julia --project=. test/test_baseline_regression.jl`: executes (no segfault) but fails Year-40 stability thresholds (U3/U6 and debt-GDP bounds).
++- Strict anchor gate pipeline rerun:
++  - `fetch_historical_series --strict`: pass,
++  - `build_scorecard_snapshot --strict`: pass,
++  - `evaluate_anchor_gate --strict`: verdict `FAIL`,
++  - hard-fail seeds: `5/5`,
++  - threshold-passing anchors: `0/12`.
++
++### Current Status
++
++- Phase-2 reconciliation backbone fixes are holding in invariant tests.
++- Previously blocking checkpoint deserialization crash is resolved operationally.
++- Remaining failures are macro realism/long-horizon stability regressions outside the narrow fiscal channel reconciliation bug that initiated Phase 2.
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+
+thinking
+**Summarizing phase 2 test results**
+codex
+Implemented another Phase 2 iteration focused on closing remaining execution blockers and hardening stock-flow closure.
+
+Changes made:
+- Added a final bank balance-sheet reconciliation pass in `src/econsim/step_phases.jl` after late Fed/crisis mutations so each bank re-enforces `assets = liabilities + equity` before metrics/invariant checks.
+- Regenerated the runtime checkpoint artifact `data/checkpoints/anchor_1986_default_direct.jls` to eliminate the checkpoint deserialization segfault in this environment.
+- Logged iteration outcomes in `docs/meta_loop/plans/phase-2-notes.md`.
+
+Validation:
+- `julia --project=. test/test_registry_invariants.jl`: pass (38/38), including checkpoint replay section.
+- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: runs without segfault, but macro path collapses by late horizon.
+- `julia --project=. test/test_baseline_regression.jl`: runs without segfault, fails Year-40 stability thresholds (U3/U6/debt-GDP bounds).
+- Strict anchor gate pipeline rerun: still `FAIL` with hard-fail seeds `5/5`, threshold passes `0/12`.
+
+---
+INNER_STATUS: PHASE_PARTIAL
+PHASE: 2
+PHASE_NAME: Stock-Flow Reconciliation Backbone
+ITERATION: 5
+FILES_CHANGED: src/econsim/step_phases.jl, data/checkpoints/anchor_1986_default_direct.jls, docs/meta_loop/plans/phase-2-notes.md
+ANCHOR_GATE_BEFORE: 0/12 at start of this iteration
+ANCHOR_GATE_AFTER: 0/12 at end of this iteration
+HARD_INVARIANTS: FAIL — anchor-gate hard failures persist (`labor_state_impossible`, `participation_state_impossible`, `debt_explosion`) across all evaluated seeds
+SELF_REVIEW: FAIL — Phase-2 reconciliation and checkpoint crash issues were fixed, but required long-horizon baseline/anchor stability remains outside passing bounds
+SUMMARY: |
+  This iteration resolved the checkpoint deserialization crash path operationally by regenerating the direct runtime checkpoint, allowing previously blocked checkpoint-dependent commands to execute.
+  A separate stock-flow issue found during validation was fixed by adding an end-of-step bank balance-sheet normalization pass after Fed/crisis equity mutations.
+  Registry invariants are now stable and passing, including checkpoint replay invariants.
+  However, baseline regression and strict anchor-gate outcomes remain failing due macro realism/stability issues beyond the narrow reconciliation bug fixed here.
+REMAINING: |
+  Complete Phase 2 by deciding whether to treat current macro-stability regressions as out-of-scope carryover or to absorb a constrained stabilization sub-step in this phase.
+  If absorbed, next work should isolate the late-horizon labor/debt failure mechanism under checkpoint-start runs and restore baseline regression bands without weakening hard-invariant contracts.
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index 694492cd55e7670bc021bb6995ed6799a6875f7b..50802d6d096bcad1c277124e8afbe845891181ac
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -218,3 +218,44 @@
+   - `scripts/scenarios/test_phase1_quick.jl` (segfault near line 57),
+   - `test/test_baseline_regression.jl` (segfault near line 110),
+   - `test/test_registry_invariants.jl` checkpoint replay section.
++
++## Iteration 5 Execution Notes (2026-02-23)
++
++### Checkpoint Crash Closure
++
++- Regenerated runtime checkpoint artifact at:
++  - `data/checkpoints/anchor_1986_default_direct.jls`
++- Confirmed direct load no longer segfaults:
++  - `load_anchor_checkpoint(default_runtime_checkpoint_path())` succeeds and returns `AnchorCheckpointV1`.
++- Checkpoint replay segment in `test/test_registry_invariants.jl` now executes successfully.
++
++### Additional Stock-Flow Fix Found During Validation
++
++- `test/test_registry_invariants.jl` exposed a separate identity breach:
++  - `inv.credit.balance_sheet.bank_identity_consistency` failed (`assets ≠ liabilities + equity`).
++- Root cause:
++  - Late-phase Fed/crisis mutations (mark-to-market losses, bailouts, REO liquidation) update bank equity after `sync_loans_to_banks!`, but liabilities were not recomputed at step end.
++- Fix applied in `src/econsim/step_phases.jl`:
++  - Added end-of-phase bank balance-sheet reconciliation loop:
++    - `update_bank_balance_sheet!` for each bank,
++    - followed by `update_banking_aggregates!`.
++
++### Validation Results (Iteration 5)
++
++- `julia --project=. test/test_registry_invariants.jl`: pass (38/38).
++- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
++- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
++- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: runs successfully (no checkpoint segfault), but 40-year macro path remains unstable (high unemployment/debt distress).
++- `julia --project=. test/test_baseline_regression.jl`: executes (no segfault) but fails Year-40 stability thresholds (U3/U6 and debt-GDP bounds).
++- Strict anchor gate pipeline rerun:
++  - `fetch_historical_series --strict`: pass,
++  - `build_scorecard_snapshot --strict`: pass,
++  - `evaluate_anchor_gate --strict`: verdict `FAIL`,
++  - hard-fail seeds: `5/5`,
++  - threshold-passing anchors: `0/12`.
++
++### Current Status
++
++- Phase-2 reconciliation backbone fixes are holding in invariant tests.
++- Previously blocking checkpoint deserialization crash is resolved operationally.
++- Remaining failures are macro realism/long-horizon stability regressions outside the narrow fiscal channel reconciliation bug that initiated Phase 2.
+diff --git a/src/econsim/step_phases.jl b/src/econsim/step_phases.jl
+index 11ff7b8321f185dc657381fe13db38aa47260239..582396f7af16c99e1ebc018822d2c64733cdf376
+--- a/src/econsim/step_phases.jl
++++ b/src/econsim/step_phases.jl
+@@ -3160,6 +3160,15 @@
+ # Liquidate REO inventory
+ liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+ 
++# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
++# Several paths above adjust equity directly (mark-to-market losses, bailouts,
++# REO liquidation). Liabilities are modeled as the residual, so we must refresh
++# each bank to enforce: assets = liabilities + equity before invariants/metrics.
++for bank in economy.banking_sector.banks
++    update_bank_balance_sheet!(bank, economy.banking_sector.params)
++end
++update_banking_aggregates!(economy.banking_sector)
++
+ #==========================================================================
+ # Phase 16d: INVESTMENT INCOME TAX
+ # Tax dividends and investment income AFTER all sources have been distributed:
+
+tokens used
+113,919

@@ -316,3 +316,53 @@ Observed executable invariant families:
 
 - Phase-1 hard-invariant contract validation is now fully centralized and reused by both anchor and snapshot pipelines.
 - Registry invariant failure is in fiscal stock-flow reconciliation logic and was pre-observed in earlier iterations; this is outside Phase-1 contract unification code paths.
+
+## Implementation Iteration 8 Outcomes
+
+### Validation Re-Run (No New Code Changes)
+
+- `julia --project=. test/test_registry_invariants.jl`: pass (`36/36`) on baseline rerun.
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: execution pass; verdict `FAIL`.
+  - Hard-fail seeds: `5/5`.
+  - Canonical hard-invariant IDs on each failed seed:
+    - `inv.hard_invariant.labor_state_possible`
+    - `inv.hard_invariant.participation_state_possible`
+    - `inv.hard_invariant.debt_explosion_absent`
+- `julia --project=. test/test_baseline_regression.jl`: fails existing Year-40 unemployment lower-bound checks:
+  - `final.unemployment_rate_u3 = 0.01320571223831704` (`< 0.02`)
+  - `trailing_avg_unemp_u3 = 0.00970054945202556` (`< 0.02`)
+- Registry flake check:
+  - Ran `test/test_registry_invariants.jl` three consecutive times; all three runs passed (`36/36`).
+
+### Observations
+
+- The previously intermittent `inv.fiscal.stock_flow.government_channel_reconciliation` failure was not reproducible in iteration 8 (3/3 reruns pass).
+- Remaining blocker for AGENTS required set is unchanged: baseline unemployment floor failure in `test/test_baseline_regression.jl`.
+- Phase 1 hard-invariant contract unification scope is functionally complete; remaining red checks are macro-calibration outcomes outside this phase's contract-surface implementation.
+
+## Implementation Iteration 9 Outcomes
+
+### Validation Re-Run (No New Code Changes)
+
+- `julia --project=. test/test_hard_invariant_contract.jl`: pass (`10/10`).
+- `julia --project=. test/test_scorecard_snapshot_contract.jl`: pass (`17/17`).
+- `julia --project=. test/test_registry_invariants.jl`: pass (`36/36`).
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: execution pass; verdict `FAIL`.
+  - Hard-fail seeds: `5/5`.
+  - Canonical hard-invariant IDs in failures:
+    - `inv.hard_invariant.labor_state_possible`
+    - `inv.hard_invariant.participation_state_possible`
+    - `inv.hard_invariant.debt_explosion_absent`
+  - Strict errors: `0`.
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: pass (40-year run completes).
+- `julia --project=. test/test_runtime_parameters.jl`: pass (`18/18`).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass (up to date).
+- `julia --project=. test/test_baseline_regression.jl`: fails existing Year-40 unemployment lower-bound checks:
+  - `final.unemployment_rate_u3 = 0.01320571223831704` (`< 0.02`)
+  - `trailing_avg_unemp_u3 = 0.00970054945202556` (`< 0.02`)
+
+### Observations
+
+- Phase 1 contract surfaces and shared evaluator alignment remain stable under rerun.
+- Hard-invariant contract drift checks remain green in both anchor and snapshot code paths.
+- Remaining red checks are unchanged macro-calibration outcomes (anchor hard-fail simulation outcomes + baseline unemployment floor), not contract-unification regressions.

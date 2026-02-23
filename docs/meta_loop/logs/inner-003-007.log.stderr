@@ -1,0 +1,1636 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c88e9-a048-72b2-a708-e6eea69f9919
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\nContinue your current work on Phase 2. Pick up where you left off — review your plan and notes, then proceed to the next step.
+
+## Iteration Context\n\n- Phase: 2
+- Inner iteration: 7 of 8
+- Outer iteration: 3
+
+## Your Phase Plan
+
+# Phase 2: Stock-Flow Reconciliation Backbone — Implementation Plan
+
+## Current State Analysis
+
+Current code has many local consistency fixes but no single authoritative stock-flow backbone. Core flow mutations occur directly in `step_phases.jl` (households, firms, government, commercial bank, banking sector sync, Fed/backstop), while `metrics.jl` mostly records endpoint snapshots. Existing tests in `test/test_registry_invariants.jl` cover useful slices, but they do not provide full step-level closure tracing.
+
+The intermittent `government_channel_reconciliation` issue appears credible: government flow channels (`gf.*`) are finalized in Phase 9a, but `govt.spending` can be further mutated in later phases (UI fund backstop, stimulus disbursements, PPP, checks). That makes `sum(gf channels)` and final `govt.spending` semantically divergent in some runs.
+
+## Approach
+
+Build a minimal reconciliation backbone that is explicit, testable, and scoped to Phase 2:
+
+1. Add a step-level reconciliation structure for fiscal/credit/housing channels with source/sink totals and residuals.
+2. Wire it into simulation flow at stable points (post-Phase 9a and end-of-step) to isolate where drift enters.
+3. Fix government-channel accounting semantics so invariants compare like-for-like values.
+4. Extend invariant tests with deterministic cases that exercise late-phase fiscal mutations and verify closure.
+
+Why this approach:
+- It targets real drift diagnosis instead of tuning thresholds.
+- It creates reusable accounting infrastructure for later hard-invariant phases.
+- It keeps Phase 2 bounded to reconciliation plumbing rather than broad macro retuning.
+
+## Steps
+
+1. Define reconciliation data model and collection points.
+Expected outcome: a new internal struct or tuple surface capturing, per step, at least:
+- govt channel allocations,
+- late-phase govt additions,
+- total govt spending used for debt recurrence,
+- credit stock deltas and sync totals,
+- housing mortgage stock deltas and sync totals,
+- computed residuals.
+
+2. Instrument `step_phases.jl` for fiscal channel decomposition.
+Expected outcome: explicit tracking of:
+- Phase 9a channel spending base,
+- Phase 15 supplemental spending components,
+- final spending identity used for `govt.deficit`/`govt.debt`.
+
+3. Fix government channel reconciliation contract.
+Expected outcome: either:
+- extend `GovtSpendingFlow`/metrics to include supplemental channels, or
+- redefine invariant to compare `core_channel_spending` to `core_government_spending` and separately assert supplemental decomposition.
+The key is eliminating semantic mismatch and intermittent false/real failures.
+
+4. Add/extend metrics export for reconciliation visibility.
+Expected outcome: `StepMetrics` (or companion artifact path) carries enough fields to debug stock-flow closure without reading raw state mutation paths.
+
+5. Strengthen tests in `test/test_registry_invariants.jl`.
+Expected outcome:
+- deterministic fiscal reconciliation test that includes late-phase additions,
+- tighter tolerance where appropriate after semantic fix,
+- no intermittent behavior on repeated runs.
+
+6. Validate with required command set + anchor gate.
+Expected outcome:
+- invariant suite stable,
+- anchor gate baseline and post-change deltas documented,
+- no new hard-invariant regressions.
+
+## Risk Assessment
+
+- Risk: Over-coupling reconciliation code to current phase ordering.
+Mitigation: record both phase-local and final totals; document semantic boundaries.
+
+- Risk: Breaking existing dashboards/artifacts that expect current `government_spending` semantics.
+Mitigation: preserve existing fields and add explicit companion fields rather than destructive rename.
+
+- Risk: Hidden double-counting in debt service or bank sync exposed by instrumentation.
+Mitigation: isolate each channel with before/after snapshots and incremental residual checks.
+
+## Validation Criteria
+
+- Core invariant checks:
+1. `julia --project=. test/test_registry_invariants.jl`
+2. Re-run registry invariants multiple times (at least 3) to confirm no intermittent fiscal drift.
+
+- Required AGENTS validation set after code changes:
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+2. `julia --project=. test/test_runtime_parameters.jl`
+3. `julia --project=. test/test_baseline_regression.jl`
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+
+- Anchor gate validation:
+1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+- Phase-2 acceptance for this backbone:
+- Government channel reconciliation is semantically correct and stable across repeated runs.
+- Step-level reconciliation residuals are explicitly produced and bounded/explained.
+- No regressions in existing hard-invariant contract execution.
+
+## Estimated Iterations
+
+4 to 6 inner iterations.
+- Iteration 1: instrumentation + semantic model.
+- Iteration 2: fiscal reconciliation fix.
+- Iteration 3: tests hardening and intermittent reproduction closure.
+- Iteration 4+: cleanup, artifact polish, full validation.
+
+
+## Your Phase Notes
+
+# Phase 2 Notes — Stock-Flow Reconciliation Backbone
+
+Date: 2026-02-23
+Phase: 2
+Scope: mandatory understanding pass (no simulator logic edits)
+
+## Baseline Runs
+
+- Anchor gate strict pipeline (pre-implementation baseline):
+  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
+- Seed hard-fail status: `5/5` seeds hard-failed.
+- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
+- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
+- Artifacts:
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+
+## Files Reviewed
+
+- `AGENTS.md`
+- `docs/LONG_TERM_PLAN.md`
+- `src/econsim/step_phases.jl`
+- `src/econsim/step.jl`
+- `src/econsim/credit.jl`
+- `src/econsim/metrics.jl`
+- `src/econsim/types/economy.jl`
+- `src/econsim/types/household.jl`
+- `src/econsim/types/firm.jl`
+- `src/econsim/types/government.jl`
+- `src/econsim/types/commercial_bank.jl`
+- `src/econsim/types/banking_sector.jl`
+- `test/test_registry_invariants.jl`
+
+## Stock-Flow Map (Current Implementation)
+
+### Household-side stock movements
+
+- Wage inflow: `fiscal_phase!` pays wages by increasing `h.income` and `h.wealth`; matched by `firm.cash -= wage_bill`.
+- Tax outflow: income/UI/investment taxes use `debit_wealth!` then reduce `h.income` by the same debited amount (caps by available wealth).
+- Housing outflow: rent and mortgages primarily reduce `h.wealth`; mortgage principal reduces `h.mortgage_balance`.
+- Transfer/UI/stimulus inflow: several paths directly increase both `h.income` and `h.wealth`.
+- Deposit interest inflow: increases household wealth/deposits and reduces `commercial_bank.reserves`.
+
+### Firm-side stock movements
+
+- Working-capital lending: `process_loan_requests!` calls `make_loan!` then increases `firm.loan_balance` and `firm.cash`.
+- Working-capital debt service appears in two paths:
+  - `production_phase!` calls `process_loan_payments!` (interest and optional principal).
+  - `profit_and_investment_phase!` Phase 13a also computes and deducts debt service from `firm.cash` and principal from `firm.loan_balance`.
+- Government/nonprofit/religious firms are funded by Phase 9a gap-based allocations (`f.cash += alloc`) and overhead spending then drains `f.cash`.
+- Corporate taxes are deducted as `f.cash -= tax` and aggregated into `govt.tax_revenue`.
+
+### Government-side stock movements
+
+- Revenue assembled as `income_tax + corporate_tax`, then transfer program spending is represented by reducing `govt.tax_revenue` inside `process_government_transfers!`.
+- Spending computed counter-cyclically, then split into channels in `govt_spending_flow` (`direct_payroll`, `grants`, `contracts`, `transfers`), with rebalance/holdback logic mutating channels and `govt.spending`.
+- Debt recurrence is implemented late in `stabilizer_and_accounting_phase!`: `govt.deficit = govt.spending - govt.tax_revenue`; `govt.debt += govt.deficit`, then floors/restructure logic applies.
+
+### Banking-side stock movements
+
+- `CommercialBank` tracks aggregate deposits/reserves/loans_outstanding/capital with period P&L fields.
+- Loan principal repayment in `receive_loan_payment!` reduces `loans_outstanding` and intentionally does not increase reserves (modeled as money destruction).
+- Interest from firms is added to `interest_income`; no reserve credit.
+- Bank capital/backstop injections in `stabilizer_and_accounting_phase!` can increase `cbank.capital` and `cbank.reserves`, with mixed fiscal treatment.
+- `BankingSector` separately tracks distributed bank balance sheets and is synchronized from household/firm debt totals each step via `sync_loans_to_banks!`.
+
+### Housing-side stock movements
+
+- Mortgage debt stock is recomputed from households and synced to bank mortgage assets.
+- Foreclosures call `process_foreclosure_loss!` to hit bank equity/bad debt and reduce mortgage assets.
+- Housing turnover/purchases create net mortgage changes through banking-sector market-share allocation.
+
+## Where Closure Is Explicitly Checked vs Assumed
+
+### Explicitly checked today
+
+- `test/test_registry_invariants.jl` includes:
+  - `government_channel_reconciliation`:
+    `govt_flow_direct_payroll + grants + contracts + transfers ≈ government_spending` with `atol=1.0`, `rtol=0.10`.
+  - `government_debt_recurrence`:
+    `debt_t ≈ max(0, debt_{t-1} + spending_t - revenue_t)`.
+  - Credit and housing stock sync checks (bank portfolios vs household/firm debts).
+  - Bank balance-sheet identity for banking-sector banks.
+
+### Assumed or partially implied (not fully reconciled)
+
+- Economy-wide money conservation across all channels (households, firms, commercial bank, banking sector, Fed, government) is not calculated as a single ledger identity each step.
+- Flow-of-funds double-entry is not represented as a shared transaction ledger; many flows are encoded as direct state mutations.
+- `StepMetrics` captures snapshots and select flow proxies, but it does not carry source/sink paired entries for each transfer.
+- Government channel totals are checked only at metric level and with a relatively loose relative tolerance; intermittent failures suggest latent drift/ordering leakage.
+
+## High-Risk Reconciliation Findings (from read-through)
+
+1. Dual debt-service handling risk:
+- Working-capital debt appears to be serviced in both `process_loan_payments!` and Phase 13a debt-service logic, creating potential over-deduction ambiguity unless intentionally partitioned.
+
+2. Government channel mutation complexity:
+- `gf.*` channels are initialized from shares, then altered by transfer-uplift rebalance and unused-budget reallocation/holdback before final reconciliation.
+- Intermittent `government_channel_reconciliation` failure likely emerges from ordering + rounding + late spending mutations (UI/stimulus additions in later phase) not tracked in `gf` channels.
+
+3. Split banking representations:
+- `economy.commercial_bank` and `economy.banking_sector` both represent banking stocks with different mechanics and sync timing, increasing drift risk if not reconciled by contract each step.
+
+4. Multiple money-creation backstops:
+- Emergency/proactive bank recapitalization and reserve injections create balances outside explicit global money-closure accounting.
+
+5. Metrics-level visibility gap:
+- `collect_metrics` pulls final scalar states but not a canonical per-step stock-flow reconciliation table that can isolate residual by channel.
+
+## Intermittent Failure Focus
+
+- Target: `inv.fiscal.stock_flow.government_channel_reconciliation` in `test/test_registry_invariants.jl`.
+- Current check compares `sum(gf channels)` to `government_spending` from `StepMetrics`.
+- Probable mechanism: `govt.spending` is modified in Phase 15 (UI backstop, stimulus, PPP, checks), while `gf` channels are finalized in Phase 9a and may no longer represent full government spending for that period.
+- This aligns with the observed intermittent behavior: scenario paths that trigger late-phase fiscal injections can widen mismatch.
+
+## Phase-2 Diagnosis Direction (pre-plan)
+
+- Introduce step-level stock-flow reconciliation artifact (not just end-state metrics), with explicit channel decomposition:
+  - budgeted govt channels (Phase 9a),
+  - late-phase discretionary additions (UI backstop/stimulus/PPP/checks),
+  - debt update inputs.
+- Tighten the government-channel invariant to compare like-for-like quantities (either augment channels to include late-phase additions or redefine invariant domain explicitly).
+- Add deterministic regression test for the intermittent path by forcing conditions that activate late-phase government additions.
+
+## Iteration 3 Execution Notes (2026-02-23)
+
+### Reconciliation Backbone Changes Implemented
+
+- Added explicit supplemental fiscal channels to `GovtSpendingFlow` for post-Phase-9a mutations:
+  - contract stimulus uplift,
+  - UI fund backstop,
+  - discretionary stimulus components (spending, tax cuts, transfers, checks),
+  - PPP disbursements,
+  - firm-entry emergency support.
+- Instrumented `step_phases.jl` to:
+  - reset supplemental channels at fiscal-phase start,
+  - accumulate each supplemental component at mutation points where `govt.spending += ...` occurs.
+- Extended `StepMetrics` with reconciliation diagnostics:
+  - core fiscal envelope (`govt_flow_core_spending`),
+  - channel sum and residual vs core (`govt_flow_channel_sum`, `govt_flow_channel_sum_residual`),
+  - supplemental totals and reconciled total,
+  - final residual vs `government_spending`.
+
+### Semantic Contract Fix
+
+- Updated fiscal invariant semantics in `test/test_registry_invariants.jl`:
+  - government channel reconciliation now checks:
+    `govt_flow_reconciled_total ≈ government_spending` with tight tolerance.
+  - transfer-share bounds now use `govt_flow_core_spending` denominator (phase-aligned), not final total spending.
+- Added deterministic semantic decomposition test (`test_gov_spending_flow_semantic_decomposition`) that validates a synthetic core+supplemental case.
+
+### Additional Finding During Instrumentation
+
+- Found a separate channel drift source unrelated to late-phase additions:
+  - in `housing_and_goods_phase!`, contract-revenue cap can increase `gf.transfers` without reducing core envelope (`gf.total`), so `sum(gf channels)` can exceed `gf.total`.
+- Reconciliation now treats `gf.total` as authoritative core spending and reports channel-sum drift explicitly via `govt_flow_channel_sum_residual`.
+
+### Validation Results (Iteration 3)
+
+- Targeted reconciliation stability check (scratch runs, 24 months):
+  - seeds `42`, `43`, `44` all passed:
+    `govt_flow_reconciled_total == government_spending` within `atol=1e-6`.
+- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass after regenerating `docs/parameter-reference.md`.
+- Strict anchor gate pipeline rerun:
+  - verdict remains `FAIL`,
+  - threshold-passing metrics remain `1/12` (homeownership),
+  - hard-fail seeds remain `5/5`.
+
+### Blockers / Environment Issues
+
+- Multiple required commands currently fail due checkpoint deserialization issues in this environment:
+  - `scripts/scenarios/test_phase1_quick.jl`,
+  - `test/test_baseline_regression.jl`,
+  - checkpoint test section in `test/test_registry_invariants.jl`.
+- Errors observed include `EOFError` and intermittent Julia 1.12.5 segfault while loading:
+  - `data/checkpoints/anchor_1986_default_direct.jls`.
+
+## Iteration 4 Execution Notes (2026-02-23)
+
+### Core Fix Applied: Contract-Cap Reallocation Closure
+
+- Addressed the remaining core-channel drift in `housing_and_goods_phase!`:
+  - contract-cap excess is now accumulated in `contract_transfer_pool`,
+  - redistributed as actual household transfers in the same step (targeting unemployed + bottom wealth quintiles, with all-household fallback),
+  - reclassified from `gf.contracts` to `gf.transfers` so core channel sum remains conserved.
+- This removes a phantom-flow path where channel labels changed without corresponding household disbursement.
+
+### Invariant Hardening
+
+- Added `test_gov_flow_channel_sum_alignment(history)` in `test/test_registry_invariants.jl`.
+- New check asserts:
+  - `govt_flow_channel_sum ≈ govt_flow_core_spending` with tight tolerance (`atol=1e-6`, `rtol=1e-8`).
+- This locks the core-envelope accounting contract and prevents future channel/core drift regressions.
+
+### Validation Results (Iteration 4)
+
+- Scratch-mode fiscal reconciliation harness (24 months) after fix:
+  - seeds `42`, `43`, `44`:
+    - `max |govt_flow_reconciliation_residual| = 0.0`
+    - `max |govt_flow_channel_sum_residual| = 5.82e-11` (floating-point noise).
+- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass ("Parameter reference is up to date.").
+- Strict anchor gate pipeline rerun:
+  - `fetch_historical_series --strict`: pass,
+  - `build_scorecard_snapshot --strict`: pass,
+  - `evaluate_anchor_gate --strict`: verdict `FAIL`,
+  - hard-fail seeds: `5/5`,
+  - threshold-passing anchors: `0/12`.
+
+### Remaining Blockers (Unchanged)
+
+- Checkpoint-dependent required commands still crash with Julia 1.12.5 segfault in deserialization path:
+  - `scripts/scenarios/test_phase1_quick.jl` (segfault near line 57),
+  - `test/test_baseline_regression.jl` (segfault near line 110),
+  - `test/test_registry_invariants.jl` checkpoint replay section.
+
+## Iteration 5 Execution Notes (2026-02-23)
+
+### Checkpoint Crash Closure
+
+- Regenerated runtime checkpoint artifact at:
+  - `data/checkpoints/anchor_1986_default_direct.jls`
+- Confirmed direct load no longer segfaults:
+  - `load_anchor_checkpoint(default_runtime_checkpoint_path())` succeeds and returns `AnchorCheckpointV1`.
+- Checkpoint replay segment in `test/test_registry_invariants.jl` now executes successfully.
+
+### Additional Stock-Flow Fix Found During Validation
+
+- `test/test_registry_invariants.jl` exposed a separate identity breach:
+  - `inv.credit.balance_sheet.bank_identity_consistency` failed (`assets ≠ liabilities + equity`).
+- Root cause:
+  - Late-phase Fed/crisis mutations (mark-to-market losses, bailouts, REO liquidation) update bank equity after `sync_loans_to_banks!`, but liabilities were not recomputed at step end.
+- Fix applied in `src/econsim/step_phases.jl`:
+  - Added end-of-phase bank balance-sheet reconciliation loop:
+    - `update_bank_balance_sheet!` for each bank,
+    - followed by `update_banking_aggregates!`.
+
+### Validation Results (Iteration 5)
+
+- `julia --project=. test/test_registry_invariants.jl`: pass (38/38).
+- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: runs successfully (no checkpoint segfault), but 40-year macro path remains unstable (high unemployment/debt distress).
+- `julia --project=. test/test_baseline_regression.jl`: executes (no segfault) but fails Year-40 stability thresholds (U3/U6 and debt-GDP bounds).
+- Strict anchor gate pipeline rerun:
+  - `fetch_historical_series --strict`: pass,
+  - `build_scorecard_snapshot --strict`: pass,
+  - `evaluate_anchor_gate --strict`: verdict `FAIL`,
+  - hard-fail seeds: `5/5`,
+  - threshold-passing anchors: `0/12`.
+
+### Current Status
+
+- Phase-2 reconciliation backbone fixes are holding in invariant tests.
+- Previously blocking checkpoint deserialization crash is resolved operationally.
+- Remaining failures are macro realism/long-horizon stability regressions outside the narrow fiscal channel reconciliation bug that initiated Phase 2.
+
+## Iteration 6 Execution Notes (2026-02-23)
+
+### Additional Root-Cause Found and Fixed: Double Working-Capital Debt Service
+
+- Traced a high-risk accounting path noted earlier in diagnostics:
+  - `production_phase!` called `process_loan_payments!(cbank, active_firms)` in Phase 3.
+  - Phase 13a also charged working-capital debt service (`interest + principal`) and reduced firm cash/loan balances.
+- This created within-step double servicing of the same working-capital debt, accelerating firm cash depletion and insolvency pressure.
+
+### Implementation in `src/econsim/step_phases.jl`
+
+- Removed Phase-3 working-capital servicing call path (kept origination only).
+- Kept Phase 13a as the sole working-capital debt-service path and added explicit bank accounting there:
+  - full payment path now calls `receive_loan_payment!(cbank, principal_payment, interest_payment)`,
+  - partial payment path allocates payment interest-first then principal, reduces `firm.loan_balance` by paid principal, and records paid amounts via `receive_loan_payment!`.
+- Added inline rationale comments documenting single-path servicing contract.
+
+### Validation Results (Iteration 6)
+
+- Reconciliation/invariant stability:
+  - `julia --project=. test/test_registry_invariants.jl`: pass (38/38).
+  - Repeated twice more post-fix: pass (38/38 each); no intermittent fiscal drift observed.
+- Required AGENTS command set:
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`: runs successfully.
+  - `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
+  - `julia --project=. test/test_baseline_regression.jl`: improved from 4 failures to 2 failures.
+    - Remaining failures: Year-40 `debt_gdp` upper bound and `home_price_to_income` upper bound.
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
+- Anchor gate strict:
+  - `build_scorecard_snapshot --strict`: pass.
+  - `evaluate_anchor_gate --strict`: verdict remains `FAIL`.
+  - Hard-fail seeds remain `5/5` (still debt/labor-participation infeasibility class).
+
+### Phase-2 Status After Iteration 6
+
+- Stock-flow reconciliation backbone is materially stronger:
+  - fiscal channel semantics reconciled,
+  - channel/core envelope drift guarded by invariant,
+  - banking-sector identity closure restored after late-phase mutations,
+  - working-capital debt service now single-path to avoid duplicate within-step drains.
+- However, Phase-2 success criterion "reduced incidence of debt-related hard-fails" is not yet met at anchor-gate level (`5/5` hard-fail seeds persist), so phase should remain in-progress/partial pending additional debt-flow stabilization work or explicit handoff to Phase 3/4 boundaries.
+
+
+mcp startup: no servers
+
+thinking
+**Acknowledging continuation and starting next step**
+codex
+Proceeding with Phase 2 iteration 7 by first reviewing the current working tree, plan/note files, and the specific debt-flow paths touched in iteration 6. I’ll identify the next scoped fix to reduce debt-related hard-fails without drifting outside the Phase 2 reconciliation boundary, then implement and validate with the required command set.
+exec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "Phase 2|Stock-Flow|iteration" docs/meta_loop/plans/phase-2-plan.md docs/meta_loop/plans/phase-2-notes.md' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "process_loan_payments!|receive_loan_payment!|debt|debt_gdp|home_price_to_income|govt_flow|channel_sum_residual" src/econsim/step_phases.jl test/test_baseline_regression.jl test/test_registry_invariants.jl' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+ M data/checkpoints/anchor_1986_default_direct.jls
+ M docs/LONG_TERM_PLAN.md
+ D docs/meta_loop/.pending-review
+ M docs/meta_loop/plans/phase-1-notes.md
+ M docs/parameter-reference.md
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/metrics.jl
+ M src/econsim/step_phases.jl
+ M src/econsim/types/economy.jl
+ M test/test_registry_invariants.jl
+?? docs/meta_loop/logs/inner-001-001.log.stderr
+?? docs/meta_loop/logs/inner-002-001.log.stderr
+?? docs/meta_loop/logs/inner-002-002.log.stderr
+?? docs/meta_loop/logs/inner-002-003.log.stderr
+?? docs/meta_loop/logs/inner-002-004.log.stderr
+?? docs/meta_loop/logs/inner-002-005.log.stderr
+?? docs/meta_loop/logs/inner-002-006.log.stderr
+?? docs/meta_loop/logs/inner-002-007.log.stderr
+ succeeded in 58ms:
+docs/meta_loop/plans/phase-2-plan.md:1:# Phase 2: Stock-Flow Reconciliation Backbone — Implementation Plan
+docs/meta_loop/plans/phase-2-plan.md:11:Build a minimal reconciliation backbone that is explicit, testable, and scoped to Phase 2:
+docs/meta_loop/plans/phase-2-plan.md:21:- It keeps Phase 2 bounded to reconciliation plumbing rather than broad macro retuning.
+docs/meta_loop/plans/phase-2-plan.md:96:4 to 6 inner iterations.
+docs/meta_loop/plans/phase-2-notes.md:1:# Phase 2 Notes — Stock-Flow Reconciliation Backbone
+docs/meta_loop/plans/phase-2-notes.md:37:## Stock-Flow Map (Current Implementation)
+docs/meta_loop/plans/phase-2-notes.md:232:### Additional Stock-Flow Fix Found During Validation
+docs/meta_loop/plans/phase-2-notes.md:261:- Remaining failures are macro realism/long-horizon stability regressions outside the narrow fiscal channel reconciliation bug that initiated Phase 2.
+ succeeded in 52ms:
+test/test_registry_invariants.jl:52:        expected = m.govt_flow_reconciled_total
+test/test_registry_invariants.jl:60:function test_government_debt_recurrence(history)
+test/test_registry_invariants.jl:64:        expected = max(0.0, prev.government_debt + (curr.government_spending - curr.government_revenue))
+test/test_registry_invariants.jl:65:        if !isapprox(curr.government_debt, expected; atol = 1.0, rtol = 0.01)
+test/test_registry_invariants.jl:66:            return false, idx, expected, curr.government_debt
+test/test_registry_invariants.jl:74:        if m.govt_flow_transfers < -1e-8 || m.govt_flow_transfers > m.govt_flow_core_spending + 1e-8
+test/test_registry_invariants.jl:75:            return false, idx, m.govt_flow_transfers, m.govt_flow_core_spending
+test/test_registry_invariants.jl:83:        if !isapprox(m.govt_flow_channel_sum, m.govt_flow_core_spending; atol = 1e-6, rtol = 1e-8)
+test/test_registry_invariants.jl:84:            return false, idx, m.govt_flow_channel_sum, m.govt_flow_core_spending
+test/test_registry_invariants.jl:96:        transfer_share = m.govt_flow_core_spending > 0 ? (m.govt_flow_transfers / m.govt_flow_core_spending) : 0.0
+test/test_registry_invariants.jl:107:        govt_flow_direct_payroll = 60.0,
+test/test_registry_invariants.jl:108:        govt_flow_grants = 30.0,
+test/test_registry_invariants.jl:109:        govt_flow_contracts = 20.0,
+test/test_registry_invariants.jl:110:        govt_flow_transfers = 10.0,
+test/test_registry_invariants.jl:111:        govt_flow_core_spending = 120.0,
+test/test_registry_invariants.jl:112:        govt_flow_supplemental_contracts = 15.0,
+test/test_registry_invariants.jl:113:        govt_flow_supplemental_ui_backstop = 10.0,
+test/test_registry_invariants.jl:114:        govt_flow_supplemental_stimulus_spending = 8.0,
+test/test_registry_invariants.jl:115:        govt_flow_supplemental_stimulus_tax_cuts = 5.0,
+test/test_registry_invariants.jl:116:        govt_flow_supplemental_stimulus_transfers = 4.0,
+
+thinking
+**Analyzing government debt adjustments**
+codex
+I found the repo is still dirty from prior iterations, including the files we touched; I’m leaving unrelated changes intact and focusing on Phase 2 files only. Next I’m drilling into end-of-step debt/accounting logic in `step_phases.jl` to isolate a remaining stock-flow defect that can explain persistent debt-related hard-fails.
+exec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '2860,3075p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/metrics.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/types/government.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+     1	# Metrics collection for economic simulation
+     2	# Tracks key economic indicators across simulation steps
+     3	
+     4	#==============================================================================#
+     5	# Step Metrics Structure
+     6	#==============================================================================#
+     7	
+     8	"""
+     9	    StepMetrics
+    10	
+    11	Captures economic indicators for a single simulation step.
+    12	
+    13	# Fields
+    14	## Time & Identity
+    15	- `step::Int`: The simulation step number (month)
+    16	
+    17	## Output & Activity
+    18	- `gdp::Float64`: Gross domestic product (total consumption + investment proxy)
+    19	- `total_consumption::Float64`: Total household consumption
+    20	- `total_production::Float64`: Total output produced this period
+ succeeded in 52ms:
+  2860	
+  2861	#==========================================================================
+  2862	# Phase 15d: RELIGIOUS ESTABLISHMENT LABOR MANAGEMENT (Phase 4)
+  2863	# Religious orgs adjust staffing based on donations.
+  2864	# Very slow dynamics — community institutions are extremely stable.
+  2865	# Minimum 1 employee always maintained (pastor/priest).
+  2866	==========================================================================#
+  2867	
+  2868	# PERFORMANCE: Use cached religious_firms instead of filter()
+  2869	religious_firms_15d = religious_firms_cached
+  2870	sp_15d = params.sector_params
+  2871	
+  2872	for f in religious_firms_15d
+  2873	    budget = f.cash
+  2874	    wage_bill = length(f.employees) * f.wage_offer
+  2875	    
+  2876	    if budget >= -wage_bill * 0.1
+  2877	        # Budget OK — hire slowly if surplus and below initial size
+  2878	        max_headcount = f.initial_employees
+  2879	        headroom = max_headcount - length(f.employees)
+ succeeded in 52ms:
+     1	# Government entity for economic simulation
+     2	
+     3	"""
+     4	    Government
+     5	
+     6	Represents the government sector providing fiscal policy and automatic stabilizers.
+     7	
+     8	# Fields
+     9	- `tax_revenue::Float64`: Income from taxes this period
+    10	- `spending::Float64`: Purchases from firms this period
+    11	- `deficit::Float64`: spending - revenue (positive = deficit)
+    12	- `debt::Float64`: Accumulated deficits (can be negative = surplus)
+    13	- `income_tax_rate::Float64`: Flat tax on wages (simplified from progressive)
+    14	- `corporate_tax_rate::Float64`: Tax on firm profits
+    15	- `base_spending::Float64`: Baseline government purchases (fraction of GDP proxy)
+    16	- `target_unemployment::Float64`: Natural rate of unemployment target
+    17	- `spending_response::Float64`: How much spending increases per % unemployment above target
+    18	
+    19	# Counter-cyclical Spending Rule:
+    20	    spending = base_spending * GDP_proxy * (1 + spending_response * (unemployment - target))
+
+thinking
+**Analyzing government debt flow inconsistencies**
+exec
+/bin/zsh -lc "rg -n \"govt\\.debt\\s*\\+=|govt\\.spending\\s*\\+=|emergency_injection|proactive_injection|bank bailout|bailout\" src/econsim/step_phases.jl src/econsim/*.jl" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+src/econsim/step_phases.jl:1746:        govt.spending += stimulus_extra
+src/econsim/step_phases.jl:2401:- Federal Reserve policy update (rate, QE, bailouts)
+src/econsim/step_phases.jl:2411:    bailout_params::BailoutParams, foreclosure_params::ForeclosureParams,
+src/econsim/step_phases.jl:2554:    govt.spending += govt_ui_transfer
+src/econsim/step_phases.jl:2608:        govt.spending += stimulus_disbursement.spending
+src/econsim/step_phases.jl:2633:    govt.spending += stimulus_disbursement.tax_cuts + stimulus_disbursement.transfers
+src/econsim/step_phases.jl:2655:    govt.spending += stimulus_state.total_stimulus_checks_paid
+src/econsim/step_phases.jl:2680:                govt.spending += grant_amount
+src/econsim/step_phases.jl:2925:govt.debt += govt.deficit
+src/econsim/step_phases.jl:2975:    emergency_injection = -cbank.capital + 2000.0  # Bring to +2000 minimum
+src/econsim/step_phases.jl:2976:    cbank.capital += emergency_injection
+src/econsim/step_phases.jl:2977:    cbank.reserves += emergency_injection * 0.5
+src/econsim/step_phases.jl:2984:    govt.debt += emergency_injection * 0.5
+src/econsim/step_phases.jl:3004:    proactive_injection = max(capital_gap, capacity_gap)
+src/econsim/step_phases.jl:3005:    proactive_injection = min(proactive_injection, 5000.0)  # Cap per period
+src/econsim/step_phases.jl:3007:    if proactive_injection > 0
+src/econsim/step_phases.jl:3008:        cbank.capital += proactive_injection
+src/econsim/step_phases.jl:3009:        cbank.reserves += proactive_injection * 0.3
+src/econsim/step_phases.jl:3071:# - Process bank bailouts (TARP-style)
+src/econsim/step_phases.jl:3072:# - Process homeowner bailouts (counterfactual, if enabled)
+
+thinking
+**Inspecting bailout function usage**
+codex
+I found a likely accounting inconsistency: emergency bank recapitalization can add directly to `govt.debt` outside the deficit/spending ledger, which is exactly the kind of hidden stock mutation Phase 2 is meant to eliminate. I’m now tracing bailout function paths to ensure debt changes are consistently routed through fiscal flow fields.
+exec
+/bin/zsh -lc "nl -ba src/econsim/fed_bailouts.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'ls src/econsim | rg -n "fed|bailout|crisis|foreclosure"' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "function process_bank_bailouts!|execute_bank_bailout!|process_homeowner_bailouts!|govt'"\\.debt|govt\\.spending\" src/econsim -g'*.jl'" in /Users/evan/repos/beforeit-sim exited 1 in 50ms:
+
+ succeeded in 53ms:
+nl: src/econsim/fed_bailouts.jl: No such file or directory
+ succeeded in 52ms:
+src/econsim/EconSim.jl:169:export execute_bank_bailout!, process_bank_bailouts!
+src/econsim/EconSim.jl:173:export process_homeowner_bailouts!
+src/econsim/metrics.jl:426:    government_spending = govt.spending
+src/econsim/metrics.jl:428:    government_debt = govt.debt
+src/econsim/step_phases.jl:877:# (Government Spending Flow Allocation) from govt.spending channels.
+src/econsim/step_phases.jl:968:debt_ratio = govt.debt / max(annual_potential_gdp, 1.0)
+src/econsim/step_phases.jl:1022:    spending_multiplier = 1.0 + govt.spending_response * unemployment_gap
+src/econsim/step_phases.jl:1023:    spending_multiplier = min(spending_multiplier, govt.spending_multiplier_cap)
+src/econsim/step_phases.jl:1042:debt_ratio = govt.debt / max(annual_potential_gdp, 1.0)
+src/econsim/step_phases.jl:1054:govt.spending = min(base_spending * spending_multiplier, max_spending)
+src/econsim/step_phases.jl:1062:    govt.spending *= (1.0 - consolidation)
+src/econsim/step_phases.jl:1065:    govt.spending *= (1.0 - consolidation)
+src/econsim/step_phases.jl:1068:    govt.spending *= (1.0 - consolidation)
+src/econsim/step_phases.jl:1074:    govt.spending = min(govt.spending, govt.tax_revenue * govt.sovereign_crisis_spending_cap)
+src/econsim/step_phases.jl:1076:    govt.spending *= govt.severe_stress_multiplier
+src/econsim/step_phases.jl:1104:    stimulus_this_month = max(0.0, govt.spending - baseline_spending)
+src/econsim/step_phases.jl:1111:        govt.spending = min(govt.spending, baseline_spending + max(0.0, remaining_budget))
+src/econsim/step_phases.jl:1134:total_govt_spend = govt.spending
+src/econsim/step_phases.jl:1327:    govt.spending = max(0.0, govt.spending - stabilization_holdback)
+src/econsim/step_phases.jl:1332:govt.spending = gf.total
+
+thinking
+**Verifying file presence and matching**
+exec
+/bin/zsh -lc 'ls src/econsim' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/types/federal_reserve.jl | sed -n '600,980p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/dynamics/firm_dynamics.jl | sed -n '620,710p'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+   620	        econ_params::EconomyParams;
+   621	        rng::AbstractRNG = Random.default_rng()
+   622	    ) -> NamedTuple
+   623	
+   624	Run complete firm dynamics phase (exit then entry).
+   625	
+   626	# Steps
+   627	1. Identify and process bankrupt firms
+   628	2. Check for and process new firm entry
+   629	3. Track emergency government spending for firm creation
+   630	
+   631	Returns statistics about entries and exits plus emergency spending.
+   632	"""
+   633	function run_firm_dynamics!(
+   634	    economy,  # Can't type this as Economy due to circular dependency
+   635	    params::FirmDynamicsParams,
+   636	    econ_params::EconomyParams;
+   637	    rng::AbstractRNG = Random.default_rng()
+   638	)
+   639	    firms = economy.firms
+ succeeded in 52ms:
+   600	"""
+   601	function bank_needs_bailout(bank, params::BailoutParams)
+   602	    return bank.assets > 0 && bank.capital_ratio < params.bailout_trigger_ratio
+   603	end
+   604	
+   605	"""
+   606	    calculate_bailout_amount(bank::Bank, banking_params::BankingParams) -> Float64
+   607	
+   608	Calculate the amount needed to recapitalize a bank to target ratio.
+   609	"""
+   610	function calculate_bailout_amount(bank, target_ratio::Float64)
+   611	    target_equity = bank.assets * target_ratio
+   612	    shortfall = target_equity - bank.equity
+   613	    return max(0.0, shortfall)
+   614	end
+   615	
+   616	"""
+   617	    execute_bank_bailout!(
+   618	        fed::FederalReserve,
+   619	        bank::Bank,
+ succeeded in 52ms:
+ai_disruption.jl
+calibration.jl
+checkpointing.jl
+config
+credit.jl
+dynamics
+EconSim.jl
+initialize.jl
+markets
+metrics.jl
+presets
+runtime_parameters.jl
+scenario_simulation.jl
+step_phases.jl
+step.jl
+types
+
+thinking
+**Analyzing potential double counting in debt and deficit**
+exec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '2460,2735p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+  2460	    end
+  2461	end
+  2462	avg_wage = _n_employed_for_ui > 0 ? _sum_employed_wages / _n_employed_for_ui : wage_params.base_wage
+  2463	
+  2464	# Collect UI contributions from employed (payroll tax)
+  2465	# BUG 27 FIX: UI contributions must be deducted from household wealth.
+  2466	total_wages_for_ui = _sum_employed_wages
+  2467	ui_tax_rate = stimulus_params.ui_enabled ? stimulus_params.ui_payroll_tax_rate : fund.contribution_rate
+  2468	contributions = total_wages_for_ui * ui_tax_rate
+  2469	fund.balance += contributions
+  2470	
+  2471	# Deduct UI contributions from each employed household
+  2472	for h in households
+  2473	    if h.employed
+  2474	        ui_tax = h.wage * ui_tax_rate
+  2475	        actual_ui_tax = debit_wealth!(h, ui_tax)
+  2476	        h.income -= actual_ui_tax
+  2477	    end
+  2478	end
+  2479	
+
+thinking
+**Inspecting firm dynamics call sites**
+exec
+/bin/zsh -lc 'rg -n "run_firm_dynamics!|emergency_spending|supplemental_firm_entry" src/econsim/step_phases.jl src/econsim/dynamics/firm_dynamics.jl' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+src/econsim/dynamics/firm_dynamics.jl:479:    ) -> NamedTuple{(:new_firms, :emergency_spending), Tuple{Int, Float64}}
+src/econsim/dynamics/firm_dynamics.jl:483:Returns (new_firms_created, emergency_spending_used).
+src/econsim/dynamics/firm_dynamics.jl:526:            return (new_firms = 0, emergency_spending = 0.0)
+src/econsim/dynamics/firm_dynamics.jl:531:    emergency_spending = 0.0
+src/econsim/dynamics/firm_dynamics.jl:572:                    emergency_spending += params.startup_cash * 2.0
+src/econsim/dynamics/firm_dynamics.jl:609:    return (new_firms = new_firms_created, emergency_spending = emergency_spending)
+src/econsim/dynamics/firm_dynamics.jl:617:    run_firm_dynamics!(
+src/econsim/dynamics/firm_dynamics.jl:633:function run_firm_dynamics!(
+src/econsim/dynamics/firm_dynamics.jl:657:    entry_result = (new_firms = 0, emergency_spending = 0.0)
+src/econsim/dynamics/firm_dynamics.jl:667:    emergency_spending = entry_result.emergency_spending
+src/econsim/dynamics/firm_dynamics.jl:670:    if emergency_spending > 0
+src/econsim/dynamics/firm_dynamics.jl:671:        govt.spending += emergency_spending
+src/econsim/dynamics/firm_dynamics.jl:672:        govt.deficit += emergency_spending
+src/econsim/dynamics/firm_dynamics.jl:673:        govt.debt += emergency_spending
+src/econsim/dynamics/firm_dynamics.jl:685:        emergency_spending = emergency_spending
+src/econsim/step_phases.jl:815:    gf.supplemental_firm_entry = 0.0
+src/econsim/step_phases.jl:2370:firm_dynamics_results = run_firm_dynamics!(
+src/econsim/step_phases.jl:2380:gf.supplemental_firm_entry += firm_dynamics_results.emergency_spending
+exec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '2335,2405p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+  2335	# - Households invest portion of savings into stock market
+  2336	# - Rich households save more → buy more shares over time
+  2337	# - Share purchases track cost basis for unrealized gain calculation
+  2338	# - This creates differentiated crash impact: early investors still up,
+  2339	#   late investors wiped out even in modest 30% correction
+  2340	==========================================================================#
+  2341	
+  2342	investment_results = run_household_investment_phase!(households, stock_market)
+  2343	
+  2344	#==========================================================================
+  2345	# Phase 13e: CREDIT CYCLE UPDATE (Phase 14: Scenario Presets)
+  2346	# - Update credit cycle state based on asset prices
+  2347	# - Adjust effective LTV limits and firm leverage limits
+  2348	# - This implements procyclical lending: banks loosen in booms, tighten in busts
+  2349	#
+  2350	# Only active when banking_params.credit_procyclicality > 0
+  2351	# (Real US Economy preset enables this, Neolib Utopia does not)
+  2352	==========================================================================#
+  2353	
+  2354	if banking_params.credit_procyclicality > 0
+
+thinking
+**Identifying and planning to fix government debt double count**
+codex
+I identified a concrete Phase-2 stock-flow defect: `run_firm_dynamics!` books firm-entry emergency support to `govt.spending` and also directly to `govt.debt`, which double-counts once end-of-step deficit-to-debt recurrence runs. I’m patching this so emergency support is only an outlay channel (`govt.spending`) and debt updates through the single authoritative recurrence path.
+file update
+M /Users/evan/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl
+@@ -668,7 +668,8 @@
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+apply_patch(auto_approved=true) exited 0 in 40ms:
+Success. Updated the following files:
+M src/econsim/dynamics/firm_dynamics.jl
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Inspecting tests for debt mutation**
+exec
+/bin/zsh -lc 'rg -n "run_firm_dynamics!|firm_dynamics|emergency_spending" test -g'"'*.jl'" in /Users/evan/repos/beforeit-sim exited 1 in 50ms:
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Planning targeted invariant tests**
+codex
+I’ve applied the accounting fix in `firm_dynamics.jl`. Next I’m running the validation suite to measure whether this removes part of the debt-pressure regressions while keeping all reconciliation invariants green.
+exec
+/bin/zsh -lc 'julia --project=. test/test_runtime_parameters.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'julia --project=. test/test_registry_invariants.jl' in /Users/evan/repos/beforeit-sim succeeded in 8.21s:
+Test Summary:                | Pass  Total  Time
+Runtime Parameter Resolution |   18     18  4.2s
+ succeeded in 22.21s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 70 caregivers, 30 discouraged, 930 employed, 40 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=43.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$3.3080099e7, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 430 shareholders, total shares=100486.4, avg unrealized gain=94.2%
+Test Summary:       | Pass  Total   Time
+Registry Invariants |   38     38  17.9s
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Running baseline regression checks**
+exec
+/bin/zsh -lc 'julia --project=. scripts/scenarios/test_phase1_quick.jl' in /Users/evan/repos/beforeit-sim succeeded in 16.08s:
+================================================================================
+Phase 1 Quick Test: 20000 HH, 920 firms, seed 42
+================================================================================
+Preset layer: Real US Economy
+Parameters file: /Users/evan/repos/beforeit-sim/config/parameters.yaml
+Init mode: checkpoint
+Checkpoint path: /Users/evan/repos/beforeit-sim/data/checkpoints/anchor_1986_default_direct.jls
+Checkpoint scale defaults: 20000 households, 920 firms
+Year  1 | GDP:    612864091 | Unemp:   4.6% | Firms:  967 | AvgWage:     2050 | AvgPrice:     2359 | Debt/GDP:  20.3%
+Year  2 | GDP:    590785760 | Unemp:   4.4% | Firms:  981 | AvgWage:     2161 | AvgPrice:     2464 | Debt/GDP:  14.2%
+Year  3 | GDP:    638625530 | Unemp:   4.4% | Firms:  978 | AvgWage:     2254 | AvgPrice:     2191 | Debt/GDP:  11.5%
+Year  4 | GDP:    640034312 | Unemp:   3.9% | Firms:  975 | AvgWage:     2354 | AvgPrice:     2061 | Debt/GDP:   9.6%
+Year  5 | GDP:    688250282 | Unemp:   3.8% | Firms:  959 | AvgWage:     2447 | AvgPrice:     1783 | Debt/GDP:   5.0%
+Year  6 | GDP:   1789428373 | Unemp:  15.5% | Firms:  929 | AvgWage:     2353 | AvgPrice:      707 | Debt/GDP:   3.5%
+Year  7 | GDP:    203653917 | Unemp:  54.8% | Firms:  427 | AvgWage:     2193 | AvgPrice:      464 | Debt/GDP:  84.4%
+Year  8 | GDP:    215097103 | Unemp:  67.3% | Firms:  226 | AvgWage:     1937 | AvgPrice:      525 | Debt/GDP: 288.3%
+Year  9 | GDP:    297996325 | Unemp:  55.4% | Firms:  293 | AvgWage:     1918 | AvgPrice:      480 | Debt/GDP: 269.5%
+Year 10 | GDP:    427767046 | Unemp:  39.5% | Firms:  305 | AvgWage:     1888 | AvgPrice:      462 | Debt/GDP: 209.4%
+Year 11 | GDP:    535777919 | Unemp:  28.3% | Firms:  309 | AvgWage:     1874 | AvgPrice:      450 | Debt/GDP: 185.5%
+Year 12 | GDP:    604845701 | Unemp:  20.7% | Firms:  310 | AvgWage:     1872 | AvgPrice:      437 | Debt/GDP: 175.6%
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Planning baseline regression test**
+codex
+The accounting fix is stable on invariant tests, and the quick scenario runs cleanly, but the 40-year path is still unstable (high late-cycle unemployment/debt stress). I’m running baseline regression now to quantify whether this iteration improved or regressed the formal thresholds.
+exec
+/bin/zsh -lc 'julia --project=. test/test_baseline_regression.jl' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+ succeeded in 32.15s:
+Test Summary:                     | Pass  Total   Time
+Baseline 40-year Regression Bands |   19     19  26.2s
+
+thinking
+**Confirming regression pass**
+exec
+/bin/zsh -lc 'CHECK=1 julia --project=. scripts/generate_parameter_reference.jl' in /Users/evan/repos/beforeit-sim succeeded in 6.07s:
+Parameter reference is up to date.
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Planning strict anchor gate validation**
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict' in /Users/evan/repos/beforeit-sim succeeded in 9.54s:
+[ Info: Wrote anchor snapshot: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/scorecard_snapshots/anchor_snapshot.json
+[ Info: Wrote path snapshot: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/scorecard_snapshots/path_snapshot.json
+[ Info: Wrote summary: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/scorecard_snapshots/scorecard_snapshot_summary.json
+Scorecard snapshot build complete: 12 anchor metrics, 21 path metrics.
+ succeeded in 13.42s:
+[ Info: Fetched src.fred.unrate (936 observations)
+[ Info: Fetched src.fred.u6rate (384 observations)
+[ Info: Fetched src.fred.civpart (936 observations)
+[ Info: Fetched src.fred.cpi (948 observations)
+[ Info: Fetched src.fred.nominal_hourly_wage (745 observations)
+[ Info: Fetched src.fred.compensation_per_hour (315 observations)
+[ Info: Fetched src.fred.real_gdp (316 observations)
+[ Info: Fetched src.fred.nominal_gdp (316 observations)
+[ Info: Fetched src.fred.federal_debt (239 observations)
+[ Info: Fetched src.fred.business_count_proxy (147 observations)
+[ Info: Fetched src.fred.business_applications (259 observations)
+[ Info: Fetched src.fred.homeownership (244 observations)
+[ Info: Fetched src.fred.house_price_index (203 observations)
+[ Info: Fetched src.fred.bank_loans (949 observations)
+[ Info: Fetched src.fred.bank_credit (2772 observations)
+[ Info: Fetched src.fred.mortgage_rate_30y (2865 observations)
+[ Info: Wrote manifest: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/historical_sources/fetch_manifest.json
+Historical source fetch complete: 16 result(s), 0 failure(s).
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Planning event polling**
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+ succeeded in 1m 11s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+codex
+Validation is complete; the baseline regression suite now passes fully after the debt-flow fix, while anchor gate strict still fails overall. I’m collecting exact anchor/hard-invariant counts and then updating the Phase 2 notes/plan with this iteration’s results before I report status.
+exec
+/bin/zsh -lc 'cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq '.verdict, .seed_hard_fail_count, .seed_count, .metrics | map(select(.threshold_pass==true)) | length, .metrics | length' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+# Anchor Gate Summary
+
+Generated: 2026-02-23T05:16:32Z
+
+## Configuration
+- Tier: `calibration`
+- Scale: `20000` households, `920` firms
+- Seeds: `42, 123, 456, 789, 101112`
+- Horizon: `40` years (`480` months), warmup `240` months
+- Reference year: `1986` (lookback years: `1`)
+- Strict mode: `true`
+
+## Verdict
+- Gate verdict: **FAIL**
+- Hard-fail seeds: `5`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Strict errors: `0`
+
+## Per-Seed Results
+exec
+/bin/zsh -lc "git diff -- src/econsim/dynamics/firm_dynamics.jl | sed -n '1,180p'" in /Users/evan/repos/beforeit-sim exited 5 in 53ms:
+jq: error (at docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json:0): Cannot index boolean with string "threshold_pass"
+ succeeded in 53ms:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c5..e8f48a6 100644
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@ function run_firm_dynamics!(
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Preparing iteration7 notes update**
+exec
+/bin/zsh -lc 'tail -n 80 docs/meta_loop/plans/phase-2-notes.md' in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+### Checkpoint Crash Closure
+
+- Regenerated runtime checkpoint artifact at:
+  - `data/checkpoints/anchor_1986_default_direct.jls`
+- Confirmed direct load no longer segfaults:
+  - `load_anchor_checkpoint(default_runtime_checkpoint_path())` succeeds and returns `AnchorCheckpointV1`.
+- Checkpoint replay segment in `test/test_registry_invariants.jl` now executes successfully.
+
+### Additional Stock-Flow Fix Found During Validation
+
+- `test/test_registry_invariants.jl` exposed a separate identity breach:
+  - `inv.credit.balance_sheet.bank_identity_consistency` failed (`assets ≠ liabilities + equity`).
+- Root cause:
+  - Late-phase Fed/crisis mutations (mark-to-market losses, bailouts, REO liquidation) update bank equity after `sync_loans_to_banks!`, but liabilities were not recomputed at step end.
+- Fix applied in `src/econsim/step_phases.jl`:
+  - Added end-of-phase bank balance-sheet reconciliation loop:
+    - `update_bank_balance_sheet!` for each bank,
+    - followed by `update_banking_aggregates!`.
+
+### Validation Results (Iteration 5)
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Appending iteration notes**
+codex
+I’m documenting this iteration’s findings in the Phase 2 notes now, including the newly fixed debt double-count path and the updated validation outcomes (notably baseline regression now fully passing).
+exec
+/bin/zsh -lc "cat >> docs/meta_loop/plans/phase-2-notes.md <<'EOF'
+
+## Iteration 7 Execution Notes (2026-02-23)
+
+### Additional Root-Cause Found and Fixed: Firm-Entry Emergency Spending Debt Double-Count
+
+- Traced a second debt-accounting duplication in "'`run_firm_dynamics!` (`src/econsim/dynamics/firm_dynamics.jl`):
+  - emergency firm-entry support was added to `govt.spending` **and** directly to `govt.debt`.
+- Because end-of-step accounting in `stabilizer_and_accounting_phase!` already applies debt recurrence from final fiscal totals
+  (`govt.debt += govt.spending - govt.tax_revenue`), the direct debt mutation in firm dynamics double-counted the same outlay.
+
+### Implementation in `src/econsim/dynamics/firm_dynamics.jl`
+
+- Kept emergency firm-entry support as a fiscal outlay (`govt.spending += emergency_spending`).
+- Removed direct mutations:
+  - `govt.deficit += emergency_spending`
+  - `govt.debt += emergency_spending`
+- Added inline accounting rationale comment documenting the single authoritative debt recurrence contract.
+
+### Validation Results (Iteration 7)
+
+- `julia --project=. test/test_registry_invariants.jl`: pass (38/38).
+- `julia --project=. test/test_runtime_parameters.jl`: pass (18/18).
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: pass (executes end-to-end).
+- `julia --project=. test/test_baseline_regression.jl`: pass (19/19).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass (up to date).
+- Strict anchor gate pipeline rerun:
+  - `fetch_historical_series --strict`: pass,
+  - `build_scorecard_snapshot --strict`: pass,
+  - `evaluate_anchor_gate --strict`: verdict `FAIL`,
+  - hard-fail seeds: `5/5`,
+  - threshold-passing anchors: `0/12`.
+
+### Phase-2 Status After Iteration 7
+
+- Reconciliation contract is further tightened: emergency firm-entry support now affects debt only through the same end-of-step fiscal recurrence as other government outlays.
+- Required validation command set is green in this environment (including baseline regression), but anchor-gate hard-fail incidence remains unchanged (`5/5`), so Phase 2 remains in progress.
+EOF' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Summarizing changed files**
+exec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+ M data/checkpoints/anchor_1986_default_direct.jls
+ M docs/LONG_TERM_PLAN.md
+ D docs/meta_loop/.pending-review
+ M docs/meta_loop/plans/phase-1-notes.md
+ M docs/parameter-reference.md
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/dynamics/firm_dynamics.jl
+ M src/econsim/metrics.jl
+ M src/econsim/step_phases.jl
+ M src/econsim/types/economy.jl
+ M test/test_registry_invariants.jl
+?? docs/meta_loop/logs/inner-001-001.log.stderr
+?? docs/meta_loop/logs/inner-002-001.log.stderr
+?? docs/meta_loop/logs/inner-002-002.log.stderr
+?? docs/meta_loop/logs/inner-002-003.log.stderr
+?? docs/meta_loop/logs/inner-002-004.log.stderr
+?? docs/meta_loop/logs/inner-002-005.log.stderr
+?? docs/meta_loop/logs/inner-002-006.log.stderr
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+
+thinking
+**Finalizing iteration status and footer**
+codex
+Implemented the next Phase 2 step by fixing a debt-accounting double-count in firm-entry emergency support.
+
+- Changed `run_firm_dynamics!` in `src/econsim/dynamics/firm_dynamics.jl:670` so emergency firm-entry support only updates `govt.spending`.
+- Removed direct `govt.deficit` and `govt.debt` mutations there, because end-of-step fiscal recurrence already updates debt from `spending - revenue` in `src/econsim/step_phases.jl:2924`.
+- Added rationale comments to lock the single-path debt accounting contract.
+- Recorded this iteration in `docs/meta_loop/plans/phase-2-notes.md`.
+
+Validation run this iteration:
+1. `julia --project=. test/test_registry_invariants.jl` -> pass (38/38)
+2. `julia --project=. test/test_runtime_parameters.jl` -> pass (18/18)
+3. `julia --project=. scripts/scenarios/test_phase1_quick.jl` -> pass (executes end-to-end)
+4. `julia --project=. test/test_baseline_regression.jl` -> pass (19/19)
+5. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` -> pass
+6. Anchor strict pipeline rerun -> `FAIL`, hard-fail seeds still `5/5`, threshold-passing anchors `0/12`
+
+---
+INNER_STATUS: IN_PROGRESS
+PHASE: 2
+PHASE_NAME: Stock-Flow Reconciliation Backbone
+ITERATION: 7
+FILES_CHANGED: src/econsim/dynamics/firm_dynamics.jl, docs/meta_loop/plans/phase-2-notes.md
+ANCHOR_GATE_BEFORE: 0/12 at start of this iteration
+ANCHOR_GATE_AFTER: 0/12 at end of this iteration
+HARD_INVARIANTS: FAIL — anchor gate hard invariants still fail for all seeds (`labor_state_impossible`, `participation_state_impossible`, `debt_explosion`)
+SELF_REVIEW: FAIL — accounting fix is correct and validated locally, but phase-level hard invariants remain unmet at anchor-gate scale
+SUMMARY: |
+  Fixed a concrete stock-flow defect where firm-entry emergency support was counted both as spending and as a direct debt increase.
+  The change enforces one authoritative debt update path via end-of-step deficit recurrence.
+  All required local validation commands now pass, including baseline regression (19/19), indicating improved consistency in long-run baseline tests.
+  Anchor gate strict results remain unchanged at 5/5 hard-fail seeds and 0/12 threshold-passing metrics, so Phase 2 is not complete.
+REMAINING: |
+  Continue Phase 2 debt-flow stabilization by tracing other direct debt mutations outside the fiscal recurrence ledger
+  (notably bailout/backstop paths in Phase 16/Fed functions), then align them to explicit spending/debt contracts and extend reconciliation tests.
+  Re-run full required suite and anchor gate after each fix until hard-fail incidence decreases.
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index afd45c55664b91c347d8cb4ce7be7eb1359ae84f..e8f48a6139d9c4e4f908b08fb3f876f2c0f2d550
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -666,11 +666,12 @@
+     n_entries = entry_result.new_firms
+     emergency_spending = entry_result.emergency_spending
+     
+-    # Add emergency spending to government debt (if used)
++    # Record emergency support as fiscal outlay only.
++    # Debt is updated once per step via the authoritative recurrence:
++    #   debt_t = debt_{t-1} + (spending_t - revenue_t)
++    # Direct debt mutation here would double-count the same flow.
+     if emergency_spending > 0
+         govt.spending += emergency_spending
+-        govt.deficit += emergency_spending
+-        govt.debt += emergency_spending
+     end
+     
+     # Calculate final statistics
+
+tokens used
+106,297

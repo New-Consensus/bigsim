@@ -49,8 +49,8 @@ end
 
 function test_gov_spending_flow_reconciliation(history)
     for (idx, m) in enumerate(history)
-        expected = m.govt_flow_direct_payroll + m.govt_flow_grants + m.govt_flow_contracts + m.govt_flow_transfers
-        if !isapprox(expected, m.government_spending; atol = 1.0, rtol = 0.10)
+        expected = m.govt_flow_reconciled_total
+        if !isapprox(expected, m.government_spending; atol = 1e-6, rtol = 1e-8)
             return false, idx, expected, m.government_spending
         end
     end
@@ -71,8 +71,17 @@ end
 
 function test_stabilizer_transfer_reconciliation(history)
     for (idx, m) in enumerate(history)
-        if m.govt_flow_transfers < -1e-8 || m.govt_flow_transfers > m.government_spending + 1e-8
-            return false, idx, m.govt_flow_transfers, m.government_spending
+        if m.govt_flow_transfers < -1e-8 || m.govt_flow_transfers > m.govt_flow_core_spending + 1e-8
+            return false, idx, m.govt_flow_transfers, m.govt_flow_core_spending
+        end
+    end
+    return true, 0, 0.0, 0.0
+end
+
+function test_gov_flow_channel_sum_alignment(history)
+    for (idx, m) in enumerate(history)
+        if !isapprox(m.govt_flow_channel_sum, m.govt_flow_core_spending; atol = 1e-6, rtol = 1e-8)
+            return false, idx, m.govt_flow_channel_sum, m.govt_flow_core_spending
         end
     end
     return true, 0, 0.0, 0.0
@@ -84,12 +93,37 @@ function test_stabilizer_multiplier_bounds(history, max_transfer_uplift::Float64
     lower = 0.0
     upper = 1.0 + max_transfer_uplift
     for (idx, m) in enumerate(history)
-        transfer_share = m.government_spending > 0 ? (m.govt_flow_transfers / m.government_spending) : 0.0
+        transfer_share = m.govt_flow_core_spending > 0 ? (m.govt_flow_transfers / m.govt_flow_core_spending) : 0.0
         if transfer_share < lower - 1e-10 || transfer_share > upper + 1e-6
             return false, idx, transfer_share, lower, upper
         end
     end
     return true, 0, 0.0, lower, upper
+end
+
+function test_gov_spending_flow_semantic_decomposition()
+    metrics = StepMetrics(
+        government_spending = 165.0,
+        govt_flow_direct_payroll = 60.0,
+        govt_flow_grants = 30.0,
+        govt_flow_contracts = 20.0,
+        govt_flow_transfers = 10.0,
+        govt_flow_core_spending = 120.0,
+        govt_flow_supplemental_contracts = 15.0,
+        govt_flow_supplemental_ui_backstop = 10.0,
+        govt_flow_supplemental_stimulus_spending = 8.0,
+        govt_flow_supplemental_stimulus_tax_cuts = 5.0,
+        govt_flow_supplemental_stimulus_transfers = 4.0,
+        govt_flow_supplemental_stimulus_checks = 2.0,
+        govt_flow_supplemental_ppp = 1.0,
+        govt_flow_supplemental_firm_entry = 0.0,
+        govt_flow_supplemental_total = 45.0,
+        govt_flow_reconciled_total = 165.0,
+        govt_flow_reconciliation_residual = 0.0,
+    )
+
+    ok, _, expected, actual = test_gov_spending_flow_reconciliation([metrics])
+    return ok, expected, actual
 end
 
 function test_household_wealth_non_negative(economy)
@@ -295,6 +329,12 @@ end
             @info "Flow reconciliation failure" flow_idx flow_expected flow_actual
         end
 
+        ok_semantic, semantic_expected, semantic_actual = test_gov_spending_flow_semantic_decomposition()
+        @test ok_semantic
+        if !ok_semantic
+            @info "Semantic decomposition failure" semantic_expected semantic_actual
+        end
+
         ok_debt, debt_idx, debt_expected, debt_actual = test_government_debt_recurrence(history)
         @test ok_debt
 
@@ -307,6 +347,12 @@ end
 
         if !ok_stabilizer_flow
             @info "Stabilizer transfer reconciliation failure" stabilizer_flow_idx stabilizer_transfers stabilizer_spending
+        end
+
+        ok_channel_sum, channel_sum_idx, channel_sum_value, channel_core_value = test_gov_flow_channel_sum_alignment(history)
+        @test ok_channel_sum
+        if !ok_channel_sum
+            @info "Government channel/core mismatch" channel_sum_idx channel_sum_value channel_core_value
         end
 
         max_transfer_uplift = runtime.step_kwargs.fiscal_labor_stabilizer_params.max_transfer_uplift

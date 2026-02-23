@@ -144,6 +144,11 @@ const RUNTIME_RANGE_CONSTRAINTS = Dict{String, NamedTuple{(:min, :max), Tuple{Un
     "labor_force.discouraged_to_unemployed_base" => (min = 0.0, max = 1.0),
     "labor_force.discouraged_to_unemployed_boom" => (min = 0.0, max = 1.0),
     "labor_force.discouraged_to_unemployed_random" => (min = 0.0, max = 1.0),
+    "labor_force.feasible_lfpr_floor" => (min = 0.0, max = 1.0),
+    "labor_force.feasible_lfpr_floor_emergency" => (min = 0.0, max = 1.0),
+    "labor_force.feasible_lfpr_ceiling" => (min = 0.0, max = 1.0),
+    "labor_force.feasible_u3_ceiling" => (min = 0.0, max = 1.0),
+    "labor_force.feasibility_feedback_gain" => (min = 0.0, max = 100.0),
     "labor_force.max_layoff_rate" => (min = 0.0, max = 1.0),
     "labor_force.contractor_layoff_dampening" => (min = 0.0, max = 1.0),
     "fiscal_labor_stabilizer.u3_target" => (min = 0.0, max = 1.0),
@@ -236,6 +241,18 @@ function _validate_cross_field_constraints!(param_map::Dict{Symbol, Any})
     if stabilizer.debt_brake_full <= stabilizer.debt_brake_start
         throw(ArgumentError(
             "fiscal_labor_stabilizer.debt_brake_full must exceed debt_brake_start; got $(stabilizer.debt_brake_full) <= $(stabilizer.debt_brake_start)."
+        ))
+    end
+
+    labor = param_map[:labor_force_params]
+    if labor.feasible_lfpr_floor_emergency > labor.feasible_lfpr_floor
+        throw(ArgumentError(
+            "labor_force.feasible_lfpr_floor_emergency must be <= feasible_lfpr_floor; got $(labor.feasible_lfpr_floor_emergency) > $(labor.feasible_lfpr_floor)."
+        ))
+    end
+    if labor.feasible_lfpr_floor > labor.feasible_lfpr_ceiling
+        throw(ArgumentError(
+            "labor_force.feasible_lfpr_floor must be <= feasible_lfpr_ceiling; got $(labor.feasible_lfpr_floor) > $(labor.feasible_lfpr_ceiling)."
         ))
     end
 end

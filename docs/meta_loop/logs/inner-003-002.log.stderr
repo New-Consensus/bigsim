@@ -1,0 +1,1859 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c88ca-762b-7fd0-ba82-b597a59de695
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\n  Phase 1 is complete. The hard-invariant contract unification is solid — shared evaluator, 
+  artifact integration, contract drift validation, and comprehensive test coverage are all in place.
+  Well done. Mark Phase 1 as complete in current-state.json and the long-term plan.
+
+  Now execute Phase 2: Stock-Flow Reconciliation Backbone.
+
+  Start by deeply reading the stock-flow accounting paths in the simulator. Key areas to understand:
+  - `src/econsim/step_phases.jl` — the main simulation loop, especially how money moves between agents
+  - `src/econsim/credit.jl` — lending flows
+  - `src/econsim/types/` — balance sheet structures for households, firms, government, banks
+  - `src/econsim/metrics.jl` — how flows are currently measured
+  - `test/test_registry_invariants.jl` — the existing fiscal reconciliation checks (including the 
+    intermittent `government_channel_reconciliation` failure that appeared in Phase 1 iterations)
+
+  Take notes on how money is created, destroyed, and transferred between sectors at each step.
+  Identify where stock-flow closure is currently checked vs. where it's assumed but unverified.
+
+  Then write a detailed implementation plan to `docs/meta_loop/plans/phase-2-plan.md`.
+  After the plan is written and before executing, run the anchor gate once to capture a clean 
+  pre-Phase-2 baseline.
+
+  Important: The intermittent `government_channel_reconciliation` failure in test_registry_invariants.jl 
+  is likely a real (if small) stock-flow leak — this is exactly the kind of thing Phase 2 should 
+  diagnose and fix. Don't dismiss it as noise.
+
+## Iteration Context\n\n- Phase: 2
+- Inner iteration: 2 of 8
+- Outer iteration: 3
+
+mcp startup: no servers
+
+thinking
+**Clarifying step sequencing and inspecting files**
+codex
+I’m starting with the mandatory understanding pass only: I’ll read the core accounting paths and existing invariant tests, then write phase notes before making any edits. I’ll begin by scanning the specified files and current phase-tracking docs.
+exec
+/bin/zsh -lc "pwd && ls -la && rg --files AGENTS.md docs/LONG_TERM_PLAN.md docs/meta_loop test/test_registry_invariants.jl src/econsim/{step_phases.jl,credit.jl,metrics.jl} src/econsim/types | sed 's#"'^#- #'"'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+/Users/evan/repos/beforeit-sim
+total 768
+drwxr-xr-x  31 evan  staff     992 Feb 22 22:03 .
+drwxr-xr-x   5 evan  staff     160 Feb 21 21:51 ..
+drwxr-xr-x   6 evan  staff     192 Feb 21 21:51 .archive
+drwxr-xr-x  15 evan  staff     480 Feb 22 22:38 .git
+drwxr-xr-x   3 evan  staff      96 Feb 21 21:51 .github
+-rw-r--r--   1 evan  staff     620 Feb 21 21:51 .gitignore
+-rw-r--r--   1 evan  staff    6563 Feb 21 21:51 AGENTS.md
+-rw-r--r--   1 evan  staff  118542 Feb 21 21:51 bun.lock
+-rw-r--r--   1 evan  staff    5843 Feb 21 21:51 claude.md
+drwxr-xr-x   6 evan  staff     192 Feb 21 21:51 cloud
+drwxr-xr-x   9 evan  staff     288 Feb 21 21:51 config
+drwxr-xr-x  18 evan  staff     576 Feb 21 21:51 dashboard
+drwxr-xr-x   5 evan  staff     160 Feb 21 21:51 data
+drwxr-xr-x  32 evan  staff    1024 Feb 22 20:07 docs
+-rw-r--r--   1 evan  staff    1175 Feb 21 21:51 ecosystem.config.js
+drwxr-xr-x   3 evan  staff      96 Feb 21 21:51 examples
+-rw-r--r--   1 evan  staff   26427 Feb 21 23:25 Manifest.toml
+drwxr-xr-x   3 evan  staff      96 Feb 21 21:51 memory
+ succeeded in 53ms:
+ D docs/meta_loop/.pending-review
+ M docs/meta_loop/plans/phase-1-notes.md
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+?? docs/meta_loop/logs/inner-001-001.log.stderr
+?? docs/meta_loop/logs/inner-002-001.log.stderr
+?? docs/meta_loop/logs/inner-002-002.log.stderr
+?? docs/meta_loop/logs/inner-002-003.log.stderr
+?? docs/meta_loop/logs/inner-002-004.log.stderr
+?? docs/meta_loop/logs/inner-002-005.log.stderr
+?? docs/meta_loop/logs/inner-002-006.log.stderr
+?? docs/meta_loop/logs/inner-002-007.log.stderr
+?? docs/meta_loop/logs/inner-002-008.log.stderr
+?? docs/meta_loop/logs/inner-003-001.log.stderr
+?? docs/meta_loop/logs/inner-003-002.log.stderr
+?? docs/meta_loop/logs/outer-001.log.stderr
+?? docs/meta_loop/logs/outer-002.log.stderr
+?? docs/meta_loop/logs/outer-003.log.stderr
+?? docs/meta_loop/prompts/
+?? docs/meta_loop/state/current-state.json
+
+thinking
+**Acknowledging unexpected changes protocol**
+codex
+I found a dirty worktree with existing meta-loop artifacts and logs; I’ll avoid touching unrelated files and focus only on Phase 2 planning outputs. Next I’m reading `AGENTS.md`, `docs/LONG_TERM_PLAN.md`, and the current state tracker to align the phase status updates.
+exec
+/bin/zsh -lc "sed -n '1,260p' AGENTS.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/LONG_TERM_PLAN.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/state/current-state.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+# AGENTS.md — BeforeIT Economic Simulator
+
+## Project Overview
+
+Agent-Based Model (ABM) economic simulator in Julia. Simulates ~10,000 households, ~1,000 firms, banking, government, housing, and labor markets at monthly time steps.
+
+Current repo includes both:
+- Julia simulation backend
+- Next.js dashboard (`dashboard/`)
+
+## Setup & Running
+
+```bash
+export PATH="/home/zack/.juliaup/bin:$PATH"
+cd /home/zack/repos/beforeit-sim
+
+# Run the main 40-year simulation test
+julia --project=. scripts/scenarios/test_phase1_quick.jl
+
+# If dependencies need updating
+ succeeded in 53ms:
+{
+  "current_phase": 2,
+  "phase_status": "START_PHASE",
+  "outer_iteration": 3,
+  "inner_iteration": 1,
+  "last_anchor_gate": {
+    "timestamp": null,
+    "passed": 0,
+    "failed": 12,
+    "hard_invariant_violations": 0,
+    "details_file": null
+  },
+  "long_term_plan_version": 1,
+  "human_ack_required": false,
+  "last_human_ack": null
+}
+ succeeded in 53ms:
+# BeforeIT-Sim Long-Term Improvement Plan
+
+**Generated**: 2026-02-23
+**Plan Version**: 1
+**Baseline Anchor Gates**: 1/12 threshold-passing metrics (`anchor.housing.homeownership_rate` only) on latest anchor artifact (`2026-02-23T01:43:25.795`); hard-fail conditions active on 5/5 seeds (`labor_state_impossible`, `participation_state_impossible`, `debt_explosion`)
+
+## Executive Summary
+The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+
+## Current State Assessment
+Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses. Weaknesses: anchor gate remains FAIL with 5/5 hard-fail seeds; baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+
+## Phase Overview
+| Phase | Name | Goal | Complexity | Status |
+|-------|------|------|-----------|--------|
+| 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Not Started |
+| 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Not Started |
+| 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Not Started |
+| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Not Started |
+| 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+
+thinking
+**Clarifying anchor gate sequencing**
+codex
+I’ve confirmed Phase 2 is the active phase in `current-state.json`; next I’m tracing concrete money-flow code paths in `step_phases.jl`, `credit.jl`, `metrics.jl`, and the balance-sheet structs to map creation/transfer/destruction points.
+exec
+/bin/zsh -lc 'rg -n "tax|transfer|subsid|benefit|debt|loan|interest|deposit|money|borrow|repay|government|treasury|bank|flow|reconcil|conservation|inventory" src/econsim/step_phases.jl | head -n 220' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "flow|stock|reconcil|conservation|money|debt|government|household|firm|bank|fiscal|loan|identity|balance" src/econsim/metrics.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "loan|debt|borrow|repay|interest|money|deposit|bank|reserve|default|credit|reconcil|conservation" src/econsim/credit.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "struct|balance|cash|debt|loan|deposit|assets|liabil|equity|money|reserves|net_worth" src/econsim/types/*.jl' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+43:    ctx.govt_firms = filter(f -> f.sector == :government, ctx.active_firms)
+57:`h.wealth -= x; h.wealth = max(0.0, h.wealth)` which silently destroys money.
+127:    banking_phase!(economy, ctx, banking_params, fed_params)
+129:Phase 1-2b: Reset income, process banking, Fed rate flow-through.
+131:- Reset banking sector period accounting
+132:- Pay deposit interest (BUG 30 FIX)
+133:- Process banking sector interest income and dividends (BUG-001 FIX)
+134:- Fed rate flow-through to firm borrowing costs
+136:function banking_phase!(
+138:    banking_params::BankingParams, fed_params::FedParams
+141:    cbank = economy.commercial_bank
+161:# PERFORMANCE: Merged Phase 1b (income reset) + Phase 2 (deposit sync + interest)
+167:# - Reset commercial bank period accounting
+168:# - Ensure deposits don't exceed wealth (BUG 32 FIX)
+169:# - Pay deposit interest to households (BUG 30 FIX)
+172:# Reset bank period accounting
+173:reset_period_accounting!(cbank)
+175:# Phase 10: Reset banking sector period accounting
+176:reset_period_accounting!(economy.banking_sector)
+178:deposit_rate_monthly = cbank.deposit_rate / 12
+ succeeded in 52ms:
+19:- `total_consumption::Float64`: Total household consumption
+23:- `unemployment_rate::Float64`: Fraction of households unemployed (0.0-1.0)
+24:- `avg_wage::Float64`: Average wage among employed households
+27:- `avg_price::Float64`: Average price across all firms
+32:- `total_inventory::Float64`: Total inventory across all firms
+33:- `active_firm_count::Int`: Number of active firms
+36:- `bank_loans::Float64`: Total loans outstanding
+37:- `bad_debt::Float64`: Cumulative bad debt written off
+67:    active_firm_count::Int = 0
+70:    bank_loans::Float64 = 0.0
+71:    bad_debt::Float64 = 0.0
+74:    government_spending::Float64 = 0.0
+75:    government_revenue::Float64 = 0.0
+76:    government_debt::Float64 = 0.0
+84:    total_firm_cash::Float64 = 0.0
+85:    total_household_wealth::Float64 = 0.0
+95:    private_firm_count::Int = 0
+96:    nonprofit_firm_count::Int = 0
+97:    government_firm_count::Int = 0
+98:    religious_firm_count::Int = 0
+ succeeded in 51ms:
+2:# Implements central bank lending to firms
+9:    process_loan_requests!(bank::CentralBank, firms::Vector{Firm}, params::CreditParams)
+11:Process loan requests from firms that need working capital.
+16:Firms can request loans if `cash < wage_bill` where:
+22:- `max_loan = assets * max_loan_to_value - existing_loans`
+27:- `max_loan > 0` (firm has borrowing capacity)
+30:- `loan_amount = min(shortfall, max_loan, max_single_loan)`
+31:- Update `firm.loan_balance`, `firm.cash`, `bank.loans_outstanding`
+34:- `bank::CentralBank`: The central bank providing credit
+39:- `firm.loan_balance`: Increased by loan amount
+40:- `firm.cash`: Increased by loan amount
+41:- `bank.loans_outstanding`: Increased by total new loans
+44:- `NamedTuple`: (total_loans_granted, num_loans, rejected_count)
+46:function process_loan_requests!(
+47:    cbank::CommercialBank,
+53:    # loans appeared invisible. CentralBank should be monetary policy only.
+58:    total_loans_granted = 0.0
+59:    num_loans = 0
+64:        # These sectors are funded by grants/taxes/donations, not credit markets
+72:        # BUG 30 FIX: Broaden loan triggers. Firms borrow to maintain a 3-month
+ succeeded in 50ms:
+Total output lines: 652
+
+src/econsim/types/economy.jl:1:# Economy container and parameter structs for economic simulation
+src/econsim/types/economy.jl:32:@kwdef struct LaborForceParams
+src/econsim/types/economy.jl:56:@kwdef struct SectorParams
+src/econsim/types/economy.jl:110:    # Hybrid fiscal rebalance for unused direct-payroll/grants budgets.
+src/econsim/types/economy.jl:115:    govt_cash_cap_months::Float64 = 3.0
+src/econsim/types/economy.jl:129:@kwdef mutable struct GovtSpendingFlow
+src/econsim/types/economy.jl:144:@kwdef struct NonprofitParams
+src/econsim/types/economy.jl:165:@kwdef struct TransferParams
+src/econsim/types/economy.jl:194:a debt brake as debt/GDP rises. This is routed through existing transfer/UI
+src/econsim/types/economy.jl:197:@kwdef struct FiscalLaborStabilizerParams
+src/econsim/types/economy.jl:201:    debt_brake_start::Float64 = 0.15          # Start tapering uplift above 15% debt/GDP
+src/econsim/types/economy.jl:202:    debt_brake_full::Float64 = 0.60           # Fully suppress uplift at 60% debt/GDP
+src/econsim/types/economy.jl:220:- `initial_firm_cash::Float64`: Starting cash per firm (default: 1000.0)
+src/econsim/types/economy.jl:223:@kwdef struct EconomyParams
+src/econsim/types/economy.jl:228:    base_markup::Float64 = 0.28   # 28% base markup: balances between real US ~20-25% and need for ~8-10% net margin after costs
+src/econsim/types/economy.jl:231:    initial_firm_cash::Float64 = 40000.0   # 1986 small business working capital (~$40k, 2-3 months wages)
+src/econsim/types/economy.jl:236:    init_debt_multiplier::Float64 = 4.6      # Initial govt debt as multiple of monthly GDP → ~38.5% debt/GDP (1986 US)
+src/econsim/types/economy.jl:237:    init_loan_fraction::Float64 = 0.40       # Fraction of firms with initial loans (reduced to lower initial interest burden)
+
+thinking
+**Inspecting code sections precisely**
+codex
+I’ve identified the hot spots; now I’m reading the exact implementations around banking, fiscal allocation, and reconciliation checks to map the concrete ledger paths and likely leak points.
+exec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '1,240p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba test/test_registry_invariants.jl | sed -n '1,320p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '1380,1720p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '720,1380p'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+     1	# Step Phase Functions — extracted from step!() for maintainability
+     2	# Each function implements a group of simulation phases.
+     3	# Called by step!() in src/econsim/step.jl
+     4	
+     5	#==============================================================================#
+     6	# Step Context
+     7	#==============================================================================#
+     8	
+     9	"""
+    10	    StepContext
+    11	
+    12	Pre-computed firm collections and cross-phase intermediate values for a single simulation step.
+    13	Created at the start of each step!() call and passed to phase sub-functions.
+    14	"""
+    15	mutable struct StepContext
+    16	    # Pre-computed firm collections (refreshed after firm dynamics)
+    17	    active_firms::Vector{Firm}
+    18	    private_firms::Vector{Firm}
+    19	    govt_firms::Vector{Firm}
+    20	    nonprofit_firms::Vector{Firm}
+ succeeded in 51ms:
+     1	# Tests for registry invariants (fiscal slice + checkpoint resume/replay).
+     2	# Run with: julia --project=. test/test_registry_invariants.jl
+     3	
+     4	using Test
+     5	using YAML
+     6	using Dates
+     7	
+     8	include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
+     9	using .EconSim
+    10	include(joinpath(@__DIR__, "..", "scripts", "realism_scorecard", "hard_invariant_contract.jl"))
+    11	using .HardInvariantContract
+    12	
+    13	include(joinpath(@__DIR__, "..", "scripts", "registry", "validate_registries.jl"))
+    14	using .RegistryValidator
+    15	
+    16	const INVARIANTS_PATH = joinpath(@__DIR__, "..", "docs", "registry", "data", "invariants.yaml")
+    17	const SEED_POLICY_PATH = joinpath(@__DIR__, "..", "docs", "realism_scorecard", "data", "seed_batch_policy.yaml")
+    18	
+    19	function load_invariant_ids(path::AbstractString)
+    20	    rows = YAML.load_file(path)
+ succeeded in 51ms:
+  1380	#==============================================================================#
+  1381	# Phase 5: Housing and Goods Phase (Phases 9b-12)
+  1382	#==============================================================================#
+  1383	
+  1384	"""
+  1385	    housing_and_goods_phase!(economy, ctx, ...)
+  1386	
+  1387	Phase 9b-12: Housing, market clearing, inventory management.
+  1388	- Housing rent collection and landlord profits
+  1389	- Housing market update (prices, mortgages, foreclosures, home purchases)
+  1390	- Goods market clearing (household demand + investment + government contracts)
+  1391	- Inventory management and depreciation
+  1392	
+  1393	Reads `ctx.total_investment`, `ctx.n_employed`, `ctx.total_wages_paid`, `ctx.current_unemployment`.
+  1394	"""
+  1395	function housing_and_goods_phase!(
+  1396	    economy::Economy, ctx::StepContext,
+  1397	    housing_market_params::HousingMarketParams, foreclosure_params::ForeclosureParams,
+  1398	    market_params::MarketParams, inventory_params::InventoryParams,
+  1399	    sector_params::SectorParams, rng::AbstractRNG
+ succeeded in 51ms:
+   720	
+   721	"""
+   722	    fiscal_phase!(economy, ctx, ...)
+   723	
+   724	Phase 8-9a3: Wage payment, government fiscal, spending allocation, donations, nonprofit fees.
+   725	- Wage payment to all workers
+   726	- Income and corporate tax collection
+   727	- Government transfer programs (EITC, SNAP, Medicaid)
+   728	- Counter-cyclical government spending
+   729	- Government spending flow allocation (payroll, grants, contracts, transfers)
+   730	- Household donations to nonprofits and religious orgs
+   731	- Nonprofit fee income
+   732	
+   733	Sets `ctx.n_employed`, `ctx.total_wages_paid`, `ctx.current_unemployment` for later phases.
+   734	"""
+   735	function _fiscal_labor_transfer_uplift_multiplier!(
+   736	    economy::Economy,
+   737	    params::FiscalLaborStabilizerParams,
+   738	    current_unemployment::Float64,
+   739	    debt_ratio::Float64,
+exec
+/bin/zsh -lc "nl -ba test/test_registry_invariants.jl | sed -n '320,680p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+   320	
+   321	        ok_wealth, minimum_wealth = test_household_wealth_non_negative(economy)
+   322	        @test ok_wealth
+   323	
+   324	        if !ok_wealth
+   325	            @info "Minimum household wealth" minimum_wealth
+   326	        end
+   327	
+   328	        ok_lfpr, lfpr_idx, lfpr_expected, lfpr_actual = test_labor_participation_identity(history, runtime.params.n_households)
+   329	        @test ok_lfpr
+   330	
+   331	        if !ok_lfpr
+   332	            @info "Labor participation identity failure" lfpr_idx lfpr_expected lfpr_actual
+   333	        end
+   334	
+   335	        ok_unemp_consistency, unemp_consistency_msg = test_labor_unemployment_metric_consistency(history)
+   336	        @test ok_unemp_consistency
+   337	
+   338	        if !ok_unemp_consistency
+   339	            @info "Labor unemployment consistency failure" unemp_consistency_msg
+
+thinking
+**Exploring government debt and balance sheet structures**
+exec
+/bin/zsh -lc "nl -ba src/econsim/step.jl | sed -n '1,320p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg -n \"govt\\.debt|debt\\s*=|money_supply|deposits|sync_loans_to_banks|process_interest_income|process_government_transfers|clear_goods_market|debit_wealth|investment_loan|receive_loan_payment|make_loan"'!|reset_period_accounting" src/econsim/step_phases.jl src/econsim/step.jl src/econsim/credit.jl src/econsim/types/{commercial_bank.jl,banking_sector.jl,government.jl,household.jl,firm.jl,economy.jl,housing_market.jl}' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/credit.jl | sed -n '1,360p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/types/commercial_bank.jl | sed -n '1,320p'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+     1	# Simulation step orchestration for economic simulation
+     2	# Implements the 7-phase step sequence (refactored from original 14+ phases)
+     3	
+     4	using Random
+     5	
+     6	#==============================================================================#
+     7	# Helper Functions
+     8	#==============================================================================#
+     9	
+    10	"""
+    11	    is_govt_worker(h::Household, firms::Vector{Firm}) -> Bool
+    12	
+    13	Check if a household works for a government-sector firm.
+    14	"""
+    15	function is_govt_worker(h::Household, firms::Vector{Firm})
+    16	    !h.employed && return false
+    17	    h.employer_id === nothing && return false
+    18	    # Legacy check
+    19	    h.employer_id == -1 && return true
+    20	    # New sector-based check
+ succeeded in 53ms:
+src/econsim/step.jl:117:    process_government_transfers!(households, govt, transfer_params, median_wage, unemployment_rate)
+src/econsim/step.jl:127:function process_government_transfers!(
+src/econsim/step.jl:689:            economy.government.debt = annual_gdp * economy.government.post_warmup_debt_ratio
+src/econsim/step.jl:705:                bank.cumulative_bad_debt = 0.0
+src/econsim/types/household.jl:14:- `deposits::Float64`: Bank deposits (earns interest)
+src/econsim/types/household.jl:76:    deposits::Float64 = 50.0
+src/econsim/types/commercial_bank.jl:8:Implements fractional reserve banking: can lend out a multiple of deposits.
+src/econsim/types/commercial_bank.jl:12:    (reserves + loans_outstanding) = deposits + capital
+src/econsim/types/commercial_bank.jl:15:- `deposits::Float64`: Total household deposits (liability)
+src/econsim/types/commercial_bank.jl:18:- `reserve_ratio::Float64`: Required reserves as fraction of deposits (e.g., 0.10 = 10%)
+src/econsim/types/commercial_bank.jl:33:5. Must maintain reserves = reserve_ratio * deposits
+src/econsim/types/commercial_bank.jl:42:    max_new_loans = (deposits - required_reserves - loans_outstanding) * credit_multiplier
+src/econsim/types/commercial_bank.jl:43:    where required_reserves = deposits * reserve_ratio
+src/econsim/types/commercial_bank.jl:46:    loanable_funds = deposits * (1 - reserve_ratio) - loans_outstanding
+src/econsim/types/commercial_bank.jl:51:    deposits::Float64 = 0.0
+src/econsim/types/commercial_bank.jl:99:Calculate total bank liabilities (deposits only in this model).
+src/econsim/types/commercial_bank.jl:102:    return bank.deposits
+src/econsim/types/commercial_bank.jl:130:Calculate required reserves = deposits * reserve_ratio.
+src/econsim/types/commercial_bank.jl:133:    return bank.deposits * bank.reserve_ratio
+src/econsim/types/commercial_bank.jl:161:    # Reserve constraint: (deposits - reserves_required) - loans_outstanding
+ succeeded in 52ms:
+     1	# Credit System for economic simulation
+     2	# Implements central bank lending to firms
+     3	
+     4	#==============================================================================#
+     5	# Main Functions
+     6	#==============================================================================#
+     7	
+     8	"""
+     9	    process_loan_requests!(bank::CentralBank, firms::Vector{Firm}, params::CreditParams)
+    10	
+    11	Process loan requests from firms that need working capital.
+    12	
+    13	# Algorithm
+    14	
+    15	## 1. Identify Cash-Strapped Firms
+    16	Firms can request loans if `cash < wage_bill` where:
+    17	- `wage_bill = length(employees) * wage_offer`
+    18	
+    19	## 2. Calculate Maximum Loan
+    20	For each requesting firm:
+ succeeded in 52ms:
+     1	# Commercial Bank entity for economic simulation
+     2	# Implements fractional reserve banking with money creation
+     3	
+     4	"""
+     5	    CommercialBank
+     6	
+     7	Represents a commercial bank that intermediates between household savers and firm borrowers.
+     8	Implements fractional reserve banking: can lend out a multiple of deposits.
+     9	
+    10	# Balance Sheet Identity
+    11	    Assets = Liabilities + Equity
+    12	    (reserves + loans_outstanding) = deposits + capital
+    13	
+    14	# Fields
+    15	- `deposits::Float64`: Total household deposits (liability)
+    16	- `reserves::Float64`: Cash reserves held at central bank (asset)
+    17	- `loans_outstanding::Float64`: Business loans (asset)
+    18	- `reserve_ratio::Float64`: Required reserves as fraction of deposits (e.g., 0.10 = 10%)
+    19	- `deposit_rate::Float64`: Interest rate paid to depositors (annual)
+    20	- `lending_rate::Float64`: Interest rate charged on loans (annual)
+
+thinking
+**Identifying needed logic beyond line 320**
+exec
+/bin/zsh -lc "nl -ba src/econsim/types/commercial_bank.jl | sed -n '320,460p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+   320	"""
+   321	function pay_deposit_interest!(bank::CommercialBank)
+   322	    monthly_rate = bank.deposit_rate / 12
+   323	    interest_due = bank.deposits * monthly_rate
+   324	    
+   325	    bank.interest_expense += interest_due
+   326	    # Interest is added to deposits (compound)
+   327	    bank.deposits += interest_due
+   328	    
+   329	    return interest_due
+   330	end
+   331	
+   332	"""
+   333	    calculate_period_profit!(bank::CommercialBank)
+   334	
+   335	Calculate and record bank profit for the period.
+   336	Profit = interest_income - interest_expense - bad_debt_provisions
+   337	"""
+   338	function calculate_period_profit!(bank::CommercialBank)
+   339	    bank.profit = bank.interest_income - bank.interest_expense - bank.bad_debt_this_period
+
+thinking
+**Inspecting step phases and final sync**
+codex
+I’ve now moved to the late-step accounting sections (profit/debt service, government debt update, reserve injections, and final loan sync), since those are where hidden stock-flow residuals usually slip in.
+exec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '2360,3055p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/step_phases.jl | sed -n '1860,2145p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/types/banking_sector.jl | sed -n '430,820p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/metrics.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+  1860	update_all_production_targets!(private_firms, inventory_params)
+  1861	
+  1862	# Apply depreciation (private firms only — others have no inventory)
+  1863	apply_inventory_depreciation!(private_firms, inventory_params)
+  1864	
+  1865	
+  1866	end
+  1867	
+  1868	#==============================================================================#
+  1869	# Phase 6: Profit and Investment Phase (Phases 13-14)
+  1870	#==============================================================================#
+  1871	
+  1872	"""
+  1873	    profit_and_investment_phase!(economy, ctx, ...)
+  1874	
+  1875	Phase 13-14: Profit calculation, debt service, dividends, stock market, household investment,
+  1876	credit cycle, firm dynamics.
+  1877	- Profit calculation (including depreciation)
+  1878	- Debt service and insolvency tracking
+  1879	- Dividend distribution to shareholders
+ succeeded in 51ms:
+  2360	    cbank = economy.commercial_bank
+  2361	    bank = economy.bank
+  2362	    fund = economy.unemployment_fund
+  2363	    govt = economy.government
+  2364	    govt_firms_cached = ctx.govt_firms
+  2365	    nonprofit_firms_cached = ctx.nonprofit_firms
+  2366	    religious_firms_cached = ctx.religious_firms
+  2367	    _hh_sort_buf = ctx.hh_sort_buf
+  2368	
+  2369	#==========================================================================
+  2370	# Phase 15: STABILIZER PHASE (Enhanced with Phase 12: Fiscal Stimulus)
+  2371	# - Collect contributions from employed workers (payroll tax)
+  2372	# - Pay UI benefits to unemployed (duration-limited, 26 weeks)
+  2373	# - Enhanced UI during crisis mode (bonus + extension)
+  2374	# - Check for discretionary stimulus triggers
+  2375	# - Process stimulus disbursements
+  2376	# - Process PPP firm support
+  2377	==========================================================================#
+  2378	
+  2379	stimulus_state = economy.stimulus_state
+ succeeded in 55ms:
+   430	            return bank.id
+   431	        end
+   432	    end
+   433	    return length(banking.banks)  # Default to last bank
+   434	end
+   435	
+   436	"""
+   437	    assign_bank_to_firm!(f::Firm, banking::BankingSector, rng::AbstractRNG)
+   438	
+   439	Assign a firm's loans to a bank based on market share.
+   440	Returns the bank ID (1-14).
+   441	"""
+   442	function assign_bank_to_firm(banking::BankingSector, rng)
+   443	    r = rand(rng)
+   444	    cumulative = 0.0
+   445	    for bank in banking.banks
+   446	        cumulative += bank.market_share
+   447	        if r <= cumulative
+   448	            return bank.id
+   449	        end
+ succeeded in 55ms:
+     1	# Metrics collection for economic simulation
+     2	# Tracks key economic indicators across simulation steps
+     3	
+     4	#==============================================================================#
+     5	# Step Metrics Structure
+     6	#==============================================================================#
+     7	
+     8	"""
+     9	    StepMetrics
+    10	
+    11	Captures economic indicators for a single simulation step.
+    12	
+    13	# Fields
+    14	## Time & Identity
+    15	- `step::Int`: The simulation step number (month)
+    16	
+    17	## Output & Activity
+    18	- `gdp::Float64`: Gross domestic product (total consumption + investment proxy)
+    19	- `total_consumption::Float64`: Total household consumption
+    20	- `total_production::Float64`: Total output produced this period
+
+thinking
+**Considering metrics capture approach**
+exec
+/bin/zsh -lc "nl -ba src/econsim/metrics.jl | sed -n '260,860p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+   260	    _total_cost_basis = 0.0
+   261	    _total_unrealized = 0.0
+   262	    _n_shareholders = 0
+   263	    for h in households
+   264	        goods_consumption += h.consumption
+   265	        if h.labor_status == :caregiver
+   266	            _n_caregivers += 1
+   267	        elseif h.labor_status == :discouraged
+   268	            _n_discouraged += 1
+   269	        elseif !h.employed
+   270	            n_unemployed += 1
+   271	        else
+   272	            _sum_wages += h.wage
+   273	            _n_employed += 1
+   274	        end
+   275	        _total_hh_wealth += h.wealth
+   276	        _total_inv_wealth += h.investment_wealth
+   277	        if h.shares_held > 0
+   278	            _total_shares += h.shares_held
+   279	            _total_cost_basis += h.cost_basis
+
+thinking
+**Assessing balance-sheet type files**
+exec
+/bin/zsh -lc "nl -ba src/econsim/types/economy.jl | sed -n '560,760p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/types/government.jl | sed -n '1,220p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/types/household.jl | sed -n '1,220p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/types/firm.jl | sed -n '1,280p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+   560	
+   561	#==============================================================================#
+   562	# Economy Container
+   563	#==============================================================================#
+   564	
+   565	"""
+   566	    Economy
+   567	
+   568	Container struct holding all economic entities.
+   569	
+   570	# Fields
+   571	- `households::Vector{Household}`: All households in the economy
+   572	- `firms::Vector{Firm}`: All firms in the economy
+   573	- `bank::CentralBank`: The central bank (lender of last resort)
+   574	- `commercial_bank::CommercialBank`: Commercial bank (credit intermediation)
+   575	- `banking_sector::BankingSector`: Individual banks with balance sheets (Phase 10)
+   576	- `unemployment_fund::UnemploymentFund`: Automatic stabilizer fund
+   577	- `government::Government`: Fiscal policy and counter-cyclical spending
+   578	- `housing::HousingSector`: Housing/real estate sector (non-tradable, rising prices)
+   579	- `step::Int`: Current simulation step (month)
+ succeeded in 53ms:
+     1	# Government entity for economic simulation
+     2	
+     3	"""
+     4	    Government
+     5	
+     6	Represents the government sector providing fiscal policy and automatic stabilizers.
+     7	
+     8	# Fields
+     9	- `tax_revenue::Float64`: Income from taxes this period
+    10	- `spending::Float64`: Purchases from firms this period
+    11	- `deficit::Float64`: spending - revenue (positive = deficit)
+    12	- `debt::Float64`: Accumulated deficits (can be negative = surplus)
+    13	- `income_tax_rate::Float64`: Flat tax on wages (simplified from progressive)
+    14	- `corporate_tax_rate::Float64`: Tax on firm profits
+    15	- `base_spending::Float64`: Baseline government purchases (fraction of GDP proxy)
+    16	- `target_unemployment::Float64`: Natural rate of unemployment target
+    17	- `spending_response::Float64`: How much spending increases per % unemployment above target
+    18	
+    19	# Counter-cyclical Spending Rule:
+    20	    spending = base_spending * GDP_proxy * (1 + spending_response * (unemployment - target))
+ succeeded in 53ms:
+     1	# Household entity for economic simulation
+     2	
+     3	"""
+     4	    Household
+     5	
+     6	Represents a household (consumer/worker) in the economy.
+     7	
+     8	# Fields
+     9	## Identity
+    10	- `id::Int`: Unique identifier
+    11	
+    12	## Wealth & Income
+    13	- `wealth::Float64`: Total savings (liquid assets)
+    14	- `deposits::Float64`: Bank deposits (earns interest)
+    15	- `income::Float64`: Income this step (wages + interest + benefits)
+    16	- `consumption::Float64`: Consumption this step
+    17	
+    18	## Employment
+    19	- `employed::Bool`: Currently employed
+    20	- `employer_id::Union{Int, Nothing}`: ID of employing firm, or nothing if unemployed
+ succeeded in 53ms:
+     1	# Firm entity for economic simulation
+     2	
+     3	"""
+     4	    Firm
+     5	
+     6	Represents a production firm in the economy.
+     7	
+     8	# Fields
+     9	## Identity & Resources
+    10	- `id::Int`: Unique identifier
+    11	- `cash::Float64`: Liquid assets (can be negative if insolvent)
+    12	- `age::Int`: Steps since firm was founded
+    13	
+    14	## Production
+    15	- `employees::Vector{Int}`: Household IDs of current employees
+    16	- `target_employees::Int`: Desired headcount based on expected demand
+    17	- `wage_offer::Float64`: Wage paid to current workers
+    18	- `price::Float64`: Price per unit of output
+    19	- `productivity::Float64`: Output per worker per step
+    20	- `markup::Float64`: Price = marginal_cost * (1 + markup)
+
+thinking
+**Reviewing orchestration calls**
+codex
+I’ve finished the core file reads and am now validating how the orchestration calls these phases and where checkpoint/metrics paths might bypass reconciliation checks. Then I’ll write `phase-2-notes.md` and `phase-2-plan.md`.
+exec
+/bin/zsh -lc "nl -ba src/econsim/step.jl | sed -n '320,840p'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+   320	    firm_by_id = Dict{Int, Firm}()
+   321	    sizehint!(firm_by_id, length(firms))
+   322	    for f in firms
+   323	        firm_by_id[f.id] = f
+   324	    end
+   325	    
+   326	    # Pre-allocate a reusable household sort buffer
+   327	    _hh_sort_buf = Vector{Household}(undef, length(households))
+   328	    
+   329	    # Create step context with pre-computed collections
+   330	    ctx = StepContext(
+   331	        active_firms, private_firms, govt_firms, nonprofit_firms,
+   332	        religious_firms, contractor_firms, firm_by_id, _hh_sort_buf,
+   333	        0.0, 0.0, 0, 0.0, 0.0, 0.0  # cross-phase values initialized to zero
+   334	    )
+   335	    
+   336	    # Phase 1-2b: Banking (reset income, deposit interest, Fed rate flow-through)
+   337	    banking_phase!(economy, ctx, banking_params, fed_params)
+   338	    
+   339	    # Phase 3-5f: Production (credit, investment, production, job search, wage posting)
+
+thinking
+**Planning state updates and notes creation**
+codex
+I have enough implementation context to draft the Phase 2 notes and plan now. Before I write them, I’m locating the canonical anchor-gate command so the baseline run is captured exactly once after the plan (per your directive).
+exec
+/bin/zsh -lc 'rg -n "anchor gate|anchor_gate|run_anchor|realism_scorecard|hard invariant|scorecard" scripts docs test | head -n 200' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'ls -la scripts/realism_scorecard docs/realism_scorecard/artifacts/anchor_gate' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:16:3. `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:17:4. `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:18:5. `docs/realism_scorecard/ANCHOR_PHASE_DECISION.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:19:6. `docs/realism_scorecard/ANCHOR_GAP_REPORT.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:20:7. `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:21:8. `docs/realism_scorecard/HISTORICAL_SCORECARD_CONTRACT.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:78:- `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_*.csv`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:79:- `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:105:- `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_*.csv`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:106:- `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:130:- `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_*.csv`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:131:- `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:155:- `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_*.csv`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:156:- `docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:180:- `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_*.csv`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:181:- `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:196:4. `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:202:4. Refresh anchor gate artifact snapshot for comparability.
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:214:1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:215:2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+ succeeded in 52ms:
+docs/realism_scorecard/artifacts/anchor_gate:
+total 120
+drwxr-xr-x  5 evan  staff    160 Feb 21 21:51 .
+drwxr-xr-x  8 evan  staff    256 Feb 22 16:17 ..
+-rw-r--r--  1 evan  staff  19067 Feb 22 22:35 anchor_gate_results.csv
+-rw-r--r--  1 evan  staff  32802 Feb 22 22:35 anchor_gate_results.json
+-rw-r--r--  1 evan  staff   2842 Feb 22 22:35 anchor_gate_summary.md
+
+scripts/realism_scorecard:
+total 160
+drwxr-xr-x   7 evan  staff    224 Feb 22 20:14 .
+drwxr-xr-x  13 evan  staff    416 Feb 21 21:51 ..
+-rw-r--r--   1 evan  staff  19141 Feb 22 22:25 build_scorecard_snapshot.jl
+-rw-r--r--   1 evan  staff  36941 Feb 22 22:25 evaluate_anchor_gate.jl
+-rw-r--r--   1 evan  staff   8208 Feb 21 21:51 fetch_historical_series.jl
+-rw-r--r--   1 evan  staff   7097 Feb 22 22:25 hard_invariant_contract.jl
+drwxr-xr-x   7 evan  staff    224 Feb 22 17:00 structure_gap
+
+thinking
+**Planning phase 2 documentation**
+codex
+I found the canonical anchor-gate pipeline (`fetch_historical_series`, `build_scorecard_snapshot`, `evaluate_anchor_gate` with `--strict`). I’m now writing the Phase 2 notes and implementation plan files, then I’ll run that pipeline once for the clean pre-Phase-2 baseline.
+exec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-1-plan.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-1-notes.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg -n \"Status\\*\\*:|Phase 1|Phase 2\" docs/LONG_TERM_PLAN.md docs/meta_loop/state/current-state.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+# Phase 1: Hard-Invariant Contract Unification — Implementation Plan
+
+## Current State Analysis
+
+Baseline evidence from this iteration:
+- Registry invariant suite: `23/23` pass (`julia --project=. test/test_registry_invariants.jl`).
+- Anchor gate strict evaluation: `FAIL` with `5/5` hard-fail seeds and hard-fail IDs `labor_state_impossible`, `participation_state_impossible`, `debt_explosion` (`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`).
+
+Root cause of ambiguity:
+- Hard-fail rules are defined and executed only inside the anchor gate pipeline (`seed_batch_policy.yaml` + local functions in `evaluate_anchor_gate.jl`).
+- Registry invariants are defined and executed in a different system (`invariants.yaml` + `test/test_registry_invariants.jl`).
+- No single authoritative hard-invariant contract ID set, no shared evaluator, and no unified artifact field spanning anchor and path-related outputs.
+
+## Approach
+
+Use the registry invariant system as canonical identity/governance surface, and create one shared executable evaluator for hard invariants that all scorecard/gate pipelines call.
+
+Why this approach:
+- Registry already provides immutable IDs, metadata, ownership, and cross-links.
+- A shared evaluator eliminates duplicate threshold logic and drift between scripts.
+ succeeded in 53ms:
+# Phase 1 Notes — Hard-Invariant Contract Unification
+
+Date: 2026-02-23
+Phase: 1
+Scope: Deep-read + baseline capture (no implementation edits)
+
+## Baseline Runs
+
+- `julia --project=. test/test_registry_invariants.jl`
+  - Result: `23/23` pass.
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL`.
+  - Artifact timestamp: `2026-02-23T02:12:41.832`.
+  - Hard-fail seeds: `5/5`.
+  - Hard-fail IDs on every seed: `labor_state_impossible`, `participation_state_impossible`, `debt_explosion`.
+  - Critical metric failures: `3`; non-critical metric failures: `8`; strict errors: `0`.
+
+## Where Invariants Exist Today
+
+### 1) Registry invariant suite (authoritative IDs + executable tests)
+ succeeded in 52ms:
+docs/LONG_TERM_PLAN.md:29:## Phase 1: Hard-Invariant Contract Unification
+docs/LONG_TERM_PLAN.md:46:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:48:## Phase 2: Stock-Flow Reconciliation Backbone
+docs/LONG_TERM_PLAN.md:65:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:84:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:103:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:122:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:141:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:160:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:179:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:198:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:200:## Phase 10: Path Realism Calibration Pass
+docs/LONG_TERM_PLAN.md:217:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:219:## Phase 11: Promotion-Grade Reliability and Meta-Loop Hardening
+docs/LONG_TERM_PLAN.md:236:**Status**: Not Started
+docs/LONG_TERM_PLAN.md:239:- Phase 1 -> prerequisite for all later phases.
+docs/LONG_TERM_PLAN.md:240:- Phase 2 depends on Phase 1.
+docs/LONG_TERM_PLAN.md:241:- Phase 3 depends on Phase 2.
+docs/LONG_TERM_PLAN.md:243:- Phase 5 depends on Phase 2 and Phase 4.
+docs/LONG_TERM_PLAN.md:246:- Phase 8 can run in parallel after Phase 1, but must complete before Phase 9 sign-off.
+
+thinking
+**Planning phase status update**
+exec
+/bin/zsh -lc "rg -n \"current_phase|phase_status|completed|PHASE_COMPLETE|START_PHASE|END_PHASE|phase_1|phase1\" docs/meta_loop -g '*.json' -g '*.md'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+docs/meta_loop/OUTER_LOOP_PROMPT.md:23:### A. START_PHASE
+docs/meta_loop/OUTER_LOOP_PROMPT.md:26:- The previous phase completed successfully
+docs/meta_loop/OUTER_LOOP_PROMPT.md:61:This is the default for START_PHASE — always combine START_PHASE with GENERATE_PLAN unless a plan already exists.
+docs/meta_loop/OUTER_LOOP_PROMPT.md:98:OUTER_STATUS: [START_PHASE|CONTINUE_PHASE|ROLLBACK_PHASE|ADJUST_PLAN|GENERATE_PLAN|ASK_CODEX|REQUEST_HUMAN|COMPLETE]
+docs/meta_loop/OUTER_LOOP_PROMPT.md:116:I've reviewed the current state. Phase 2 (Household Sector Calibration) completed
+docs/meta_loop/OUTER_LOOP_PROMPT.md:124:OUTER_STATUS: START_PHASE
+docs/meta_loop/prompts/outer-loop-prompt-v3.md:23:### A. START_PHASE
+docs/meta_loop/prompts/outer-loop-prompt-v3.md:26:- The previous phase completed successfully
+docs/meta_loop/prompts/outer-loop-prompt-v3.md:61:This is the default for START_PHASE — always combine START_PHASE with GENERATE_PLAN unless a plan already exists.
+docs/meta_loop/prompts/outer-loop-prompt-v3.md:98:OUTER_STATUS: [START_PHASE|CONTINUE_PHASE|ROLLBACK_PHASE|ADJUST_PLAN|GENERATE_PLAN|ASK_CODEX|REQUEST_HUMAN|COMPLETE]
+docs/meta_loop/prompts/outer-loop-prompt-v3.md:116:I've reviewed the current state. Phase 2 (Household Sector Calibration) completed
+docs/meta_loop/prompts/outer-loop-prompt-v3.md:124:OUTER_STATUS: START_PHASE
+docs/meta_loop/prompts/inner-loop-prompt-v3.md:145:INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+docs/meta_loop/prompts/inner-loop-prompt-v3.md:168:- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+docs/meta_loop/prompts/inner-loop-prompt-v3.md:176:- Don't report PHASE_COMPLETE if any hard invariant is violated
+docs/meta_loop/prompts/inner-loop-prompt.md:145:INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+docs/meta_loop/prompts/inner-loop-prompt.md:168:- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+docs/meta_loop/prompts/inner-loop-prompt.md:176:- Don't report PHASE_COMPLETE if any hard invariant is violated
+docs/meta_loop/prompts/outer-loop-prompt.md:23:### A. START_PHASE
+docs/meta_loop/prompts/outer-loop-prompt.md:26:- The previous phase completed successfully
+
+thinking
+**Inspecting loop design schema**
+exec
+/bin/zsh -lc "sed -n '150,240p' docs/meta_loop/META_LOOP_DESIGN.md" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data (when endogenous)
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact)
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact)
+11. **Goods Market Clearing** — Production = Consumption + Investment + Government + Net Exports + ΔInventory (within numerical tolerance)
+12. **Flow-of-Funds Consistency** — Every flow has matching source and sink entries (exact)
+
+Checks 9-12 are **hard invariants** — any violation is a critical failure regardless of other results.
+
+---
+
+## State Tracking
+
+The meta-loop maintains state in `docs/meta_loop/state/`:
+
+
+thinking
+**Deciding explicit phase completion marker**
+codex
+I’m now making documentation/state edits only: adding `phase-2-notes.md`, writing `phase-2-plan.md`, and updating phase-tracking docs so Phase 1 is explicitly marked complete before the baseline anchor-gate run.
+exec
+/bin/zsh -lc "cat > docs/meta_loop/plans/phase-2-notes.md <<'EOF'
+# Phase 2 Notes — Stock-Flow Reconciliation Backbone
+
+Date: 2026-02-23
+Phase: 2
+Scope: mandatory understanding pass (no simulator logic edits)
+
+## Files Reviewed
+
+- "'`AGENTS.md`
+- `docs/LONG_TERM_PLAN.md`
+- `src/econsim/step_phases.jl`
+- `src/econsim/step.jl`
+- `src/econsim/credit.jl`
+- `src/econsim/metrics.jl`
+- `src/econsim/types/economy.jl`
+- `src/econsim/types/household.jl`
+- `src/econsim/types/firm.jl`
+- `src/econsim/types/government.jl`
+- `src/econsim/types/commercial_bank.jl`
+- `src/econsim/types/banking_sector.jl`
+- `test/test_registry_invariants.jl`
+
+## Stock-Flow Map (Current Implementation)
+
+### Household-side stock movements
+
+- Wage inflow: `fiscal_phase!` pays wages by increasing `h.income` and `h.wealth`; matched by `firm.cash -= wage_bill`.
+- Tax outflow: income/UI/investment taxes use `debit_wealth!` then reduce `h.income` by the same debited amount (caps by available wealth).
+- Housing outflow: rent and mortgages primarily reduce `h.wealth`; mortgage principal reduces `h.mortgage_balance`.
+- Transfer/UI/stimulus inflow: several paths directly increase both `h.income` and `h.wealth`.
+- Deposit interest inflow: increases household wealth/deposits and reduces `commercial_bank.reserves`.
+
+### Firm-side stock movements
+
+- Working-capital lending: `process_loan_requests!` calls `make_loan!` then increases `firm.loan_balance` and `firm.cash`.
+- Working-capital debt service appears in two paths:
+  - `production_phase!` calls `process_loan_payments!` (interest and optional principal).
+  - `profit_and_investment_phase!` Phase 13a also computes and deducts debt service from `firm.cash` and principal from `firm.loan_balance`.
+- Government/nonprofit/religious firms are funded by Phase 9a gap-based allocations (`f.cash += alloc`) and overhead spending then drains `f.cash`.
+- Corporate taxes are deducted as `f.cash -= tax` and aggregated into `govt.tax_revenue`.
+
+### Government-side stock movements
+
+- Revenue assembled as `income_tax + corporate_tax`, then transfer program spending is represented by reducing `govt.tax_revenue` inside `process_government_transfers!`.
+- Spending computed counter-cyclically, then split into channels in `govt_spending_flow` (`direct_payroll`, `grants`, `contracts`, `transfers`), with rebalance/holdback logic mutating channels and `govt.spending`.
+- Debt recurrence is implemented late in `stabilizer_and_accounting_phase!`: `govt.deficit = govt.spending - govt.tax_revenue`; `govt.debt += govt.deficit`, then floors/restructure logic applies.
+
+### Banking-side stock movements
+
+- `CommercialBank` tracks aggregate deposits/reserves/loans_outstanding/capital with period P&L fields.
+- Loan principal repayment in `receive_loan_payment!` reduces `loans_outstanding` and intentionally does not increase reserves (modeled as money destruction).
+- Interest from firms is added to `interest_income`; no reserve credit.
+- Bank capital/backstop injections in `stabilizer_and_accounting_phase!` can increase `cbank.capital` and `cbank.reserves`, with mixed fiscal treatment.
+- `BankingSector` separately tracks distributed bank balance sheets and is synchronized from household/firm debt totals each step via `sync_loans_to_banks!`.
+
+### Housing-side stock movements
+
+- Mortgage debt stock is recomputed from households and synced to bank mortgage assets.
+- Foreclosures call `process_foreclosure_loss!` to hit bank equity/bad debt and reduce mortgage assets.
+- Housing turnover/purchases create net mortgage changes through banking-sector market-share allocation.
+
+## Where Closure Is Explicitly Checked vs Assumed
+
+### Explicitly checked today
+
+- `test/test_registry_invariants.jl` includes:
+  - `government_channel_reconciliation`:
+    `govt_flow_direct_payroll + grants + contracts + transfers ≈ government_spending` with `atol=1.0`, `rtol=0.10`.
+  - `government_debt_recurrence`:
+    `debt_t ≈ max(0, debt_{t-1} + spending_t - revenue_t)`.
+  - Credit and housing stock sync checks (bank portfolios vs household/firm debts).
+  - Bank balance-sheet identity for banking-sector banks.
+
+### Assumed or partially implied (not fully reconciled)
+
+- Economy-wide money conservation across all channels (households, firms, commercial bank, banking sector, Fed, government) is not calculated as a single ledger identity each step.
+- Flow-of-funds double-entry is not represented as a shared transaction ledger; many flows are encoded as direct state mutations.
+- `StepMetrics` captures snapshots and select flow proxies, but it does not carry source/sink paired entries for each transfer.
+- Government channel totals are checked only at metric level and with a relatively loose relative tolerance; intermittent failures suggest latent drift/ordering leakage.
+
+## High-Risk Reconciliation Findings (from read-through)
+
+1. Dual debt-service handling risk:
+- Working-capital debt appears to be serviced in both `process_loan_payments!` and Phase 13a debt-service logic, creating potential over-deduction ambiguity unless intentionally partitioned.
+
+2. Government channel mutation complexity:
+- `gf.*` channels are initialized from shares, then altered by transfer-uplift rebalance and unused-budget reallocation/holdback before final reconciliation.
+- Intermittent `government_channel_reconciliation` failure likely emerges from ordering + rounding + late spending mutations (UI/stimulus additions in later phase) not tracked in `gf` channels.
+
+3. Split banking representations:
+- `economy.commercial_bank` and `economy.banking_sector` both represent banking stocks with different mechanics and sync timing, increasing drift risk if not reconciled by contract each step.
+
+4. Multiple money-creation backstops:
+- Emergency/proactive bank recapitalization and reserve injections create balances outside explicit global money-closure accounting.
+
+5. Metrics-level visibility gap:
+- `collect_metrics` pulls final scalar states but not a canonical per-step stock-flow reconciliation table that can isolate residual by channel.
+
+## Intermittent Failure Focus
+
+- Target: `inv.fiscal.stock_flow.government_channel_reconciliation` in `test/test_registry_invariants.jl`.
+- Current check compares `sum(gf channels)` to `government_spending` from `StepMetrics`.
+- Probable mechanism: `govt.spending` is modified in Phase 15 (UI backstop, stimulus, PPP, checks), while `gf` channels are finalized in Phase 9a and may no longer represent full government spending for that period.
+- This aligns with the observed intermittent behavior: scenario paths that trigger late-phase fiscal injections can widen mismatch.
+
+## Phase-2 Diagnosis Direction (pre-plan)
+
+- Introduce step-level stock-flow reconciliation artifact (not just end-state metrics), with explicit channel decomposition:
+  - budgeted govt channels (Phase 9a),
+  - late-phase discretionary additions (UI backstop/stimulus/PPP/checks),
+  - debt update inputs.
+- Tighten the government-channel invariant to compare like-for-like quantities (either augment channels to include late-phase additions or redefine invariant domain explicitly).
+- Add deterministic regression test for the intermittent path by forcing conditions that activate late-phase government additions.
+EOF
+
+cat > docs/meta_loop/plans/phase-2-plan.md <<'"'EOF'
+# Phase 2: Stock-Flow Reconciliation Backbone — Implementation Plan
+
+## Current State Analysis
+
+Current code has many local consistency fixes but no single authoritative stock-flow backbone. Core flow mutations occur directly in "'`step_phases.jl` (households, firms, government, commercial bank, banking sector sync, Fed/backstop), while `metrics.jl` mostly records endpoint snapshots. Existing tests in `test/test_registry_invariants.jl` cover useful slices, but they do not provide full step-level closure tracing.
+
+The intermittent `government_channel_reconciliation` issue appears credible: government flow channels (`gf.*`) are finalized in Phase 9a, but `govt.spending` can be further mutated in later phases (UI fund backstop, stimulus disbursements, PPP, checks). That makes `sum(gf channels)` and final `govt.spending` semantically divergent in some runs.
+
+## Approach
+
+Build a minimal reconciliation backbone that is explicit, testable, and scoped to Phase 2:
+
+1. Add a step-level reconciliation structure for fiscal/credit/housing channels with source/sink totals and residuals.
+2. Wire it into simulation flow at stable points (post-Phase 9a and end-of-step) to isolate where drift enters.
+3. Fix government-channel accounting semantics so invariants compare like-for-like values.
+4. Extend invariant tests with deterministic cases that exercise late-phase fiscal mutations and verify closure.
+
+Why this approach:
+- It targets real drift diagnosis instead of tuning thresholds.
+- It creates reusable accounting infrastructure for later hard-invariant phases.
+- It keeps Phase 2 bounded to reconciliation plumbing rather than broad macro retuning.
+
+## Steps
+
+1. Define reconciliation data model and collection points.
+Expected outcome: a new internal struct or tuple surface capturing, per step, at least:
+- govt channel allocations,
+- late-phase govt additions,
+- total govt spending used for debt recurrence,
+- credit stock deltas and sync totals,
+- housing mortgage stock deltas and sync totals,
+- computed residuals.
+
+2. Instrument `step_phases.jl` for fiscal channel decomposition.
+Expected outcome: explicit tracking of:
+- Phase 9a channel spending base,
+- Phase 15 supplemental spending components,
+- final spending identity used for `govt.deficit`/`govt.debt`.
+
+3. Fix government channel reconciliation contract.
+Expected outcome: either:
+- extend `GovtSpendingFlow`/metrics to include supplemental channels, or
+- redefine invariant to compare `core_channel_spending` to `core_government_spending` and separately assert supplemental decomposition.
+The key is eliminating semantic mismatch and intermittent false/real failures.
+
+4. Add/extend metrics export for reconciliation visibility.
+Expected outcome: `StepMetrics` (or companion artifact path) carries enough fields to debug stock-flow closure without reading raw state mutation paths.
+
+5. Strengthen tests in `test/test_registry_invariants.jl`.
+Expected outcome:
+- deterministic fiscal reconciliation test that includes late-phase additions,
+- tighter tolerance where appropriate after semantic fix,
+- no intermittent behavior on repeated runs.
+
+6. Validate with required command set + anchor gate.
+Expected outcome:
+- invariant suite stable,
+- anchor gate baseline and post-change deltas documented,
+- no new hard-invariant regressions.
+
+## Risk Assessment
+
+- Risk: Over-coupling reconciliation code to current phase ordering.
+Mitigation: record both phase-local and final totals; document semantic boundaries.
+
+- Risk: Breaking existing dashboards/artifacts that expect current `government_spending` semantics.
+Mitigation: preserve existing fields and add explicit companion fields rather than destructive rename.
+
+- Risk: Hidden double-counting in debt service or bank sync exposed by instrumentation.
+Mitigation: isolate each channel with before/after snapshots and incremental residual checks.
+
+## Validation Criteria
+
+- Core invariant checks:
+1. `julia --project=. test/test_registry_invariants.jl`
+2. Re-run registry invariants multiple times (at least 3) to confirm no intermittent fiscal drift.
+
+- Required AGENTS validation set after code changes:
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+2. `julia --project=. test/test_runtime_parameters.jl`
+3. `julia --project=. test/test_baseline_regression.jl`
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+
+- Anchor gate validation:
+1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+- Phase-2 acceptance for this backbone:
+- Government channel reconciliation is semantically correct and stable across repeated runs.
+- Step-level reconciliation residuals are explicitly produced and bounded/explained.
+- No regressions in existing hard-invariant contract execution.
+
+## Estimated Iterations
+
+4 to 6 inner iterations.
+- Iteration 1: instrumentation + semantic model.
+- Iteration 2: fiscal reconciliation fix.
+- Iteration 3: tests hardening and intermittent reproduction closure.
+- Iteration 4+: cleanup, artifact polish, full validation.
+EOF
+
+# Mark Phase 1 complete in current state + long-term plan
+perl -0pi -e '"'s/\"inner_iteration\":\\s*1/\"inner_iteration\": 2/' docs/meta_loop/state/current-state.json
+perl -0pi -e 's/\"phase_status\":\\s*\"START_PHASE\"/\"phase_status\": \"IN_PROGRESS\"/' docs/meta_loop/state/current-state.json
+perl -0pi -e 's/\"last_human_ack\":\\s*null/\"completed_phases\": [1],\\n  \"last_human_ack\": null/' docs/meta_loop/state/current-state.json
+perl -0pi -e 's/(## Phase 1: Hard-Invariant Contract Unification[\\s\\S]*?\\*\\*Status\\*\\*: )Not Started/"'${1}Complete/'"' docs/LONG_TERM_PLAN.md
+perl -0pi -e 's/(## Phase 2: Stock-Flow Reconciliation Backbone[\\s\\S]*?\\*\\*Status\\*\\*: )Not Started/"'${1}In Progress/'"' docs/LONG_TERM_PLAN.md
+" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+
+exec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-2-notes.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,280p' docs/meta_loop/plans/phase-2-plan.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "cat docs/meta_loop/state/current-state.json && echo '---' && rg -n \"Phase 1|Phase 2|\\*\\*Status\\*\\*\" docs/LONG_TERM_PLAN.md | head -n 30" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+# Phase 2: Stock-Flow Reconciliation Backbone — Implementation Plan
+
+## Current State Analysis
+
+Current code has many local consistency fixes but no single authoritative stock-flow backbone. Core flow mutations occur directly in `step_phases.jl` (households, firms, government, commercial bank, banking sector sync, Fed/backstop), while `metrics.jl` mostly records endpoint snapshots. Existing tests in `test/test_registry_invariants.jl` cover useful slices, but they do not provide full step-level closure tracing.
+
+The intermittent `government_channel_reconciliation` issue appears credible: government flow channels (`gf.*`) are finalized in Phase 9a, but `govt.spending` can be further mutated in later phases (UI fund backstop, stimulus disbursements, PPP, checks). That makes `sum(gf channels)` and final `govt.spending` semantically divergent in some runs.
+
+## Approach
+
+Build a minimal reconciliation backbone that is explicit, testable, and scoped to Phase 2:
+
+1. Add a step-level reconciliation structure for fiscal/credit/housing channels with source/sink totals and residuals.
+2. Wire it into simulation flow at stable points (post-Phase 9a and end-of-step) to isolate where drift enters.
+3. Fix government-channel accounting semantics so invariants compare like-for-like values.
+4. Extend invariant tests with deterministic cases that exercise late-phase fiscal mutations and verify closure.
+
+Why this approach:
+- It targets real drift diagnosis instead of tuning thresholds.
+- It creates reusable accounting infrastructure for later hard-invariant phases.
+ succeeded in 53ms:
+# Phase 2 Notes — Stock-Flow Reconciliation Backbone
+
+Date: 2026-02-23
+Phase: 2
+Scope: mandatory understanding pass (no simulator logic edits)
+
+## Files Reviewed
+
+- `AGENTS.md`
+- `docs/LONG_TERM_PLAN.md`
+- `src/econsim/step_phases.jl`
+- `src/econsim/step.jl`
+- `src/econsim/credit.jl`
+- `src/econsim/metrics.jl`
+- `src/econsim/types/economy.jl`
+- `src/econsim/types/household.jl`
+- `src/econsim/types/firm.jl`
+- `src/econsim/types/government.jl`
+- `src/econsim/types/commercial_bank.jl`
+- `src/econsim/types/banking_sector.jl`
+ succeeded in 52ms:
+{
+  "current_phase": 2,
+  "phase_status": "IN_PROGRESS",
+  "outer_iteration": 3,
+  "inner_iteration": 2,
+  "last_anchor_gate": {
+    "timestamp": null,
+    "passed": 0,
+    "failed": 12,
+    "hard_invariant_violations": 0,
+    "details_file": null
+  },
+  "long_term_plan_version": 1,
+  "human_ack_required": false,
+  "completed_phases": [1],
+  "last_human_ack": null
+}
+---
+29:## Phase 1: Hard-Invariant Contract Unification
+46:**Status**: Complete
+
+thinking
+**Planning sequential commands execution**
+codex
+The Phase 2 plan is now written and Phase 1 is marked complete in tracking docs. I’m running the strict anchor-gate pipeline once now to capture the clean pre-implementation Phase 2 baseline.
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict && julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict && julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-sim
+thinking
+**Noting long-running session**
+ succeeded in 1m 05s:
+[ Info: Fetched src.fred.unrate (936 observations)
+[ Info: Fetched src.fred.u6rate (384 observations)
+[ Info: Fetched src.fred.civpart (936 observations)
+[ Info: Fetched src.fred.cpi (948 observations)
+[ Info: Fetched src.fred.nominal_hourly_wage (745 observations)
+[ Info: Fetched src.fred.compensation_per_hour (315 observations)
+[ Info: Fetched src.fred.real_gdp (316 observations)
+[ Info: Fetched src.fred.nominal_gdp (316 observations)
+[ Info: Fetched src.fred.federal_debt (239 observations)
+[ Info: Fetched src.fred.business_count_proxy (147 observations)
+[ Info: Fetched src.fred.business_applications (259 observations)
+[ Info: Fetched src.fred.homeownership (244 observations)
+[ Info: Fetched src.fred.house_price_index (203 observations)
+[ Info: Fetched src.fred.bank_loans (949 observations)
+[ Info: Fetched src.fred.bank_credit (2772 observations)
+[ Info: Fetched src.fred.mortgage_rate_30y (2865 observations)
+[ Info: Wrote manifest: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/historical_sources/fetch_manifest.json
+Historical source fetch complete: 16 result(s), 0 failure(s).
+[ Info: Wrote anchor snapshot: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/scorecard_snapshots/anchor_snapshot.json
+[ Info: Wrote path snapshot: /Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/scorecard_snapshots/path_snapshot.json
+
+thinking
+**Extracting baseline metrics**
+exec
+/bin/zsh -lc "jq '{timestamp:.timestamp, verdict:.verdict, pass_count:.pass_count, fail_count:.fail_count, hard_fail_seed_count:.hard_fail_seed_count, total_seeds:.total_seeds}' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,220p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+{
+  "timestamp": null,
+  "verdict": {
+    "hard_fail_ok": false,
+    "hard_fail_seed_count": 5,
+    "critical_metric_failures": 3,
+    "noncritical_metric_failures": 8,
+    "verdict": "FAIL",
+    "strict_ok": true,
+    "critical_ok": false,
+    "noncritical_ok": false,
+    "strict_error_count": 0
+  },
+  "pass_count": null,
+  "fail_count": null,
+  "hard_fail_seed_count": null,
+  "total_seeds": null
+}
+ succeeded in 53ms:
+# Anchor Gate Summary
+
+Generated: 2026-02-23T04:41:43Z
+
+## Configuration
+- Tier: `calibration`
+- Scale: `20000` households, `920` firms
+- Seeds: `42, 123, 456, 789, 101112`
+- Horizon: `40` years (`480` months), warmup `240` months
+- Reference year: `1986` (lookback years: `1`)
+- Strict mode: `true`
+
+## Verdict
+- Gate verdict: **FAIL**
+- Hard-fail seeds: `5`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `8`
+- Strict errors: `0`
+
+## Per-Seed Results
+
+thinking
+**Inspecting data structure keys**
+exec
+/bin/zsh -lc "jq 'keys' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+[
+  "config",
+  "generated_at",
+  "metric_summary",
+  "policy",
+  "schema_version",
+  "seed_results",
+  "strict_errors",
+  "verdict"
+]
+
+thinking
+**Identifying required timestamps**
+exec
+/bin/zsh -lc "jq '{generated_at, verdict, seed_count:(.seed_results|length), hard_fail_seed_count:(.seed_results|map(select(.hard_fail_triggered==true))|length)}' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+{
+  "generated_at": "2026-02-23T04:41:42.575",
+  "verdict": {
+    "hard_fail_ok": false,
+    "hard_fail_seed_count": 5,
+    "critical_metric_failures": 3,
+    "noncritical_metric_failures": 8,
+    "verdict": "FAIL",
+    "strict_ok": true,
+    "critical_ok": false,
+    "noncritical_ok": false,
+    "strict_error_count": 0
+  },
+  "seed_count": 5,
+  "hard_fail_seed_count": 5
+}
+
+thinking
+**Updating baseline results and notes**
+codex
+I’ve captured the baseline anchor-gate artifacts. I’m now recording those results in Phase 2 notes and updating `current-state.json` with the new pre-Phase-2 baseline snapshot so execution can start from a clean reference point.
+file update
+M /Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-2-notes.md
+@@ -6,2 +6,16 @@
+ 
++## Baseline Runs
++
++- Anchor gate strict pipeline (pre-implementation baseline):
++  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
++  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
++  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
++- Seed hard-fail status: `5/5` seeds hard-failed.
++- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
++- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
++- Artifacts:
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
++
+ ## Files Reviewed
+apply_patch(auto_approved=true) exited 0 in 37ms:
+Success. Updated the following files:
+M docs/meta_loop/plans/phase-2-notes.md
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index bb64deeea0dc7a99ebd4f3def7dbe74c92c91bb6..d7e6f36927eaae2a26fb41ba57ff2c640b39d59f
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -4,6 +4,20 @@
+ Phase: 2
+ Scope: mandatory understanding pass (no simulator logic edits)
+ 
++## Baseline Runs
++
++- Anchor gate strict pipeline (pre-implementation baseline):
++  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
++  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
++  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
++- Seed hard-fail status: `5/5` seeds hard-failed.
++- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
++- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
++- Artifacts:
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
++
+ ## Files Reviewed
+ 
+ - `AGENTS.md`
+
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index bb64deeea0dc7a99ebd4f3def7dbe74c92c91bb6..d7e6f36927eaae2a26fb41ba57ff2c640b39d59f
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -4,6 +4,20 @@
+ Phase: 2
+ Scope: mandatory understanding pass (no simulator logic edits)
+ 
++## Baseline Runs
++
++- Anchor gate strict pipeline (pre-implementation baseline):
++  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
++  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
++  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
++- Seed hard-fail status: `5/5` seeds hard-failed.
++- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
++- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
++- Artifacts:
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
++
+ ## Files Reviewed
+ 
+ - `AGENTS.md`
+
+file update
+M /Users/evan/repos/beforeit-sim/docs/meta_loop/state/current-state.json
+@@ -6,7 +6,7 @@
+   "last_anchor_gate": {
+-    "timestamp": null,
+-    "passed": 0,
+-    "failed": 12,
++    "timestamp": "2026-02-23T04:41:42.575",
++    "passed": 1,
++    "failed": 11,
+     "hard_invariant_violations": 0,
+-    "details_file": null
++    "details_file": "docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json"
+   },
+apply_patch(auto_approved=true) exited 0 in 51ms:
+Success. Updated the following files:
+M docs/meta_loop/state/current-state.json
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index bb64deeea0dc7a99ebd4f3def7dbe74c92c91bb6..d7e6f36927eaae2a26fb41ba57ff2c640b39d59f
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -4,6 +4,20 @@
+ Phase: 2
+ Scope: mandatory understanding pass (no simulator logic edits)
+ 
++## Baseline Runs
++
++- Anchor gate strict pipeline (pre-implementation baseline):
++  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
++  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
++  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
++- Seed hard-fail status: `5/5` seeds hard-failed.
++- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
++- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
++- Artifacts:
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
++
+ ## Files Reviewed
+ 
+ - `AGENTS.md`
+diff --git a/docs/meta_loop/state/current-state.json b/docs/meta_loop/state/current-state.json
+index b25e7f6e153dcb05288cf1fa78de5a4356546a1a..251bdbc870c40ce761589512502ac962fd159668
+--- a/docs/meta_loop/state/current-state.json
++++ b/docs/meta_loop/state/current-state.json
+@@ -4,11 +4,11 @@
+   "outer_iteration": 3,
+   "inner_iteration": 2,
+   "last_anchor_gate": {
+-    "timestamp": null,
+-    "passed": 0,
+-    "failed": 12,
++    "timestamp": "2026-02-23T04:41:42.575",
++    "passed": 1,
++    "failed": 11,
+     "hard_invariant_violations": 0,
+-    "details_file": null
++    "details_file": "docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json"
+   },
+   "long_term_plan_version": 1,
+   "human_ack_required": false,
+
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index bb64deeea0dc7a99ebd4f3def7dbe74c92c91bb6..d7e6f36927eaae2a26fb41ba57ff2c640b39d59f
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -4,6 +4,20 @@
+ Phase: 2
+ Scope: mandatory understanding pass (no simulator logic edits)
+ 
++## Baseline Runs
++
++- Anchor gate strict pipeline (pre-implementation baseline):
++  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
++  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
++  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
++- Seed hard-fail status: `5/5` seeds hard-failed.
++- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
++- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
++- Artifacts:
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
++
+ ## Files Reviewed
+ 
+ - `AGENTS.md`
+diff --git a/docs/meta_loop/state/current-state.json b/docs/meta_loop/state/current-state.json
+index b25e7f6e153dcb05288cf1fa78de5a4356546a1a..251bdbc870c40ce761589512502ac962fd159668
+--- a/docs/meta_loop/state/current-state.json
++++ b/docs/meta_loop/state/current-state.json
+@@ -4,11 +4,11 @@
+   "outer_iteration": 3,
+   "inner_iteration": 2,
+   "last_anchor_gate": {
+-    "timestamp": null,
+-    "passed": 0,
+-    "failed": 12,
++    "timestamp": "2026-02-23T04:41:42.575",
++    "passed": 1,
++    "failed": 11,
+     "hard_invariant_violations": 0,
+-    "details_file": null
++    "details_file": "docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json"
+   },
+   "long_term_plan_version": 1,
+   "human_ack_required": false,
+
+
+thinking
+**Verifying changes with git status**
+codex
+I’ve finished recording the baseline in notes/state. I’m doing a final consistency check of the changed files and then I’ll report exactly what’s ready for the next implementation iteration.
+exec
+/bin/zsh -lc 'cat docs/meta_loop/state/current-state.json' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,120p' docs/meta_loop/plans/phase-2-notes.md" in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+{
+  "current_phase": 2,
+  "phase_status": "IN_PROGRESS",
+  "outer_iteration": 3,
+  "inner_iteration": 2,
+  "last_anchor_gate": {
+    "timestamp": "2026-02-23T04:41:42.575",
+    "passed": 1,
+    "failed": 11,
+    "hard_invariant_violations": 0,
+    "details_file": "docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json"
+  },
+  "long_term_plan_version": 1,
+  "human_ack_required": false,
+  "completed_phases": [1],
+  "last_human_ack": null
+}
+ succeeded in 51ms:
+# Phase 2 Notes — Stock-Flow Reconciliation Backbone
+
+Date: 2026-02-23
+Phase: 2
+Scope: mandatory understanding pass (no simulator logic edits)
+
+## Baseline Runs
+
+- Anchor gate strict pipeline (pre-implementation baseline):
+  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
+- Seed hard-fail status: `5/5` seeds hard-failed.
+- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
+- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
+- Artifacts:
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+
+exec
+/bin/zsh -lc 'git status --short docs/meta_loop/plans/phase-2-notes.md docs/meta_loop/plans/phase-2-plan.md docs/meta_loop/state/current-state.json docs/LONG_TERM_PLAN.md docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv docs/realism_scorecard/artifacts/historical_sources/fetch_manifest.json docs/realism_scorecard/artifacts/scorecard_snapshots/anchor_snapshot.json docs/realism_scorecard/artifacts/scorecard_snapshots/path_snapshot.json docs/realism_scorecard/artifacts/scorecard_snapshots/scorecard_snapshot_summary.json' in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+ M docs/LONG_TERM_PLAN.md
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+?? docs/meta_loop/plans/phase-2-notes.md
+?? docs/meta_loop/plans/phase-2-plan.md
+?? docs/meta_loop/state/current-state.json
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index bb64deeea0dc7a99ebd4f3def7dbe74c92c91bb6..d7e6f36927eaae2a26fb41ba57ff2c640b39d59f
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -4,6 +4,20 @@
+ Phase: 2
+ Scope: mandatory understanding pass (no simulator logic edits)
+ 
++## Baseline Runs
++
++- Anchor gate strict pipeline (pre-implementation baseline):
++  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
++  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
++  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
++- Seed hard-fail status: `5/5` seeds hard-failed.
++- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
++- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
++- Artifacts:
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
++
+ ## Files Reviewed
+ 
+ - `AGENTS.md`
+diff --git a/docs/meta_loop/state/current-state.json b/docs/meta_loop/state/current-state.json
+index b25e7f6e153dcb05288cf1fa78de5a4356546a1a..251bdbc870c40ce761589512502ac962fd159668
+--- a/docs/meta_loop/state/current-state.json
++++ b/docs/meta_loop/state/current-state.json
+@@ -4,11 +4,11 @@
+   "outer_iteration": 3,
+   "inner_iteration": 2,
+   "last_anchor_gate": {
+-    "timestamp": null,
+-    "passed": 0,
+-    "failed": 12,
++    "timestamp": "2026-02-23T04:41:42.575",
++    "passed": 1,
++    "failed": 11,
+     "hard_invariant_violations": 0,
+-    "details_file": null
++    "details_file": "docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json"
+   },
+   "long_term_plan_version": 1,
+   "human_ack_required": false,
+
+
+thinking
+**Summarizing planning iteration**
+codex
+Completed the Phase 2 mandatory understanding/planning pass and baseline capture.
+
+What I did:
+- Deep-read required accounting paths in `src/econsim/step_phases.jl`, `src/econsim/credit.jl`, `src/econsim/types/*.jl`, `src/econsim/metrics.jl`, and `test/test_registry_invariants.jl`.
+- Wrote understanding notes to `docs/meta_loop/plans/phase-2-notes.md`.
+- Wrote implementation plan to `docs/meta_loop/plans/phase-2-plan.md`.
+- Marked Phase 1 complete and Phase 2 in progress in:
+  - `docs/meta_loop/state/current-state.json`
+  - `docs/LONG_TERM_PLAN.md`
+- Ran anchor-gate baseline (strict) after planning:
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Baseline result: `FAIL`, `5/5` hard-fail seeds, `1/12` threshold-passing anchor metrics, artifacts refreshed in `docs/realism_scorecard/artifacts/anchor_gate/`.
+
+Most important diagnostic finding:
+- The intermittent `government_channel_reconciliation` issue is likely real: `govt_spending_flow` channels are finalized in Phase 9a, but `govt.spending` is further mutated in later phases (UI backstop/stimulus/PPP/checks), so the current invariant can compare semantically different totals.
+
+---
+INNER_STATUS: PLANNING
+PHASE: 2
+PHASE_NAME: Stock-Flow Reconciliation Backbone
+ITERATION: 2
+FILES_CHANGED: docs/meta_loop/plans/phase-2-notes.md, docs/meta_loop/plans/phase-2-plan.md, docs/meta_loop/state/current-state.json, docs/LONG_TERM_PLAN.md, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ANCHOR_GATE_BEFORE: 0/12 at start of this iteration
+ANCHOR_GATE_AFTER: 1/12 at end of this iteration
+HARD_INVARIANTS: FAIL — hard-fail seeds 5/5 (`labor_state_impossible`, `participation_state_impossible`, `debt_explosion`)
+SELF_REVIEW: PASS — planning/read-through/baseline steps completed; no simulator logic changes yet
+SUMMARY: |
+  Completed the mandatory deep-read of stock-flow accounting code paths and documented concrete flow maps and closure gaps in phase-2-notes.
+  Wrote a detailed Phase 2 implementation plan focused on step-level reconciliation instrumentation and a semantic fix for government channel reconciliation.
+  Updated phase tracking to reflect Phase 1 completion and Phase 2 in-progress status.
+  Captured a clean pre-implementation anchor baseline via strict scorecard pipeline; gate remains FAIL with 1/12 threshold passes and 5/5 hard-fail seeds.
+REMAINING: |
+  Execute the Phase 2 plan: implement reconciliation backbone instrumentation, fix government channel accounting semantics, add deterministic invariant coverage for late-phase fiscal mutations, and run full validation suite.
+
+file update:
+diff --git a/docs/meta_loop/plans/phase-2-notes.md b/docs/meta_loop/plans/phase-2-notes.md
+index bb64deeea0dc7a99ebd4f3def7dbe74c92c91bb6..d7e6f36927eaae2a26fb41ba57ff2c640b39d59f
+--- a/docs/meta_loop/plans/phase-2-notes.md
++++ b/docs/meta_loop/plans/phase-2-notes.md
+@@ -4,6 +4,20 @@
+ Phase: 2
+ Scope: mandatory understanding pass (no simulator logic edits)
+ 
++## Baseline Runs
++
++- Anchor gate strict pipeline (pre-implementation baseline):
++  1. `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
++  2. `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
++  3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- Result: `FAIL` (generated `2026-02-23T04:41:42.575`).
++- Seed hard-fail status: `5/5` seeds hard-failed.
++- Threshold-passing anchor metrics: `1/12` (`anchor.housing.homeownership_rate`).
++- Critical threshold failures: `3`; non-critical threshold failures: `8`; strict errors: `0`.
++- Artifacts:
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
++  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
++
+ ## Files Reviewed
+ 
+ - `AGENTS.md`
+diff --git a/docs/meta_loop/state/current-state.json b/docs/meta_loop/state/current-state.json
+index b25e7f6e153dcb05288cf1fa78de5a4356546a1a..251bdbc870c40ce761589512502ac962fd159668
+--- a/docs/meta_loop/state/current-state.json
++++ b/docs/meta_loop/state/current-state.json
+@@ -4,11 +4,11 @@
+   "outer_iteration": 3,
+   "inner_iteration": 2,
+   "last_anchor_gate": {
+-    "timestamp": null,
+-    "passed": 0,
+-    "failed": 12,
++    "timestamp": "2026-02-23T04:41:42.575",
++    "passed": 1,
++    "failed": 11,
+     "hard_invariant_violations": 0,
+-    "details_file": null
++    "details_file": "docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json"
+   },
+   "long_term_plan_version": 1,
+   "human_ack_required": false,
+
+tokens used
+183,717

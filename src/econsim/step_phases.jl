@@ -326,8 +326,9 @@ function production_phase!(
 # Keep the servicing rate synced to current policy rate + configured spread.
 cbank.lending_rate = max(0.0, economy.federal_reserve.fed_funds_rate + credit_params.spread)
 
-# Process loan payments first (so firms know their obligations)
-process_loan_payments!(cbank, active_firms)
+# Working-capital debt service is handled in Phase 13a so that payment,
+# distress tracking, and insolvency logic run from a single path.
+# Do not service here; doing so would double-charge firms within one step.
 
 # Then process new loan requests from cash-strapped firms
 process_loan_requests!(cbank, active_firms, credit_params)
@@ -801,6 +802,17 @@ function fiscal_phase!(
     nonprofit_firms_cached = ctx.nonprofit_firms
     religious_firms_cached = ctx.religious_firms
     _hh_sort_buf = ctx.hh_sort_buf
+
+    # Reset supplemental fiscal channels at the start of each step so reconciliation
+    # reflects only current-period additions outside Phase 9a channel allocation.
+    gf.supplemental_contracts = 0.0
+    gf.supplemental_ui_backstop = 0.0
+    gf.supplemental_stimulus_spending = 0.0
+    gf.supplemental_stimulus_tax_cuts = 0.0
+    gf.supplemental_stimulus_transfers = 0.0
+    gf.supplemental_stimulus_checks = 0.0
+    gf.supplemental_ppp = 0.0
+    gf.supplemental_firm_entry = 0.0
 
 #==========================================================================
 # Phase 8: WAGE PAYMENT PHASE
@@ -1732,6 +1744,7 @@ if gf.contracts > 0 && !isempty(contractor_firms)
     if contract_multiplier > 1.0
         stimulus_extra = adjusted_contracts - gf.contracts
         govt.spending += stimulus_extra
+        gf.supplemental_contracts += stimulus_extra
     end
     
     # === Phase 5: Contract revenue stickiness ===
@@ -1754,6 +1767,7 @@ if gf.contracts > 0 && !isempty(contractor_firms)
         _avg_priv_rev_cached = _sum_priv_rev_cached / _n_pure_private_cached
     end
     
+    contract_transfer_pool = 0.0
     for f in contractor_firms
         initial_share = max(f.initial_employees, 1) / total_contractor_initial
         target_contract_revenue = adjusted_contracts * initial_share
@@ -1779,8 +1793,7 @@ if gf.contracts > 0 && !isempty(contractor_firms)
             if actual_contract_revenue > max_contract_rev
                 excess = actual_contract_revenue - max_contract_rev
                 actual_contract_revenue = max_contract_rev
-                # Excess rolls to transfers (redistributed to households)
-                gf.transfers += excess
+                contract_transfer_pool += excess
             end
         end
         
@@ -1788,6 +1801,37 @@ if gf.contracts > 0 && !isempty(contractor_firms)
         f.sales += units_demanded
         f.revenue += actual_contract_revenue
         # Contracts are produced to order, not from inventory
+    end
+
+    # Contract-cap excess is reclassified to transfers inside the same fiscal envelope.
+    if contract_transfer_pool > 0
+        transfer_recipients = 0
+        for h in households
+            if !h.employed || h.wealth_quintile <= 2
+                transfer_recipients += 1
+            end
+        end
+
+        if transfer_recipients > 0
+            transfer_each = contract_transfer_pool / transfer_recipients
+            for h in households
+                if !h.employed || h.wealth_quintile <= 2
+                    h.income += transfer_each
+                    h.wealth += transfer_each
+                end
+            end
+            # Reclassify channels to keep the core envelope conserved.
+            gf.contracts = max(0.0, gf.contracts - contract_transfer_pool)
+            gf.transfers += contract_transfer_pool
+        else
+            transfer_each = contract_transfer_pool / max(length(households), 1)
+            for h in households
+                h.income += transfer_each
+                h.wealth += transfer_each
+            end
+            gf.contracts = max(0.0, gf.contracts - contract_transfer_pool)
+            gf.transfers += contract_transfer_pool
+        end
     end
 end
 
@@ -1888,7 +1932,8 @@ function profit_and_investment_phase!(
     economy::Economy, ctx::StepContext,
     investment_params::InvestmentParams, stock_market_params::StockMarketParams,
     firm_debt_params::FirmDebtParams, firm_dynamics_params::FirmDynamicsParams,
-    banking_params::BankingParams, params::EconomyParams,
+    banking_params::BankingParams, labor_force_params::LaborForceParams,
+    params::EconomyParams,
     rng::AbstractRNG
 )
     households = economy.households
@@ -2080,6 +2125,9 @@ for firm in active_firms
     debt_service = interest_payment + principal_payment
     firm.debt_service_due = debt_service
     
+    # Track current-period interest obligation for diagnostics.
+    firm.interest_due = interest_payment
+
     # Attempt to pay debt service from cash
     if firm.cash >= debt_service
         # Firm can fully service debt
@@ -2088,6 +2136,7 @@ for firm in active_firms
         
         # Pay down working capital principal only
         firm.loan_balance = max(0.0, firm.loan_balance - principal_payment)
+        receive_loan_payment!(cbank, principal_payment, interest_payment)
         
         # Recover from distress (slowly)
         firm.months_debt_distress = max(0, firm.months_debt_distress - 1)
@@ -2099,6 +2148,12 @@ for firm in active_firms
         partial_payment = max(0.0, firm.cash * firm_debt_params.distress_cash_retention)
         firm.cash -= partial_payment
         total_debt_service_paid += partial_payment
+
+        # Prioritize interest, then principal, for partial debt service.
+        interest_paid = min(partial_payment, interest_payment)
+        principal_paid = min(principal_payment, max(0.0, partial_payment - interest_paid))
+        firm.loan_balance = max(0.0, firm.loan_balance - principal_paid)
+        receive_loan_payment!(cbank, principal_paid, interest_paid)
         
         # The shortfall becomes "distress" — unpaid interest accrues
         shortfall = debt_service - partial_payment
@@ -2317,8 +2372,14 @@ firm_dynamics_results = run_firm_dynamics!(
     economy,
     firm_dynamics_params,
     params;
+    labor_params = labor_force_params,
     rng = rng
 )
+
+# Track post-Phase-9a emergency fiscal outlays from firm entry support so that
+# channel reconciliation can distinguish baseline allocation vs supplemental adds.
+gf = economy.govt_spending_flow
+gf.supplemental_firm_entry += firm_dynamics_results.emergency_spending
 
 
     # Refresh active_firms after dynamics (some may have exited)
@@ -2350,7 +2411,8 @@ function stabilizer_and_accounting_phase!(
     stimulus_params::StimulusParams, wage_params::WageParams,
     fed_params::FedParams, qe_params::QEParams,
     bailout_params::BailoutParams, foreclosure_params::ForeclosureParams,
-    housing_market_params::HousingMarketParams, params::EconomyParams,
+    housing_market_params::HousingMarketParams, labor_force_params::LaborForceParams,
+    params::EconomyParams,
     last_metrics::Union{StepMetrics, Nothing}, rng::AbstractRNG
 )
     households = economy.households
@@ -2361,6 +2423,7 @@ function stabilizer_and_accounting_phase!(
     bank = economy.bank
     fund = economy.unemployment_fund
     govt = economy.government
+    gf = economy.govt_spending_flow
     govt_firms_cached = ctx.govt_firms
     nonprofit_firms_cached = ctx.nonprofit_firms
     religious_firms_cached = ctx.religious_firms
@@ -2493,6 +2556,7 @@ else
     govt_ui_transfer = total_ui_needed - fund.balance
     fund.balance = 0.0
     govt.spending += govt_ui_transfer
+    economy.govt_spending_flow.supplemental_ui_backstop += govt_ui_transfer
 end
 
 # Track UI payments in stimulus state
@@ -2546,6 +2610,7 @@ if stimulus_disbursement.tax_cuts > 0 || stimulus_disbursement.spending > 0 ||
         # This extra spending flows through the normal govt spending channels
         # to contractors and creates demand for private firms
         govt.spending += stimulus_disbursement.spending
+        economy.govt_spending_flow.supplemental_stimulus_spending += stimulus_disbursement.spending
     end
     
     # --- Safety Net Transfers: distribute to bottom 50% and unemployed ---
@@ -2570,6 +2635,8 @@ if stimulus_disbursement.tax_cuts > 0 || stimulus_disbursement.spending > 0 ||
     
     # Add stimulus spending to government fiscal cost
     govt.spending += stimulus_disbursement.tax_cuts + stimulus_disbursement.transfers
+    economy.govt_spending_flow.supplemental_stimulus_tax_cuts += stimulus_disbursement.tax_cuts
+    economy.govt_spending_flow.supplemental_stimulus_transfers += stimulus_disbursement.transfers
 end
 
 # === Stimulus Checks (one-time during crisis activation) ===
@@ -2590,6 +2657,7 @@ if stimulus_state.is_active && stimulus_state.months_active == 1 &&
     end
     # Add to government spending
     govt.spending += stimulus_state.total_stimulus_checks_paid
+    economy.govt_spending_flow.supplemental_stimulus_checks += stimulus_state.total_stimulus_checks_paid
 end
 
 # === Phase 12c: PPP-Style Firm Support ===
@@ -2614,6 +2682,7 @@ if stimulus_state.ppp_active && stimulus_params.ppp_enabled
                 
                 # Add to government spending
                 govt.spending += grant_amount
+                economy.govt_spending_flow.supplemental_ppp += grant_amount
             end
         end
     end
@@ -2653,6 +2722,54 @@ end
 # PERFORMANCE: Pre-build unemployed list once for all non-private hiring phases (15b/c/d).
 # Was calling filter(h -> !h.employed, households) 3 separate times.
 # Phase 13: Only include :unemployed (not caregivers or discouraged — non-participants).
+#
+# Phase 3: Government/nonprofit/religious layoffs happen after the main labor
+# transition phase. Add the same bounded U3/LFPR feasibility routing here so
+# post-transition displacement does not reintroduce hard-fail labor states.
+_n_households_lf = max(length(households), 1)
+_n_employed_status_15 = count(h -> h.labor_status == :employed, households)
+_n_unemployed_status_15 = count(h -> h.labor_status == :unemployed, households)
+_labor_force_15 = _n_employed_status_15 + _n_unemployed_status_15
+_u3_15 = _labor_force_15 > 0 ? (_n_unemployed_status_15 / _labor_force_15) : 0.0
+_lfpr_15 = _labor_force_15 / _n_households_lf
+_u3_gap_15 = max(0.0, _u3_15 - labor_force_params.feasible_u3_ceiling)
+_caregiver_unemployment_risk_15 = 1.0 / (1.0 + labor_force_params.feasibility_feedback_gain * _u3_gap_15)^2
+_lfpr_headroom_15 = max(0.0, _lfpr_15 - labor_force_params.feasible_lfpr_floor_emergency)
+_lfpr_headroom_scale_15 = clamp(_lfpr_headroom_15 / 0.05, 0.0, 1.0)
+_u3_hard_pressure_15 = clamp(
+    _u3_gap_15 / max(0.35 - labor_force_params.feasible_u3_ceiling, 1.0e-9),
+    0.0,
+    1.0,
+)
+_lfpr_floor_safety_15 = clamp(
+    (_lfpr_15 - labor_force_params.feasible_lfpr_floor_emergency) / 0.03,
+    0.0,
+    1.0,
+)
+_layoff_preservation_15 = (1.0 - _u3_hard_pressure_15 * (1.0 - _lfpr_floor_safety_15))^3
+_displacement_to_discouraged_prob_15 = clamp(
+    (1.0 - _caregiver_unemployment_risk_15) * _lfpr_headroom_scale_15,
+    0.0,
+    0.95,
+)
+_route_discouraged_15(worker_id::Int, p::Float64) = begin
+    p <= 0.0 && return false
+    p >= 1.0 && return true
+    bucket = mod(worker_id * 7919 + 104729, 10_000) / 10_000
+    return bucket < p
+end
+_set_displaced_status_15!(h::Household) = begin
+    if h.labor_status == :caregiver
+        if _route_discouraged_15(h.id, _displacement_to_discouraged_prob_15)
+            h.labor_status = :discouraged
+        else
+            h.labor_status = _route_discouraged_15(h.id + 17, 1.0 - _caregiver_unemployment_risk_15) ? :discouraged : :unemployed
+        end
+    else
+        h.labor_status = _route_discouraged_15(h.id, _displacement_to_discouraged_prob_15) ? :discouraged : :unemployed
+    end
+end
+
 _unemployed_for_hiring = Int[]  # Store indices for O(1) household access
 for i in eachindex(households)
     h = households[i]
@@ -2706,12 +2823,20 @@ for f in govt_firms_15b
         # Budget shortfall — very slow layoffs (government firing speed)
         shortfall_ratio = -budget / max(wage_bill, 1.0)
         if shortfall_ratio > 0.2 && length(f.employees) > 1  # Only fire if >20% underfunded
-            n_to_fire = max(1, round(Int, length(f.employees) * shortfall_ratio * sp_15b.government_firing_speed * 0.1))
+            # Phase 3: Use expected layoffs with stochastic rounding so emergency
+            # U3/LFPR preservation can reduce this path to zero when needed.
+            expected_fire = length(f.employees) * shortfall_ratio * sp_15b.government_firing_speed * 0.1
+            expected_fire *= _layoff_preservation_15
+            n_to_fire = floor(Int, expected_fire)
+            if rand(rng) < (expected_fire - n_to_fire)
+                n_to_fire += 1
+            end
+            n_to_fire <= 0 && continue
             for i in 1:min(n_to_fire, length(f.employees))
                 emp_id = pop!(f.employees)
                 h = households[emp_id]
                 h.employed = false
-                h.labor_status = :unemployed  # Phase 13: sync labor_status
+                _set_displaced_status_15!(h)  # Phase 3: bounded U3/LFPR routing
                 h.employer_id = nothing
                 h.wage = 0.0
                 h.months_unemployed = 0
@@ -2775,13 +2900,19 @@ for f in nonprofit_firms_15c
         # Budget shortfall — very slow layoffs
         shortfall_ratio = -budget / max(wage_bill, 1.0)
         if shortfall_ratio > 0.3 && length(f.employees) > 1
-            n_to_fire = max(1, round(Int, length(f.employees) * shortfall_ratio * sp_15c.nonprofit_firing_speed * 0.05))
+            expected_fire = length(f.employees) * shortfall_ratio * sp_15c.nonprofit_firing_speed * 0.05
+            expected_fire *= _layoff_preservation_15
+            n_to_fire = floor(Int, expected_fire)
+            if rand(rng) < (expected_fire - n_to_fire)
+                n_to_fire += 1
+            end
+            n_to_fire <= 0 && continue
             for i in 1:min(n_to_fire, length(f.employees) - 1)  # Keep at least 1
                 emp_id = pop!(f.employees)
                 if 1 <= emp_id <= length(households)
                     h = households[emp_id]
                     h.employed = false
-                    h.labor_status = :unemployed  # Phase 13: sync labor_status
+                    _set_displaced_status_15!(h)  # Phase 3: bounded U3/LFPR routing
                     h.employer_id = nothing
                     h.wage = 0.0
                     h.months_unemployed = 0
@@ -2836,14 +2967,16 @@ for f in religious_firms_15d
         shortfall_ratio = -budget / max(wage_bill, 1.0)
         if shortfall_ratio > 0.5 && length(f.employees) > 1
             # Fire at most 1 person per period (religious orgs are very sticky)
-            emp_id = pop!(f.employees)
-            if 1 <= emp_id <= length(households)
-                h = households[emp_id]
-                h.employed = false
-                h.labor_status = :unemployed  # Phase 13: sync labor_status
-                h.employer_id = nothing
-                h.wage = 0.0
-                h.months_unemployed = 0
+            if rand(rng) < _layoff_preservation_15
+                emp_id = pop!(f.employees)
+                if 1 <= emp_id <= length(households)
+                    h = households[emp_id]
+                    h.employed = false
+                    _set_displaced_status_15!(h)  # Phase 3: bounded U3/LFPR routing
+                    h.employer_id = nothing
+                    h.wage = 0.0
+                    h.months_unemployed = 0
+                end
             end
         end
     end
@@ -3105,6 +3238,15 @@ apply_fire_sale_impact!(economy.housing_market,
 
 # Liquidate REO inventory
 liquidate_reo!(fed, economy.banking_sector, foreclosure_params)
+
+# Reconcile bank balance-sheet identities after all late-phase Fed/crisis mutations.
+# Several paths above adjust equity directly (mark-to-market losses, bailouts,
+# REO liquidation). Liabilities are modeled as the residual, so we must refresh
+# each bank to enforce: assets = liabilities + equity before invariants/metrics.
+for bank in economy.banking_sector.banks
+    update_bank_balance_sheet!(bank, economy.banking_sector.params)
+end
+update_banking_aggregates!(economy.banking_sector)
 
 #==========================================================================
 # Phase 16d: INVESTMENT INCOME TAX

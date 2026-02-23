@@ -1,0 +1,20 @@
+{
+  "current_phase": 3,
+  "phase_status": "CONTINUE_PHASE",
+  "outer_iteration": 6,
+  "inner_iteration": 8,
+  "last_anchor_gate": {
+    "timestamp": "2026-02-23T15:14:33.985",
+    "passed": 0,
+    "failed": 12,
+    "hard_invariant_violations": 0,
+    "details_file": "docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json"
+  },
+  "long_term_plan_version": 1,
+  "human_ack_required": false,
+  "completed_phases": [
+    1,
+    2
+  ],
+  "last_human_ack": "2026-02-23 08:58:28"
+}

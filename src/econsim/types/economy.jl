@@ -33,13 +33,23 @@ and labor force participation rate (LFPR).
     init_caregiver_rate::Float64 = 0.07        # 7% start as caregivers
     init_discouraged_rate::Float64 = 0.03      # 3% start as discouraged
     employed_to_caregiver::Float64 = 0.001     # 0.1% monthly (income-neutral!)
-    caregiver_to_unemployed::Float64 = 0.012   # 1.2% monthly (~7yr avg duration, targets ~1400 at equilibrium)
+    caregiver_to_unemployed::Float64 = 0.012   # Legacy name; implemented as caregiver->employed participation re-entry
     unemployed_to_discouraged_base::Float64 = 0.04   # 4% monthly base rate (any unemployed person can become discouraged)
     unemployed_to_discouraged_6mo::Float64 = 0.05   # 5% monthly after 6mo unemployed
     unemployed_to_discouraged_12mo::Float64 = 0.10  # 10% monthly after 12mo
     discouraged_to_unemployed_base::Float64 = 0.01   # 1% monthly in normal times (slow re-entry)
     discouraged_to_unemployed_boom::Float64 = 0.03   # 3% monthly when unemp < 4% (jobs plentiful)
     discouraged_to_unemployed_random::Float64 = 0.005 # 0.5% monthly (rare spontaneous re-entry)
+
+    # Phase 3: Feasibility guardrails for labor-state transitions.
+    # These are soft control bands (not hard metric contracts) to prevent
+    # transition drift into impossible LFPR/U3 ranges over long horizons.
+    # Keep comfortably inside hard-fail bounds [40, 85] LFPR and [0, 35] U3.
+    feasible_lfpr_floor::Float64 = 0.45
+    feasible_lfpr_floor_emergency::Float64 = 0.40  # Emergency floor under severe U3 stress; aligns to hard contract lower bound
+    feasible_lfpr_ceiling::Float64 = 0.80
+    feasible_u3_ceiling::Float64 = 0.30
+    feasibility_feedback_gain::Float64 = 8.0     # Higher = faster transition dampening near band edges
 
     # Layoff mechanics (extracted from labor_market.jl)
     max_layoff_rate::Float64 = 0.02            # Max fraction of workforce laid off per period
@@ -132,6 +142,16 @@ Tracks how government spending flows through channels each step.
     grants::Float64 = 0.0            # → nonprofit establishments
     contracts::Float64 = 0.0         # → contractor firms (revenue)
     transfers::Float64 = 0.0         # → households directly
+    # Supplemental government spending added after Phase 9a channel allocation.
+    # These fields are reset each step and used for stock-flow reconciliation.
+    supplemental_contracts::Float64 = 0.0
+    supplemental_ui_backstop::Float64 = 0.0
+    supplemental_stimulus_spending::Float64 = 0.0
+    supplemental_stimulus_tax_cuts::Float64 = 0.0
+    supplemental_stimulus_transfers::Float64 = 0.0
+    supplemental_stimulus_checks::Float64 = 0.0
+    supplemental_ppp::Float64 = 0.0
+    supplemental_firm_entry::Float64 = 0.0
 end
 
 """

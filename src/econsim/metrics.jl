@@ -112,6 +112,20 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     govt_flow_grants::Float64 = 0.0
     govt_flow_contracts::Float64 = 0.0
     govt_flow_transfers::Float64 = 0.0
+    govt_flow_channel_sum::Float64 = 0.0
+    govt_flow_core_spending::Float64 = 0.0
+    govt_flow_supplemental_contracts::Float64 = 0.0
+    govt_flow_supplemental_ui_backstop::Float64 = 0.0
+    govt_flow_supplemental_stimulus_spending::Float64 = 0.0
+    govt_flow_supplemental_stimulus_tax_cuts::Float64 = 0.0
+    govt_flow_supplemental_stimulus_transfers::Float64 = 0.0
+    govt_flow_supplemental_stimulus_checks::Float64 = 0.0
+    govt_flow_supplemental_ppp::Float64 = 0.0
+    govt_flow_supplemental_firm_entry::Float64 = 0.0
+    govt_flow_supplemental_total::Float64 = 0.0
+    govt_flow_reconciled_total::Float64 = 0.0
+    govt_flow_reconciliation_residual::Float64 = 0.0
+    govt_flow_channel_sum_residual::Float64 = 0.0
     
     # Stock Market (Phase 6)
     stock_index::Float64 = 100.0          # Current index level
@@ -494,6 +508,36 @@ function collect_metrics(
     govt_flow_grants = gf.grants
     govt_flow_contracts = gf.contracts
     govt_flow_transfers = gf.transfers
+    govt_flow_channel_sum = (
+        govt_flow_direct_payroll +
+        govt_flow_grants +
+        govt_flow_contracts +
+        govt_flow_transfers
+    )
+    # Core fiscal envelope is finalized at the end of Phase 9a and tracked as gf.total.
+    # Channel fields may drift from this envelope later due within-step reallocations.
+    govt_flow_core_spending = gf.total
+    govt_flow_supplemental_contracts = gf.supplemental_contracts
+    govt_flow_supplemental_ui_backstop = gf.supplemental_ui_backstop
+    govt_flow_supplemental_stimulus_spending = gf.supplemental_stimulus_spending
+    govt_flow_supplemental_stimulus_tax_cuts = gf.supplemental_stimulus_tax_cuts
+    govt_flow_supplemental_stimulus_transfers = gf.supplemental_stimulus_transfers
+    govt_flow_supplemental_stimulus_checks = gf.supplemental_stimulus_checks
+    govt_flow_supplemental_ppp = gf.supplemental_ppp
+    govt_flow_supplemental_firm_entry = gf.supplemental_firm_entry
+    govt_flow_supplemental_total = (
+        govt_flow_supplemental_contracts +
+        govt_flow_supplemental_ui_backstop +
+        govt_flow_supplemental_stimulus_spending +
+        govt_flow_supplemental_stimulus_tax_cuts +
+        govt_flow_supplemental_stimulus_transfers +
+        govt_flow_supplemental_stimulus_checks +
+        govt_flow_supplemental_ppp +
+        govt_flow_supplemental_firm_entry
+    )
+    govt_flow_reconciled_total = govt_flow_core_spending + govt_flow_supplemental_total
+    govt_flow_reconciliation_residual = government_spending - govt_flow_reconciled_total
+    govt_flow_channel_sum_residual = govt_flow_channel_sum - govt_flow_core_spending
     
     #==========================================================================
     # Stock Market (Phase 6)
@@ -719,6 +763,20 @@ function collect_metrics(
         govt_flow_grants = govt_flow_grants,
         govt_flow_contracts = govt_flow_contracts,
         govt_flow_transfers = govt_flow_transfers,
+        govt_flow_channel_sum = govt_flow_channel_sum,
+        govt_flow_core_spending = govt_flow_core_spending,
+        govt_flow_supplemental_contracts = govt_flow_supplemental_contracts,
+        govt_flow_supplemental_ui_backstop = govt_flow_supplemental_ui_backstop,
+        govt_flow_supplemental_stimulus_spending = govt_flow_supplemental_stimulus_spending,
+        govt_flow_supplemental_stimulus_tax_cuts = govt_flow_supplemental_stimulus_tax_cuts,
+        govt_flow_supplemental_stimulus_transfers = govt_flow_supplemental_stimulus_transfers,
+        govt_flow_supplemental_stimulus_checks = govt_flow_supplemental_stimulus_checks,
+        govt_flow_supplemental_ppp = govt_flow_supplemental_ppp,
+        govt_flow_supplemental_firm_entry = govt_flow_supplemental_firm_entry,
+        govt_flow_supplemental_total = govt_flow_supplemental_total,
+        govt_flow_reconciled_total = govt_flow_reconciled_total,
+        govt_flow_reconciliation_residual = govt_flow_reconciliation_residual,
+        govt_flow_channel_sum_residual = govt_flow_channel_sum_residual,
         stock_index = stock_index,
         stock_pe_ratio = stock_pe_ratio,
         stock_annual_return = stock_annual_return,

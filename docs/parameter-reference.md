@@ -1,6 +1,6 @@
 # CrashLab Parameter Reference
 
-> **Generated**: 2026-02-22 12:30:22
+> **Generated**: 2026-02-23 10:05:02
 > **Source of truth**: Julia defaults in `src/econsim/types/*.jl`
 > **Generator**: `scripts/generate_parameter_reference.jl`
 
@@ -40,7 +40,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `EconomyParams`
 
-- Source hint: `economy.jl:223`
+- Source hint: `economy.jl:243`
 
 | Field | Type | Default |
 |---|---|---|
@@ -64,7 +64,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `SectorParams`
 
-- Source hint: `economy.jl:56`
+- Source hint: `economy.jl:66`
 
 | Field | Type | Default |
 |---|---|---|
@@ -113,7 +113,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `WageParams`
 
-- Source hint: `economy.jl:259`
+- Source hint: `economy.jl:279`
 
 | Field | Type | Default |
 |---|---|---|
@@ -135,7 +135,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `InventoryParams`
 
-- Source hint: `economy.jl:291`
+- Source hint: `economy.jl:311`
 
 | Field | Type | Default |
 |---|---|---|
@@ -150,7 +150,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `MarketParams`
 
-- Source hint: `economy.jl:314`
+- Source hint: `economy.jl:334`
 
 | Field | Type | Default |
 |---|---|---|
@@ -164,7 +164,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `CreditParams`
 
-- Source hint: `economy.jl:343`
+- Source hint: `economy.jl:363`
 
 | Field | Type | Default |
 |---|---|---|
@@ -178,7 +178,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `InvestmentParams`
 
-- Source hint: `economy.jl:371`
+- Source hint: `economy.jl:391`
 
 | Field | Type | Default |
 |---|---|---|
@@ -196,7 +196,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `FirmDynamicsParams`
 
-- Source hint: `economy.jl:444`
+- Source hint: `economy.jl:464`
 
 | Field | Type | Default |
 |---|---|---|
@@ -214,7 +214,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `ProductivityParams`
 
-- Source hint: `economy.jl:395`
+- Source hint: `economy.jl:415`
 
 | Field | Type | Default |
 |---|---|---|
@@ -224,7 +224,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `PricingParams`
 
-- Source hint: `economy.jl:413`
+- Source hint: `economy.jl:433`
 
 | Field | Type | Default |
 |---|---|---|
@@ -240,7 +240,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `JobSearchParams`
 
-- Source hint: `economy.jl:523`
+- Source hint: `economy.jl:543`
 
 | Field | Type | Default |
 |---|---|---|
@@ -319,7 +319,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `Main.EconSim.FirmDebtParams`
 
-- Source hint: `economy.jl:490`
+- Source hint: `economy.jl:510`
 
 | Field | Type | Default |
 |---|---|---|
@@ -470,12 +470,17 @@ Each table is code-derived from the no-arg constructor defaults.
 | `discouraged_to_unemployed_base` | `Float64` | `0.01` |
 | `discouraged_to_unemployed_boom` | `Float64` | `0.03` |
 | `discouraged_to_unemployed_random` | `Float64` | `0.005` |
+| `feasible_lfpr_floor` | `Float64` | `0.45` |
+| `feasible_lfpr_floor_emergency` | `Float64` | `0.4` |
+| `feasible_lfpr_ceiling` | `Float64` | `0.8` |
+| `feasible_u3_ceiling` | `Float64` | `0.3` |
+| `feasibility_feedback_gain` | `Float64` | `8.0` |
 | `max_layoff_rate` | `Float64` | `0.02` |
 | `contractor_layoff_dampening` | `Float64` | `0.7` |
 
 ### `FiscalLaborStabilizerParams`
 
-- Source hint: `economy.jl:197`
+- Source hint: `economy.jl:217`
 
 | Field | Type | Default |
 |---|---|---|
@@ -489,7 +494,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `TransferParams`
 
-- Source hint: `economy.jl:165`
+- Source hint: `economy.jl:185`
 
 | Field | Type | Default |
 |---|---|---|
@@ -511,7 +516,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `NonprofitParams`
 
-- Source hint: `economy.jl:144`
+- Source hint: `economy.jl:164`
 
 | Field | Type | Default |
 |---|---|---|
