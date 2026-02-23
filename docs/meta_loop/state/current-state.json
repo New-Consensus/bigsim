@@ -1,20 +1,24 @@
 {
-  "current_phase": 3,
-  "phase_status": "CONTINUE_PHASE",
-  "outer_iteration": 6,
-  "inner_iteration": 8,
+  "current_phase": 6,
+  "phase_status": "START_PHASE",
+  "outer_iteration": 13,
+  "inner_iteration": 0,
   "last_anchor_gate": {
-    "timestamp": "2026-02-23T15:14:33.985",
-    "passed": 0,
-    "failed": 12,
-    "hard_invariant_violations": 0,
+    "timestamp": "2026-02-23T22:08:31.659",
+    "passed": 1,
+    "failed": 11,
+    "hard_invariant_violations": 3,
     "details_file": "docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json"
   },
-  "long_term_plan_version": 1,
+  "long_term_plan_version": 2,
   "human_ack_required": false,
   "completed_phases": [
     1,
-    2
+    2,
+    3,
+    4,
+    4.5,
+    5
   ],
   "last_human_ack": "2026-02-23 08:58:28"
 }
