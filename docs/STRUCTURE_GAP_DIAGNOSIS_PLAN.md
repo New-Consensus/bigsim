@@ -903,3 +903,50 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Phase 5 diagnostics are fully reconciled; await direction to begin Phase 6 implementation sequencing or archive untracked scratch traces.
+
+- Date: 2026-02-23
+- Scope: Phase 5 Gap 5 evidence-refresh bundle (diagnostic rerun + strict validation refresh; no tuning or structure edits)
+- Gap ID: `gap5_price_output_deflation`
+- Tasks completed:
+  - Re-ran Gap 5 bounded orthogonal diagnostics with calibration-tier seed matrix using the retained runner.
+  - Exported a fresh transmission trace and refreshed instability-envelope artifact.
+  - Refreshed strict scorecard snapshot + anchor-gate artifacts for comparability.
+  - Ran full validation/documentation guards and recorded results in a dedicated evidence memo.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_20260222T235829.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/realism_scorecard/artifacts/structure_gap/gap5_evidence_refresh_20260223T000450Z.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,320p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '1,260p' docs/PHASE_2_EVALUATION_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap5_price_output.jl`
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - Gap 5 rerun completed all `25` scenario/seed runs and wrote `price_output_transmission_trace_20260222T235829.csv`.
+  - Gap 5 rerun classification remained `structure-limited`.
+  - Strict anchor-gate refresh remained `FAIL`.
+  - Validation guards passed: registry sync (`13/13`), registry schema (`20/20`), registry invariants (`23/23`), registry directionality (`95/95`), runtime parameters (`18/18`), baseline regression (`19/19`).
+  - Generated docs checks passed: parameter reference and registry docs up to date; docs freshness check passed.
+- Classification decision:
+  - `structure-limited` (retained; evidence refreshed only).
+- Blockers:
+  - none
+- Next task:
+  - Phase 5 diagnostics are fully reconciled; await direction to begin Phase 6 implementation sequencing or archive untracked scratch traces.
