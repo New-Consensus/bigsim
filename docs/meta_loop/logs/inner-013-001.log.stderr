@@ -1,0 +1,653 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c8c93-5847-7a52-9ab0-2c2c27ea7c43
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\n  Before beginning Phase 6 work, complete these housekeeping items:
+  1. Commit all outstanding work from Phases 4.5 and 5 (checkpoint artifact, 
+     code changes, test updates, docs, parameter reference). Use descriptive 
+     commit messages that reference the phase numbers.
+  2. Update `docs/meta_loop/state/current-state.json`:
+     - Add phases 4, 4.5, and 5 to `completed_phases` 
+     - Set `current_phase` to 6
+     - Set `phase_status` to "START_PHASE"
+     - Set `outer_iteration` to 13
+     - Reset `inner_iteration` to 0
+     - Update `last_anchor_gate` to reflect the latest artifact 
+       (1/12 threshold-met, 3/5 hard-fail seeds)
+
+  Then execute Phase 6: Credit Depth Structure Repair from the long-term plan.
+  
+  Start by thoroughly reading the credit system implementation — `src/econsim/credit.jl`,
+  `src/econsim/types/banking_sector.jl`, the investment-credit interactions in 
+  `src/econsim/dynamics/investment.jl`, and how credit flows integrate into 
+  `src/econsim/step_phases.jl`. Understand why bank loan stock is at roughly 
+  one-tenth of target before proposing changes.
+  
+  Write a detailed implementation plan to `docs/meta_loop/plans/phase-6-plan.md`.
+  After the plan is written, execute it step by step with full validation.
+  
+  Key context: bank loan stock target band is 430-600 billion (1986 USD);
+  current observed values range from ~11 to ~73 billion across seeds. 
+  This is not a tuning problem — it's a structural gap in credit creation 
+  and retention. Understand the demand side (who borrows and why) and the 
+  supply side (lending constraints, capital requirements) before making changes.
+
+## Iteration Context\n\n- Phase: 6
+- Inner iteration: 1 of 8
+- Outer iteration: 13
+
+mcp startup: no servers
+
+thinking
+**Confirming initial repo state**
+codex
+I’ll first inventory the current repo state and read the required planning/context docs (`AGENTS.md`, `docs/LONG_TERM_PLAN.md`) before making any edits. After that, I’ll checkpoint and commit the outstanding Phase 4.5/5 work, then move into Phase 6 analysis and planning.
+exec
+/bin/zsh -lc 'rg --files docs | sort' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'pwd && git status --short && git branch --show-current && ls -1' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+docs/1986-calibration-values.md
+docs/ABM_RESEARCH.md
+docs/ANCHOR_CALIBRATION_PASS_PLAN.md
+docs/ARCHITECTURE.md
+docs/BUGS.md
+docs/DECLARATIVE_MODEL_DESIGN.md
+docs/design-occupation-wage-dynamics.md
+docs/EXPERIMENTS.md
+docs/FLOWS.md
+docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md
+docs/HISTORICAL_SCORECARD_CONTRACT_PLAN.md
+docs/LOGIC_CATALOG.md
+docs/LONG_TERM_PLAN.md
+docs/META_LOOP_STATE.md
+docs/meta_loop/GENERATE_LONG_TERM_PLAN_PROMPT.md
+docs/meta_loop/INNER_LOOP_PROMPT.md
+docs/meta_loop/logs/inner-001-001.log.stderr
+docs/meta_loop/logs/inner-002-001.log.stderr
+docs/meta_loop/logs/inner-002-002.log.stderr
+docs/meta_loop/logs/inner-002-003.log.stderr
+ succeeded in 53ms:
+/Users/evan/repos/beforeit-sim
+ M data/checkpoints/anchor_1986_default_direct.jls
+ M docs/LONG_TERM_PLAN.md
+ M docs/meta_loop/logs/inner-006-001.log.stderr
+ M docs/meta_loop/plans/phase-3-notes.md
+ M docs/meta_loop/plans/phase-5-notes.md
+ M docs/meta_loop/state/current-state.json
+ M docs/parameter-reference.md
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md
+ M docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md
+ M docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md
+ M docs/registry/REALISM_AUDIT_DASHBOARD.md
+ M docs/registry/REGISTRY_REFERENCE.md
+ M src/econsim/dynamics/inventory_dynamics.jl
+ M src/econsim/markets/goods_market.jl
+ M src/econsim/runtime_parameters.jl
+ M src/econsim/step_phases.jl
+ M src/econsim/types/government.jl
+exec
+/bin/zsh -lc 'rg -n "Phase 6|Credit Depth|long-term|anchor gate|completed_phases|current_phase" docs AGENTS.md' in /Users/evan/repos/beforeit-sim succeeded in 57ms:
+Total output lines: 1915
+
+docs/design-occupation-wage-dynamics.md:92:#### Layer 4: COLA (step.jl, Phase 6b)
+docs/design-occupation-wage-dynamics.md:226:The cleanest insertion point is **Phase 6b (COLA)**, which already represents institutional wage growth. Instead of applying a uniform COLA rate, apply an occupation-tier-weighted rate:
+docs/design-occupation-wage-dynamics.md:230:# In step.jl, Phase 6b:
+docs/design-occupation-wage-dynamics.md:241:# In step.jl, Phase 6b:
+docs/design-occupation-wage-dynamics.md:287:The cleaner long-term architecture is per-worker wages. This requires:
+docs/design-occupation-wage-dynamics.md:476:Called in Phase 6b (COLA) to replace uniform COLA.
+docs/design-occupation-wage-dynamics.md:561:#### Phase 6b: Replace Uniform COLA
+docs/design-occupation-wage-dynamics.md:773:| C | `step.jl` | Gate Phase 6b COLA replacement |
+docs/LOGIC_CATALOG.md:1:# Model Logic Catalog (Phase 6: Initial Pass)
+docs/REALISM_REGISTRY_IMPLEMENTATION_PLAN.md:225:### Phase 6: Evidence Registry (Fiscal + Core Labor)
+docs/REALISM_REGISTRY_IMPLEMENTATION_PLAN.md:280:5. Phase 6
+docs/REALISM_REGISTRY_IMPLEMENTATION_PLAN.md:493:  - Phase 6: Populate evidence rows for fiscal/non-private and high-impact labor metrics.
+docs/REALISM_REGISTRY_IMPLEMENTATION_PLAN.md:495:### 2026-02-20 (Phase 6 execution)
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:4:Status: Complete (diagnosis + Phase 6 handoff ready)  
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:10:Determine, with reproducible evidence, which unresolved anchor misses are caused by model-structure limitations (not parameter scarcity), and convert that diagnosis into an implementation-ready Phase 6 slice backlog.
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:28:3. Produce ranked and implementation-ready handoff for Phase 6.
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:31:1. Full structure implementation (Phase 6).
+docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md:48:4. Update ranked backlog and produce Phase 6 slice specs for structure-limited gaps.
+
+thinking
+**Assessing outstanding changes for commit**
+codex
+I confirmed the tree is heavily dirty with Phase 4.5/5 artifacts and code/test/doc edits, which matches the housekeeping directive. Next I’m reading the required docs and then I’ll classify exactly what should go into the phase checkpoint commits.
+exec
+/bin/zsh -lc "sed -n '1,260p' AGENTS.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/LONG_TERM_PLAN.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/state/current-state.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-5-notes.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-5-plan.md" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# AGENTS.md — BeforeIT Economic Simulator
+
+## Project Overview
+
+Agent-Based Model (ABM) economic simulator in Julia. Simulates ~10,000 households, ~1,000 firms, banking, government, housing, and labor markets at monthly time steps.
+
+Current repo includes both:
+- Julia simulation backend
+- Next.js dashboard (`dashboard/`)
+
+## Setup & Running
+
+```bash
+export PATH="/home/zack/.juliaup/bin:$PATH"
+cd /home/zack/repos/beforeit-sim
+
+# Run the main 40-year simulation test
+julia --project=. scripts/scenarios/test_phase1_quick.jl
+
+# If dependencies need updating
+ succeeded in 51ms:
+{
+  "current_phase": 6,
+  "phase_status": "START_PHASE",
+  "outer_iteration": 13,
+  "inner_iteration": 2,
+  "last_anchor_gate": {
+    "timestamp": "2026-02-23T20:31:49.140",
+    "passed": 0,
+    "failed": 12,
+    "hard_invariant_violations": 4,
+    "details_file": "docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json"
+  },
+  "long_term_plan_version": 2,
+  "human_ack_required": false,
+  "completed_phases": [
+    1,
+    2,
+    3
+  ],
+  "last_human_ack": "2026-02-23 08:58:28"
+ succeeded in 51ms:
+# BeforeIT-Sim Long-Term Improvement Plan
+
+**Generated**: 2026-02-23
+**Plan Version**: 2
+**Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+
+## Executive Summary
+The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+
+## Current State Assessment
+Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. Phase 4 closed as partial with a known residual (`debt_explosion` 4/5): key learning is that debt blow-up is downstream of GDP/output under-scaling and persistent structural deficits, not primarily a fiscal-response tuning problem. Three of four required verification commands are currently blocked by checkpoint deserialization failures (`segfault`/`EOFError`), so checkpoint infrastructure repair is now a sequencing blocker. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+
+## Phase Overview
+| Phase | Name | Goal | Complexity | Status |
+|-------|------|------|-----------|--------|
+| 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+| 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+| 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
+| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
+ succeeded in 51ms:
+# Phase 5 Notes — Price-Output Transmission Stabilization
+
+Date: 2026-02-23  
+Engineer: Codex inner-loop iteration 1
+
+## Step 1 Evidence (No simulation logic changes)
+
+### Mandatory context/docs reviewed
+
+1. `AGENTS.md`
+2. `docs/LONG_TERM_PLAN.md` (Phase 5 scope and dependencies)
+3. Existing Gap 5 diagnostics/artifacts:
+   - `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md`
+   - `docs/realism_scorecard/artifacts/structure_gap/gap5_evidence_refresh_20260223T004715Z.md`
+   - `scripts/realism_scorecard/structure_gap/diagnose_gap5_price_output.jl`
+
+### Core code paths reviewed
+
+- `src/econsim/markets/goods_market.jl`
+- `src/econsim/dynamics/inventory_dynamics.jl`
+ succeeded in 53ms:
+# Phase 5: Price-Output Transmission Stabilization — Implementation Plan
+
+## Current State Analysis
+
+Baseline strict anchor run (`2026-02-23T20:31:49.140`) remains `FAIL` with `0/12` metrics passing and `4/5` hard-fail seeds (`debt_explosion`).  
+Phase-5 target metrics are all `0/5` pass fraction:
+
+- `anchor.prices.inflation_yoy`
+- `anchor.output.nominal_gdp_level`
+- `anchor.output.real_gdp_level`
+
+Observed seed pattern is bifurcated, not one-directional:
+
+- Some seeds overshoot output levels while inflation remains too low.
+- Others remain in deep deflation with nominal and real GDP undershoot.
+
+Existing structure-gap evidence already classifies this as `structure-limited` under bounded probes, so pure scalar tuning is unlikely to close the gap.
+
+## Approach
+
+
+thinking
+**Planning housekeeping commits**
+codex
+I’ve loaded the active long-term/state docs and confirmed `current-state.json` is close but not fully aligned with the directive (`inner_iteration` and `completed_phases` still off). Next I’m mapping modified files to Phase 4.5 vs Phase 5 so I can commit cleanly in logical chunks before starting Phase 6 implementation work.
+exec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-4-notes.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-4.5-notes.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-4.5-plan.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git diff --name-status' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git ls-files --others --exclude-standard' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# Phase 4.5: Checkpoint Infrastructure Repair — Implementation Plan
+
+## Current State Analysis
+- Required command baseline is 2/4 passing.
+- `test/test_baseline_regression.jl` fails on checkpoint deserialize (`EOFError`) for `data/checkpoints/anchor_1986_default_direct.jls`.
+- `scripts/scenarios/test_phase1_quick.jl` fails with a Julia segfault while surfacing checkpoint-load failure on the same file path.
+- Runtime parameter and docs-generation checks pass, so breakage is localized to checkpoint-start paths.
+- Additional inspection shows other historical `.jls` artifacts are also potentially incompatible across Julia versions/struct layouts (e.g., `phase1_default.jls` type mismatch), reinforcing need for explicit checkpoint artifact refresh and guardrails.
+
+## Approach
+Use a two-part infrastructure fix:
+1. **Artifact repair**: Regenerate the canonical direct checkpoint with the current toolchain so default checkpoint-start runs have a valid artifact.
+2. **Reliability guardrail**: Add a lightweight checkpoint integrity test for the runtime default checkpoint path so future artifact drift is detected by tests before phase work proceeds.
+
+Why this approach:
+- It directly addresses the observed root cause (invalid default checkpoint artifact).
+- It avoids changing simulation economics logic.
+- It makes failure mode explicit and CI-detectable, reducing recurrence risk.
+
+## Steps
+ succeeded in 52ms:
+# Phase 4.5 Notes — Checkpoint Infrastructure Repair
+
+Date: 2026-02-23
+Engineer: Codex inner-loop iteration 1
+
+## Step 1 Evidence (No code changes)
+
+### Required verification commands (baseline)
+
+1) `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- Result: **FAIL** (process exit `-1`)
+- Failure signature: `signal 11 (Segmentation fault: 11)`
+- Observed stack: Julia inference/error-display stack (`display_error`, type inference frames), no simulator step output printed.
+
+2) `julia --project=. test/test_runtime_parameters.jl`
+- Result: **PASS**
+- Output summary: `43/43` passing
+
+3) `julia --project=. test/test_baseline_regression.jl`
+- Result: **FAIL**
+ succeeded in 52ms:
+# Phase 4 Notes — Fiscal-Labor Coupling Redesign
+
+Date: 2026-02-23
+Phase: 4
+Scope: mandatory understanding pass (no simulator logic edits)
+
+## Baseline Runs
+
+- Anchor gate baseline run (strict):
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T18:01:44Z`)
+  - Hard-fail seeds: `4/5` (`42, 123, 456, 789`)
+  - Hard-fail ID: `debt_explosion` only
+  - Threshold-passing anchor metrics: `0/12`
+  - Critical threshold failures: `3`; non-critical threshold failures: `9`
+
+## Files Reviewed
+
+- `AGENTS.md`
+- `docs/LONG_TERM_PLAN.md`
+ succeeded in 53ms:
+M	data/checkpoints/anchor_1986_default_direct.jls
+M	docs/LONG_TERM_PLAN.md
+M	docs/meta_loop/logs/inner-006-001.log.stderr
+M	docs/meta_loop/plans/phase-3-notes.md
+M	docs/meta_loop/plans/phase-5-notes.md
+M	docs/meta_loop/state/current-state.json
+M	docs/parameter-reference.md
+M	docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+M	docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+M	docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md
+M	docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md
+M	docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md
+M	docs/registry/REALISM_AUDIT_DASHBOARD.md
+M	docs/registry/REGISTRY_REFERENCE.md
+M	src/econsim/dynamics/inventory_dynamics.jl
+M	src/econsim/markets/goods_market.jl
+M	src/econsim/runtime_parameters.jl
+M	src/econsim/step_phases.jl
+M	src/econsim/types/government.jl
+M	test/test_checkpointing.jl
+ succeeded in 51ms:
+docs/meta_loop/logs/inner-006-002.log.stderr
+docs/meta_loop/logs/inner-006-003.log.stderr
+docs/meta_loop/logs/inner-007-001.log.stderr
+docs/meta_loop/logs/inner-007-002.log.stderr
+docs/meta_loop/logs/inner-007-003.log.stderr
+docs/meta_loop/logs/inner-007-004.log.stderr
+docs/meta_loop/logs/inner-007-005.log.stderr
+docs/meta_loop/logs/inner-007-006.log.stderr
+docs/meta_loop/logs/inner-007-007.log.stderr
+docs/meta_loop/logs/inner-007-008.log.stderr
+docs/meta_loop/logs/inner-008-001.log.stderr
+docs/meta_loop/logs/inner-009-001.log.stderr
+docs/meta_loop/logs/inner-010-001.log.stderr
+docs/meta_loop/logs/inner-010-002.log.stderr
+docs/meta_loop/logs/inner-010-003.log.stderr
+docs/meta_loop/logs/inner-010-004.log.stderr
+docs/meta_loop/logs/inner-010-005.log.stderr
+docs/meta_loop/logs/inner-010-006.log.stderr
+docs/meta_loop/logs/inner-010-007.log.stderr
+docs/meta_loop/logs/inner-010-008.log.stderr
+
+thinking
+**Planning commits for phases 4–5 work**
+exec
+/bin/zsh -lc "git diff -- src/econsim/runtime_parameters.jl src/econsim/step_phases.jl src/econsim/types/government.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "git diff -- test/test_checkpointing.jl test/test_runtime_parameters.jl test/test_step.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "git diff -- src/econsim/markets/goods_market.jl src/econsim/dynamics/inventory_dynamics.jl test/test_goods_market.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git diff --stat' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+diff --git a/src/econsim/runtime_parameters.jl b/src/econsim/runtime_parameters.jl
+index 7c4f760..d11108f 100644
+--- a/src/econsim/runtime_parameters.jl
++++ b/src/econsim/runtime_parameters.jl
+@@ -157,6 +157,30 @@ const RUNTIME_RANGE_CONSTRAINTS = Dict{String, NamedTuple{(:min, :max), Tuple{Un
+     "fiscal_labor_stabilizer.debt_brake_full" => (min = 0.0, max = 20.0),
+     "fiscal_labor_stabilizer.max_transfer_uplift" => (min = 0.0, max = 5.0),
+     "fiscal_labor_stabilizer.smoothing_months" => (min = 1.0, max = 240.0),
++    "fiscal_labor_stabilizer.debt_revenue_start" => (min = 0.0, max = 20.0),
++    "fiscal_labor_stabilizer.debt_revenue_full" => (min = 0.0, max = 20.0),
++    "fiscal_labor_stabilizer.debt_revenue_max_surtax" => (min = 0.0, max = 5.0),
++    "fiscal_labor_stabilizer.debt_revenue_relief_u3_start" => (min = 0.0, max = 1.0),
++    "fiscal_labor_stabilizer.debt_revenue_relief_u3_full" => (min = 0.0, max = 1.0),
++    "fiscal_labor_stabilizer.debt_revenue_relief_floor" => (min = 0.0, max = 1.0),
++    "fiscal_labor_stabilizer.debt_primary_balance_start" => (min = 0.0, max = 20.0),
++    "fiscal_labor_stabilizer.debt_primary_balance_full" => (min = 0.0, max = 20.0),
++    "fiscal_labor_stabilizer.debt_primary_balance_max_cut" => (min = 0.0, max = 1.0),
++    "fiscal_labor_stabilizer.debt_primary_balance_u3_relief_start" => (min = 0.0, max = 1.0),
++    "fiscal_labor_stabilizer.debt_primary_balance_u3_relief_full" => (min = 0.0, max = 1.0),
++    "fiscal_labor_stabilizer.debt_primary_balance_u3_relief_floor" => (min = 0.0, max = 1.0),
+ succeeded in 51ms:
+diff --git a/test/test_checkpointing.jl b/test/test_checkpointing.jl
+index a573cbe..a574ea5 100644
+--- a/test/test_checkpointing.jl
++++ b/test/test_checkpointing.jl
+@@ -102,3 +102,15 @@ end
+         @test_throws ArgumentError load_anchor_checkpoint(path; allow_legacy = false)
+     end
+ end
++
++@testset "Runtime default checkpoint is loadable" begin
++    checkpoint_path = default_runtime_checkpoint_path()
++    @test isfile(checkpoint_path)
++
++    checkpoint = load_anchor_checkpoint(checkpoint_path)
++    @test checkpoint isa AnchorCheckpointV1
++    @test checkpoint.schema_version == "anchor-checkpoint-v1"
++    @test checkpoint.params.n_households > 0
++    @test checkpoint.params.n_firms > 0
++    @test checkpoint.last_metrics.step >= 0
++end
+ succeeded in 51ms:
+diff --git a/src/econsim/dynamics/inventory_dynamics.jl b/src/econsim/dynamics/inventory_dynamics.jl
+index 101a151..afdaae8 100644
+--- a/src/econsim/dynamics/inventory_dynamics.jl
++++ b/src/econsim/dynamics/inventory_dynamics.jl
+@@ -16,7 +16,7 @@ const MIN_AVG_SALES = 0.001
+ #==============================================================================#
+ 
+ """
+-    update_production_target!(firm::Firm, params::InventoryParams)
++    update_production_target!(firm::Firm, params::InventoryParams; demand_pressure::Float64=1.0)
+ 
+ Adjust a firm's production target (target_employees) based on inventory coverage.
+ 
+@@ -64,7 +64,7 @@ update_production_target!(firm, params)
+ # firm.target_employees unchanged
+ ```
+ """
+-function update_production_target!(firm::Firm, params::InventoryParams)
++function update_production_target!(firm::Firm, params::InventoryParams; demand_pressure::Float64=1.0)
+     # Step 1: Calculate average sales
+ succeeded in 51ms:
+ data/checkpoints/anchor_1986_default_direct.jls    | Bin 5692928 -> 5693171 bytes
+ docs/LONG_TERM_PLAN.md                             | 105 ++++--
+ docs/meta_loop/logs/inner-006-001.log.stderr       | 347 ++++++++++++++++++++
+ docs/meta_loop/plans/phase-3-notes.md              |  71 ++++
+ docs/meta_loop/plans/phase-5-notes.md              |  77 +++++
+ docs/meta_loop/state/current-state.json            |  17 +-
+ docs/parameter-reference.md                        |   2 +-
+ .../artifacts/anchor_gate/anchor_gate_results.json |   2 +-
+ .../artifacts/anchor_gate/anchor_gate_summary.md   |   2 +-
+ .../deflation_instability_envelope.md              |  40 +--
+ .../fiscal_stabilizer_probe_comparison.md          |  76 ++---
+ .../labor_impossible_state_incidents.md            |   2 +-
+ docs/registry/REALISM_AUDIT_DASHBOARD.md           |  14 +-
+ docs/registry/REGISTRY_REFERENCE.md                |   7 +-
+ src/econsim/dynamics/inventory_dynamics.jl         |  33 +-
+ src/econsim/markets/goods_market.jl                | 131 ++++++--
+ src/econsim/runtime_parameters.jl                  |  84 +++++
+ src/econsim/step_phases.jl                         | 356 ++++++++++++++++++++-
+ src/econsim/types/government.jl                    |   4 +
+ test/test_checkpointing.jl                         |  12 +
+
+thinking
+**Planning phased commits for changes**
+exec
+/bin/zsh -lc "rg -n \"Phase 4\\.5|Phase 5|Status|Closeout|current_phase|Inner Iteration 2|Phase 6\" docs/LONG_TERM_PLAN.md docs/meta_loop/state/current-state.json docs/meta_loop/plans/phase-5-notes.md | sed -n '1,240p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+docs/meta_loop/state/current-state.json:2:  "current_phase": 6,
+docs/meta_loop/plans/phase-5-notes.md:1:# Phase 5 Notes — Price-Output Transmission Stabilization
+docs/meta_loop/plans/phase-5-notes.md:11:2. `docs/LONG_TERM_PLAN.md` (Phase 5 scope and dependencies)
+docs/meta_loop/plans/phase-5-notes.md:53:## Observations from code reading (Phase 5-relevant)
+docs/meta_loop/plans/phase-5-notes.md:65:- Production is set in Phase 5c before current-period market clearing using:
+docs/meta_loop/plans/phase-5-notes.md:92:- Inventory tests appear partially stale relative to implementation comments/behavior (tests still assert `target_employees` changes, while production-target logic now mutates `expected_demand`). Coverage for current Phase 5 mechanisms is therefore weaker than ideal.
+docs/meta_loop/plans/phase-5-notes.md:101:## Initial root-cause hypothesis for Phase 5
+docs/meta_loop/plans/phase-5-notes.md:108:- Next iteration should implement bounded structural repairs in Phase 5 paths only:
+docs/meta_loop/plans/phase-5-notes.md:332:   - Wired damping into Phase 5b markup adjustments:
+docs/meta_loop/plans/phase-5-notes.md:335:   - Wired damping into Phase 5d downward repricing speed:
+docs/meta_loop/plans/phase-5-notes.md:519:- Recommended next action for Phase 5 closeout: revert this probe and retain Iteration-7 state as the best known local result (`3/5` hard-fail seeds with unchanged `0/12` anchors), then escalate to Phase-6 mechanism work per updated structure-gap classification.
+docs/meta_loop/plans/phase-5-notes.md:529:- Final retained simulator state for Phase 5 remains the Iteration-7 configuration (rollback kept the better hard-invariant profile relative to the discarded probe).
+docs/LONG_TERM_PLAN.md:14:| Phase | Name | Goal | Complexity | Status |
+docs/LONG_TERM_PLAN.md:47:**Status**: Complete
+docs/LONG_TERM_PLAN.md:66:**Status**: Complete
+docs/LONG_TERM_PLAN.md:85:**Status**: Complete
+docs/LONG_TERM_PLAN.md:104:**Status**: Partial - Closed With Known Residual (`debt_explosion` 4/5)
+docs/LONG_TERM_PLAN.md:106:**Phase Learning (Closeout)**: Debt-explosion is downstream of output/GDP denominator under-scaling plus persistent structural deficit generation; bounded fiscal-response channels alone did not resolve hard-fail incidence.
+docs/LONG_TERM_PLAN.md:108:## Phase 4.5: Checkpoint Infrastructure Repair
+docs/LONG_TERM_PLAN.md:127:**Status**: Not Started
+
+thinking
+**Planning phased commits**
+codex
+I’ve finished the file-to-phase mapping and I’m now creating the housekeeping checkpoint commit for all outstanding Phase 4.5/5 work (code/tests/artifacts/docs), excluding only the state JSON so I can set it exactly per the directive in a dedicated follow-up commit.
+exec
+/bin/zsh -lc 'git add -A && git reset docs/meta_loop/state/current-state.json ralph-meta-loop.sh.bak && git status --short' in /Users/evan/repos/beforeit-sim

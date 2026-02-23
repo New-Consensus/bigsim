@@ -90,6 +90,116 @@ stock_market:
 
         @test_throws ArgumentError resolve_runtime_parameter_set(
             use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_revenue_start" => 1.5,
+                    "debt_revenue_full" => 1.5,
+                ),
+            ),
+        )
+
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_revenue_relief_u3_start" => 0.10,
+                    "debt_revenue_relief_u3_full" => 0.08,
+                ),
+            ),
+        )
+
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_revenue_relief_floor" => 1.10,
+                ),
+            ),
+        )
+
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_primary_balance_start" => 1.4,
+                    "debt_primary_balance_full" => 1.2,
+                ),
+            ),
+        )
+
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_primary_balance_u3_relief_start" => 0.10,
+                    "debt_primary_balance_u3_relief_full" => 0.09,
+                ),
+            ),
+        )
+
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_primary_balance_u3_relief_floor" => 1.20,
+                ),
+            ),
+        )
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_stock_levy_start" => 1.8,
+                    "debt_stock_levy_full" => 1.6,
+                ),
+            ),
+        )
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_stock_levy_u3_relief_start" => 0.10,
+                    "debt_stock_levy_u3_relief_full" => 0.09,
+                ),
+            ),
+        )
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_stock_levy_u3_relief_floor" => 1.05,
+                ),
+            ),
+        )
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_surplus_target_start" => 1.7,
+                    "debt_surplus_target_full" => 1.5,
+                ),
+            ),
+        )
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_surplus_target_u3_relief_start" => 0.10,
+                    "debt_surplus_target_u3_relief_full" => 0.09,
+                ),
+            ),
+        )
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_surplus_target_u3_relief_floor" => 1.10,
+                ),
+            ),
+        )
+
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
             explicit_overrides = Dict("economy" => Dict("base_markup" => NaN)),
         )
 
@@ -105,5 +215,39 @@ stock_market:
             ),
         )
         @test nested.params.sector_params.government_employment_share == 0.20
+
+        fiscal_nested = resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "fiscal_labor_stabilizer" => Dict(
+                    "debt_revenue_start" => 0.95,
+                    "debt_revenue_full" => 1.80,
+                    "debt_revenue_max_surtax" => 0.30,
+                    "debt_revenue_relief_floor" => 0.25,
+                    "debt_primary_balance_start" => 1.05,
+                    "debt_primary_balance_full" => 1.70,
+                    "debt_primary_balance_max_cut" => 0.20,
+                    "debt_stock_levy_start" => 1.20,
+                    "debt_stock_levy_full" => 2.10,
+                    "debt_stock_levy_max_rate" => 0.012,
+                    "debt_surplus_target_start" => 1.10,
+                    "debt_surplus_target_full" => 1.95,
+                    "debt_surplus_target_max_annual_gdp_share" => 0.03,
+                ),
+            ),
+        )
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_revenue_start == 0.95
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_revenue_full == 1.80
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_revenue_max_surtax == 0.30
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_revenue_relief_floor == 0.25
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_primary_balance_start == 1.05
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_primary_balance_full == 1.70
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_primary_balance_max_cut == 0.20
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_stock_levy_start == 1.20
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_stock_levy_full == 2.10
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_stock_levy_max_rate == 0.012
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_surplus_target_start == 1.10
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_surplus_target_full == 1.95
+        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_surplus_target_max_annual_gdp_share == 0.03
     end
 end

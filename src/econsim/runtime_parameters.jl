@@ -157,6 +157,30 @@ const RUNTIME_RANGE_CONSTRAINTS = Dict{String, NamedTuple{(:min, :max), Tuple{Un
     "fiscal_labor_stabilizer.debt_brake_full" => (min = 0.0, max = 20.0),
     "fiscal_labor_stabilizer.max_transfer_uplift" => (min = 0.0, max = 5.0),
     "fiscal_labor_stabilizer.smoothing_months" => (min = 1.0, max = 240.0),
+    "fiscal_labor_stabilizer.debt_revenue_start" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.debt_revenue_full" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.debt_revenue_max_surtax" => (min = 0.0, max = 5.0),
+    "fiscal_labor_stabilizer.debt_revenue_relief_u3_start" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_revenue_relief_u3_full" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_revenue_relief_floor" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_primary_balance_start" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.debt_primary_balance_full" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.debt_primary_balance_max_cut" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_primary_balance_u3_relief_start" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_primary_balance_u3_relief_full" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_primary_balance_u3_relief_floor" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_stock_levy_start" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.debt_stock_levy_full" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.debt_stock_levy_max_rate" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_stock_levy_u3_relief_start" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_stock_levy_u3_relief_full" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_stock_levy_u3_relief_floor" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_surplus_target_start" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.debt_surplus_target_full" => (min = 0.0, max = 20.0),
+    "fiscal_labor_stabilizer.debt_surplus_target_max_annual_gdp_share" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_surplus_target_u3_relief_start" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_surplus_target_u3_relief_full" => (min = 0.0, max = 1.0),
+    "fiscal_labor_stabilizer.debt_surplus_target_u3_relief_floor" => (min = 0.0, max = 1.0),
     "transfer.eitc_income_threshold" => (min = 0.0, max = 10.0),
     "transfer.eitc_max_benefit_rate" => (min = 0.0, max = 1.0),
     "transfer.eitc_phase_out_start" => (min = 0.0, max = 10.0),
@@ -241,6 +265,66 @@ function _validate_cross_field_constraints!(param_map::Dict{Symbol, Any})
     if stabilizer.debt_brake_full <= stabilizer.debt_brake_start
         throw(ArgumentError(
             "fiscal_labor_stabilizer.debt_brake_full must exceed debt_brake_start; got $(stabilizer.debt_brake_full) <= $(stabilizer.debt_brake_start)."
+        ))
+    end
+    if stabilizer.debt_revenue_full <= stabilizer.debt_revenue_start
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_revenue_full must exceed debt_revenue_start; got $(stabilizer.debt_revenue_full) <= $(stabilizer.debt_revenue_start)."
+        ))
+    end
+    if stabilizer.debt_revenue_relief_u3_full <= stabilizer.debt_revenue_relief_u3_start
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_revenue_relief_u3_full must exceed debt_revenue_relief_u3_start; got $(stabilizer.debt_revenue_relief_u3_full) <= $(stabilizer.debt_revenue_relief_u3_start)."
+        ))
+    end
+    if !(0.0 <= stabilizer.debt_revenue_relief_floor <= 1.0)
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_revenue_relief_floor must be in [0, 1]; got $(stabilizer.debt_revenue_relief_floor)."
+        ))
+    end
+    if stabilizer.debt_primary_balance_full <= stabilizer.debt_primary_balance_start
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_primary_balance_full must exceed debt_primary_balance_start; got $(stabilizer.debt_primary_balance_full) <= $(stabilizer.debt_primary_balance_start)."
+        ))
+    end
+    if stabilizer.debt_primary_balance_u3_relief_full <= stabilizer.debt_primary_balance_u3_relief_start
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_primary_balance_u3_relief_full must exceed debt_primary_balance_u3_relief_start; got $(stabilizer.debt_primary_balance_u3_relief_full) <= $(stabilizer.debt_primary_balance_u3_relief_start)."
+        ))
+    end
+    if !(0.0 <= stabilizer.debt_primary_balance_u3_relief_floor <= 1.0)
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_primary_balance_u3_relief_floor must be in [0, 1]; got $(stabilizer.debt_primary_balance_u3_relief_floor)."
+        ))
+    end
+    if stabilizer.debt_stock_levy_full <= stabilizer.debt_stock_levy_start
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_stock_levy_full must exceed debt_stock_levy_start; got $(stabilizer.debt_stock_levy_full) <= $(stabilizer.debt_stock_levy_start)."
+        ))
+    end
+    if stabilizer.debt_stock_levy_u3_relief_full <= stabilizer.debt_stock_levy_u3_relief_start
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_stock_levy_u3_relief_full must exceed debt_stock_levy_u3_relief_start; got $(stabilizer.debt_stock_levy_u3_relief_full) <= $(stabilizer.debt_stock_levy_u3_relief_start)."
+        ))
+    end
+    if !(0.0 <= stabilizer.debt_stock_levy_u3_relief_floor <= 1.0)
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_stock_levy_u3_relief_floor must be in [0, 1]; got $(stabilizer.debt_stock_levy_u3_relief_floor)."
+        ))
+    end
+    if stabilizer.debt_surplus_target_full <= stabilizer.debt_surplus_target_start
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_surplus_target_full must exceed debt_surplus_target_start; got $(stabilizer.debt_surplus_target_full) <= $(stabilizer.debt_surplus_target_start)."
+        ))
+    end
+    if stabilizer.debt_surplus_target_u3_relief_full <= stabilizer.debt_surplus_target_u3_relief_start
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_surplus_target_u3_relief_full must exceed debt_surplus_target_u3_relief_start; got $(stabilizer.debt_surplus_target_u3_relief_full) <= $(stabilizer.debt_surplus_target_u3_relief_start)."
+        ))
+    end
+    if !(0.0 <= stabilizer.debt_surplus_target_u3_relief_floor <= 1.0)
+        throw(ArgumentError(
+            "fiscal_labor_stabilizer.debt_surplus_target_u3_relief_floor must be in [0, 1]; got $(stabilizer.debt_surplus_target_u3_relief_floor)."
         ))
     end
 

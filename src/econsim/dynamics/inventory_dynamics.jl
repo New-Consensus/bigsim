@@ -16,7 +16,7 @@ const MIN_AVG_SALES = 0.001
 #==============================================================================#
 
 """
-    update_production_target!(firm::Firm, params::InventoryParams)
+    update_production_target!(firm::Firm, params::InventoryParams; demand_pressure::Float64=1.0)
 
 Adjust a firm's production target (target_employees) based on inventory coverage.
 
@@ -64,7 +64,7 @@ update_production_target!(firm, params)
 # firm.target_employees unchanged
 ```
 """
-function update_production_target!(firm::Firm, params::InventoryParams)
+function update_production_target!(firm::Firm, params::InventoryParams; demand_pressure::Float64=1.0)
     # Step 1: Calculate average sales
     avg_sales = calculate_avg_sales(firm)
     
@@ -75,17 +75,28 @@ function update_production_target!(firm::Firm, params::InventoryParams)
     adjustment = calculate_production_adjustment(coverage, params)
     
     # Step 4: Adjust expected_demand (NOT target_employees directly)
-    # This lets the labor market apply proper smoothing to employment changes
-    # Only apply small adjustments to avoid whiplash
-    capped_adjustment = clamp(adjustment, -0.05, 0.05)  # Max ±5% change to demand forecast
-    firm.expected_demand *= (1.0 + capped_adjustment)
+    # This lets the labor market apply proper smoothing to employment changes.
+    # Phase 5: blend inventory and recent realized-demand pressure with hard caps.
+    inventory_adjustment = clamp(adjustment, -0.05, 0.05)
+    pressure_gap = clamp(demand_pressure - 1.0, -params.demand_pressure_cap, params.demand_pressure_cap)
+    pressure_adjustment = params.demand_pressure_inventory_weight * pressure_gap
+    total_adjustment = clamp(
+        inventory_adjustment + pressure_adjustment,
+        -params.expected_demand_adjustment_cap,
+        params.expected_demand_adjustment_cap
+    )
+    firm.expected_demand *= (1.0 + total_adjustment)
     firm.expected_demand = max(firm.expected_demand, 1.0)  # Floor
     
     return adjustment
 end
 
 """
-    update_all_production_targets!(firms::Vector{Firm}, params::InventoryParams)
+    update_all_production_targets!(
+        firms::Vector{Firm},
+        params::InventoryParams;
+        demand_pressure::Float64=1.0
+    )
 
 Update production targets for all firms based on their inventory levels.
 
@@ -96,10 +107,14 @@ Update production targets for all firms based on their inventory levels.
 # Returns
 - `Vector{Float64}`: Adjustment factors for each firm
 """
-function update_all_production_targets!(firms::Vector{Firm}, params::InventoryParams)
+function update_all_production_targets!(
+    firms::Vector{Firm},
+    params::InventoryParams;
+    demand_pressure::Float64=1.0
+)
     adjustments = Float64[]
     for firm in firms
-        adj = update_production_target!(firm, params)
+        adj = update_production_target!(firm, params; demand_pressure=demand_pressure)
         push!(adjustments, adj)
     end
     return adjustments

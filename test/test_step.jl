@@ -76,7 +76,117 @@ using .EconSim
         neg_unemp = StepMetrics(unemployment_rate = -0.1)
         @test validate_metrics(neg_unemp) == false
     end
-    
+
+    @testset "fiscal debt revenue stabilizer activation" begin
+        params = FiscalLaborStabilizerParams(
+            debt_revenue_stabilizer_enabled = true,
+            debt_revenue_start = 1.0,
+            debt_revenue_full = 2.0,
+            debt_revenue_max_surtax = 0.25,
+            debt_revenue_relief_u3_start = 0.07,
+            debt_revenue_relief_u3_full = 0.11,
+            debt_revenue_relief_floor = 0.35,
+        )
+
+        # Below debt threshold: no surcharge.
+        @test EconSim._fiscal_debt_revenue_surtax_rate(params, 0.05, 0.95) == 0.0
+
+        # At full debt pressure and low unemployment: full surcharge rate applies.
+        full_rate = EconSim._fiscal_debt_revenue_surtax_rate(params, 0.05, 2.0)
+        @test full_rate ≈ 0.25 atol = 1e-6
+
+        # High unemployment should taper surcharge down to the configured floor.
+        tapered = EconSim._fiscal_debt_revenue_surtax_rate(params, 0.09, 2.0)
+        @test 0.0 < tapered < 0.25
+        @test EconSim._fiscal_debt_revenue_surtax_rate(params, 0.11, 2.0) ≈ 0.0875 atol = 1e-6
+    end
+
+    @testset "fiscal debt primary-balance guardrail activation" begin
+        params = FiscalLaborStabilizerParams(
+            debt_primary_balance_enabled = true,
+            debt_primary_balance_start = 1.0,
+            debt_primary_balance_full = 2.0,
+            debt_primary_balance_max_cut = 0.30,
+            debt_primary_balance_u3_relief_start = 0.07,
+            debt_primary_balance_u3_relief_full = 0.12,
+            debt_primary_balance_u3_relief_floor = 0.40,
+        )
+
+        # Below debt threshold: no spending cut.
+        @test EconSim._fiscal_debt_primary_balance_cut_share(params, 0.05, 0.95) == 0.0
+
+        # At full debt pressure and low unemployment: full cut share applies.
+        full_cut = EconSim._fiscal_debt_primary_balance_cut_share(params, 0.05, 2.0)
+        @test full_cut ≈ 0.30 atol = 1e-6
+
+        # High unemployment tapers cut pressure down to configured floor.
+        tapered_cut = EconSim._fiscal_debt_primary_balance_cut_share(params, 0.10, 2.0)
+        @test 0.0 < tapered_cut < 0.30
+        @test EconSim._fiscal_debt_primary_balance_cut_share(params, 0.12, 2.0) ≈ 0.12 atol = 1e-6
+    end
+
+    @testset "fiscal debt stock levy activation" begin
+        params = FiscalLaborStabilizerParams(
+            debt_stock_levy_enabled = true,
+            debt_stock_levy_start = 1.0,
+            debt_stock_levy_full = 2.0,
+            debt_stock_levy_max_rate = 0.02,
+            debt_stock_levy_u3_relief_start = 0.07,
+            debt_stock_levy_u3_relief_full = 0.12,
+            debt_stock_levy_u3_relief_floor = 0.30,
+        )
+
+        # Below debt threshold: no levy.
+        @test EconSim._fiscal_debt_stock_levy_rate(params, 0.05, 0.95) == 0.0
+
+        # At full debt pressure and low unemployment: full levy rate applies.
+        full_levy_rate = EconSim._fiscal_debt_stock_levy_rate(params, 0.05, 2.0)
+        @test full_levy_rate ≈ 0.02 atol = 1e-6
+
+        # High unemployment should taper levy down to configured floor.
+        tapered_levy = EconSim._fiscal_debt_stock_levy_rate(params, 0.10, 2.0)
+        @test 0.0 < tapered_levy < 0.02
+        @test EconSim._fiscal_debt_stock_levy_rate(params, 0.12, 2.0) ≈ 0.006 atol = 1e-6
+    end
+
+    @testset "fiscal debt surplus target activation" begin
+        params = FiscalLaborStabilizerParams(
+            debt_surplus_target_enabled = true,
+            debt_surplus_target_start = 1.0,
+            debt_surplus_target_full = 2.0,
+            debt_surplus_target_max_annual_gdp_share = 0.04,
+            debt_surplus_target_u3_relief_start = 0.07,
+            debt_surplus_target_u3_relief_full = 0.12,
+            debt_surplus_target_u3_relief_floor = 0.20,
+        )
+
+        # Below debt threshold: no surplus target pressure.
+        @test EconSim._fiscal_debt_surplus_target_share(params, 0.05, 0.95) == 0.0
+
+        # At full debt pressure and low unemployment: full target applies.
+        full_target = EconSim._fiscal_debt_surplus_target_share(params, 0.05, 2.0)
+        @test full_target ≈ 0.04 atol = 1e-6
+
+        # High unemployment tapers target down to configured floor.
+        tapered_target = EconSim._fiscal_debt_surplus_target_share(params, 0.10, 2.0)
+        @test 0.0 < tapered_target < 0.04
+        @test EconSim._fiscal_debt_surplus_target_share(params, 0.12, 2.0) ≈ 0.008 atol = 1e-6
+    end
+
+    @testset "phase 5 weak-demand damping is bounded and monotonic" begin
+        threshold = 0.98
+        floor = 0.40
+
+        no_damp = EconSim._phase5_weak_demand_damping(1.02, threshold, floor)
+        mild_damp = EconSim._phase5_weak_demand_damping(0.95, threshold, floor)
+        deep_damp = EconSim._phase5_weak_demand_damping(0.70, threshold, floor)
+
+        @test no_damp == 1.0
+        @test floor <= mild_damp < 1.0
+        @test deep_damp >= floor
+        @test deep_damp <= mild_damp
+    end
+
     @testset "is_economy_stable" begin
         # Stable economy
         stable = StepMetrics(

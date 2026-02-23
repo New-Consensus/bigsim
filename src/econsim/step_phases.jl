@@ -119,6 +119,26 @@ function distribute_funding_by_gap!(
     return allocated_total
 end
 
+"""
+    _phase5_weak_demand_damping(pressure, threshold, floor) -> Float64
+
+Compute a bounded damping multiplier in `[floor, 1.0]` when effective demand
+pressure is below `threshold`. Used to avoid self-reinforcing deflationary
+responses during broad nominal-demand weakness while preserving adjustment.
+"""
+@inline function _phase5_weak_demand_damping(
+    pressure::Float64,
+    threshold::Float64,
+    floor::Float64
+)
+    if pressure >= threshold
+        return 1.0
+    end
+    # Normalize gap to threshold so damping scales smoothly with weakness depth.
+    weakness_gap = (threshold - pressure) / max(threshold, 1e-6)
+    return clamp(1.0 - weakness_gap, floor, 1.0)
+end
+
 #==============================================================================#
 # Phase 1: Banking Phase (Phases 1-2b)
 #==============================================================================#
@@ -333,6 +353,14 @@ cbank.lending_rate = max(0.0, economy.federal_reserve.fed_funds_rate + credit_pa
 # Then process new loan requests from cash-strapped firms
 process_loan_requests!(cbank, active_firms, credit_params)
 
+# Phase 5: carry forward last-step effective demand pressure into current
+# production targeting to reduce one-step lag between realized demand and output.
+prev_effective_demand_pressure = clamp(
+    economy.goods_effective_demand_pressure > 0 ? economy.goods_effective_demand_pressure : 1.0,
+    1.0 - inventory_params.demand_pressure_cap,
+    1.0 + inventory_params.demand_pressure_cap
+)
+
 #==========================================================================
 # Phase 4: INVESTMENT PHASE
 # - Profitable firms invest to expand capacity
@@ -394,12 +422,23 @@ for firm in active_firms
     # Inventory-based adjustment (only at extremes, asymmetric)
     # Downward price stickiness: firms cut prices reluctantly (0.5× speed)
     # Upward adjustment: firms raise prices readily (1× speed)
+    upward_markup_damping = _phase5_weak_demand_damping(
+        prev_effective_demand_pressure,
+        pricing_params.weak_demand_pressure_threshold,
+        pricing_params.weak_demand_markup_upshift_floor
+    )
+    markdown_damping = _phase5_weak_demand_damping(
+        prev_effective_demand_pressure,
+        pricing_params.weak_demand_pressure_threshold,
+        pricing_params.weak_demand_markup_downshift_floor
+    )
+
     if inventory_coverage > pricing_params.high_inventory_threshold
         # Too much inventory → cut prices SLOWLY (downward stickiness)
-        firm.markup -= pricing_params.markup_adjustment_speed * 0.5
+        firm.markup -= pricing_params.markup_adjustment_speed * 0.5 * markdown_damping
     elseif inventory_coverage < pricing_params.low_inventory_threshold
         # Very low inventory → raise prices readily
-        firm.markup += pricing_params.markup_adjustment_speed
+        firm.markup += pricing_params.markup_adjustment_speed * upward_markup_damping
     end
     
     # Mean-reversion: always pull markup toward the natural/target level
@@ -435,8 +474,13 @@ for firm in active_firms
     # Leontief production: output limited by scarcest factor
     potential_output = min(labor_output, capital_output)
     
-    # Inventory-aware production targeting
-    target_inventory = firm.expected_demand * inventory_params.target_months
+    # Inventory-aware production targeting.
+    # Phase 5: blend prior-step realized demand pressure into expected demand.
+    pressure_multiplier = 1.0 + inventory_params.demand_pressure_blend_weight * (prev_effective_demand_pressure - 1.0)
+    pressure_multiplier = max(0.1, pressure_multiplier)
+    effective_expected_demand = max(1.0, firm.expected_demand * pressure_multiplier)
+
+    target_inventory = effective_expected_demand * inventory_params.target_months
     inventory_gap = target_inventory - firm.inventory
     
     # Replenishment: rebuild inventory toward target
@@ -446,10 +490,10 @@ for firm in active_firms
 
     # Production target = expected demand + inventory replenishment + small buffer
     # Note: total expected_demand used for production (serves all demand types)
-    production_target = firm.expected_demand + replenishment + firm.expected_demand * inventory_params.production_buffer
+    production_target = effective_expected_demand + replenishment + effective_expected_demand * inventory_params.production_buffer
 
     # Don't produce below min fraction of expected demand (keep factory running)
-    production_target = max(production_target, firm.expected_demand * inventory_params.min_demand_fraction)
+    production_target = max(production_target, effective_expected_demand * inventory_params.min_demand_fraction)
     
     # Can't exceed capacity
     output = min(potential_output, production_target)
@@ -488,7 +532,12 @@ for firm in active_firms
         if cost_based_price >= firm.price
             price_adjustment_speed = pricing_params.price_adjustment_speed_up
         else
-            price_adjustment_speed = pricing_params.price_adjustment_speed_down
+            weak_demand_price_cut_damping = _phase5_weak_demand_damping(
+                prev_effective_demand_pressure,
+                pricing_params.weak_demand_pressure_threshold,
+                pricing_params.weak_demand_price_cut_floor
+            )
+            price_adjustment_speed = pricing_params.price_adjustment_speed_down * weak_demand_price_cut_damping
         end
         
         if firm.price <= 0
@@ -768,6 +817,143 @@ function _fiscal_labor_transfer_uplift_multiplier!(
     return smoothed
 end
 
+function _fiscal_debt_revenue_surtax_rate(
+    params::FiscalLaborStabilizerParams,
+    current_unemployment::Float64,
+    debt_ratio::Float64,
+)
+    if !params.debt_revenue_stabilizer_enabled
+        return 0.0
+    end
+
+    debt_pressure = if debt_ratio <= params.debt_revenue_start
+        0.0
+    elseif debt_ratio >= params.debt_revenue_full
+        1.0
+    else
+        (debt_ratio - params.debt_revenue_start) / (params.debt_revenue_full - params.debt_revenue_start)
+    end
+
+    labor_relief = if current_unemployment <= params.debt_revenue_relief_u3_start
+        1.0
+    elseif current_unemployment >= params.debt_revenue_relief_u3_full
+        params.debt_revenue_relief_floor
+    else
+        taper_share = (
+            (current_unemployment - params.debt_revenue_relief_u3_start) /
+            (params.debt_revenue_relief_u3_full - params.debt_revenue_relief_u3_start)
+        )
+        1.0 - taper_share * (1.0 - params.debt_revenue_relief_floor)
+    end
+
+    return params.debt_revenue_max_surtax * clamp(debt_pressure, 0.0, 1.0) * clamp(labor_relief, 0.0, 1.0)
+end
+
+function _fiscal_debt_primary_balance_cut_share(
+    params::FiscalLaborStabilizerParams,
+    current_unemployment::Float64,
+    debt_ratio::Float64,
+)
+    if !params.debt_primary_balance_enabled
+        return 0.0
+    end
+
+    debt_pressure = if debt_ratio <= params.debt_primary_balance_start
+        0.0
+    elseif debt_ratio >= params.debt_primary_balance_full
+        1.0
+    else
+        (debt_ratio - params.debt_primary_balance_start) /
+        (params.debt_primary_balance_full - params.debt_primary_balance_start)
+    end
+
+    # Keep some consolidation pressure even in high-unemployment windows to avoid
+    # disabling debt stabilization exactly when debt stress is persistent.
+    labor_relief = if current_unemployment <= params.debt_primary_balance_u3_relief_start
+        1.0
+    elseif current_unemployment >= params.debt_primary_balance_u3_relief_full
+        params.debt_primary_balance_u3_relief_floor
+    else
+        taper_share = (
+            (current_unemployment - params.debt_primary_balance_u3_relief_start) /
+            (params.debt_primary_balance_u3_relief_full - params.debt_primary_balance_u3_relief_start)
+        )
+        1.0 - taper_share * (1.0 - params.debt_primary_balance_u3_relief_floor)
+    end
+
+    return params.debt_primary_balance_max_cut * clamp(debt_pressure, 0.0, 1.0) * clamp(labor_relief, 0.0, 1.0)
+end
+
+function _fiscal_debt_stock_levy_rate(
+    params::FiscalLaborStabilizerParams,
+    current_unemployment::Float64,
+    debt_ratio::Float64,
+)
+    if !params.debt_stock_levy_enabled
+        return 0.0
+    end
+
+    debt_pressure = if debt_ratio <= params.debt_stock_levy_start
+        0.0
+    elseif debt_ratio >= params.debt_stock_levy_full
+        1.0
+    else
+        (debt_ratio - params.debt_stock_levy_start) /
+        (params.debt_stock_levy_full - params.debt_stock_levy_start)
+    end
+
+    labor_relief = if current_unemployment <= params.debt_stock_levy_u3_relief_start
+        1.0
+    elseif current_unemployment >= params.debt_stock_levy_u3_relief_full
+        params.debt_stock_levy_u3_relief_floor
+    else
+        taper_share = (
+            (current_unemployment - params.debt_stock_levy_u3_relief_start) /
+            (params.debt_stock_levy_u3_relief_full - params.debt_stock_levy_u3_relief_start)
+        )
+        1.0 - taper_share * (1.0 - params.debt_stock_levy_u3_relief_floor)
+    end
+
+    return params.debt_stock_levy_max_rate * clamp(debt_pressure, 0.0, 1.0) * clamp(labor_relief, 0.0, 1.0)
+end
+
+function _fiscal_debt_surplus_target_share(
+    params::FiscalLaborStabilizerParams,
+    current_unemployment::Float64,
+    debt_ratio::Float64,
+)
+    if !params.debt_surplus_target_enabled
+        return 0.0
+    end
+
+    debt_pressure = if debt_ratio <= params.debt_surplus_target_start
+        0.0
+    elseif debt_ratio >= params.debt_surplus_target_full
+        1.0
+    else
+        (debt_ratio - params.debt_surplus_target_start) /
+        (params.debt_surplus_target_full - params.debt_surplus_target_start)
+    end
+
+    labor_relief = if current_unemployment <= params.debt_surplus_target_u3_relief_start
+        1.0
+    elseif current_unemployment >= params.debt_surplus_target_u3_relief_full
+        params.debt_surplus_target_u3_relief_floor
+    else
+        taper_share = (
+            (current_unemployment - params.debt_surplus_target_u3_relief_start) /
+            (params.debt_surplus_target_u3_relief_full - params.debt_surplus_target_u3_relief_start)
+        )
+        1.0 - taper_share * (1.0 - params.debt_surplus_target_u3_relief_floor)
+    end
+
+    return (
+        params.debt_surplus_target_max_annual_gdp_share *
+        clamp(debt_pressure, 0.0, 1.0) *
+        clamp(labor_relief, 0.0, 1.0)
+    )
+end
+
 function _current_fiscal_labor_multiplier(economy::Economy)
     return max(1.0, get(_FISCAL_LABOR_MULTIPLIER_STATE, economy, 1.0))
 end
@@ -905,8 +1091,23 @@ n_labor_force = n_employed + count(h -> h.labor_status == :unemployed, household
 n_unemployed_active = count(h -> h.labor_status == :unemployed, households)
 current_unemployment = n_labor_force > 0 ? n_unemployed_active / n_labor_force : 0.0
 
+# Phase 4: derive state-contingent surtax rate before tax collection so added
+# revenue is always matched by household/firm debits (stock-flow consistency).
+debt_ratio_for_surtax = govt.debt / max(govt.potential_gdp * 12, 1.0)
+debt_revenue_surtax_rate = _fiscal_debt_revenue_surtax_rate(
+    fiscal_labor_stabilizer_params,
+    current_unemployment,
+    debt_ratio_for_surtax,
+)
+debt_stock_levy_rate = _fiscal_debt_stock_levy_rate(
+    fiscal_labor_stabilizer_params,
+    current_unemployment,
+    debt_ratio_for_surtax,
+)
+
 # Collect income taxes
-income_tax = total_wages_paid * govt.income_tax_rate
+income_tax = 0.0
+baseline_income_tax = 0.0
 
 # Deduct taxes from household wealth AND income
 # BUG 25 FIX: Income must reflect disposable income (after tax) for the
@@ -918,8 +1119,11 @@ income_tax = total_wages_paid * govt.income_tax_rate
 # Fix: deduct tax from h.income so consumption uses disposable income.
 for h in households
     if h.employed
-        tax = h.wage * govt.income_tax_rate
+        base_tax = h.wage * govt.income_tax_rate
+        tax = base_tax * (1.0 + debt_revenue_surtax_rate)
         actual_tax = debit_wealth!(h, tax)
+        income_tax += actual_tax
+        baseline_income_tax += actual_tax / max(1.0 + debt_revenue_surtax_rate, 1e-12)
         h.income -= actual_tax  # BUG 25: income is now post-tax (disposable)
     end
 end
@@ -930,17 +1134,47 @@ end
 
 # Collect corporate taxes from profitable firms (use last period's profit)
 total_profits = sum((max(0.0, f.profit) for f in active_firms); init=0.0)
-corporate_tax = total_profits * govt.corporate_tax_rate
+corporate_tax = total_profits * govt.corporate_tax_rate * (1.0 + debt_revenue_surtax_rate)
+baseline_corporate_tax = total_profits * govt.corporate_tax_rate
 
 # Deduct corporate taxes from firm cash
 for f in active_firms
     if f.profit > 0
-        tax = f.profit * govt.corporate_tax_rate
+        tax = f.profit * govt.corporate_tax_rate * (1.0 + debt_revenue_surtax_rate)
         f.cash -= tax
     end
 end
 
-govt.tax_revenue = income_tax + corporate_tax
+# Phase 4: debt-state stock levy applies a bounded temporary fiscal surcharge
+# on private balance sheets when debt stress is prolonged.
+# This debits private stocks (household wealth + private-firm cash) and credits
+# government revenue through the standard tax-revenue channel.
+debt_stock_levy_revenue = 0.0
+if debt_stock_levy_rate > 0.0
+    for h in households
+        if h.wealth <= 0.0
+            continue
+        end
+        levy = h.wealth * debt_stock_levy_rate
+        debt_stock_levy_revenue += debit_wealth!(h, levy)
+    end
+
+    for f in private_firms
+        if f.cash <= 0.0
+            continue
+        end
+        levy = f.cash * debt_stock_levy_rate
+        f.cash -= levy
+        debt_stock_levy_revenue += levy
+    end
+end
+
+govt.tax_revenue = income_tax + corporate_tax + debt_stock_levy_revenue
+govt.monthly_debt_stabilizer_revenue =
+    max(0.0, income_tax - baseline_income_tax) + max(0.0, corporate_tax - baseline_corporate_tax)
+govt.monthly_debt_guardrail_spending_cut = 0.0
+govt.monthly_debt_stock_levy_revenue = debt_stock_levy_revenue
+govt.monthly_debt_surplus_target_spending_cut = 0.0
 
 # Update potential GDP estimate (structural capacity of the economy)
 # CRITICAL: Potential GDP must be ASYMMETRIC — fast up, very slow down.
@@ -1074,6 +1308,38 @@ if debt_ratio > govt.sovereign_crisis_threshold  # Sovereign crisis
     govt.spending = min(govt.spending, govt.tax_revenue * govt.sovereign_crisis_spending_cap)
 elseif debt_ratio > govt.severe_stress_threshold  # Severe stress
     govt.spending *= govt.severe_stress_multiplier
+end
+
+# Phase 4: explicit debt-state spending guardrail.
+# This channel is orthogonal to transfer eligibility and activates only under
+# debt stress, with bounded labor-relief taper during high unemployment.
+debt_guardrail_cut_share = _fiscal_debt_primary_balance_cut_share(
+    fiscal_labor_stabilizer_params,
+    current_unemployment,
+    debt_ratio,
+)
+if debt_guardrail_cut_share > 0.0 && govt.spending > 0.0
+    spending_cut = govt.spending * debt_guardrail_cut_share
+    govt.spending -= spending_cut
+    govt.monthly_debt_guardrail_spending_cut = spending_cut
+end
+
+# Phase 4: debt-state primary-surplus target.
+# Converts debt stress into an explicit annualized surplus target (as GDP share),
+# then caps spending to meet that target against current-period tax revenue.
+debt_surplus_target_share = _fiscal_debt_surplus_target_share(
+    fiscal_labor_stabilizer_params,
+    current_unemployment,
+    debt_ratio,
+)
+if debt_surplus_target_share > 0.0 && govt.spending > 0.0
+    required_monthly_surplus = annual_potential_gdp * debt_surplus_target_share / 12.0
+    spending_ceiling = max(0.0, govt.tax_revenue - required_monthly_surplus)
+    if govt.spending > spending_ceiling
+        spending_cut = govt.spending - spending_ceiling
+        govt.spending = spending_ceiling
+        govt.monthly_debt_surplus_target_spending_cut = spending_cut
+    end
 end
 
 #==============================================================================#
@@ -1677,7 +1943,7 @@ for firm in active_firms
 end
 
 # Clear the goods market (household demand)
-clear_goods_market!(
+goods_market_diag = clear_goods_market!(
     private_firms,
     households,
     market_params;
@@ -1687,6 +1953,31 @@ clear_goods_market!(
     base_wage = avg_wage_for_rent > 0.0 ? avg_wage_for_rent : 2075.0,
     ai_disruption = economy.ai_disruption
 )
+
+# Phase 5: expose goods-market closure and demand-pressure diagnostics for
+# transmission debugging and anchor-gate traceability.
+economy.goods_intended_demand_money = goods_market_diag.intended_demand_money
+economy.goods_realized_household_payments = goods_market_diag.realized_household_payments
+economy.goods_unfunded_consumption_gap = goods_market_diag.unfunded_consumption_gap
+economy.goods_private_revenue_before_closure = goods_market_diag.private_revenue_before_closure
+economy.goods_private_revenue_after_closure = goods_market_diag.private_revenue_after_closure
+economy.goods_payment_revenue_gap_before = goods_market_diag.payment_revenue_gap_before
+economy.goods_payment_revenue_gap_after = goods_market_diag.payment_revenue_gap_after
+economy.goods_intended_demand_pressure = goods_market_diag.intended_demand_pressure
+economy.goods_realized_demand_pressure = goods_market_diag.realized_demand_pressure
+economy.goods_realized_household_units = goods_market_diag.realized_household_units
+economy.goods_private_supply_units = goods_market_diag.total_supply_units
+
+# Phase 5: Track post-clearing channels explicitly so non-retail demand routes
+# into the same pressure diagnostics without double-depleting inventory.
+investment_channel_units = 0.0
+investment_channel_money = 0.0
+contract_channel_units = 0.0
+contract_channel_money = 0.0
+maintenance_channel_units = 0.0
+maintenance_channel_money = 0.0
+overhead_channel_units = 0.0
+overhead_channel_money = 0.0
 
 # ========== INVESTMENT SPENDING (Inter-firm demand) ==========
 # Investment creates demand for capital goods from other firms
@@ -1711,6 +2002,8 @@ if total_investment > 0 && !isempty(private_firms)
         # Capital goods are produced to order, not from retail inventory
         f.sales += units_demanded
         f.revenue += inv_spending_on_firm
+        investment_channel_units += units_demanded
+        investment_channel_money += inv_spending_on_firm
         # NOTE: inventory NOT depleted (produced to order)
     end
 end
@@ -1800,6 +2093,8 @@ if gf.contracts > 0 && !isempty(contractor_firms)
         units_demanded = actual_contract_revenue / max(f.price, 0.01)
         f.sales += units_demanded
         f.revenue += actual_contract_revenue
+        contract_channel_units += units_demanded
+        contract_channel_money += actual_contract_revenue
         # Contracts are produced to order, not from inventory
     end
 
@@ -1854,6 +2149,8 @@ if housing_maintenance > 0 && !isempty(private_firms)
         # Services: no physical inventory consumed
         f.sales += units_demanded
         f.revenue += maint_on_firm
+        maintenance_channel_units += units_demanded
+        maintenance_channel_money += maint_on_firm
         # NOTE: inventory NOT depleted (services, not physical goods)
     end
 end
@@ -1875,8 +2172,30 @@ if nonprivate_overhead_spending > 0 && !isempty(private_firms)
         # Service-style procurement: no retail inventory depletion.
         f.sales += units_demanded
         f.revenue += overhead_on_firm
+        overhead_channel_units += units_demanded
+        overhead_channel_money += overhead_on_firm
     end
 end
+
+# Phase 5: Unified effective-demand pressure combines settled household goods
+# demand with post-clearing to-order/service channels.
+postclearing_demand_units = investment_channel_units + contract_channel_units + maintenance_channel_units + overhead_channel_units
+postclearing_demand_money = investment_channel_money + contract_channel_money + maintenance_channel_money + overhead_channel_money
+effective_demand_units = goods_market_diag.realized_household_units + postclearing_demand_units
+effective_supply_units = max(goods_market_diag.total_supply_units, 1e-9)
+
+economy.goods_postclearing_investment_units = investment_channel_units
+economy.goods_postclearing_investment_money = investment_channel_money
+economy.goods_postclearing_contract_units = contract_channel_units
+economy.goods_postclearing_contract_money = contract_channel_money
+economy.goods_postclearing_housing_maintenance_units = maintenance_channel_units
+economy.goods_postclearing_housing_maintenance_money = maintenance_channel_money
+economy.goods_postclearing_overhead_units = overhead_channel_units
+economy.goods_postclearing_overhead_money = overhead_channel_money
+economy.goods_postclearing_demand_units = postclearing_demand_units
+economy.goods_postclearing_demand_money = postclearing_demand_money
+economy.goods_effective_demand_units = effective_demand_units
+economy.goods_effective_demand_pressure = effective_demand_units / effective_supply_units
 
 # Add revenue to firm cash (money flows from households, government, inter-firm, and housing)
 # Non-private firms (government, nonprofit, religious) already receive cash
@@ -1901,7 +2220,12 @@ end
 
 # Phase 5 FIX: Only private-sector firms have inventory to manage.
 # Nonprofits, government, and religious orgs provide services, not goods.
-update_all_production_targets!(private_firms, inventory_params)
+inventory_demand_pressure = economy.goods_effective_demand_pressure > 0 ? economy.goods_effective_demand_pressure : 1.0
+update_all_production_targets!(
+    private_firms,
+    inventory_params;
+    demand_pressure=inventory_demand_pressure
+)
 
 # Apply depreciation (private firms only — others have no inventory)
 apply_inventory_depreciation!(private_firms, inventory_params)

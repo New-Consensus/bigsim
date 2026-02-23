@@ -289,6 +289,20 @@ Execute market clearing with explicit rationing when supply ≠ demand.
 # Notes
 This is the core market clearing mechanism that handles both excess demand
 (rationing) and excess supply (price competition) scenarios.
+
+# Returns
+Named tuple with Phase 5 transmission diagnostics:
+- `intended_demand_money`: Household intended demand before payment caps
+- `realized_household_payments`: Actual household debits this step
+- `realized_household_units`: Settled household quantity sold to private firms
+- `unfunded_consumption_gap`: Intended consumption not funded by household wealth
+- `private_revenue_before_closure`: Firm revenue before debit/revenue closure scaling
+- `private_revenue_after_closure`: Firm revenue after closure scaling
+- `payment_revenue_gap_before`: Pre-closure gap (revenue - household debits)
+- `payment_revenue_gap_after`: Post-closure gap (target ≈ 0)
+- `total_supply_units`: Available private-firm supply in units during clearing
+- `intended_demand_pressure`: Intended demand units / available supply
+- `realized_demand_pressure`: Realized sold units / available supply
 """
 function clear_goods_market!(
     firms::Vector{Firm},
@@ -302,7 +316,19 @@ function clear_goods_market!(
 )
     # Handle edge cases
     if isempty(firms) || isempty(households)
-        return
+        return (
+            intended_demand_money = 0.0,
+            realized_household_payments = 0.0,
+            realized_household_units = 0.0,
+            unfunded_consumption_gap = 0.0,
+            private_revenue_before_closure = 0.0,
+            private_revenue_after_closure = 0.0,
+            payment_revenue_gap_before = 0.0,
+            payment_revenue_gap_after = 0.0,
+            total_supply_units = 0.0,
+            intended_demand_pressure = 0.0,
+            realized_demand_pressure = 0.0,
+        )
     end
     
     #==========================================================================
@@ -319,7 +345,19 @@ function clear_goods_market!(
             f.sales = 0.0
             f.revenue = 0.0
         end
-        return
+        return (
+            intended_demand_money = 0.0,
+            realized_household_payments = 0.0,
+            realized_household_units = 0.0,
+            unfunded_consumption_gap = 0.0,
+            private_revenue_before_closure = 0.0,
+            private_revenue_after_closure = 0.0,
+            payment_revenue_gap_before = 0.0,
+            payment_revenue_gap_after = 0.0,
+            total_supply_units = 0.0,
+            intended_demand_pressure = 0.0,
+            realized_demand_pressure = 0.0,
+        )
     end
     
     #==========================================================================
@@ -360,7 +398,8 @@ function clear_goods_market!(
             housing_wealth_effect=hh_housing_effect,
             ai_disruption=ai_disruption
         )
-        # Keep demand non-negative and cap spending at available wealth.
+        # Keep intended demand non-negative and bounded by available household
+        # wealth to avoid implicit deficit-financed household demand.
         available_wealth = max(0.0, h.wealth)
         desired = min(max(desired, 0.0), available_wealth)
         desired_consumption[i] = desired
@@ -449,29 +488,79 @@ function clear_goods_market!(
     end
     
     #==========================================================================
-    STEP 5: Update inventories
+    STEP 5: Money flows + payment/revenue closure
+    # - Debit households for realized consumption spending
+    # - Downscale firm revenue/sales if household debits are insufficient
+    ==========================================================================#
+    private_revenue_before_closure = 0.0
+    for f in firms
+        private_revenue_before_closure += f.revenue
+    end
+
+    realized_household_payments = 0.0
+    unfunded_consumption_gap = 0.0
+    for h in households
+        # Cap payment at available wealth and trace the unfunded portion.
+        intended_consumption = max(h.consumption, 0.0)
+        available_wealth = max(h.wealth, 0.0)
+        actual_payment = min(intended_consumption, available_wealth)
+        h.wealth -= actual_payment
+        h.consumption = actual_payment
+        realized_household_payments += actual_payment
+        unfunded_consumption_gap += max(0.0, intended_consumption - actual_payment)
+    end
+
+    payment_revenue_gap_before = private_revenue_before_closure - realized_household_payments
+    if payment_revenue_gap_before > 1e-9 && private_revenue_before_closure > 0.0
+        payment_coverage = realized_household_payments / private_revenue_before_closure
+        for f in firms
+            f.sales *= payment_coverage
+            f.revenue *= payment_coverage
+        end
+    elseif payment_revenue_gap_before < -1e-9 && realized_household_payments > 0.0
+        # If households overpay relative to realized sales revenue, refund
+        # proportionally so debits match firm-side credits exactly.
+        refund_ratio = -payment_revenue_gap_before / realized_household_payments
+        for h in households
+            refund = h.consumption * refund_ratio
+            h.consumption -= refund
+            h.wealth += refund
+        end
+        realized_household_payments = private_revenue_before_closure
+    end
+
+    private_revenue_after_closure = 0.0
+    realized_units_sold = 0.0
+    for f in firms
+        private_revenue_after_closure += f.revenue
+        realized_units_sold += f.sales
+    end
+
+    #==========================================================================
+    STEP 6: Update inventories with closure-adjusted sales
     # NOTE: Production was already added to inventory in step.jl production phase.
     # We only SUBTRACT sales here, don't add any output!
     ==========================================================================#
-    for i in 1:length(firms)
-        f = firms[i]
-        units_sold = f.sales
-        
-        # Just subtract sales from inventory (production already added in step.jl)
-        f.inventory = max(0.0, f.inventory - units_sold)
+    for f in firms
+        f.inventory = max(0.0, f.inventory - f.sales)
     end
-    
-    #==========================================================================
-    STEP 6: Money flows - households pay for consumption
-    ==========================================================================#
-    for h in households
-        # Cap payment at available wealth. Any gap between h.consumption and
-        # actual payment represents the consumption floor mechanism: food stamps,
-        # charity, family support, and informal credit that allow even destitute
-        # households to consume basic necessities.
-        actual_payment = min(h.consumption, h.wealth)
-        h.wealth -= actual_payment
-    end
+
+    intended_demand_pressure = total_supply > 0.0 ? total_demand_units / total_supply : 0.0
+    realized_demand_pressure = total_supply > 0.0 ? realized_units_sold / total_supply : 0.0
+
+    return (
+        intended_demand_money = total_demand_money,
+        realized_household_payments = realized_household_payments,
+        realized_household_units = realized_units_sold,
+        unfunded_consumption_gap = unfunded_consumption_gap,
+        private_revenue_before_closure = private_revenue_before_closure,
+        private_revenue_after_closure = private_revenue_after_closure,
+        payment_revenue_gap_before = payment_revenue_gap_before,
+        payment_revenue_gap_after = private_revenue_after_closure - realized_household_payments,
+        total_supply_units = total_supply,
+        intended_demand_pressure = intended_demand_pressure,
+        realized_demand_pressure = realized_demand_pressure,
+    )
 end
 
 # Helper function to get average price across firms

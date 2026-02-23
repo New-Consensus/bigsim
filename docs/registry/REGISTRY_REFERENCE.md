@@ -1,6 +1,6 @@
 # Realism Registry Reference
 
-> **Generated**: 2026-02-22 12:30:28
+> **Generated**: 2026-02-23 12:10:32
 > **Source of truth**: `docs/registry/data/*.yaml`
 > **Generator**: `scripts/registry/generate_registry_docs.jl`
 
@@ -14,7 +14,7 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | Rule Registry | rules.yaml | 49 |
 | Entity Registry | entities.yaml | 12 |
 | Flow Registry | flows.yaml | 37 |
-| Invariant Registry | invariants.yaml | 18 |
+| Invariant Registry | invariants.yaml | 21 |
 | Evidence Registry | evidence.yaml | 26 |
 
 ## Parameter Registry
@@ -465,6 +465,9 @@ This file is generated. Edit registry YAML files or generation logic, then regen
 | inv.fiscal.stock_flow.government_debt_recurrence | step | P1 | test/test_registry_invariants.jl::test_government_debt_recurrence | 0.01 | 1 | 4 | 1 |
 | inv.fiscal.stock_flow.stabilizer_multiplier_bounds | step | P1 | test/test_registry_invariants.jl::test_stabilizer_multiplier_bounds | 1.0e-10 | 1 | 2 | 1 |
 | inv.fiscal.stock_flow.stabilizer_transfer_reconciliation | step | P1 | test/test_registry_invariants.jl::test_stabilizer_transfer_reconciliation | 1.0e-8 | 2 | 3 | 2 |
+| inv.hard_invariant.debt_explosion_absent | run | P0 | test/test_hard_invariant_contract.jl::test_hard_invariant_debt_explosion_absent | 0.0 | 1 | 3 | 2 |
+| inv.hard_invariant.labor_state_possible | step | P0 | test/test_hard_invariant_contract.jl::test_hard_invariant_labor_state_possible | 0.0 | 1 | 2 | 2 |
+| inv.hard_invariant.participation_state_possible | step | P0 | test/test_hard_invariant_contract.jl::test_hard_invariant_participation_state_possible | 0.0 | 1 | 2 | 2 |
 | inv.housing.metrics.homeownership_bounds | step | P1 | test/test_registry_invariants.jl::test_housing_homeownership_bounds | 1.0e-10 | 2 | 2 | 2 |
 | inv.housing.metrics.rent_growth_bounds | step | P2 | test/test_registry_invariants.jl::test_housing_rent_growth_bounds | 1.0e-10 | 2 | 3 | 3 |
 | inv.housing.stock_flow.mortgage_debt_sync | run | P1 | test/test_registry_invariants.jl::test_housing_mortgage_debt_sync | 1.0e-6 | 3 | 2 | 2 |

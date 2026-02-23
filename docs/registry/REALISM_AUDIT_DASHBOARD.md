@@ -1,6 +1,6 @@
 # Realism Audit Dashboard
 
-> **Generated**: 2026-02-22 12:30:28
+> **Generated**: 2026-02-23 12:10:32
 > **Source of truth**: `docs/registry/data/*.yaml` + registry validators
 > **Generator**: `scripts/registry/generate_registry_docs.jl`
 
@@ -11,7 +11,7 @@ This file is generated. It tracks integrity and metadata-coverage signals for re
 | Gate | Status | Detail |
 |---|---|---|
 | Schema + cross-registry integrity | PASS | errors=0, warnings=0 |
-| Runtime parameter coverage | PASS | runtime_paths=316, registry_rows=316, issues=0 |
+| Runtime parameter coverage | FAIL | runtime_paths=327, registry_rows=316, issues=11 |
 | Generated docs freshness | PASS | Checked via CHECK=1 mode for parameter reference and registry docs. |
 
 ## Registry Totals
@@ -22,7 +22,7 @@ This file is generated. It tracks integrity and metadata-coverage signals for re
 | Rules | 49 |
 | Entities | 12 |
 | Flows | 37 |
-| Invariants | 18 |
+| Invariants | 21 |
 | Evidence rows | 26 |
 
 ## Parameter Metadata Coverage
@@ -54,9 +54,9 @@ This file is generated. It tracks integrity and metadata-coverage signals for re
 | Entity rows with allowed_outflows | 10 | 12 | 83.3% |
 | Flow rows with linked_param_ids | 25 | 37 | 67.6% |
 | Flow rows with linked_rule_ids | 37 | 37 | 100.0% |
-| Invariant rows with linked_entity_ids | 16 | 18 | 88.9% |
-| Invariant rows with linked_flow_ids | 16 | 18 | 88.9% |
-| Invariant rows with linked_rule_ids | 18 | 18 | 100.0% |
+| Invariant rows with linked_entity_ids | 19 | 21 | 90.5% |
+| Invariant rows with linked_flow_ids | 19 | 21 | 90.5% |
+| Invariant rows with linked_rule_ids | 21 | 21 | 100.0% |
 
 ## Evidence Mapping Coverage
 
@@ -77,7 +77,7 @@ This file is generated. It tracks integrity and metadata-coverage signals for re
 
 | Severity | Rows |
 |---|---|
-| P0 | 1 |
+| P0 | 4 |
 | P1 | 14 |
 | P2 | 3 |
 

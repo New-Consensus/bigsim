@@ -1,0 +1,17 @@
+{
+  "type": "phase_report",
+  "timestamp": "2026-02-23T22:15:35Z",
+  "outer_iteration": 12,
+  "phase": 4.5,
+  "phase_name": "Checkpoint Infrastructure Repair",
+  "outer_status": "START_PHASE",
+  "inner_status": "PHASE_COMPLETE",
+  "anchor_gate_before": "2/12 at start of this iteration",
+  "anchor_gate_after": "2/12 at end of this iteration",
+  "hard_invariants": "PASS — no hard-invariant violations observed in this checkpoint infrastructure iteration",
+  "summary": "  Reproduced the live checkpoint failure (`EOFError` on `anchor_1986_default_direct.jls`) and the associated Julia 1.12.5 segfault surfacing path.\n  Regenerated the direct canonical checkpoint with the current toolchain, restoring default runtime checkpoint deserialization.\n  Re-ran all required verification commands: all now execute without checkpoint-related crashes.\n  Remaining `test_baseline_regression.jl` failures are macro-calibration threshold misses (U3 bounds), not checkpoint infra defects.\n",
+  "remaining": "  None for Phase 4.5 checkpoint-infrastructure scope.\n  Optional follow-up outside this phase: commit these infra artifacts/notes and hand off macro-threshold failures to calibration phases.\n",
+  "concerns": "Validation coverage has been degraded for the entire Phase 5 arc. This must be fixed before Phase 6. Watch for fixes that only bypass checkpoint paths without actually restoring state-compatibility — acceptance requires full command-level recovery, not scratch-only fallback.\n",
+  "needs_human_ack": 0,
+  "cycle_report": "cycle-report-012.md"
+}

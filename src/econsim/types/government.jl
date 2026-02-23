@@ -81,6 +81,10 @@ The government acts as an automatic stabilizer:
     monthly_eitc_spending::Float64 = 0.0
     monthly_snap_spending::Float64 = 0.0
     monthly_medicaid_spending::Float64 = 0.0
+    monthly_debt_stabilizer_revenue::Float64 = 0.0
+    monthly_debt_guardrail_spending_cut::Float64 = 0.0
+    monthly_debt_stock_levy_revenue::Float64 = 0.0
+    monthly_debt_surplus_target_spending_cut::Float64 = 0.0
     
     # AI Disruption: Government Spending Cap (Phase 15)
     # Tracks cumulative stimulus spending to enforce COVID-level cap

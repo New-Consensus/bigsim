@@ -1,69 +1,69 @@
 # Gap 2 Fiscal Stabilizer Probe Comparison
 
-Generated: 2026-02-23T01:25:35Z
+Generated: 2026-02-23T20:00:21Z
 
 ## Scope
 - Tier: calibration (`20000` households, `920` firms)
 - Seeds: `42,123,456,789,101112`
 - Scenarios: `baseline`, `stab_gain_uplift_a`, `brake_earlier_a`, `target_uplift_a`, `shape_smoothing_fast`
-- Monthly decomposition artifact: `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_20260223T012250.csv`
+- Monthly decomposition artifact: `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_20260223T195147.csv`
 
 ## Debt-Explosion Onset
 | scenario | seed | first_debt_explosion_month |
 |---|---:|---:|
-| baseline | 42 | 36 |
-| baseline | 123 | 36 |
-| baseline | 456 | 40 |
-| baseline | 789 | 35 |
-| baseline | 101112 | 38 |
-| stab_gain_uplift_a | 42 | 36 |
-| stab_gain_uplift_a | 123 | 35 |
-| stab_gain_uplift_a | 456 | 45 |
-| stab_gain_uplift_a | 789 | 34 |
-| stab_gain_uplift_a | 101112 | 41 |
-| brake_earlier_a | 42 | 37 |
-| brake_earlier_a | 123 | 36 |
-| brake_earlier_a | 456 | 40 |
-| brake_earlier_a | 789 | 51 |
-| brake_earlier_a | 101112 | 55 |
-| target_uplift_a | 42 | 36 |
-| target_uplift_a | 123 | 38 |
-| target_uplift_a | 456 | 35 |
-| target_uplift_a | 789 | 37 |
-| target_uplift_a | 101112 | 36 |
+| baseline | 42 | none |
+| baseline | 123 | 60 |
+| baseline | 456 | 31 |
+| baseline | 789 | 44 |
+| baseline | 101112 | none |
+| stab_gain_uplift_a | 42 | 41 |
+| stab_gain_uplift_a | 123 | none |
+| stab_gain_uplift_a | 456 | none |
+| stab_gain_uplift_a | 789 | 44 |
+| stab_gain_uplift_a | 101112 | 72 |
+| brake_earlier_a | 42 | 38 |
+| brake_earlier_a | 123 | 54 |
+| brake_earlier_a | 456 | 52 |
+| brake_earlier_a | 789 | 38 |
+| brake_earlier_a | 101112 | 44 |
+| target_uplift_a | 42 | 53 |
+| target_uplift_a | 123 | 37 |
+| target_uplift_a | 456 | none |
+| target_uplift_a | 789 | 46 |
+| target_uplift_a | 101112 | 45 |
 | shape_smoothing_fast | 42 | 38 |
-| shape_smoothing_fast | 123 | 34 |
-| shape_smoothing_fast | 456 | none |
-| shape_smoothing_fast | 789 | 36 |
-| shape_smoothing_fast | 101112 | 48 |
+| shape_smoothing_fast | 123 | 338 |
+| shape_smoothing_fast | 456 | 52 |
+| shape_smoothing_fast | 789 | 44 |
+| shape_smoothing_fast | 101112 | 39 |
 
 ## Stabilizer Activation and Debt/Labor Coupling
 | scenario | debt_explosion_seed_count | mean_debt_ratio | mean_u3 | mean_lfpr | debt_brake_active_share | mean_transfer_uplift |
 |---|---:|---:|---:|---:|---:|---:|
-| baseline | 5 | 1.102 | 9.184 | 74.143 | 0.808 | 1.002 |
-| stab_gain_uplift_a | 5 | 1.087 | 9.614 | 74.039 | 0.777 | 1.002 |
-| brake_earlier_a | 5 | 1.070 | 9.161 | 74.792 | 0.822 | 1.001 |
-| target_uplift_a | 5 | 1.139 | 10.914 | 71.316 | 0.764 | 1.002 |
-| shape_smoothing_fast | 4 | 0.877 | 7.850 | 78.374 | 0.639 | 1.002 |
+| baseline | 3 | 1.039 | 5.685 | 72.837 | 0.933 | 1.001 |
+| stab_gain_uplift_a | 3 | 1.098 | 6.216 | 71.360 | 0.967 | 1.001 |
+| brake_earlier_a | 5 | 1.306 | 10.568 | 66.525 | 1.000 | 1.001 |
+| target_uplift_a | 4 | 1.118 | 6.891 | 70.606 | 0.975 | 1.002 |
+| shape_smoothing_fast | 5 | 1.266 | 8.982 | 69.274 | 0.940 | 1.001 |
 
 ## Stress-Window Transfer/UI Ratios (`debt_ratio_actual >= 1.5`)
 | scenario | stress_months | mean_transfers_flow | mean_ui_flow | mean_ui_to_transfer_ratio |
 |---|---:|---:|---:|---:|
-| baseline | 840 | 2683611.659 | 0.000 | 0.000 |
-| stab_gain_uplift_a | 774 | 2921698.025 | 0.000 | 0.000 |
-| brake_earlier_a | 753 | 2428862.846 | 0.000 | 0.000 |
-| target_uplift_a | 844 | 2827265.237 | 0.000 | 0.000 |
-| shape_smoothing_fast | 616 | 2676878.466 | 0.000 | 0.000 |
+| baseline | 486 | 1719334.360 | 0.000 | 0.000 |
+| stab_gain_uplift_a | 608 | 1756524.296 | 0.000 | 0.000 |
+| brake_earlier_a | 837 | 1935046.496 | 0.000 | 0.000 |
+| target_uplift_a | 566 | 1915104.472 | 0.000 | 0.000 |
+| shape_smoothing_fast | 866 | 1927355.649 | 0.000 | 0.000 |
 
 ## Joint Anchor Feasibility (Year-40 window)
 - Debt anchor band: `0.40..0.52` debt/GDP
 - Labor anchors: U3 `6.3..7.7`, participation `64.5..66.0`
 | scenario | seeds_meeting_debt_band | seeds_meeting_labor_bands | seeds_meeting_joint_debt_labor |
 |---|---:|---:|---:|
-| baseline | 0 | 0 | 0 |
+| baseline | 1 | 0 | 0 |
 | stab_gain_uplift_a | 0 | 0 | 0 |
 | brake_earlier_a | 0 | 0 | 0 |
-| target_uplift_a | 0 | 0 | 0 |
+| target_uplift_a | 1 | 0 | 0 |
 | shape_smoothing_fast | 0 | 0 | 0 |
 
 ## Classification

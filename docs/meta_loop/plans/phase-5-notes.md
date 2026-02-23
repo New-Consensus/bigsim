@@ -450,3 +450,80 @@ The model has substantial nominal-demand channels, but the transmission loop bet
   inventory dynamics coverage is now aligned and passing, but broad legacy drift remains in `test_goods_market.jl` and `test_step.jl`.
 - The Iteration-7 retune improved hard-invariant profile (`4/5 -> 3/5` debt-explosion seeds) without Phase-5 anchor closure gains.
 - Remaining work should focus on controlled additional tuning of Step-4/5 coefficients and/or explicit transmission mechanism refinement to convert hard-invariant improvement into inflation/output anchor movement.
+
+## Iteration 8 (2026-02-23) — Phase-5 pressure-signal smoothing probe
+
+### Changes implemented
+
+1. `src/econsim/types/economy.jl`
+   - Added bounded smoothing control to `InventoryParams`:
+     - `demand_pressure_signal_smoothing` (default `0.35`)
+   - Added persistent state on `Economy`:
+     - `goods_effective_demand_pressure_signal` (default neutral `1.0`)
+
+2. `src/econsim/step_phases.jl`
+   - Added `_phase5_update_demand_pressure_signal(...)` helper:
+     - clamps realized pressure to `[1-cap, 1+cap]`
+     - smooths with bounded `alpha`
+     - returns bounded signal.
+   - In `production_phase!`, replaced raw prior-pressure carry with smoothed signal update path.
+   - In `housing_and_goods_phase!`, updates signal after computing current effective demand pressure.
+   - Inventory controller now consumes smoothed pressure signal instead of raw realized pressure.
+
+3. `test/test_step.jl`
+   - Added deterministic test coverage for pressure-signal smoothing:
+     - cap-clamped behavior for high/low realized pressure,
+     - boundedness guarantees,
+     - fallback behavior when prior signal is invalid.
+
+### Validation commands/results
+
+- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`43/43`).
+- `julia --project=. test/test_inventory_dynamics.jl` → **PASS** (`32/32`).
+- `julia --project=. test/test_step.jl` → **FAIL (pre-existing suite drift)**:
+  - new smoothing test passes;
+  - legacy failures remain in existing blocks (`step phases execute in order`, `market clearing phase`, `profit calculation`, `bankruptcy handling`).
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl` → **FAIL (checkpoint blocker)**:
+  - `anchor_1986_default_direct.jls` deserialization `EOFError`.
+- `julia --project=. test/test_baseline_regression.jl` → **FAIL (checkpoint blocker)**:
+  - same checkpoint deserialization `EOFError`.
+- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` → **RUNS** (40-year smoke completes).
+- `julia --project=. scripts/generate_parameter_reference.jl` → regenerated docs.
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**.
+
+### Anchor + structure-gap diagnostics after Iteration 8
+
+1. Strict anchor gate:
+   - Command: `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+   - Timestamp: `2026-02-23T21:57:30Z`
+   - Result: **FAIL**, anchor pass remains `0/12`.
+   - Hard-fail seeds worsened from `3/5` to `5/5`:
+     - `inv.hard_invariant.debt_explosion_absent` now fails on all seeds (`42, 123, 456, 789, 101112`).
+   - Phase-5 target metrics remain `0/5` pass:
+     - `anchor.prices.inflation_yoy`
+     - `anchor.output.nominal_gdp_level`
+     - `anchor.output.real_gdp_level`
+
+2. Gap-5 structure diagnostic:
+   - Command: `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap5_price_output.jl`
+   - New artifacts:
+     - `docs/realism_scorecard/artifacts/structure_gap/price_output_transmission_trace_20260223T215521.csv`
+     - `docs/realism_scorecard/artifacts/structure_gap/deflation_instability_envelope.md`
+   - Classification: `rule-limited`.
+   - Year-40 joint closure remains `0/5` seeds across bounded scenarios.
+
+### Assessment
+
+- The smoothing probe is mechanistically bounded and test-covered but is not retention-worthy at current calibration settings.
+- It worsened hard-invariant outcomes and did not improve Phase-5 target metrics.
+- Recommended next action for Phase 5 closeout: revert this probe and retain Iteration-7 state as the best known local result (`3/5` hard-fail seeds with unchanged `0/12` anchors), then escalate to Phase-6 mechanism work per updated structure-gap classification.
+
+### Retention decision and rollback validation
+
+- Reverted the Iteration-8 smoothing probe (removed `demand_pressure_signal_smoothing`, `goods_effective_demand_pressure_signal`, `_phase5_update_demand_pressure_signal`, and associated test additions).
+- Regenerated docs (`scripts/generate_parameter_reference.jl`) and freshness check now passes.
+- Re-ran strict anchor after rollback:
+  - `Generated: 2026-02-23T22:08:32Z`
+  - hard-fail seeds returned to `3/5` (`42, 123, 101112`)
+  - Phase-5 target metrics remain `0/5` pass.
+- Final retained simulator state for Phase 5 remains the Iteration-7 configuration (rollback kept the better hard-invariant profile relative to the discarded probe).

@@ -203,8 +203,9 @@ using Random
             # In excess supply, everyone gets what they want
             for h in households
                 @test h.consumption > 0
-                # Should be roughly their desired amount (capped by wealth)
-                @test h.consumption <= h.wealth + 1e-6  # Can't exceed wealth
+                # Realized consumption is payment-settled and cannot exceed
+                # each household's initial available wealth.
+                @test h.consumption <= 50.0 + 1e-6
             end
         end
         
@@ -379,6 +380,33 @@ using Random
             # Household wealth decreased by consumption
             # Firm revenue increased by sales * price
             @test abs(total_consumption - total_revenue) < 0.1
+        end
+    end
+
+    @testset "Payment-revenue closure diagnostics" begin
+        firms = [Firm(id=1, price=1.0, productivity=2.0, employees=[1], inventory=2.0)]
+        households = [Household(id=1, wealth=1.0, employed=false, wage=0.0, mpc=0.8)]
+        params = MarketParams()
+
+        diag = clear_goods_market!(firms, households, params)
+
+        @testset "Diagnostics are returned and finite" begin
+            @test hasproperty(diag, :payment_revenue_gap_before)
+            @test hasproperty(diag, :payment_revenue_gap_after)
+            @test hasproperty(diag, :realized_household_units)
+            @test hasproperty(diag, :total_supply_units)
+            @test isfinite(diag.payment_revenue_gap_before)
+            @test isfinite(diag.payment_revenue_gap_after)
+            @test isfinite(diag.realized_household_units)
+            @test isfinite(diag.total_supply_units)
+        end
+
+        @testset "Closure enforced post-settlement" begin
+            @test diag.unfunded_consumption_gap >= 0.0
+            @test abs(diag.payment_revenue_gap_after) < 1e-8
+            @test sum(f.revenue for f in firms) ≈ sum(h.consumption for h in households) atol=1e-8
+            @test diag.realized_household_units >= 0.0
+            @test diag.total_supply_units >= 0.0
         end
     end
     

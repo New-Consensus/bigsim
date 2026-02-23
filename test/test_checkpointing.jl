@@ -102,3 +102,15 @@ end
         @test_throws ArgumentError load_anchor_checkpoint(path; allow_legacy = false)
     end
 end
+
+@testset "Runtime default checkpoint is loadable" begin
+    checkpoint_path = default_runtime_checkpoint_path()
+    @test isfile(checkpoint_path)
+
+    checkpoint = load_anchor_checkpoint(checkpoint_path)
+    @test checkpoint isa AnchorCheckpointV1
+    @test checkpoint.schema_version == "anchor-checkpoint-v1"
+    @test checkpoint.params.n_households > 0
+    @test checkpoint.params.n_firms > 0
+    @test checkpoint.last_metrics.step >= 0
+end

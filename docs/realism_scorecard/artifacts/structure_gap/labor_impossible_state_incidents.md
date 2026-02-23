@@ -1,6 +1,6 @@
 # Gap 1 Labor Impossible-State Incidents
 
-Generated: 2026-02-23T17:26:26Z
+Generated: 2026-02-23T17:56:14Z
 
 ## Scope
 - Tier: calibration (`20000` households, `920` firms)

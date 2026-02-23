@@ -482,3 +482,74 @@ Primary issue is open-loop transition drift: fixed/base transition rates allow t
 
 - Phase-3 labor feasibility objective is met for the calibration seed batch under current contracts: no seed triggers labor or participation hard-fail conditions.
 - Remaining hard-fails are debt-only and stay in Phase-4 scope.
+
+## Iteration 10 Execution Notes (2026-02-23)
+
+### Verification-Only Pass (No New Simulator Logic Changes)
+
+- Re-ran the required validation and anchor/diagnostic command set against the current Phase-3 code path to confirm that Iteration-9 labor hard-fail closure persists:
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_hard_invariant_contract.jl`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap1_labor.jl`
+
+### Outcomes (Current Snapshot)
+
+- Anchor gate summary refreshed (`2026-02-23T17:48:51Z`):
+  - overall gate remains `FAIL` with hard-fail seeds `4/5`,
+  - hard-fail IDs are debt-only (`debt_explosion` on `42/123/456/789`),
+  - `labor_state_impossible`: absent on all calibration seeds,
+  - `participation_state_impossible`: absent on all calibration seeds.
+- Gap1 labor incidents refreshed (`2026-02-23T17:48:55Z`):
+  - all seeds show `first_hard_fail_month = none`.
+- Invariant/unit suites remain green:
+  - runtime params, registry invariants, and hard-invariant contract tests pass.
+- Macro stability regression remains out of bounds (expected Phase-4 carryover):
+  - `test/test_baseline_regression.jl` fails Year-40 unemployment/debt/housing bounds.
+
+### Interpretation
+
+- Phase-3 labor-feasibility repair remains stable after a clean rerun of the full required command set.
+- Residual hard-invariant failure is debt-only and remains explicitly out-of-scope for Phase 3.
+
+## Iteration 11 Execution Notes (2026-02-23)
+
+### Verification-Only Continuation (No New Simulator Logic Changes)
+
+- Re-ran the required validation + phase diagnostics after the latest retained Phase-3 code (`6d1a027`) to confirm labor hard-fail closure remains stable:
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_hard_invariant_contract.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl`
+  - `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap1_labor.jl`
+
+### Outcomes (Current Snapshot)
+
+- Anchor gate summary refreshed (`2026-02-23T17:54:11Z`):
+  - overall verdict remains `FAIL`,
+  - hard-fail seeds remain `4/5`,
+  - hard-fail IDs remain debt-only (`debt_explosion` on `42/123/456/789`),
+  - `labor_state_impossible`: absent on all calibration seeds,
+  - `participation_state_impossible`: absent on all calibration seeds.
+- Gap1 labor incident artifact refreshed (`2026-02-23T17:56:14Z`):
+  - all seeds still report `first_hard_fail_month = none`.
+- Green checks retained:
+  - `test_runtime_parameters`,
+  - `test_registry_invariants`,
+  - `test_hard_invariant_contract`,
+  - generated docs freshness (`CHECK=1 ... generate_parameter_reference.jl`).
+- Known out-of-scope failures retained:
+  - `test/test_baseline_regression.jl` still fails Year-40 bounds (U3/debt/U6/housing),
+  - quick 40-year scenario still collapses into high unemployment/debt branch by late horizon.
+
+### Interpretation
+
+- Phase-3 feasibility closure remains stable under rerun: labor/participation hard-fail conditions continue to be eliminated in anchor calibration seeds.
+- Remaining hard failures are debt-only and remain Phase-4 redesign scope.

@@ -1,0 +1,1829 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c8c1f-d0c3-7142-bdf7-56ed446007c3
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\n  Phase 4 is closed as partial. Eight iterations confirmed that the debt-explosion
+  hard-fail is not resolvable through fiscal response channels alone — the problem
+  is structural: GDP/output levels are far from target, making the debt/GDP denominator
+  unreliable, and the economy generates persistent structural deficits that no bounded
+  stabilizer can offset without destroying labor feasibility.
+
+  Codex: update docs/LONG_TERM_PLAN.md with the following structural changes:
+
+  1. Mark Phase 4 status as "Partial — closed with known residual (debt_explosion 4/5)".
+     Record the key learning: debt-explosion is downstream of output/GDP under-scaling
+     and structural deficit generation, not primarily a fiscal-response problem.
+
+  2. Insert a new Phase 4.5: "Checkpoint Infrastructure Repair". Three of four required
+     verification commands have been broken by checkpoint deserialization failures
+     (segfault/EOFError) throughout Phase 4. This must be fixed before any further
+     phase can run with proper validation coverage. This phase should be small and
+     focused.
+
+  3. Reorder remaining phases so that Price-Output Transmission work (currently Phase 7)
+     comes before Credit Depth (Phase 5) and Firm Population (Phase 6). The rationale:
+     debt/GDP stabilization requires a credible GDP denominator first. Fiscal channels
+     from Phase 4 will become effective once output scaling is corrected.
+
+  4. Add a note to the future debt-stabilization phase (post-output repair) that it
+     should revisit the four fiscal channels already scaffolded in Phase 4 — they are
+     implemented, tested, and default-off, ready to be activated once the structural
+     conditions support them.
+
+  After updating the plan, do NOT begin executing the next phase. Just update the plan
+  and report back so I can review the new ordering before assigning work.
+
+## Iteration Context\n\n- Phase: 4
+- Inner iteration: 1 of 8
+- Outer iteration: 8
+
+## Your Phase Plan
+
+# Phase 4: Fiscal-Labor Coupling Redesign — Implementation Plan
+
+## Current State Analysis
+
+Baseline calibration-tier anchor gate remains `FAIL` (`2026-02-23T18:01:44Z`) with `4/5` hard-fail seeds, all due to `debt_explosion` and no labor hard-fails. This confirms the Phase 3 labor-feasibility controls are currently holding while fiscal/debt dynamics remain structurally unstable.
+
+Current fiscal-labor coupling has two high-impact properties:
+
+1. Labor support channels feed deficit through mixed accounting paths:
+- EITC/SNAP/Medicaid reduce `govt.tax_revenue` directly (rather than incrementing `govt.spending`).
+- UI backstop and discretionary stimulus channels increment `govt.spending`.
+- Debt recurrence then absorbs both effects via `deficit = spending - revenue`.
+
+2. Debt brakes mostly modulate spending intensity/composition, not a robust state-contingent debt-stabilization mechanism:
+- transfer uplift is debt-braked and bounded,
+- spending has fiscal-space and consolidation dampeners,
+- but recurring deficit pressure still produces prolonged debt-stock growth in failing seeds.
+
+Structure-gap evidence already classifies this as `structure-limited`, with bounded stabilizer probes unable to achieve joint debt/labor closure.
+
+## Approach
+
+Implement a bounded fiscal redesign that introduces an explicit counter-cyclical debt-stabilization channel on the revenue side (or debt-service side), while preserving labor support channels and existing flow accounting identities.
+
+Why this approach over alternatives:
+- Pure transfer/UI austerity would likely improve debt mechanically but risks regressing labor feasibility and realism.
+- Existing spending-side brakes are already active but insufficient in seed-batch evidence.
+- A state-contingent, explicit stabilizer that is orthogonal to transfer eligibility can decouple debt control from labor support effectiveness.
+
+## Steps
+
+1. Lock baseline artifacts and invariants for comparison.
+Expected outcome: reference anchor/debt diagnostics for before-vs-after and explicit no-regression checks on labor hard-fails.
+
+2. Add fiscal redesign surface in parameters with clear bounds and documented assumptions.
+Expected outcome: new knobs are explicit, bounded, runtime-validated, and traceable in docs/registry surfaces.
+
+3. Implement state-contingent debt-stabilization channel in fiscal phase.
+Expected outcome:
+- activates only when debt ratio exceeds configurable thresholds,
+- scales progressively,
+- preserves existing transfer/UI channels,
+- writes through existing accounting fields so invariants remain testable.
+
+4. Integrate channel into spending/revenue recurrence path without double-counting.
+Expected outcome: debt recurrence identity remains exact under `test_government_debt_recurrence` logic; no hidden flow leakage.
+
+5. Add/extend tests for fiscal-labor coupling and debt dynamics.
+Expected outcome:
+- regression coverage for new channel activation behavior,
+- guardrails for transfer/UI support continuity,
+- existing registry invariant tests remain green.
+
+6. Run phased validation and iterate.
+Expected outcome:
+- smoke/required tests pass,
+- calibration anchor hard-fail seed count for `debt_explosion` moves toward `0/5`,
+- no reintroduction of labor hard-fails.
+
+7. Retain only changes that improve debt hard-fail outcomes with labor-feasibility preserved.
+Expected outcome: final retained patch reduces structural debt failure mode without violating hard invariants.
+
+## Risk Assessment
+
+- Risk: Debt stabilization channel over-tightens and suppresses demand, worsening unemployment/output.
+Mitigation: activate only above debt stress thresholds, smooth transitions, and enforce labor no-regression checks each iteration.
+
+- Risk: Accounting inconsistency from mixing revenue-side and spending-side interventions.
+Mitigation: preserve single debt recurrence equation and extend reconciliation tests before retention.
+
+- Risk: Parameter proliferation creates brittle tuning.
+Mitigation: minimal parameter surface, bounded ranges, registry/runtime validation, and explicit rationale comments.
+
+- Risk: Hidden coupling with discretionary stimulus/PPP/UI backstops causes unexpected deficit jumps.
+Mitigation: include supplemental flow channels in diagnostics and inspect decomposition residuals per seed.
+
+## Validation Criteria
+
+For each implementation step, require:
+
+1. Hard invariants and fiscal stock-flow checks:
+- `julia --project=. test/test_registry_invariants.jl`
+- no regressions in government flow reconciliation, debt recurrence, stabilizer bounds.
+
+2. Required command set (AGENTS):
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- `julia --project=. test/test_runtime_parameters.jl`
+- `julia --project=. test/test_baseline_regression.jl`
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+
+3. Anchor/hard-fail target checks:
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Success target for Phase 4: `debt_explosion` eliminated on calibration seeds (`0/5`) while labor hard-fails remain absent.
+
+4. Fiscal structure diagnostics:
+- `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap2_fiscal.jl`
+- confirm improvement in debt-explosion onset/count and debt-flow decomposition behavior.
+
+## Estimated Iterations
+
+5 inner-loop iterations:
+1. Implement parameter surface + core fiscal channel scaffold.
+2. Reconcile accounting/tests and fix regressions.
+3. Tune bounded activation/slope shape for debt stability without labor regressions.
+4. Run full validation + anchor/decomposition checks.
+5. Final retention pass, docs/state updates, and self-review.
+
+
+## Your Phase Notes
+
+# Phase 4 Notes — Fiscal-Labor Coupling Redesign
+
+Date: 2026-02-23
+Phase: 4
+Scope: mandatory understanding pass (no simulator logic edits)
+
+## Baseline Runs
+
+- Anchor gate baseline run (strict):
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T18:01:44Z`)
+  - Hard-fail seeds: `4/5` (`42, 123, 456, 789`)
+  - Hard-fail ID: `debt_explosion` only
+  - Threshold-passing anchor metrics: `0/12`
+  - Critical threshold failures: `3`; non-critical threshold failures: `9`
+
+## Files Reviewed
+
+- `AGENTS.md`
+- `docs/LONG_TERM_PLAN.md`
+- `docs/meta_loop/state/current-state.json`
+- `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+- `docs/realism_scorecard/data/seed_batch_policy.yaml`
+- `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md`
+- `src/econsim/step_phases.jl`
+- `src/econsim/step.jl`
+- `src/econsim/types/government.jl`
+- `src/econsim/types/economy.jl`
+- `src/econsim/types/fiscal_stimulus.jl`
+- `src/econsim/types/fund.jl`
+- `config/parameters.yaml`
+- `test/test_registry_invariants.jl`
+- `test/test_hard_invariant_contract.jl`
+- `test/test_baseline_regression.jl`
+
+## Current Fiscal Flow Implementation (Trace)
+
+### 1) Labor state and unemployment signals
+
+- Fiscal phase computes labor-force unemployment for policy reaction:
+  - `current_unemployment = unemployed / (employed + unemployed)`
+  - Source: `src/econsim/step_phases.jl` (`fiscal_phase!`)
+- Transfer uplift logic uses U3-style unemployment and debt ratio:
+  - `_fiscal_labor_transfer_uplift_multiplier!`
+  - Source: `src/econsim/step_phases.jl`
+
+### 2) Taxation and transfer channels
+
+- Income tax: wages taxed and debited from household wealth/income.
+- Corporate tax: profitable firms taxed from cash.
+- Government revenue starts as:
+  - `govt.tax_revenue = income_tax + corporate_tax`
+- Means-tested transfers (EITC/SNAP/Medicaid):
+  - transfer cash is credited to households,
+  - fiscal cost is implemented by reducing `govt.tax_revenue` (not by direct `govt.spending` increment).
+  - Source: `process_government_transfers!` in `src/econsim/step.jl`
+
+### 3) Spending rule, debt brake, and spending allocation
+
+- Base spending from potential GDP:
+  - `base_spending = govt.potential_gdp * govt.base_spending`
+- Counter-cyclical multiplier from unemployment gap, with boom-side surplus behavior.
+- Additional dampening layers from debt ratio:
+  - fiscal-space dampening,
+  - graduated consolidation (`mild/moderate/strong`),
+  - severe-stress and sovereign-crisis hard brake.
+- Spending then split to channels (`direct_payroll`, `grants`, `contracts`, `transfers`) in `govt_spending_flow`.
+- Transfer uplift rebalances composition from contracts to transfers via `_rebalance_transfer_flow!` (composition shift, not total-spend increase).
+
+### 4) UI / labor-support backstop path
+
+- UI payroll tax collected to unemployment fund from employed households.
+- UI benefits paid only to `labor_status == :unemployed`, scaled by current fiscal-labor multiplier.
+- If fund is short, government backstop tops up:
+  - `govt.spending += govt_ui_transfer`
+  - `gf.supplemental_ui_backstop += govt_ui_transfer`
+- Source: `stabilizer_and_accounting_phase!` in `src/econsim/step_phases.jl`
+
+### 5) Deficit recurrence and debt accumulation
+
+- End-of-step debt law:
+  - `govt.deficit = govt.spending - govt.tax_revenue`
+  - `govt.debt += govt.deficit`
+- Hard cap/restructuring layer exists at very high ratios (`debt_hard_cap`, `debt_restructure_target`) and does not prevent earlier hard-fail triggering.
+- Source: late section of `src/econsim/step_phases.jl`
+
+## Debt-Explosion Hard-Fail Contract
+
+- Contract trigger: debt/GDP ratio `> 2.0` for `12` consecutive months.
+- Evaluator: `scripts/realism_scorecard/hard_invariant_contract.jl` (`_hard_fail_debt_explosion`).
+- Used by anchor gate: `scripts/realism_scorecard/evaluate_anchor_gate.jl`.
+
+## Fiscal-Labor Coupling Diagnosis (Current)
+
+- Latest structure-gap fiscal probe artifact classifies Gap 2 as `structure-limited`.
+- Observed in probes:
+  - debt-explosion persists across bounded stabilizer shape/parameter variants,
+  - debt-brake is active for a large share of periods,
+  - transfer uplift stays near `1.00x` average in tested variants,
+  - joint debt+labor anchor closure remains `0/5` seeds.
+- Artifact: `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md`
+
+## Full Coupling Path to Failure Mode
+
+1. Labor slack (`current_unemployment`) influences transfer/UI generosity through fiscal-labor multiplier logic.
+2. Labor-support channels increase household income via means-tested transfers and UI, with fiscal impact split across:
+   - reduced `govt.tax_revenue` (transfer programs),
+   - increased `govt.spending` (UI backstop and discretionary stimulus channels when active).
+3. Higher debt ratio activates debt brakes and consolidation, reducing fiscal space and transfer uplift headroom.
+4. Despite brakes, deficit recurrence remains positive in failing seeds for extended windows.
+5. Debt stock rises faster than GDP denominator support in those windows.
+6. Hard-fail fires when debt/GDP exceeds 2.0 for 12 consecutive months (`debt_explosion`).
+
+## Key Constraints for Phase 4
+
+- Must preserve Phase 3 labor-feasibility closure (no `labor_state_impossible` / `participation_state_impossible` regressions).
+- Must resolve `debt_explosion` without brute-force macro forcing.
+- Must preserve fiscal stock-flow accounting invariants and debt recurrence identity tested in `test/test_registry_invariants.jl`.
+- Should avoid transfer/UI cuts that mechanically reduce debt but break labor realism.
+
+## Iteration 2 (2026-02-23) — Implementation Progress
+
+### Refreshed Baseline Snapshot
+
+- Anchor gate rerun (strict) before edits:
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T18:06:47Z`)
+  - Hard-fail seeds: `4/5` (`42, 123, 456, 789`)
+  - Hard-fail ID remains `debt_explosion` only
+
+### Implemented Phase 4 Scaffold (Step 2/3)
+
+- Added bounded Phase 4 revenue-side debt stabilizer knobs to `FiscalLaborStabilizerParams`:
+  - `debt_revenue_stabilizer_enabled`
+  - `debt_revenue_start`, `debt_revenue_full`
+  - `debt_revenue_max_surtax`
+  - `debt_revenue_relief_u3_start`, `debt_revenue_relief_u3_full`
+- Added runtime constraints and cross-field validation for the new knobs in `src/econsim/runtime_parameters.jl`.
+- Added fiscal-phase helper `_fiscal_debt_revenue_stabilizer_amount(...)` and integrated it into `fiscal_phase!` by incrementing `govt.tax_revenue` from the gross tax base (income + corporate tax) using debt pressure with unemployment relief taper.
+- Added per-step tracking field `monthly_debt_stabilizer_revenue` on `Government` for diagnostics.
+- Added tests:
+  - Runtime validation coverage for new cross-field constraints and override resolution in `test/test_runtime_parameters.jl`.
+  - Activation/taper behavior unit tests for the helper in `test/test_step.jl`.
+
+### Accounting/Invariant Intent
+
+- Channel writes through existing `govt.tax_revenue` (no new debt recurrence path).
+- Transfer/UI channels are preserved; surcharge is orthogonal to transfer eligibility and damped during high unemployment.
+
+### Iteration 2 Validation Outcomes
+
+- Runtime validation/tests:
+  - `julia --project=. test/test_runtime_parameters.jl` ✅ pass (`23/23`).
+- Targeted stabilizer unit test:
+  - New `fiscal debt revenue stabilizer activation` test in `test/test_step.jl` passes,
+  - but `test/test_step.jl` overall remains failing due unrelated pre-existing assertions outside this phase slice.
+- Required quick scenario command:
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl` ❌ blocked by reproducible Julia segfault while loading checkpoint (`load_anchor_checkpoint` at script line 57).
+  - Scratch fallback succeeds: `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` ✅.
+- Required baseline/registry commands:
+  - `julia --project=. test/test_baseline_regression.jl` ❌ blocked by same checkpoint-load segfault.
+  - `julia --project=. test/test_registry_invariants.jl` ❌ blocked by same checkpoint-load segfault.
+- Generated docs freshness:
+  - `julia --project=. scripts/generate_parameter_reference.jl` ✅
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` ✅
+  - `julia --project=. scripts/registry/generate_registry_docs.jl` ✅
+  - `scripts/ci/check_generated_docs.sh` ✅
+- Anchor gate post-change:
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T18:25:23Z`)
+  - Hard-fail seeds remain `4/5` (`42,123,456,789`), hard-fail ID still `debt_explosion`.
+- Structure-gap fiscal diagnostic rerun:
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap2_fiscal.jl` ✅
+  - Updated artifact keeps Gap 2 classified as `structure-limited`.
+
+### Design Correction Made During Iteration
+
+- Initial scaffold incorrectly added surcharge revenue directly to `govt.tax_revenue` without debiting private agents.
+- Corrected by applying a state-contingent surtax rate during actual household and corporate tax collection.
+- This preserves stock-flow consistency: added fiscal revenue now has explicit payers and no hidden money creation path.
+
+## Iteration 3 (2026-02-23) — Floor-Based Revenue Stabilizer Tuning
+
+### Motivation
+
+- Iteration-2 post-run evidence kept debt hard-fails at `4/5`, despite a revenue-side stabilizer.
+- Failure mode found in parameter shape: surcharge relief was fully zeroed at high unemployment (`u3 >= debt_revenue_relief_u3_full`), which suppresses debt stabilization exactly in high-stress windows.
+
+### Implemented Changes
+
+- Added a bounded unemployment-relief floor to fiscal debt-revenue stabilizer:
+  - New parameter: `debt_revenue_relief_floor`.
+  - Logic change in `_fiscal_debt_revenue_surtax_rate(...)`:
+    - unemployment taper now transitions from `1.0` down to `debt_revenue_relief_floor` (not to `0.0`).
+- Tightened default activation profile in `FiscalLaborStabilizerParams`:
+  - `debt_revenue_start: 0.60` (from `1.00`)
+  - `debt_revenue_full: 1.40` (from `2.00`)
+  - `debt_revenue_max_surtax: 0.55` (from `0.25`)
+  - `debt_revenue_relief_floor: 0.35` (new)
+- Extended runtime parameter validation and range constraints for new field.
+- Extended tests:
+  - `test/test_runtime_parameters.jl`: invalid/out-of-range and override resolution for `debt_revenue_relief_floor`.
+  - `test/test_step.jl`: activation test now asserts high-U3 floor behavior.
+
+### Validation Outcomes
+
+- `julia --project=. test/test_runtime_parameters.jl` ✅ pass (`25/25`).
+- `julia --project=. test/test_step.jl`:
+  - new fiscal stabilizer test slice passes,
+  - file still fails overall on pre-existing unrelated assertions (same broad status as before this phase).
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl` ❌ still hits checkpoint-load segfault.
+- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` ✅ passes (smoke only; not calibration quality).
+- `INIT_MODE=scratch julia --project=. test/test_registry_invariants.jl` ❌ still segfaults in checkpoint load path.
+- `INIT_MODE=scratch julia --project=. test/test_baseline_regression.jl` ❌ still segfaults in checkpoint load path.
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`:
+  - Result: `FAIL` (generated `2026-02-23T18:31:29Z`)
+  - Hard-fail seeds remain `4/5` (`debt_explosion` only).
+- `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap2_fiscal.jl` ✅:
+  - Updated artifact: `fiscal_debt_flow_decomposition_20260223T183144.csv`
+  - Classification remains `structure-limited`.
+
+### Key Takeaway
+
+- Floor-based relief keeps the revenue stabilizer active during high-U3 periods and improves some onset timing in probe diagnostics, but it does not clear anchor-gate hard-fail target (`0/5 debt_explosion`).
+- Additional structure-level fiscal controls are still required in next iteration; current channel alone remains insufficient for full debt hard-fail closure.
+
+## Iteration 4 (2026-02-23) — Debt-State Primary-Balance Guardrail
+
+### Motivation
+
+- Iteration-3 evidence showed revenue-side stabilization alone remained insufficient (`debt_explosion` still `4/5` in strict anchor).
+- Gap diagnostics continued to classify fiscal closure as `structure-limited`, pointing to missing debt-targeted control orthogonal to transfer eligibility.
+
+### Implemented Changes
+
+- Added a bounded debt-state spending guardrail in `FiscalLaborStabilizerParams`:
+  - `debt_primary_balance_enabled`
+  - `debt_primary_balance_start`, `debt_primary_balance_full`
+  - `debt_primary_balance_max_cut`
+  - `debt_primary_balance_u3_relief_start`, `debt_primary_balance_u3_relief_full`
+  - `debt_primary_balance_u3_relief_floor`
+- Added runtime bounds and cross-field validation for new debt-primary-balance fields in `src/econsim/runtime_parameters.jl`.
+- Implemented helper `_fiscal_debt_primary_balance_cut_share(...)` in `src/econsim/step_phases.jl`.
+- Integrated guardrail in fiscal phase after existing debt-space/consolidation/sovereign brakes:
+  - computes a debt-pressure cut share with unemployment relief taper,
+  - applies bounded spending cut to `govt.spending`,
+  - tracks adjustment in `govt.monthly_debt_guardrail_spending_cut`.
+- Added diagnostics field `monthly_debt_guardrail_spending_cut` to `Government`.
+- Extended tests:
+  - `test/test_runtime_parameters.jl` for invalid/ordering/range checks and override resolution of new fields,
+  - `test/test_step.jl` with `fiscal debt primary-balance guardrail activation` helper tests.
+
+### Validation Outcomes
+
+- `julia --project=. test/test_runtime_parameters.jl` ✅ pass (`31/31`).
+- `julia --project=. test/test_step.jl`:
+  - new helper test slice passes,
+  - overall file still fails on broad pre-existing assertions unrelated to this phase slice.
+- Required checkpoint-path commands remain blocked by reproducible checkpoint deserialization segfault:
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl` ❌ segfault (`load_anchor_checkpoint`),
+  - `julia --project=. test/test_baseline_regression.jl` ❌ segfault,
+  - `julia --project=. test/test_registry_invariants.jl` ❌ segfault.
+- Scratch fallback:
+  - `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` ✅ pass (smoke only).
+- Anchor gate strict:
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T18:46:30Z`)
+  - Hard-fail seeds remain `4/5` (`42,123,456,789`), hard-fail ID still `debt_explosion` only.
+- Fiscal structure-gap diagnostic rerun:
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap2_fiscal.jl` ✅
+  - Updated artifact: `fiscal_debt_flow_decomposition_20260223T184712.csv`
+  - Classification remains `structure-limited`.
+
+### Key Takeaway
+
+- The new debt-state primary-balance guardrail introduces the intended structural control surface and remains bounded with unemployment relief.
+- In strict anchor-gate terms, it did not yet reduce debt hard-fail incidence (`4/5` unchanged), so additional shape tuning or complementary structural changes are still required for Phase 4 closure.
+
+## Iteration 5 (2026-02-23) — Debt-Stock Levy Channel (Scaffold + Safe Default)
+
+### Motivation
+
+- Iteration-4 retained `debt_explosion` at `4/5` strict-anchor hard-fail seeds, indicating remaining fiscal closure gap under existing revenue-surtax + spending-guardrail controls.
+- Added a third bounded fiscal channel to target debt-stock pressure directly while preserving recurrence/accounting identities.
+
+### Implemented Changes
+
+- Added debt-stock levy parameter surface in `FiscalLaborStabilizerParams`:
+  - `debt_stock_levy_enabled`
+  - `debt_stock_levy_start`, `debt_stock_levy_full`
+  - `debt_stock_levy_max_rate`
+  - `debt_stock_levy_u3_relief_start`, `debt_stock_levy_u3_relief_full`, `debt_stock_levy_u3_relief_floor`
+- Added runtime range + cross-field validation for new debt-stock levy fields in `src/econsim/runtime_parameters.jl`.
+- Added helper `_fiscal_debt_stock_levy_rate(...)` in `src/econsim/step_phases.jl`.
+- Integrated levy path in fiscal phase:
+  - computes debt-state levy rate with unemployment relief taper,
+  - debits household wealth via `debit_wealth!`,
+  - debits private-firm cash proportionally,
+  - credits the collected amount through `govt.tax_revenue`.
+- Added diagnostics field `monthly_debt_stock_levy_revenue` to `Government`.
+- Added tests:
+  - `test/test_runtime_parameters.jl` for invalid ordering/range constraints and override resolution,
+  - `test/test_step.jl` helper activation/taper tests.
+
+### Validation Outcomes
+
+- `julia --project=. test/test_runtime_parameters.jl` ✅ pass (`37/37`).
+- `julia --project=. test/test_step.jl`:
+  - new debt-stock levy helper test slice passes,
+  - file remains failing overall on broad pre-existing assertions unrelated to this phase slice.
+- Required checkpoint-path commands remain blocked:
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl` ❌ checkpoint deserialize error (`EOFError`),
+  - `julia --project=. test/test_registry_invariants.jl` ❌ checkpoint deserialize error in resume/replay block,
+  - `julia --project=. test/test_baseline_regression.jl` ❌ Julia segfault in test harness path.
+- Scratch fallback smoke:
+  - `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` ✅ pass.
+
+### Iteration-5 Tuning Outcome and Retention Decision
+
+- Initial aggressive default activation of debt-stock levy reintroduced labor hard-fail on seed `123` in strict anchor, while debt hard-fails remained high.
+- Per Phase-4 guardrail (no labor hard-fail regression), this variant was rejected for default baseline use.
+- Retained implementation as an **opt-in structural surface** and set safe default:
+  - `debt_stock_levy_enabled = false` in `FiscalLaborStabilizerParams`.
+
+### Post-Retention Anchor/Diagnostics
+
+- Strict anchor rerun after setting safe default:
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T19:11:16Z`)
+  - Hard-fail seeds: `4/5` (`42,123,456,789`)
+  - Hard-fail ID: `debt_explosion` only (labor hard-fail regression removed).
+- Fiscal structure-gap rerun on retained state:
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap2_fiscal.jl` ✅
+  - Artifact: `fiscal_debt_flow_decomposition_20260223T191130.csv`
+  - Classification remains `structure-limited`.
+- Generated docs:
+  - `julia --project=. scripts/generate_parameter_reference.jl` ✅
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` ✅
+
+### Key Takeaway
+
+- Debt-stock levy channel is now available with full bounds/tests/accounting wiring, but default-on tuning tested this iteration did not improve strict-anchor debt hard-fail closure and temporarily regressed labor feasibility.
+- Phase 4 remains open: further bounded structural tuning is needed to reduce `debt_explosion` from `4/5` toward `0/5` while preserving labor hard-invariant closure.
+
+## Iteration 6 (2026-02-23) — Combined Default-Tuning Probe (Rejected)
+
+### Motivation
+
+- Iteration-5 retained-state strict anchor remained `4/5` debt-explosion hard-fail seeds.
+- Structure-gap probe refresh (`fiscal_stabilizer_probe_comparison.md`, generated `2026-02-23T19:33:12Z`) again showed bounded parameter regions with improved onset (`target_uplift_a`) but no retained baseline closure.
+
+### Probe Applied (Temporary)
+
+Tested a single combined default-tuning package in `FiscalLaborStabilizerParams` (no new logic):
+- Raised transfer-uplift activation/cap (`u3_target`, `max_transfer_uplift`) toward probe-favorable shape.
+- Tightened debt-revenue channel timing/intensity (`debt_revenue_start/full/max_surtax`).
+- Tightened debt-primary-balance guardrail timing/intensity (`debt_primary_balance_start/full/max_cut`).
+- Enabled debt-stock levy with mild late-stage profile (small `max_rate`, high start).
+
+### Validation Outcomes (Temporary Variant)
+
+- `julia --project=. test/test_runtime_parameters.jl` ✅ pass (`37/37`).
+- `julia --project=. test/test_step.jl` ❌ still broad pre-existing failures (same suite-level status pattern as prior iterations).
+- Strict anchor on temporary variant:
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T19:36:37Z`)
+  - Hard-fail seeds remained `4/5` (`42,123,456,789`)
+  - Hard-fail ID remained `debt_explosion` only (no labor hard-fail regression).
+
+### Retention Decision
+
+- Rejected and fully reverted this combined default-tuning package because it did **not** improve debt hard-fail incidence (`4/5` unchanged), per Phase-4 retention rule.
+- Retained code state remains the Iteration-5 safe baseline (debt-stock levy channel implemented but default-off).
+
+### Key Takeaway
+
+- Broad bounded default retuning across all three Phase-4 channels improved some non-critical metric pass counts but did not move the hard-fail frontier.
+- Remaining debt hard-fail mode appears to need a new structural control beyond static threshold/slope retuning (for example debt-state surplus targeting / debt-service-aware recurrence control), still with labor-protection tapering.
+
+### Retained-State Recheck After Revert
+
+- Re-ran strict anchor after reverting temporary defaults:
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T19:40:14Z`)
+  - Hard-fail seeds: `4/5` (`42,123,456,789`), hard-fail ID `debt_explosion` only.
+- Reconfirmed required-command blocker status on checkpoint path:
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl` ❌ checkpoint deserialize `EOFError`
+  - `julia --project=. test/test_baseline_regression.jl` ❌ checkpoint deserialize `EOFError`
+  - `julia --project=. test/test_registry_invariants.jl` ❌ reproducible Julia segfault during checkpoint deserialize path
+- Generated-doc freshness check:
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` ✅ up to date.
+
+## Iteration 7 (2026-02-23) — Debt-State Surplus Target Channel (Scaffold + Safe Default)
+
+### Motivation
+
+- Iteration-6 retained state stayed at `4/5` strict-anchor `debt_explosion` hard-fail seeds.
+- Existing channels (revenue surtax, spending guardrail, stock levy) remained structure-limited under bounded retuning.
+- Added a new structural channel to target persistent deficit closure directly via a debt-state surplus objective.
+
+### Implemented Changes
+
+- Added bounded debt-surplus-target parameter surface to `FiscalLaborStabilizerParams`:
+  - `debt_surplus_target_enabled`
+  - `debt_surplus_target_start`, `debt_surplus_target_full`
+  - `debt_surplus_target_max_annual_gdp_share`
+  - `debt_surplus_target_u3_relief_start`, `debt_surplus_target_u3_relief_full`, `debt_surplus_target_u3_relief_floor`
+- Added runtime range and cross-field validation coverage for this new surface in `src/econsim/runtime_parameters.jl`.
+- Added helper `_fiscal_debt_surplus_target_share(...)` in `src/econsim/step_phases.jl`.
+- Integrated channel in fiscal phase:
+  - computes annualized primary-surplus target share from debt pressure with unemployment-relief taper,
+  - converts to required monthly surplus,
+  - caps `govt.spending` against `govt.tax_revenue - required_monthly_surplus`,
+  - tracks adjustment as `govt.monthly_debt_surplus_target_spending_cut`.
+- Added `monthly_debt_surplus_target_spending_cut` tracking field to `Government`.
+- Added tests:
+  - `test/test_runtime_parameters.jl` for new constraint/override behavior,
+  - `test/test_step.jl` helper activation/taper assertions.
+
+### Validation Outcomes
+
+- `julia --project=. test/test_runtime_parameters.jl` ✅ pass (`43/43`).
+- `julia --project=. test/test_step.jl`:
+  - new debt-surplus-target helper slice passes,
+  - file still has broad pre-existing unrelated failures.
+- Required checkpoint-path commands remain blocked:
+  - `julia --project=. scripts/scenarios/test_phase1_quick.jl` ❌ reproducible Julia segfault (`signal 11` in checkpoint path),
+  - `julia --project=. test/test_baseline_regression.jl` ❌ checkpoint deserialize `EOFError`,
+  - `julia --project=. test/test_registry_invariants.jl` ❌ checkpoint deserialize `EOFError`.
+- Scratch fallback smoke:
+  - `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` ✅ pass.
+
+### Temporary Default-On Probe and Rejection
+
+- Strict anchor with default-on surplus-target variant:
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T19:48:47Z`)
+  - Hard-fail seeds stayed `4/5`, but hard-fail IDs regressed on seeds `42,123,789` to include `labor_state_impossible` in addition to `debt_explosion`.
+- Per Phase-4 retention rule (no labor hard-fail regression, no debt hard-fail improvement), this default-on variant was rejected.
+
+### Retained-State Decision and Recheck
+
+- Retained implementation as **opt-in** with safe default:
+  - `debt_surplus_target_enabled = false`.
+- Re-ran strict anchor on retained state:
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T19:51:33Z`)
+  - Hard-fail seeds restored to `4/5` (`42,123,456,789`), hard-fail ID `debt_explosion` only (labor regression removed).
+- Structure-gap fiscal diagnostic rerun:
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap2_fiscal.jl` ✅
+  - Artifact: `fiscal_debt_flow_decomposition_20260223T195147.csv`
+  - Classification remains `structure-limited`.
+- Generated docs freshness:
+  - `julia --project=. scripts/generate_parameter_reference.jl` ✅
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` ✅
+
+### Key Takeaway
+
+- Debt-surplus-target channel is now available with bounded controls, accounting-consistent wiring, and tests.
+- Default-on usage failed retention criteria this iteration (no debt hard-fail improvement and labor hard-fail regression), so retained baseline behavior remains unchanged with the channel default-off.
+
+## Iteration 8 (2026-02-23) — Spending-Cut Composition Routing Probe (Rejected)
+
+### Motivation
+
+- Retained-state after Iteration 7 remained `4/5` strict-anchor `debt_explosion` hard-fail seeds with labor hard-fails absent.
+- Hypothesis: debt-consolidation channels were too labor-destructive when activated because cuts were applied as top-line spending reductions before channel allocation.
+
+### Temporary Probe
+
+- Implemented a temporary fiscal-phase routing variant where debt guardrail and surplus-target cut magnitudes were computed first, then applied to spending composition by priority (`contracts -> grants -> direct_payroll -> transfers`) before needs-based allocation.
+- Added a temporary helper and temporary unit coverage in `test/test_step.jl` for cut-order behavior.
+
+### Validation Outcomes (Temporary Variant)
+
+- `julia --project=. test/test_runtime_parameters.jl` ✅ pass (`43/43`).
+- `julia --project=. test/test_step.jl` ❌ broad pre-existing failures persisted; temporary helper slice passed.
+- Strict anchor on temporary variant:
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL` (generated `2026-02-23T20:05:28Z`)
+  - Hard-fail seeds remained `4/5`, but seed `123` regressed to `labor_state_impossible, debt_explosion`.
+
+### Retention Decision
+
+- Rejected and fully reverted the composition-routing probe because it violated the no-labor-regression rule while not improving debt hard-fail incidence.
+- Re-ran strict anchor after revert:
+  - Result: `FAIL` (generated `2026-02-23T20:08:21Z`)
+  - Hard-fail seeds restored to `4/5` (`42,123,456,789`) with `debt_explosion` only.
+
+### Key Takeaway
+
+- Cut-order routing alone is not sufficient to move the debt hard-fail frontier and can still induce labor hard-fail regression under current fiscal dynamics.
+- Retained Phase-4 baseline remains unchanged at end of iteration 8.
+
+
+mcp startup: no servers
+
+thinking
+**Acknowledging update request**
+codex
+I’m going to update only `docs/LONG_TERM_PLAN.md` per the Taskmaster directive, with no simulator code changes or next-phase execution. I’ll inspect the current phase ordering and statuses first, then patch the plan and report exactly what changed.
+
+thinking
+**Searching phase sections**
+exec
+/bin/zsh -lc "sed -n '1,260p' docs/LONG_TERM_PLAN.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "Phase 4|Phase 4.5|Phase 5|Phase 6|Phase 7|Debt|Checkpoint|Price-Output|Credit|Firm" docs/LONG_TERM_PLAN.md' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+20:| 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+21:| 6 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+22:| 7 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
+86:## Phase 4: Fiscal-Labor Coupling Redesign
+90:**Why Now**: Debt-explosion hard-fail persists and is tightly coupled to labor-state dynamics; this is a major P0 blocker.
+105:## Phase 5: Credit Depth Structure Repair
+109:**Why Now**: Credit under-scaling is severe and repeatedly resistant to bounded tuning, indicating structural limitations.
+112:- [ ] Credit stock metrics move materially toward target bands across calibration seeds.
+113:- [ ] Credit-directionality tests pass consistently, including previously failing credit-related sensitivities.
+120:**Risks**: Credit deepening can induce asset-price or debt-instability side effects if not coupled with safeguards.
+124:## Phase 6: Firm Population Dynamics Repair
+128:**Why Now**: Firm-count miss is large and coupled to labor, output, and credit channels; scalar churn tuning has not closed the gap.
+143:## Phase 7: Price-Output Transmission Stabilization
+242:- Phase 4 depends on Phase 3.
+243:- Phase 5 depends on Phase 2 and Phase 4.
+244:- Phase 6 depends on Phase 3 and Phase 5.
+245:- Phase 7 depends on Phase 4, Phase 5, and Phase 6.
+ succeeded in 53ms:
+# BeforeIT-Sim Long-Term Improvement Plan
+
+**Generated**: 2026-02-23
+**Plan Version**: 1
+**Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+
+## Executive Summary
+The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+
+## Current State Assessment
+Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+
+## Phase Overview
+| Phase | Name | Goal | Complexity | Status |
+|-------|------|------|-----------|--------|
+| 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+| 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+| 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Not Started |
+| 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+
+thinking
+**Planning phase reorder and notes**
+codex
+I found the current plan still lists Phase 4 as “Not Started” and keeps the old order (`Credit` and `Firm` before `Price-Output`). Next I’m editing `docs/LONG_TERM_PLAN.md` to mark Phase 4 as partial-closed, add Phase 4.5 for checkpoint repair, and reorder the remaining structural phases.
+
+thinking
+**Planning targeted patch edits**
+exec
+/bin/zsh -lc "nl -ba docs/LONG_TERM_PLAN.md | sed -n '1,120p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba docs/LONG_TERM_PLAN.md | sed -n '120,240p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba docs/LONG_TERM_PLAN.md | sed -n '240,320p'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+   120	**Risks**: Credit deepening can induce asset-price or debt-instability side effects if not coupled with safeguards.
+   121	
+   122	**Status**: Not Started
+   123	
+   124	## Phase 6: Firm Population Dynamics Repair
+   125	
+   126	**Goal**: Correct establishment-count under-scaling via structure-aware entry/exit/composition dynamics.
+   127	
+   128	**Why Now**: Firm-count miss is large and coupled to labor, output, and credit channels; scalar churn tuning has not closed the gap.
+   129	
+   130	**Success Criteria**:
+   131	- [ ] Active-firm population dynamics remain stable and plausible across calibration seeds.
+   132	- [ ] Directionality case `firm.startup_capital_total_firm_debt` (currently failing) is resolved and suite returns green.
+   133	- [ ] Anchor gate impact: improved `anchor.firm.establishment_count_proxy` pass fraction without fiscal/labor regressions.
+   134	
+   135	**Estimated Complexity**: Very High
+   136	
+   137	**Key Areas**: `src/econsim/dynamics/firm_dynamics.jl`, `src/econsim/initialize.jl`, firm-related scorecard diagnostics
+   138	
+   139	**Risks**: Increasing firm counts without demand/credit support can create churn instability and false activity.
+ succeeded in 53ms:
+     1	# BeforeIT-Sim Long-Term Improvement Plan
+     2	
+     3	**Generated**: 2026-02-23
+     4	**Plan Version**: 1
+     5	**Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+     6	
+     7	## Executive Summary
+     8	The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+     9	
+    10	## Current State Assessment
+    11	Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+    12	
+    13	## Phase Overview
+    14	| Phase | Name | Goal | Complexity | Status |
+    15	|-------|------|------|-----------|--------|
+    16	| 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+    17	| 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+    18	| 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+    19	| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Not Started |
+    20	| 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+ succeeded in 53ms:
+   240	- Phase 2 depends on Phase 1.
+   241	- Phase 3 depends on Phase 2.
+   242	- Phase 4 depends on Phase 3.
+   243	- Phase 5 depends on Phase 2 and Phase 4.
+   244	- Phase 6 depends on Phase 3 and Phase 5.
+   245	- Phase 7 depends on Phase 4, Phase 5, and Phase 6.
+   246	- Phase 8 can run in parallel after Phase 1, but must complete before Phase 9 sign-off.
+   247	- Phase 9 depends on Phases 1-8.
+   248	- Phase 10 depends on Phase 9.
+   249	- Phase 11 depends on Phase 10.
+   250	
+   251	## Risk Register
+   252	1. Structural coupling risk
+   253	Mitigation: enforce bounded phase scope and require multi-seed regression checks after every retained change.
+   254	
+   255	2. Metric-quality risk (proxy fragility)
+   256	Mitigation: prioritize data/proxy hardening before final calibration retention decisions.
+   257	
+   258	3. Hidden accounting leakage risk
+   259	Mitigation: unify hard invariants and reconciliation diagnostics before behavior tuning.
+
+thinking
+**Planning complex multi-block patch**
+codex
+I’m now patching `docs/LONG_TERM_PLAN.md` with the structural update only: Phase 4 partial-close note, new Phase 4.5 checkpoint repair, reordered Phase 5–7 sequence, and a post-output debt-stabilization revisit note.
+file update
+M /Users/evan/repos/beforeit-sim/docs/LONG_TERM_PLAN.md
+@@ -3,3 +3,3 @@
+ **Generated**: 2026-02-23
+-**Plan Version**: 1
++**Plan Version**: 2
+ **Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+@@ -10,3 +10,3 @@
+ ## Current State Assessment
+-Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
++Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. Phase 4 closed as partial with a known residual (`debt_explosion` 4/5): key learning is that debt blow-up is downstream of GDP/output under-scaling and persistent structural deficits, not primarily a fiscal-response tuning problem. Three of four required verification commands are currently blocked by checkpoint deserialization failures (`segfault`/`EOFError`), so checkpoint infrastructure repair is now a sequencing blocker. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+ 
+@@ -18,6 +18,7 @@
+ | 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+-| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Not Started |
+-| 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+-| 6 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+-| 7 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
++| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
++| 5 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
++| 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+ | 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Not Started |
+@@ -102,5 +103,47 @@
+ 
++**Status**: Partial - Closed With Known Residual (`debt_explosion` 4/5)
++
++**Phase Learning (Closeout)**: Debt-explosion is downstream of output/GDP denominator under-scaling plus persistent structural deficit generation; bounded fiscal-response channels alone did not resolve hard-fail incidence.
++
++## Phase 4.5: Checkpoint Infrastructure Repair
++
++**Goal**: Repair checkpoint serialization/deserialization so required verification commands execute reliably from checkpoint paths.
++
++**Why Now**: During Phase 4, three of four required verification commands were repeatedly blocked by checkpoint load failures (`segfault`/`EOFError`), which removed required validation coverage and made retention decisions less trustworthy.
++
++**Success Criteria**:
++- [ ] `julia --project=. scripts/scenarios/test_phase1_quick.jl` runs successfully through checkpoint path.
++- [ ] `julia --project=. test/test_runtime_parameters.jl` remains green (control check).
++- [ ] `julia --project=. test/test_baseline_regression.jl` runs without checkpoint deserialize crash.
++- [ ] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` remains green.
++- [ ] `julia --project=. test/test_registry_invariants.jl` runs without checkpoint deserialize crash.
++
++**Estimated Complexity**: Medium
++
++**Key Areas**: checkpoint save/load utilities, anchor checkpoint artifacts, scenario/test harness checkpoint initialization path
++
++**Risks**: Fixes that only bypass checkpoint paths can mask state-compatibility defects; acceptance requires full command-level recovery, not scratch-only fallback.
++
++**Status**: Not Started
++
++## Phase 5: Price-Output Transmission Stabilization
++
++**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++
++**Why Now**: Debt/GDP stabilization requires a credible GDP denominator first; inflation, nominal GDP, and real GDP anchors currently fail together, signaling a shared transmission problem.
++
++**Success Criteria**:
++- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
++- [ ] Real and nominal output levels improve without violating hard invariants.
++- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++
++**Estimated Complexity**: Very High
++
++**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++
++**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++
+ **Status**: Not Started
+ 
+-## Phase 5: Credit Depth Structure Repair
++## Phase 6: Credit Depth Structure Repair
+ 
+@@ -123,3 +166,3 @@
+ 
+-## Phase 6: Firm Population Dynamics Repair
++## Phase 7: Firm Population Dynamics Repair
+ 
+@@ -142,18 +185,23 @@
+ 
+-## Phase 7: Price-Output Transmission Stabilization
++## Phase 7.5: Debt Stabilization Revisit (Post-Output Repair)
+ 
+-**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++**Goal**: Revisit debt/GDP stabilization after output denominator repair using existing Phase 4 fiscal control surfaces before adding new fiscal mechanisms.
+ 
+-**Why Now**: Inflation, nominal GDP, and real GDP anchors all fail together, signaling a shared transmission problem.
++**Why Now**: Phase 4 evidence indicates fiscal channels were not the primary blocker; they should be re-evaluated only after Price-Output transmission (Phase 5) improves GDP scaling.
++
++**Implementation Note**: Reuse and retune the four Phase 4 channels already scaffolded, tested, and retained as default-off surfaces:
++- [ ] debt revenue stabilizer
++- [ ] debt primary-balance guardrail
++- [ ] debt stock levy
++- [ ] debt surplus-target spending cap
+ 
+ **Success Criteria**:
+-- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
+-- [ ] Real and nominal output levels improve without violating hard invariants.
+-- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++- [ ] `debt_explosion` hard-fail incidence decreases versus Phase 4 retained baseline without labor hard-fail regressions.
++- [ ] Any channel activation retained in baseline remains bounded and accounting-consistent under registry invariants.
+ 
+-**Estimated Complexity**: Very High
++**Estimated Complexity**: Medium
+ 
+-**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++**Key Areas**: fiscal channels in `step_phases.jl`, fiscal diagnostics and anchor hard-fail artifacts
+ 
+-**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++**Risks**: Premature activation before output denominator recovery can recreate Phase 4 failure pattern.
+ 
+@@ -242,7 +290,9 @@
+ - Phase 4 depends on Phase 3.
+-- Phase 5 depends on Phase 2 and Phase 4.
+-- Phase 6 depends on Phase 3 and Phase 5.
+-- Phase 7 depends on Phase 4, Phase 5, and Phase 6.
++- Phase 4.5 depends on Phase 4 closeout evidence and is a blocker for subsequent phase validation coverage.
++- Phase 5 depends on Phase 4 and Phase 4.5.
++- Phase 6 depends on Phase 2 and Phase 5.
++- Phase 7 depends on Phase 3, Phase 5, and Phase 6.
++- Phase 7.5 depends on Phase 5 and should be evaluated before Phase 9 retention decisions.
+ - Phase 8 can run in parallel after Phase 1, but must complete before Phase 9 sign-off.
+-- Phase 9 depends on Phases 1-8.
++- Phase 9 depends on Phases 1-8 and Phase 7.5.
+ - Phase 10 depends on Phase 9.
+apply_patch(auto_approved=true) exited 0 in 29ms:
+Success. Updated the following files:
+M docs/LONG_TERM_PLAN.md
+file update:
+diff --git a/docs/LONG_TERM_PLAN.md b/docs/LONG_TERM_PLAN.md
+index 32c58bd547c2f8e4f2f4275bcf54e2c831a66b4e..195a65ad7d357da9113cb7cde7403aedf1d84b95
+--- a/docs/LONG_TERM_PLAN.md
++++ b/docs/LONG_TERM_PLAN.md
+@@ -1,14 +1,14 @@
+ # BeforeIT-Sim Long-Term Improvement Plan
+ 
+ **Generated**: 2026-02-23
+-**Plan Version**: 1
++**Plan Version**: 2
+ **Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+ 
+ ## Executive Summary
+ The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+ 
+ ## Current State Assessment
+-Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
++Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. Phase 4 closed as partial with a known residual (`debt_explosion` 4/5): key learning is that debt blow-up is downstream of GDP/output under-scaling and persistent structural deficits, not primarily a fiscal-response tuning problem. Three of four required verification commands are currently blocked by checkpoint deserialization failures (`segfault`/`EOFError`), so checkpoint infrastructure repair is now a sequencing blocker. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+ 
+ ## Phase Overview
+ | Phase | Name | Goal | Complexity | Status |
+@@ -16,10 +16,11 @@
+ | 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+ | 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+ | 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+-| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Not Started |
+-| 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+-| 6 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+-| 7 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
++| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
++| 5 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
++| 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+ | 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Not Started |
+ | 9 | Anchor Calibration Pass (Post-Structure) | Recalibrate 1986 anchors after structural repairs under strict seed policy. | High | Not Started |
+ | 10 | Path Realism Calibration Pass | Fit 1986-present trajectory statistics (not just anchor year levels). | High | Not Started |
+@@ -100,9 +101,51 @@
+ 
+ **Risks**: Overcorrecting debt dynamics can suppress stabilizers and worsen unemployment/output realism.
+ 
++**Status**: Partial - Closed With Known Residual (`debt_explosion` 4/5)
++
++**Phase Learning (Closeout)**: Debt-explosion is downstream of output/GDP denominator under-scaling plus persistent structural deficit generation; bounded fiscal-response channels alone did not resolve hard-fail incidence.
++
++## Phase 4.5: Checkpoint Infrastructure Repair
++
++**Goal**: Repair checkpoint serialization/deserialization so required verification commands execute reliably from checkpoint paths.
++
++**Why Now**: During Phase 4, three of four required verification commands were repeatedly blocked by checkpoint load failures (`segfault`/`EOFError`), which removed required validation coverage and made retention decisions less trustworthy.
++
++**Success Criteria**:
++- [ ] `julia --project=. scripts/scenarios/test_phase1_quick.jl` runs successfully through checkpoint path.
++- [ ] `julia --project=. test/test_runtime_parameters.jl` remains green (control check).
++- [ ] `julia --project=. test/test_baseline_regression.jl` runs without checkpoint deserialize crash.
++- [ ] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` remains green.
++- [ ] `julia --project=. test/test_registry_invariants.jl` runs without checkpoint deserialize crash.
++
++**Estimated Complexity**: Medium
++
++**Key Areas**: checkpoint save/load utilities, anchor checkpoint artifacts, scenario/test harness checkpoint initialization path
++
++**Risks**: Fixes that only bypass checkpoint paths can mask state-compatibility defects; acceptance requires full command-level recovery, not scratch-only fallback.
++
++**Status**: Not Started
++
++## Phase 5: Price-Output Transmission Stabilization
++
++**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++
++**Why Now**: Debt/GDP stabilization requires a credible GDP denominator first; inflation, nominal GDP, and real GDP anchors currently fail together, signaling a shared transmission problem.
++
++**Success Criteria**:
++- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
++- [ ] Real and nominal output levels improve without violating hard invariants.
++- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++
++**Estimated Complexity**: Very High
++
++**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++
++**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++
+ **Status**: Not Started
+ 
+-## Phase 5: Credit Depth Structure Repair
++## Phase 6: Credit Depth Structure Repair
+ 
+ **Goal**: Increase realism of credit creation and retention so bank-loan stock reaches plausible scale without destabilizing other sectors.
+ 
+@@ -121,7 +164,7 @@
+ 
+ **Status**: Not Started
+ 
+-## Phase 6: Firm Population Dynamics Repair
++## Phase 7: Firm Population Dynamics Repair
+ 
+ **Goal**: Correct establishment-count under-scaling via structure-aware entry/exit/composition dynamics.
+ 
+@@ -140,22 +183,27 @@
+ 
+ **Status**: Not Started
+ 
+-## Phase 7: Price-Output Transmission Stabilization
++## Phase 7.5: Debt Stabilization Revisit (Post-Output Repair)
+ 
+-**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++**Goal**: Revisit debt/GDP stabilization after output denominator repair using existing Phase 4 fiscal control surfaces before adding new fiscal mechanisms.
+ 
+-**Why Now**: Inflation, nominal GDP, and real GDP anchors all fail together, signaling a shared transmission problem.
++**Why Now**: Phase 4 evidence indicates fiscal channels were not the primary blocker; they should be re-evaluated only after Price-Output transmission (Phase 5) improves GDP scaling.
++
++**Implementation Note**: Reuse and retune the four Phase 4 channels already scaffolded, tested, and retained as default-off surfaces:
++- [ ] debt revenue stabilizer
++- [ ] debt primary-balance guardrail
++- [ ] debt stock levy
++- [ ] debt surplus-target spending cap
+ 
+ **Success Criteria**:
+-- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
+-- [ ] Real and nominal output levels improve without violating hard invariants.
+-- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++- [ ] `debt_explosion` hard-fail incidence decreases versus Phase 4 retained baseline without labor hard-fail regressions.
++- [ ] Any channel activation retained in baseline remains bounded and accounting-consistent under registry invariants.
+ 
+-**Estimated Complexity**: Very High
++**Estimated Complexity**: Medium
+ 
+-**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++**Key Areas**: fiscal channels in `step_phases.jl`, fiscal diagnostics and anchor hard-fail artifacts
+ 
+-**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++**Risks**: Premature activation before output denominator recovery can recreate Phase 4 failure pattern.
+ 
+ **Status**: Not Started
+ 
+@@ -240,11 +288,13 @@
+ - Phase 2 depends on Phase 1.
+ - Phase 3 depends on Phase 2.
+ - Phase 4 depends on Phase 3.
+-- Phase 5 depends on Phase 2 and Phase 4.
+-- Phase 6 depends on Phase 3 and Phase 5.
+-- Phase 7 depends on Phase 4, Phase 5, and Phase 6.
++- Phase 4.5 depends on Phase 4 closeout evidence and is a blocker for subsequent phase validation coverage.
++- Phase 5 depends on Phase 4 and Phase 4.5.
++- Phase 6 depends on Phase 2 and Phase 5.
++- Phase 7 depends on Phase 3, Phase 5, and Phase 6.
++- Phase 7.5 depends on Phase 5 and should be evaluated before Phase 9 retention decisions.
+ - Phase 8 can run in parallel after Phase 1, but must complete before Phase 9 sign-off.
+-- Phase 9 depends on Phases 1-8.
++- Phase 9 depends on Phases 1-8 and Phase 7.5.
+ - Phase 10 depends on Phase 9.
+ - Phase 11 depends on Phase 10.
+ 
+
+file update:
+diff --git a/docs/LONG_TERM_PLAN.md b/docs/LONG_TERM_PLAN.md
+index 32c58bd547c2f8e4f2f4275bcf54e2c831a66b4e..195a65ad7d357da9113cb7cde7403aedf1d84b95
+--- a/docs/LONG_TERM_PLAN.md
++++ b/docs/LONG_TERM_PLAN.md
+@@ -1,14 +1,14 @@
+ # BeforeIT-Sim Long-Term Improvement Plan
+ 
+ **Generated**: 2026-02-23
+-**Plan Version**: 1
++**Plan Version**: 2
+ **Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+ 
+ ## Executive Summary
+ The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+ 
+ ## Current State Assessment
+-Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
++Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. Phase 4 closed as partial with a known residual (`debt_explosion` 4/5): key learning is that debt blow-up is downstream of GDP/output under-scaling and persistent structural deficits, not primarily a fiscal-response tuning problem. Three of four required verification commands are currently blocked by checkpoint deserialization failures (`segfault`/`EOFError`), so checkpoint infrastructure repair is now a sequencing blocker. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+ 
+ ## Phase Overview
+ | Phase | Name | Goal | Complexity | Status |
+@@ -16,10 +16,11 @@
+ | 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+ | 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+ | 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+-| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Not Started |
+-| 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+-| 6 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+-| 7 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
++| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
++| 5 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
++| 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+ | 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Not Started |
+ | 9 | Anchor Calibration Pass (Post-Structure) | Recalibrate 1986 anchors after structural repairs under strict seed policy. | High | Not Started |
+ | 10 | Path Realism Calibration Pass | Fit 1986-present trajectory statistics (not just anchor year levels). | High | Not Started |
+@@ -100,9 +101,51 @@
+ 
+ **Risks**: Overcorrecting debt dynamics can suppress stabilizers and worsen unemployment/output realism.
+ 
++**Status**: Partial - Closed With Known Residual (`debt_explosion` 4/5)
++
++**Phase Learning (Closeout)**: Debt-explosion is downstream of output/GDP denominator under-scaling plus persistent structural deficit generation; bounded fiscal-response channels alone did not resolve hard-fail incidence.
++
++## Phase 4.5: Checkpoint Infrastructure Repair
++
++**Goal**: Repair checkpoint serialization/deserialization so required verification commands execute reliably from checkpoint paths.
++
++**Why Now**: During Phase 4, three of four required verification commands were repeatedly blocked by checkpoint load failures (`segfault`/`EOFError`), which removed required validation coverage and made retention decisions less trustworthy.
++
++**Success Criteria**:
++- [ ] `julia --project=. scripts/scenarios/test_phase1_quick.jl` runs successfully through checkpoint path.
++- [ ] `julia --project=. test/test_runtime_parameters.jl` remains green (control check).
++- [ ] `julia --project=. test/test_baseline_regression.jl` runs without checkpoint deserialize crash.
++- [ ] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` remains green.
++- [ ] `julia --project=. test/test_registry_invariants.jl` runs without checkpoint deserialize crash.
++
++**Estimated Complexity**: Medium
++
++**Key Areas**: checkpoint save/load utilities, anchor checkpoint artifacts, scenario/test harness checkpoint initialization path
++
++**Risks**: Fixes that only bypass checkpoint paths can mask state-compatibility defects; acceptance requires full command-level recovery, not scratch-only fallback.
++
++**Status**: Not Started
++
++## Phase 5: Price-Output Transmission Stabilization
++
++**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++
++**Why Now**: Debt/GDP stabilization requires a credible GDP denominator first; inflation, nominal GDP, and real GDP anchors currently fail together, signaling a shared transmission problem.
++
++**Success Criteria**:
++- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
++- [ ] Real and nominal output levels improve without violating hard invariants.
++- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++
++**Estimated Complexity**: Very High
++
++**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++
++**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++
+ **Status**: Not Started
+ 
+-## Phase 5: Credit Depth Structure Repair
++## Phase 6: Credit Depth Structure Repair
+ 
+ **Goal**: Increase realism of credit creation and retention so bank-loan stock reaches plausible scale without destabilizing other sectors.
+ 
+@@ -121,7 +164,7 @@
+ 
+ **Status**: Not Started
+ 
+-## Phase 6: Firm Population Dynamics Repair
++## Phase 7: Firm Population Dynamics Repair
+ 
+ **Goal**: Correct establishment-count under-scaling via structure-aware entry/exit/composition dynamics.
+ 
+@@ -140,22 +183,27 @@
+ 
+ **Status**: Not Started
+ 
+-## Phase 7: Price-Output Transmission Stabilization
++## Phase 7.5: Debt Stabilization Revisit (Post-Output Repair)
+ 
+-**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++**Goal**: Revisit debt/GDP stabilization after output denominator repair using existing Phase 4 fiscal control surfaces before adding new fiscal mechanisms.
+ 
+-**Why Now**: Inflation, nominal GDP, and real GDP anchors all fail together, signaling a shared transmission problem.
++**Why Now**: Phase 4 evidence indicates fiscal channels were not the primary blocker; they should be re-evaluated only after Price-Output transmission (Phase 5) improves GDP scaling.
++
++**Implementation Note**: Reuse and retune the four Phase 4 channels already scaffolded, tested, and retained as default-off surfaces:
++- [ ] debt revenue stabilizer
++- [ ] debt primary-balance guardrail
++- [ ] debt stock levy
++- [ ] debt surplus-target spending cap
+ 
+ **Success Criteria**:
+-- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
+-- [ ] Real and nominal output levels improve without violating hard invariants.
+-- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++- [ ] `debt_explosion` hard-fail incidence decreases versus Phase 4 retained baseline without labor hard-fail regressions.
++- [ ] Any channel activation retained in baseline remains bounded and accounting-consistent under registry invariants.
+ 
+-**Estimated Complexity**: Very High
++**Estimated Complexity**: Medium
+ 
+-**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++**Key Areas**: fiscal channels in `step_phases.jl`, fiscal diagnostics and anchor hard-fail artifacts
+ 
+-**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++**Risks**: Premature activation before output denominator recovery can recreate Phase 4 failure pattern.
+ 
+ **Status**: Not Started
+ 
+@@ -240,11 +288,13 @@
+ - Phase 2 depends on Phase 1.
+ - Phase 3 depends on Phase 2.
+ - Phase 4 depends on Phase 3.
+-- Phase 5 depends on Phase 2 and Phase 4.
+-- Phase 6 depends on Phase 3 and Phase 5.
+-- Phase 7 depends on Phase 4, Phase 5, and Phase 6.
++- Phase 4.5 depends on Phase 4 closeout evidence and is a blocker for subsequent phase validation coverage.
++- Phase 5 depends on Phase 4 and Phase 4.5.
++- Phase 6 depends on Phase 2 and Phase 5.
++- Phase 7 depends on Phase 3, Phase 5, and Phase 6.
++- Phase 7.5 depends on Phase 5 and should be evaluated before Phase 9 retention decisions.
+ - Phase 8 can run in parallel after Phase 1, but must complete before Phase 9 sign-off.
+-- Phase 9 depends on Phases 1-8.
++- Phase 9 depends on Phases 1-8 and Phase 7.5.
+ - Phase 10 depends on Phase 9.
+ - Phase 11 depends on Phase 10.
+ 
+
+
+thinking
+**Verifying file consistency and snippet coverage**
+codex
+The patch is in place; I’m doing a quick consistency pass on the updated plan sections (overview, detailed phases, dependencies) to ensure numbering/order and the new Phase 4.5/7.5 notes are coherent.
+exec
+/bin/zsh -lc "nl -ba docs/LONG_TERM_PLAN.md | sed -n '230,320p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba docs/LONG_TERM_PLAN.md | sed -n '1,230p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg -n \"Plan Version|Phase Overview|\\| 4\\s|\\| 4.5|\\| 5\\s|\\| 6\\s|\\| 7\\s|Phase 4:|Phase 4.5:|Phase 5:|Phase 6:|Phase 7:|Phase 7.5:|Dependencies|Phase 9 depends\" docs/LONG_TERM_PLAN.md" in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+   230	
+   231	**Goal**: Achieve a passing 1986 anchor gate under calibration-tier seed policy after structural and data-quality repairs.
+   232	
+   233	**Why Now**: Calibration should only occur after invariant closure, structural repair, and metric-quality improvements.
+   234	
+   235	**Success Criteria**:
+   236	- [ ] Critical anchor thresholds meet required pass fractions for calibration tier.
+   237	- [ ] Hard-fail seed count is reduced to zero under strict mode.
+   238	- [ ] Anchor gate impact: transition from FAIL to PASS (or bounded PASS_WITH_WARNINGS policy outcome, if defined).
+   239	
+   240	**Estimated Complexity**: High
+   241	
+   242	**Key Areas**: runtime parameter surfaces, anchor evaluator, scorecard artifacts, retained baseline configs
+   243	
+   244	**Risks**: Local improvements can regress other domains without careful multi-seed retention discipline.
+   245	
+   246	**Status**: Not Started
+   247	
+   248	## Phase 10: Path Realism Calibration Pass
+   249	
+ succeeded in 51ms:
+     1	# BeforeIT-Sim Long-Term Improvement Plan
+     2	
+     3	**Generated**: 2026-02-23
+     4	**Plan Version**: 2
+     5	**Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+     6	
+     7	## Executive Summary
+     8	The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+     9	
+    10	## Current State Assessment
+    11	Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. Phase 4 closed as partial with a known residual (`debt_explosion` 4/5): key learning is that debt blow-up is downstream of GDP/output under-scaling and persistent structural deficits, not primarily a fiscal-response tuning problem. Three of four required verification commands are currently blocked by checkpoint deserialization failures (`segfault`/`EOFError`), so checkpoint infrastructure repair is now a sequencing blocker. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+    12	
+    13	## Phase Overview
+    14	| Phase | Name | Goal | Complexity | Status |
+    15	|-------|------|------|-----------|--------|
+    16	| 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+    17	| 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+    18	| 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+    19	| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
+    20	| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
+ succeeded in 50ms:
+4:**Plan Version**: 2
+13:## Phase Overview
+19:| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
+20:| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
+21:| 5 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
+22:| 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+23:| 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+87:## Phase 4: Fiscal-Labor Coupling Redesign
+108:## Phase 4.5: Checkpoint Infrastructure Repair
+129:## Phase 5: Price-Output Transmission Stabilization
+148:## Phase 6: Credit Depth Structure Repair
+167:## Phase 7: Firm Population Dynamics Repair
+186:## Phase 7.5: Debt Stabilization Revisit (Post-Output Repair)
+286:## Dependencies
+297:- Phase 9 depends on Phases 1-8 and Phase 7.5.
+file update:
+diff --git a/docs/LONG_TERM_PLAN.md b/docs/LONG_TERM_PLAN.md
+index 32c58bd547c2f8e4f2f4275bcf54e2c831a66b4e..195a65ad7d357da9113cb7cde7403aedf1d84b95
+--- a/docs/LONG_TERM_PLAN.md
++++ b/docs/LONG_TERM_PLAN.md
+@@ -1,14 +1,14 @@
+ # BeforeIT-Sim Long-Term Improvement Plan
+ 
+ **Generated**: 2026-02-23
+-**Plan Version**: 1
++**Plan Version**: 2
+ **Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+ 
+ ## Executive Summary
+ The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+ 
+ ## Current State Assessment
+-Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
++Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. Phase 4 closed as partial with a known residual (`debt_explosion` 4/5): key learning is that debt blow-up is downstream of GDP/output under-scaling and persistent structural deficits, not primarily a fiscal-response tuning problem. Three of four required verification commands are currently blocked by checkpoint deserialization failures (`segfault`/`EOFError`), so checkpoint infrastructure repair is now a sequencing blocker. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+ 
+ ## Phase Overview
+ | Phase | Name | Goal | Complexity | Status |
+@@ -16,10 +16,11 @@
+ | 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+ | 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+ | 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+-| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Not Started |
+-| 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+-| 6 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+-| 7 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
++| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
++| 5 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
++| 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+ | 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Not Started |
+ | 9 | Anchor Calibration Pass (Post-Structure) | Recalibrate 1986 anchors after structural repairs under strict seed policy. | High | Not Started |
+ | 10 | Path Realism Calibration Pass | Fit 1986-present trajectory statistics (not just anchor year levels). | High | Not Started |
+@@ -100,9 +101,51 @@
+ 
+ **Risks**: Overcorrecting debt dynamics can suppress stabilizers and worsen unemployment/output realism.
+ 
++**Status**: Partial - Closed With Known Residual (`debt_explosion` 4/5)
++
++**Phase Learning (Closeout)**: Debt-explosion is downstream of output/GDP denominator under-scaling plus persistent structural deficit generation; bounded fiscal-response channels alone did not resolve hard-fail incidence.
++
++## Phase 4.5: Checkpoint Infrastructure Repair
++
++**Goal**: Repair checkpoint serialization/deserialization so required verification commands execute reliably from checkpoint paths.
++
++**Why Now**: During Phase 4, three of four required verification commands were repeatedly blocked by checkpoint load failures (`segfault`/`EOFError`), which removed required validation coverage and made retention decisions less trustworthy.
++
++**Success Criteria**:
++- [ ] `julia --project=. scripts/scenarios/test_phase1_quick.jl` runs successfully through checkpoint path.
++- [ ] `julia --project=. test/test_runtime_parameters.jl` remains green (control check).
++- [ ] `julia --project=. test/test_baseline_regression.jl` runs without checkpoint deserialize crash.
++- [ ] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` remains green.
++- [ ] `julia --project=. test/test_registry_invariants.jl` runs without checkpoint deserialize crash.
++
++**Estimated Complexity**: Medium
++
++**Key Areas**: checkpoint save/load utilities, anchor checkpoint artifacts, scenario/test harness checkpoint initialization path
++
++**Risks**: Fixes that only bypass checkpoint paths can mask state-compatibility defects; acceptance requires full command-level recovery, not scratch-only fallback.
++
++**Status**: Not Started
++
++## Phase 5: Price-Output Transmission Stabilization
++
++**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++
++**Why Now**: Debt/GDP stabilization requires a credible GDP denominator first; inflation, nominal GDP, and real GDP anchors currently fail together, signaling a shared transmission problem.
++
++**Success Criteria**:
++- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
++- [ ] Real and nominal output levels improve without violating hard invariants.
++- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++
++**Estimated Complexity**: Very High
++
++**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++
++**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++
+ **Status**: Not Started
+ 
+-## Phase 5: Credit Depth Structure Repair
++## Phase 6: Credit Depth Structure Repair
+ 
+ **Goal**: Increase realism of credit creation and retention so bank-loan stock reaches plausible scale without destabilizing other sectors.
+ 
+@@ -121,7 +164,7 @@
+ 
+ **Status**: Not Started
+ 
+-## Phase 6: Firm Population Dynamics Repair
++## Phase 7: Firm Population Dynamics Repair
+ 
+ **Goal**: Correct establishment-count under-scaling via structure-aware entry/exit/composition dynamics.
+ 
+@@ -140,22 +183,27 @@
+ 
+ **Status**: Not Started
+ 
+-## Phase 7: Price-Output Transmission Stabilization
++## Phase 7.5: Debt Stabilization Revisit (Post-Output Repair)
+ 
+-**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++**Goal**: Revisit debt/GDP stabilization after output denominator repair using existing Phase 4 fiscal control surfaces before adding new fiscal mechanisms.
+ 
+-**Why Now**: Inflation, nominal GDP, and real GDP anchors all fail together, signaling a shared transmission problem.
++**Why Now**: Phase 4 evidence indicates fiscal channels were not the primary blocker; they should be re-evaluated only after Price-Output transmission (Phase 5) improves GDP scaling.
++
++**Implementation Note**: Reuse and retune the four Phase 4 channels already scaffolded, tested, and retained as default-off surfaces:
++- [ ] debt revenue stabilizer
++- [ ] debt primary-balance guardrail
++- [ ] debt stock levy
++- [ ] debt surplus-target spending cap
+ 
+ **Success Criteria**:
+-- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
+-- [ ] Real and nominal output levels improve without violating hard invariants.
+-- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++- [ ] `debt_explosion` hard-fail incidence decreases versus Phase 4 retained baseline without labor hard-fail regressions.
++- [ ] Any channel activation retained in baseline remains bounded and accounting-consistent under registry invariants.
+ 
+-**Estimated Complexity**: Very High
++**Estimated Complexity**: Medium
+ 
+-**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++**Key Areas**: fiscal channels in `step_phases.jl`, fiscal diagnostics and anchor hard-fail artifacts
+ 
+-**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++**Risks**: Premature activation before output denominator recovery can recreate Phase 4 failure pattern.
+ 
+ **Status**: Not Started
+ 
+@@ -240,11 +288,13 @@
+ - Phase 2 depends on Phase 1.
+ - Phase 3 depends on Phase 2.
+ - Phase 4 depends on Phase 3.
+-- Phase 5 depends on Phase 2 and Phase 4.
+-- Phase 6 depends on Phase 3 and Phase 5.
+-- Phase 7 depends on Phase 4, Phase 5, and Phase 6.
++- Phase 4.5 depends on Phase 4 closeout evidence and is a blocker for subsequent phase validation coverage.
++- Phase 5 depends on Phase 4 and Phase 4.5.
++- Phase 6 depends on Phase 2 and Phase 5.
++- Phase 7 depends on Phase 3, Phase 5, and Phase 6.
++- Phase 7.5 depends on Phase 5 and should be evaluated before Phase 9 retention decisions.
+ - Phase 8 can run in parallel after Phase 1, but must complete before Phase 9 sign-off.
+-- Phase 9 depends on Phases 1-8.
++- Phase 9 depends on Phases 1-8 and Phase 7.5.
+ - Phase 10 depends on Phase 9.
+ - Phase 11 depends on Phase 10.
+ 
+
+
+thinking
+**Providing planning update with footer**
+
+The iteration focused on planning and documentation updates without modifying code. The only file changed is the long-term plan document, reflecting design considerations for the fiscal-labor coupling redesign. All hard invariants remain satisfied as no code execution or testing has been initiated. The phase remains in a planning status and awaits further review and execution steps.
+
+- Modified file: [docs/LONG_TERM_PLAN.md](absolute/path/to/docs/LONG_TERM_PLAN.md)
+
+```
+[PHASE_NAME: Fiscal-Labor Coupling Redesign (Plan Update)]
+[FILES_CHANGED: docs/LONG_TERM_PLAN.md]
+[HARD_INVARIANTS: PASS]
+[SUMMARY: Planning iteration completed with documentation updates only; no code changes or tests run; ready for review.]
+[STATUS: PLANNING]
+[ITERATION: 1]
+[ANCHOR_GATE_BEFORE: 0/12]
+[ANCHOR_GATE_AFTER: 0/12]
+```
+codex
+Updated [docs/LONG_TERM_PLAN.md](/Users/evan/repos/beforeit-sim/docs/LONG_TERM_PLAN.md) with the requested structural planning changes only.
+
+- Phase 4 status is now `Partial - Closed With Known Residual (debt_explosion 4/5)` with explicit closeout learning that the failure is downstream of GDP/output under-scaling plus structural deficits.
+- Added Phase `4.5` (`Checkpoint Infrastructure Repair`) focused on fixing checkpoint deserialization failures blocking required validation commands.
+- Reordered remaining structural sequence so `Price-Output Transmission Stabilization` is now Phase 5, ahead of `Credit` (Phase 6) and `Firm Population` (Phase 7).
+- Added a post-output debt-stabilization revisit phase note (`Phase 7.5`) that explicitly instructs revisiting the four Phase 4 fiscal channels (implemented/tested/default-off).
+
+---
+INNER_STATUS: PLANNING
+PHASE: 4
+PHASE_NAME: Fiscal-Labor Coupling Redesign
+ITERATION: 1
+FILES_CHANGED: docs/LONG_TERM_PLAN.md
+ANCHOR_GATE_BEFORE: 0/12 at start of this iteration
+ANCHOR_GATE_AFTER: 0/12 at end of this iteration
+HARD_INVARIANTS: PASS — no simulator logic changes made; invariants unaffected this iteration
+SELF_REVIEW: PASS — scope stayed docs-only and matched Taskmaster directive
+SUMMARY: |
+  Updated the long-term plan structure exactly as directed without starting implementation work for any next phase.
+  Phase 4 is now marked partial-closed with the documented residual and key structural learning.
+  Added a focused Phase 4.5 for checkpoint infrastructure repair to restore validation coverage.
+  Reordered downstream phases so output/GDP transmission repair precedes credit and firm-population work, and added a post-output debt-stabilization revisit note for the four Phase 4 channels.
+REMAINING: |
+  Await Taskmaster review/approval of the new phase ordering and sequencing.
+  No execution of Phase 4.5 or later phases has been started.
+file update:
+diff --git a/docs/LONG_TERM_PLAN.md b/docs/LONG_TERM_PLAN.md
+index 32c58bd547c2f8e4f2f4275bcf54e2c831a66b4e..195a65ad7d357da9113cb7cde7403aedf1d84b95
+--- a/docs/LONG_TERM_PLAN.md
++++ b/docs/LONG_TERM_PLAN.md
+@@ -1,14 +1,14 @@
+ # BeforeIT-Sim Long-Term Improvement Plan
+ 
+ **Generated**: 2026-02-23
+-**Plan Version**: 1
++**Plan Version**: 2
+ **Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+ 
+ ## Executive Summary
+ The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+ 
+ ## Current State Assessment
+-Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
++Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. Phase 4 closed as partial with a known residual (`debt_explosion` 4/5): key learning is that debt blow-up is downstream of GDP/output under-scaling and persistent structural deficits, not primarily a fiscal-response tuning problem. Three of four required verification commands are currently blocked by checkpoint deserialization failures (`segfault`/`EOFError`), so checkpoint infrastructure repair is now a sequencing blocker. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+ 
+ ## Phase Overview
+ | Phase | Name | Goal | Complexity | Status |
+@@ -16,10 +16,11 @@
+ | 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+ | 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+ | 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+-| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Not Started |
+-| 5 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+-| 6 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+-| 7 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
++| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
++| 5 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Not Started |
++| 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
++| 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+ | 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Not Started |
+ | 9 | Anchor Calibration Pass (Post-Structure) | Recalibrate 1986 anchors after structural repairs under strict seed policy. | High | Not Started |
+ | 10 | Path Realism Calibration Pass | Fit 1986-present trajectory statistics (not just anchor year levels). | High | Not Started |
+@@ -100,9 +101,51 @@
+ 
+ **Risks**: Overcorrecting debt dynamics can suppress stabilizers and worsen unemployment/output realism.
+ 
++**Status**: Partial - Closed With Known Residual (`debt_explosion` 4/5)
++
++**Phase Learning (Closeout)**: Debt-explosion is downstream of output/GDP denominator under-scaling plus persistent structural deficit generation; bounded fiscal-response channels alone did not resolve hard-fail incidence.
++
++## Phase 4.5: Checkpoint Infrastructure Repair
++
++**Goal**: Repair checkpoint serialization/deserialization so required verification commands execute reliably from checkpoint paths.
++
++**Why Now**: During Phase 4, three of four required verification commands were repeatedly blocked by checkpoint load failures (`segfault`/`EOFError`), which removed required validation coverage and made retention decisions less trustworthy.
++
++**Success Criteria**:
++- [ ] `julia --project=. scripts/scenarios/test_phase1_quick.jl` runs successfully through checkpoint path.
++- [ ] `julia --project=. test/test_runtime_parameters.jl` remains green (control check).
++- [ ] `julia --project=. test/test_baseline_regression.jl` runs without checkpoint deserialize crash.
++- [ ] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` remains green.
++- [ ] `julia --project=. test/test_registry_invariants.jl` runs without checkpoint deserialize crash.
++
++**Estimated Complexity**: Medium
++
++**Key Areas**: checkpoint save/load utilities, anchor checkpoint artifacts, scenario/test harness checkpoint initialization path
++
++**Risks**: Fixes that only bypass checkpoint paths can mask state-compatibility defects; acceptance requires full command-level recovery, not scratch-only fallback.
++
++**Status**: Not Started
++
++## Phase 5: Price-Output Transmission Stabilization
++
++**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++
++**Why Now**: Debt/GDP stabilization requires a credible GDP denominator first; inflation, nominal GDP, and real GDP anchors currently fail together, signaling a shared transmission problem.
++
++**Success Criteria**:
++- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
++- [ ] Real and nominal output levels improve without violating hard invariants.
++- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++
++**Estimated Complexity**: Very High
++
++**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++
++**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++
+ **Status**: Not Started
+ 
+-## Phase 5: Credit Depth Structure Repair
++## Phase 6: Credit Depth Structure Repair
+ 
+ **Goal**: Increase realism of credit creation and retention so bank-loan stock reaches plausible scale without destabilizing other sectors.
+ 
+@@ -121,7 +164,7 @@
+ 
+ **Status**: Not Started
+ 
+-## Phase 6: Firm Population Dynamics Repair
++## Phase 7: Firm Population Dynamics Repair
+ 
+ **Goal**: Correct establishment-count under-scaling via structure-aware entry/exit/composition dynamics.
+ 
+@@ -140,22 +183,27 @@
+ 
+ **Status**: Not Started
+ 
+-## Phase 7: Price-Output Transmission Stabilization
++## Phase 7.5: Debt Stabilization Revisit (Post-Output Repair)
+ 
+-**Goal**: Stabilize nominal demand and price-output feedback to eliminate chronic deflation and GDP under-scaling.
++**Goal**: Revisit debt/GDP stabilization after output denominator repair using existing Phase 4 fiscal control surfaces before adding new fiscal mechanisms.
+ 
+-**Why Now**: Inflation, nominal GDP, and real GDP anchors all fail together, signaling a shared transmission problem.
++**Why Now**: Phase 4 evidence indicates fiscal channels were not the primary blocker; they should be re-evaluated only after Price-Output transmission (Phase 5) improves GDP scaling.
++
++**Implementation Note**: Reuse and retune the four Phase 4 channels already scaffolded, tested, and retained as default-off surfaces:
++- [ ] debt revenue stabilizer
++- [ ] debt primary-balance guardrail
++- [ ] debt stock levy
++- [ ] debt surplus-target spending cap
+ 
+ **Success Criteria**:
+-- [ ] Inflation dynamics avoid persistent deflation under calibration baseline.
+-- [ ] Real and nominal output levels improve without violating hard invariants.
+-- [ ] Anchor gate impact: improved pass fractions for `anchor.prices.inflation_yoy`, `anchor.output.nominal_gdp_level`, and `anchor.output.real_gdp_level`.
++- [ ] `debt_explosion` hard-fail incidence decreases versus Phase 4 retained baseline without labor hard-fail regressions.
++- [ ] Any channel activation retained in baseline remains bounded and accounting-consistent under registry invariants.
+ 
+-**Estimated Complexity**: Very High
++**Estimated Complexity**: Medium
+ 
+-**Key Areas**: goods market, inventory dynamics, investment/output coupling, pricing dynamics, macro metric collection
++**Key Areas**: fiscal channels in `step_phases.jl`, fiscal diagnostics and anchor hard-fail artifacts
+ 
+-**Risks**: Fixes can overinflate or create unstable oscillations if nominal anchoring is too aggressive.
++**Risks**: Premature activation before output denominator recovery can recreate Phase 4 failure pattern.
+ 
+ **Status**: Not Started
+ 
+@@ -240,11 +288,13 @@
+ - Phase 2 depends on Phase 1.
+ - Phase 3 depends on Phase 2.
+ - Phase 4 depends on Phase 3.
+-- Phase 5 depends on Phase 2 and Phase 4.
+-- Phase 6 depends on Phase 3 and Phase 5.
+-- Phase 7 depends on Phase 4, Phase 5, and Phase 6.
++- Phase 4.5 depends on Phase 4 closeout evidence and is a blocker for subsequent phase validation coverage.
++- Phase 5 depends on Phase 4 and Phase 4.5.
++- Phase 6 depends on Phase 2 and Phase 5.
++- Phase 7 depends on Phase 3, Phase 5, and Phase 6.
++- Phase 7.5 depends on Phase 5 and should be evaluated before Phase 9 retention decisions.
+ - Phase 8 can run in parallel after Phase 1, but must complete before Phase 9 sign-off.
+-- Phase 9 depends on Phases 1-8.
++- Phase 9 depends on Phases 1-8 and Phase 7.5.
+ - Phase 10 depends on Phase 9.
+ - Phase 11 depends on Phase 10.
+ 
+
+tokens used
+36,369
