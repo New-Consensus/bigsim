@@ -174,6 +174,12 @@ wait_for_ack() {
     fi
     rm -f "$SIGNALS_DIR/ACK"
 
+    # Save feedback for next outer loop iteration
+    if [[ -n "$ack_msg" ]]; then
+        echo "$ack_msg" > "$SIGNALS_DIR/human-feedback.md"
+        log "Human feedback saved for next outer loop prompt"
+    fi
+
     update_state ".human_ack_required = false | .last_human_ack = \"$(ts)\""
 }
 
@@ -303,6 +309,19 @@ run_outer_loop() {
         context+="## Current Phase Plan\n\n"
         context+="$(cat "$PLANS_DIR/phase-${current_phase}-plan.md")"
         context+=$'\n\n'
+    fi
+
+    # Include human feedback if present
+    if [[ -f "$SIGNALS_DIR/human-feedback.md" ]]; then
+        context+="## Human Feedback
+
+"
+        context+="$(cat "$SIGNALS_DIR/human-feedback.md")"
+        context+=$'
+
+'
+        rm -f "$SIGNALS_DIR/human-feedback.md"
+        log "Injected human feedback into outer prompt"
     fi
 
     # Call Claude
