@@ -1329,3 +1329,54 @@ Phase 6 may begin only after:
   - `test/test_baseline_regression.jl` failing reproducibly (`17/19`, U3 lower-bound checks).
 - Next task:
   - Stop after this completed diagnostic bundle per stopping policy; if another loop is requested, resume with Gap 2 evidence-refresh bundle after validation gate-state decision.
+
+- Date: 2026-02-23
+- Scope: Phase 5 Gap 2 evidence-refresh bundle (diagnostic rerun + strict validation refresh; no tuning or structure edits)
+- Gap ID: `gap2_fiscal_stock_flow_debt_pressure`
+- Tasks completed:
+  - Re-ran Gap 2 bounded fiscal stock-flow diagnostics with calibration-tier seed matrix using the retained runner.
+  - Exported fresh fiscal debt-flow decomposition trace and refreshed stabilizer probe comparison memo.
+  - Refreshed strict scorecard snapshot + anchor-gate artifacts for comparability.
+  - Ran the full strict validation/doc-freshness command set and captured results in a dedicated run log.
+  - Wrote a dedicated evidence-refresh memo for this bundle.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/structure_gap/fiscal_debt_flow_decomposition_20260223T012250.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/fiscal_stabilizer_probe_comparison.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/realism_scorecard/artifacts/structure_gap/gap2_validation_run_20260223T012548Z.log`
+  - `docs/realism_scorecard/artifacts/structure_gap/gap2_evidence_refresh_20260223T012925Z.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,260p' AGENTS.md`
+  - `sed -n '1,260p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '1,260p' docs/PHASE_2_EVALUATION_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap2_fiscal.jl`
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - Gap 2 rerun completed all `25` scenario/seed runs and wrote `fiscal_debt_flow_decomposition_20260223T012250.csv`.
+  - Debt-explosion onset persisted in `24/25` scenario-seed pairs (first-onset months `34..55`; only `shape_smoothing_fast` + seed `456` avoided onset).
+  - Year-40 joint debt+labor closure remained `0/5` in every scenario.
+  - Strict anchor-gate refresh remained `FAIL` with `5/5` hard-fail seeds, `3` critical threshold misses, and `8` non-critical threshold misses.
+  - Validation guards passed: registry sync (`13/13`), registry schema (`20/20`), registry invariants (`23/23`), runtime parameters (`18/18`), generated docs checks PASS.
+  - Validation blockers persisted: registry directionality (`90/95`) FAIL and baseline regression (`17/19`) FAIL on U3 Year-40 lower-bound checks (`final=0.01320571223831704`, trailing average `=0.00970054945202556`, required `>=0.02`).
+- Classification decision:
+  - `structure-limited` (retained) for Gap 2.
+- Blockers:
+  - `test/test_registry_directionality.jl` failing reproducibly (`90/95`).
+  - `test/test_baseline_regression.jl` failing reproducibly (`17/19`, U3 lower-bound checks).
+- Next task:
+  - Stop after this completed diagnostic bundle per stopping policy; if another loop is requested, resume with Gap 3 evidence-refresh bundle.
