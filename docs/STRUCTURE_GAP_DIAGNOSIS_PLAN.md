@@ -1095,3 +1095,52 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Stop after this completed diagnostic bundle per stopping policy; if another loop is requested, resume with Gap 4 evidence refresh bundle.
+
+- Date: 2026-02-23
+- Scope: Phase 5 Gap 4 evidence-refresh bundle (diagnostic rerun + strict validation refresh; no tuning or structure edits)
+- Gap ID: `gap4_firm_count_under_scaling`
+- Tasks completed:
+  - Re-ran Gap 4 bounded firm-count diagnostics with calibration-tier seed matrix using the retained runner.
+  - Exported a fresh firm churn decomposition trace and refreshed composition dependency map memo.
+  - Refreshed strict scorecard snapshot + anchor-gate artifacts for comparability.
+  - Ran full validation/documentation guards and captured evidence in a dedicated refresh memo.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_20260223T003152.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/realism_scorecard/artifacts/structure_gap/gap4_evidence_refresh_20260223T003835Z.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,240p' AGENTS.md`
+  - `sed -n '1,260p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '1,260p' docs/PHASE_2_EVALUATION_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap4_firm.jl`
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - Gap 4 rerun completed all `25` scenario/seed runs and wrote `firm_churn_decomposition_20260223T003152.csv`.
+  - Gap 4 rerun classification remained `structure-limited`.
+  - Year-40 `anchor.firm.establishment_count_proxy` closure remained `0/5` seeds for every scenario.
+  - Year-40 mean active firms remained `250.317..345.500` across scenarios vs anchor band `13000..15500`.
+  - Strict anchor-gate refresh remained `FAIL` with `5/5` hard-fail seeds, `3` critical threshold misses, and `8` non-critical threshold misses.
+  - Validation guards passed: registry sync (`13/13`), registry schema (`20/20`), registry invariants (`23/23`), registry directionality (`95/95`), runtime parameters (`18/18`), baseline regression (`19/19`).
+  - Generated docs checks passed: parameter reference and registry docs up to date; docs freshness check passed.
+- Classification decision:
+  - `structure-limited` (retained) for Gap 4.
+- Blockers:
+  - none
+- Next task:
+  - Stop after this completed diagnostic bundle per stopping policy; if another loop is requested, resume with Gap 5 evidence refresh bundle.

@@ -1,6 +1,6 @@
 # Anchor Gate Summary
 
-Generated: 2026-02-23T00:28:05Z
+Generated: 2026-02-23T00:36:13Z
 
 ## Configuration
 - Tier: `calibration`
