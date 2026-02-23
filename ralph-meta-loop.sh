@@ -210,11 +210,18 @@ generate_long_term_plan() {
     local prompt
     prompt=$(cat "$prompt_file")
 
-    run_with_backoff "Step0-PlanGeneration" \
+    local plan_output=""
+    plan_output=$(run_with_backoff "Step0-PlanGeneration" \
         codex exec \
             --dangerously-bypass-approvals-and-sandbox \
-            -q "$prompt" \
-        2>&1 | tee "$output_file"
+            "$prompt" \
+        2>&1) || {
+        log "ERROR: Plan generation failed after all retries"
+        write_error_report "Step0: Plan generation failed" "0"
+        exit 1
+    }
+    echo "$plan_output" > "$output_file"
+    log "Plan generation output saved to $output_file"
 
     if [[ ! -f "$REPO/docs/LONG_TERM_PLAN.md" ]]; then
         log "WARNING: LONG_TERM_PLAN.md not created. Checking output..."
@@ -301,7 +308,7 @@ run_outer_loop() {
     # Call Claude
     local claude_output=""
     claude_output=$(run_with_backoff "Outer-$outer_iter" \
-        claude -p "$context" \
+        bash -c "echo \"\$1\" | claude -p --model claude-opus-4-6" -- "$context" \
         2>"$outer_log.stderr") || {
             log "Outer loop Claude call failed permanently"
             return 1
@@ -324,7 +331,7 @@ run_outer_loop() {
         OUTER_DIRECTIVE=$(echo "$claude_output" | grep '^DIRECTIVE:' | head -1 | sed 's/^DIRECTIVE: *//')
     fi
 
-    log "OUTER_STATUS=$OUTER_STATUS PHASE=$OUTER_PHASE"
+    log "OUTER_STATUS=${OUTER_STATUS:-?} PHASE=${OUTER_PHASE:-?}"
 
     # Update state
     update_state ".outer_iteration = $outer_iter | .current_phase = ${OUTER_PHASE:-0} | .phase_status = \"$OUTER_STATUS\""
@@ -381,7 +388,7 @@ run_inner_loop() {
     codex_output=$(run_with_backoff "Inner-$outer_iter.$inner_iter" \
         codex exec \
             --dangerously-bypass-approvals-and-sandbox \
-            -q "$codex_prompt" \
+            "$codex_prompt" \
         2>"$inner_log.stderr") || {
             log "Inner loop Codex call failed permanently"
             return 1
@@ -410,7 +417,7 @@ run_inner_loop() {
         INNER_REMAINING=$(echo "$codex_output" | grep '^REMAINING:' | tail -1 | sed 's/^REMAINING: *//')
     fi
 
-    log "    INNER_STATUS=$INNER_STATUS AG=$INNER_AG_BEFORE→$INNER_AG_AFTER HARD=$INNER_HARD"
+    log "    INNER_STATUS=${INNER_STATUS:-?} AG=${INNER_AG_BEFORE:-?} -> ${INNER_AG_AFTER:-?} HARD=${INNER_HARD:-?}"
 
     # Update state
     update_state ".inner_iteration = $inner_iter"
@@ -473,7 +480,7 @@ notify_openclaw() {
   "outer_iteration": $outer_iter,
   "phase": $phase,
   "phase_name": "$phase_name",
-  "outer_status": "$OUTER_STATUS",
+  "outer_status": "${OUTER_STATUS:-N/A}",
   "inner_status": "${INNER_STATUS:-N/A}",
   "anchor_gate_before": "${INNER_AG_BEFORE:-N/A}",
   "anchor_gate_after": "${INNER_AG_AFTER:-N/A}",
