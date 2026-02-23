@@ -950,3 +950,52 @@ Phase 6 may begin only after:
   - none
 - Next task:
   - Phase 5 diagnostics are fully reconciled; await direction to begin Phase 6 implementation sequencing or archive untracked scratch traces.
+
+- Date: 2026-02-23
+- Scope: Phase 5 Gap 1 evidence-refresh bundle (diagnostic rerun + strict validation refresh; no tuning or structure edits)
+- Gap ID: `gap1_labor_participation_unemployment`
+- Tasks completed:
+  - Re-ran Gap 1 bounded labor-transition diagnostics with calibration-tier seed matrix using the retained runner.
+  - Exported fresh labor transition matrix/state traces and refreshed impossible-state incident memo.
+  - Refreshed strict scorecard snapshot + anchor-gate artifacts for comparability.
+  - Ran full validation/documentation guard suite and captured evidence in a dedicated refresh memo.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_matrix_20260223T000645.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_states_20260223T000645.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_impossible_state_incidents.md`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+  - `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `docs/realism_scorecard/artifacts/structure_gap/gap1_evidence_refresh_20260223T001350Z.md`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `sed -n '1,220p' AGENTS.md`
+  - `sed -n '1,260p' docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `sed -n '1,260p' docs/PHASE_2_EVALUATION_REPORT.md`
+  - `sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap1_labor.jl`
+  - `julia --project=. scripts/realism_scorecard/fetch_historical_series.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`
+  - `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - `julia --project=. test/test_registry_sync.jl`
+  - `julia --project=. test/test_registry_schema.jl`
+  - `julia --project=. test/test_registry_invariants.jl` (failed once on `ok_bank_identity`; rerun passed)
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_runtime_parameters.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  - `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl`
+  - `scripts/ci/check_generated_docs.sh`
+- Exact results:
+  - Gap 1 rerun completed all `25` scenario/seed runs and wrote `labor_transition_trace_matrix_20260223T000645.csv` + `labor_transition_trace_states_20260223T000645.csv`.
+  - Participation hard-fail occurred in `25/25` scenario/seed pairs.
+  - Hard-fail onset month range refreshed to `88..207`.
+  - Transition row feasibility remained exact (`0` non-feasible rows), and state-mismatch counters remained zero.
+  - Strict anchor-gate refresh remained `FAIL` with `5/5` hard-fail seeds.
+  - Validation guards passed on retained rerun sequence: sync (`13/13`), schema (`20/20`), invariants (`23/23` on rerun), directionality (`95/95`), runtime (`18/18`), baseline regression (`19/19`); docs freshness checks passed.
+- Classification decision:
+  - `rule-limited` (retained) for Gap 1; bounded labor-transition perturbations still cannot clear impossible participation hard-fails across all seeds.
+- Blockers:
+  - none
+- Next task:
+  - Continue Phase 5 diagnostic refresh loops only if requested; otherwise proceed with Phase 6 sequencing using retained `phase6-ready` gap classifications.
