@@ -77,7 +77,7 @@ The outer loop may ONLY request actions from this menu. The inner loop may ONLY 
 ### Structural Actions (changing the model)
 
 | Action | Description | Requirements |
-|--------|-------------|---------------|
+|--------|-------------|--------------|
 | `ADD_ENTITY` | Add a new type of actor | Must correspond to a real-world actor. Must define stocks, constraints, and objective. |
 | `ADD_RULE` | Add new behavioral logic | Must cite real mechanism. Must define intent, inputs, outputs, expected directions. |
 | `ADD_FLOW` | Add a new transaction channel | Must have real source and sink entities. Must specify conservation and GDP treatment. |
@@ -93,7 +93,7 @@ The outer loop may ONLY request actions from this menu. The inner loop may ONLY 
 ### Governance Actions (keeping it honest)
 
 | Action | Description | Requirements |
-|--------|-------------|---------------|
+|--------|-------------|--------------|
 | `ADD_INVARIANT` | Add a new accounting/consistency check | Must be an identity that holds in real economies. |
 | `ADD_EVIDENCE` | Research and cite real-world data | Must reference specific sources (papers, datasets, FRED series). |
 | `ADD_DIRECTIONALITY` | Add a sensitivity test | Must express a real causal expectation (e.g., "higher interest rates reduce borrowing"). |
@@ -102,7 +102,7 @@ The outer loop may ONLY request actions from this menu. The inner loop may ONLY 
 ### Diagnostic Actions (understanding the model)
 
 | Action | Description | Requirements |
-|--------|-------------|---------------|
+|--------|-------------|--------------|
 | `AUDIT_RULE` | Verify code matches documented intent | Must compare function implementation to rule spec line by line. |
 | `AUDIT_FLOW` | Verify flow implementation matches spec | Must trace actual source/sink/calculation in code. |
 | `TRACE_MECHANISM` | Instrument and trace a mechanism through a run | Must produce artifact with per-step/per-seed trace data. |
@@ -112,7 +112,7 @@ The outer loop may ONLY request actions from this menu. The inner loop may ONLY 
 ### Calibration Actions (tuning within structure)
 
 | Action | Description | Requirements |
-|--------|-------------|---------------|
+|--------|-------------|--------------|
 | `CALIBRATE_DOMAIN` | Bounded parameter tuning within a domain | Must not use implausible values. Must not break other domains. |
 | `RECALIBRATE` | Re-tune after structural change | Run after any structural action to find best settings within new structure. |
 

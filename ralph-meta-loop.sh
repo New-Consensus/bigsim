@@ -29,27 +29,27 @@ fi
 # Read the outer loop prompt template
 OUTER_PROMPT=$(cat "$REPO_DIR/docs/meta_loop/OUTER_LOOP_PROMPT.md")
 
-echo "========================================================="
+echo "========================================================"
 echo "  Meta-Loop: Autonomous Economic Model Development"
-echo "   Outer iterations: $MAX_OUTER"
-echo "   Inner iterations per outer: $MAX_INNER"
+echo "  Outer iterations: $MAX_OUTER"
+echo "  Inner iterations per outer: $MAX_INNER"
 echo "  Repo: $REPO_DIR"
 echo "  Started: $(date)"
-echo "========================================================="
+echo "========================================================"
 
 for outer_i in $(seq 1 $MAX_OUTER); do
-  OUTER_TIMESTAT=$(date +%Y%m%d-%H%Y%S)
-  OUTER_LOG="$LOG_DI/outer-${outer_i}-${OUTER_TIMESTAMP}.log"
+  OUTER_TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+  OUTER_LOG="$LOG_DIR/outer-${outer_i}-${OUTER_TIMESTAMP}.log"
 
   echo ""
-  echo "=================================================================="
+  echo "================================================================"
   echo "  OUTER LOOP — Iteration $outer_i of $MAX_OUTER — $(date)"
-  echo "=================================================================="
+  echo "================================================================"
   echo ""
 
   # --- OUTER LOOP: Strategist decides what to do ---
   cd "$REPO_DIR"
-  eho ">>> Running strategist (outer loop)..."
+  echo ">>> Running strategist (outer loop)..."
 
   outer_result=$(codex exec --dangerously-bypass-approvals-and-sandbox "$OUTER_PROMPT" 2>&1)
   echo "$outer_result" > "$OUTER_LOG"
@@ -92,7 +92,7 @@ for outer_i in $(seq 1 $MAX_OUTER); do
   INNER_PROMPT=$(echo "$INNER_PROMPT" | sed "s|\[SPEC_PATH will be injected\]|$spec_path|")
 
   for inner_i in $(seq 1 $MAX_INNER); do
-    INNER_TIMESTAMP=$(date +%Y%m%d-%H%Y%S)
+    INNER_TIMESTAMP=$(date +%Y%m%d-%H%M%S)
     INNER_LOG="$LOG_DIR/inner-${outer_i}.${inner_i}-${INNER_TIMESTAMP}.log"
 
     echo "  --- Inner iteration $inner_i of $MAX_INNER — $(date) ---"
@@ -100,7 +100,7 @@ for outer_i in $(seq 1 $MAX_OUTER); do
     cd "$REPO_DIR"
     inner_result=$(codex exec --dangerously-bypass-approvals-and-sandbox "$INNER_PROMPT" 2>&1)
     echo "$inner_result" > "$INNER_LOG"
-    echo "$imner_result" | tail -15
+    echo "$inner_result" | tail -15
 
     inner_status=$(echo "$inner_result" | grep 'INNER_STATUS:' | head -1 | sed 's/INNER_STATUS: *//')
 
@@ -111,7 +111,7 @@ for outer_i in $(seq 1 $MAX_OUTER); do
       echo "  🚫 Inner loop BLOCKED"
       break
     else
-      echo "  ⁻ Inner loop continuing..."
+      echo "  ↻ Inner loop continuing..."
       sleep 10
     fi
   done
@@ -132,9 +132,9 @@ Write a brief evaluation (append to docs/META_LOOP_STATE.md):
 - Did the action achieve its success criteria?
 - Which metrics improved/worsened/unchanged?
 - Should we continue in this direction, try something else, or is there a blocker?
-- What should the next outer loop iteration focus on"
+- What should the next outer loop iteration focus on?
 
-Keqp it concise (10-15 lines max). Commit the updated state file." 2>&1)
+Keep it concise (10-15 lines max). Commit the updated state file." 2>&1)
 
   echo "$eval_result" | tail -10
   echo ""
@@ -144,9 +144,9 @@ Keqp it concise (10-15 lines max). Commit the updated state file." 2>&1)
 done
 
 echo ""
-echo "========================================================="
+echo "========================================================"
 echo "  Meta-Loop finished at $(date)"
 echo "  Outer iterations completed: $outer_i"
 echo "  Logs: $LOG_DIR"
 echo "  State: $STATE_FILE"
-echo "=========================================================
+echo "========================================================"
