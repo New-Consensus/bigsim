@@ -1243,3 +1243,36 @@ Phase 6 may begin only after:
   - `test/test_baseline_regression.jl` failing reproducibly (`17/19`, U3 lower-bound checks).
 - Next task:
   - Stop after this completed diagnostic bundle per stopping policy; resolve validation blockers or re-baseline run state before next gap refresh loop.
+
+- Date: 2026-02-23
+- Scope: Phase 5 blocker follow-up bundle (validation recheck only; diagnostic-only)
+- Gap ID: `gap1_labor_participation_unemployment`
+- Tasks completed:
+  - Re-checked the two previously failing validation gates before starting another gap refresh loop.
+  - Captured blocker recheck evidence in a dedicated artifact memo.
+  - Confirmed no parameter tuning or structural edits were performed.
+- Files changed:
+  - `docs/realism_scorecard/artifacts/structure_gap/gap1_validation_blocker_recheck_20260223T011105Z.md`
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_matrix_20260223T005105.csv`
+  - `docs/realism_scorecard/artifacts/structure_gap/labor_transition_trace_states_20260223T005105.csv`
+  - `docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+- Commands run:
+  - `git status --short --branch`
+  - `cat AGENTS.md`
+  - `cat docs/STRUCTURE_GAP_DIAGNOSIS_PLAN.md`
+  - `cat docs/PHASE_2_EVALUATION_REPORT.md`
+  - `cat docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+  - `julia --project=. test/test_registry_directionality.jl`
+  - `julia --project=. test/test_baseline_regression.jl`
+- Exact results:
+  - Validation blocker persisted in `test/test_registry_directionality.jl`: `90/95` pass, `5` failures.
+  - Validation blocker persisted in `test/test_baseline_regression.jl`: `17/19` pass, `2` failures.
+  - Baseline regression failures remain the U3 Year-40 lower-bound checks (`final=0.01320571223831704`, trailing average `=0.00970054945202556`, required `>=0.02`).
+  - Reconciled prior untracked Gap 1 trace exports (`20260223T005105`) as retained evidence artifacts.
+- Classification decision:
+  - Gap 1 remains `rule-limited` (retained); no classification changes for other gaps.
+- Blockers:
+  - `test/test_registry_directionality.jl` still failing (`90/95`).
+  - `test/test_baseline_regression.jl` still failing (`17/19`, U3 lower-bound checks).
+- Next task:
+  - Re-baseline or repair validation gate state, then resume next requested diagnostic bundle from Gap 1 evidence-refresh loop.
