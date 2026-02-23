@@ -26,7 +26,71 @@ INNER_PROMPT_FILE="$REPO_DIR/docs/meta_loop/INNER_LOOP_PROMPT.md"
 REPORT_DIR="$REPO_DIR/docs/meta_loop/reports"
 SIGNAL_DIR="$REPO_DIR/docs/meta_loop"
 
+MAX_RATE_LIMIT_RETRIES=3
+RATE_LIMIT_BACKOFF_BASE=120  # seconds, doubles each retry
+
 mkdir -p "$LOG_DIR" "$SPEC_DIR" "$REPORT_DIR"
+
+# ─── Rate limit detection and backoff ───
+# Checks output for rate limit / quota / overloaded signals
+# Returns 0 if rate-limited, 1 if not
+check_rate_limit() {
+  local output="$1"
+  if echo "$output" | grep -qiE 'rate.?limit|too many requests|429|quota exceeded|overloaded|capacity|try again later|billing|usage limit|throttl'; then
+    return 0
+  fi
+  return 1
+}
+
+# Runs a command with rate-limit retry + exponential backoff
+# Usage: run_with_backoff "description" command args...
+# Sets global $LAST_OUTPUT with the command output
+# Returns 0 on success, 1 on permanent rate limit failure
+run_with_backoff() {
+  local desc="$1"
+  shift
+  local retry=0
+  local backoff=$RATE_LIMIT_BACKOFF_BASE
+
+  while [ $retry -le $MAX_RATE_LIMIT_RETRIES ]; do
+    LAST_OUTPUT=$("$@" 2>&1) || true
+
+    if check_rate_limit "$LAST_OUTPUT"; then
+      retry=$((retry + 1))
+      if [ $retry -gt $MAX_RATE_LIMIT_RETRIES ]; then
+        echo "  ❌ RATE LIMITED: $desc — failed after $MAX_RATE_LIMIT_RETRIES retries"
+        echo "  Last error: $(echo "$LAST_OUTPUT" | grep -iE 'rate.?limit|429|quota|overloaded|throttl' | head -3)"
+        echo "  ⏸️  STOPPING — fix the rate limit issue and restart the script"
+
+        # Write error report so OpenClaw can notify Zack
+        cat > "$REPORT_DIR/rate-limit-error.md" << RLERR
+# ⚠️ Meta-Loop Rate Limited
+
+**Time:** $(date)
+**Step:** $desc
+**Iteration:** ${outer_i:-unknown}
+**Retries exhausted:** $MAX_RATE_LIMIT_RETRIES attempts with backoff
+
+**Error output:**
+\`\`\`
+$(echo "$LAST_OUTPUT" | grep -iE 'rate.?limit|429|quota|overloaded|throttl|error' | head -10)
+\`\`\`
+
+**Action needed:** Check API quotas/billing, then restart: \`./ralph-meta-loop.sh\`
+RLERR
+        echo "rate-limit" > "$SIGNAL_DIR/.pending-review"
+        return 1
+      fi
+
+      echo "  ⚠️  Rate limited on $desc (attempt $retry/$MAX_RATE_LIMIT_RETRIES)"
+      echo "  Backing off for ${backoff}s..."
+      sleep $backoff
+      backoff=$((backoff * 2))
+    else
+      return 0
+    fi
+  done
+}
 
 # Initialize state file if it doesn't exist
 if [ ! -f "$STATE_FILE" ]; then
@@ -67,7 +131,7 @@ for outer_i in $(seq 1 $MAX_OUTER); do
 
   # ─── STEP 1: Codex gathers context ───
   echo "  >>> Step 1: Codex gathering context..."
-  context=$(codex exec --dangerously-bypass-approvals-and-sandbox \
+  run_with_backoff "Step 1: Codex context gathering" codex exec --dangerously-bypass-approvals-and-sandbox \
     "Read and output the FULL contents of these files, separated by ===FILE: <path>=== headers. Also run the listed commands and include their output. No commentary — just file contents and command output.
 
 Files:
@@ -80,7 +144,8 @@ Commands (include output after ===COMMAND: <cmd>=== header):
 2. ls docs/realism_scorecard/artifacts/structure_gap/ 2>/dev/null || echo 'no artifacts yet'
 3. ls -t docs/meta_loop/logs/inner-*.log 2>/dev/null | head -1 | xargs tail -30 2>/dev/null || echo 'no inner logs yet'
 4. ls -t docs/meta_loop/logs/review-panel-*.md 2>/dev/null | head -1 | xargs cat 2>/dev/null || echo 'no review panel feedback yet'
-5. ls -t docs/meta_loop/reports/cycle-*-reviews.md 2>/dev/null | head -1 | xargs cat 2>/dev/null || echo 'no review panel results yet'" 2>&1)
+5. ls -t docs/meta_loop/reports/cycle-*-reviews.md 2>/dev/null | head -1 | xargs cat 2>/dev/null || echo 'no review panel results yet'" || { echo "  💀 Aborting iteration due to rate limit"; break; }
+  context="$LAST_OUTPUT"
 
   echo "$context" > "$LOG_DIR/outer-${outer_i}-context-${OUTER_TIMESTAMP}.txt"
   echo "  Context gathered ($(echo "$context" | wc -c | tr -d ' ') bytes)"
@@ -99,7 +164,8 @@ This is outer loop iteration $outer_i. Based on the above state, select your nex
 Write the complete spec content in your response (it will be saved to a file by Codex in the next step).
 End with the required OUTER_STATUS footer."
 
-  opus_output=$(echo "$FULL_OUTER_PROMPT" | claude -p --model claude-opus-4-6 2>&1)
+  run_with_backoff "Step 2: Opus strategic reasoning" bash -c "echo \"\$FULL_OUTER_PROMPT\" | claude -p --model claude-opus-4-6" || { echo "  💀 Aborting iteration due to rate limit"; break; }
+  opus_output="$LAST_OUTPUT"
 
   echo "$opus_output" > "$LOG_DIR/outer-${outer_i}-opus-${OUTER_TIMESTAMP}.txt"
   echo "$opus_output" | tail -10
@@ -127,7 +193,7 @@ End with the required OUTER_STATUS footer."
 
   # ─── STEP 3: Codex saves spec and updates state ───
   echo "  >>> Step 3: Codex saving spec and state..."
-  codex exec --dangerously-bypass-approvals-and-sandbox \
+  run_with_backoff "Step 3: Codex saving spec" codex exec --dangerously-bypass-approvals-and-sandbox \
     "The strategic layer (Claude Opus 4.6) produced the following output for meta-loop iteration $outer_i.
 
 Your tasks:
@@ -138,7 +204,8 @@ Your tasks:
 4. git push
 
 Opus output:
-$opus_output" > "$LOG_DIR/outer-${outer_i}-save-${OUTER_TIMESTAMP}.log" 2>&1
+$opus_output" || { echo "  💀 Aborting iteration due to rate limit"; break; }
+  echo "$LAST_OUTPUT" > "$LOG_DIR/outer-${outer_i}-save-${OUTER_TIMESTAMP}.log"
 
   echo "  Spec saved and committed"
 
@@ -170,7 +237,8 @@ $opus_output" > "$LOG_DIR/outer-${outer_i}-save-${OUTER_TIMESTAMP}.log" 2>&1
       echo "    --- Inner $inner_i/$MAX_INNER — $(date) ---"
 
       cd "$REPO_DIR"
-      inner_result=$(codex exec --dangerously-bypass-approvals-and-sandbox "$INNER_PROMPT" 2>&1)
+      run_with_backoff "Inner loop $inner_i" codex exec --dangerously-bypass-approvals-and-sandbox "$INNER_PROMPT" || { echo "  💀 Inner loop aborted due to rate limit"; inner_final_status="RATE_LIMITED"; break; }
+      inner_result="$LAST_OUTPUT"
       echo "$inner_result" > "$INNER_LOG"
       echo "$inner_result" | tail -12
       inner_last_output="$inner_result"
@@ -202,13 +270,14 @@ $opus_output" > "$LOG_DIR/outer-${outer_i}-save-${OUTER_TIMESTAMP}.log" 2>&1
     echo ""
     echo "  >>> Step 5: Opus evaluating results..."
 
-    eval_context=$(codex exec --dangerously-bypass-approvals-and-sandbox \
+    run_with_backoff "Step 5a: Codex gathering eval context" codex exec --dangerously-bypass-approvals-and-sandbox \
       "Output full contents with ===FILE=== headers:
 1. $spec_ref
 2. docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
-3. Run: git log --oneline -5" 2>&1)
+3. Run: git log --oneline -5" || { echo "  ⚠️ Eval context gather failed, using fallback"; LAST_OUTPUT="eval context unavailable"; }
+    eval_context="$LAST_OUTPUT"
 
-    eval_output=$(echo "You are evaluating meta-loop iteration $outer_i (action: $action).
+    run_with_backoff "Step 5b: Opus evaluation" bash -c "echo \"You are evaluating meta-loop iteration $outer_i (action: $action).
 
 $eval_context
 
@@ -217,15 +286,17 @@ Write a concise evaluation (10-15 lines):
 - Which anchor metrics improved/worsened/unchanged?
 - Should we continue this direction, pivot, or is there a blocker?
 - What should iteration $((outer_i+1)) focus on?
-- Rate confidence: HIGH/MEDIUM/LOW that we're making real progress." | claude -p --model claude-opus-4-6 2>&1)
+- Rate confidence: HIGH/MEDIUM/LOW that we're making real progress.\" | claude -p --model claude-opus-4-6" || { echo "  ⚠️ Opus eval failed, continuing with partial results"; LAST_OUTPUT="Evaluation unavailable due to rate limit"; }
+    eval_output="$LAST_OUTPUT"
 
     echo "$eval_output" | tee "$LOG_DIR/outer-${outer_i}-eval-${OUTER_TIMESTAMP}.txt"
 
     # Codex appends evaluation to state file
-    codex exec --dangerously-bypass-approvals-and-sandbox \
+    run_with_backoff "Step 5c: Codex saving evaluation" codex exec --dangerously-bypass-approvals-and-sandbox \
       "Append this evaluation to docs/META_LOOP_STATE.md under '### Iteration $outer_i Evaluation', then commit 'meta-loop eval $outer_i' and push:
 
-$eval_output" > "$LOG_DIR/outer-${outer_i}-eval-save.log" 2>&1
+$eval_output" || echo "  ⚠️ Eval save failed, continuing"
+    echo "$LAST_OUTPUT" > "$LOG_DIR/outer-${outer_i}-eval-save.log"
   fi
 
   # ─── STEP 6: Write report for OpenClaw (review panel + human delivery) ───
