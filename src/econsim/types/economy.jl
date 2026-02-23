@@ -222,6 +222,44 @@ pipelines without creating new untracked spending channels.
     debt_brake_full::Float64 = 0.60           # Fully suppress uplift at 60% debt/GDP
     max_transfer_uplift::Float64 = 0.10       # Cap uplift at +10% above baseline transfers
     smoothing_months::Int = 6                 # EMA horizon for multiplier smoothing
+
+    # Phase 4: revenue-side debt stabilizer (orthogonal to transfer eligibility rules).
+    debt_revenue_stabilizer_enabled::Bool = true
+    debt_revenue_start::Float64 = 0.60        # Start surcharge ramp in elevated debt-stress zone (60% debt/GDP)
+    debt_revenue_full::Float64 = 1.40         # Reach max surcharge before hard-fail region to avoid late reaction
+    debt_revenue_max_surtax::Float64 = 0.55   # Emergency bound: max +55% tax-rate surcharge under severe debt stress
+    debt_revenue_relief_u3_start::Float64 = 0.07  # Start tapering surcharge above 7% U3
+    debt_revenue_relief_u3_full::Float64 = 0.11   # Reach minimum relief floor at/above 11% U3
+    debt_revenue_relief_floor::Float64 = 0.35     # Preserve at least 35% of surcharge under high slack to avoid debt runaway
+
+    # Phase 4: debt-state spending guardrail to enforce bounded primary-balance consolidation.
+    debt_primary_balance_enabled::Bool = true
+    debt_primary_balance_start::Float64 = 1.00    # Activate guardrail at 100% debt/GDP
+    debt_primary_balance_full::Float64 = 1.80     # Reach full guardrail pressure by 180% debt/GDP
+    debt_primary_balance_max_cut::Float64 = 0.35  # Cap at 35% cut to planned spending under extreme debt stress
+    debt_primary_balance_u3_relief_start::Float64 = 0.07  # Start relaxing spending cuts above 7% U3
+    debt_primary_balance_u3_relief_full::Float64 = 0.12   # Reach maximum labor relief at/above 12% U3
+    debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+
+    # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+    debt_stock_levy_enabled::Bool = false
+    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
+    debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+    debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
+
+    # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+    # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+    # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+    debt_surplus_target_enabled::Bool = false
+    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
+    debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+    debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
 end
 
 """
@@ -317,6 +355,10 @@ Parameters for inventory management and production adjustment.
     replenishment_speed::Float64 = 0.30    # Rebuild inventory at 30% of gap per period
     production_buffer::Float64 = 0.05      # 5% buffer above expected demand
     min_demand_fraction::Float64 = 0.50    # Don't produce below 50% of expected demand (keep factory running)
+    demand_pressure_blend_weight::Float64 = 0.20  # Phase 5: moderate carry-over of realized pressure into production target (reduce lag without overshoot)
+    demand_pressure_cap::Float64 = 0.15           # Cap pressure deviation around neutral (1.0) to damp cross-seed whiplash
+    demand_pressure_inventory_weight::Float64 = 0.20  # Phase 5: moderate pressure contribution in inventory controller expected-demand updates
+    expected_demand_adjustment_cap::Float64 = 0.06    # Max ±6% monthly expected_demand update after blending inventory + pressure signals
 end
 
 """
@@ -444,6 +486,12 @@ Parameters for dynamic markup/pricing behavior.
     # Asymmetric price adjustment speeds (prices are "sticky downward" in real economies)
     price_adjustment_speed_up::Float64 = 0.50   # 50% per period — fast repricing upward
     price_adjustment_speed_down::Float64 = 0.25 # 25% per period — sticky downward (menu costs, loss aversion)
+    # Phase 5: demand-aware damping around weak nominal demand. Pressure < 1.0
+    # means realized demand is below available private supply in recent clearing.
+    weak_demand_pressure_threshold::Float64 = 1.00  # Start damping as soon as realized pressure drops below neutral to avoid weak-demand drift
+    weak_demand_markup_upshift_floor::Float64 = 0.40  # Keep at least 40% of markup-up impulse under severe weakness
+    weak_demand_markup_downshift_floor::Float64 = 0.55 # Keep at least 55% of markdown impulse under severe weakness
+    weak_demand_price_cut_floor::Float64 = 0.50       # Keep at least 50% of downward repricing speed under severe weakness
 end
 
 """
@@ -648,4 +696,31 @@ the deflation death spiral that would otherwise occur.
     prev_total_spending::Float64 = 0.0       # For computing delta signals
     prev_bankruptcies::Int = 0               # For computing delta signals
     sentiment_ai_shock_applied::Bool = false  # Whether initial AI shock has been applied
+
+    # Phase 5: Price-output transmission diagnostics (goods-market closure).
+    # These are step-level trace values used to verify payment/revenue closure
+    # and effective demand pressure propagation through the market-clearing phase.
+    goods_intended_demand_money::Float64 = 0.0
+    goods_realized_household_payments::Float64 = 0.0
+    goods_unfunded_consumption_gap::Float64 = 0.0
+    goods_private_revenue_before_closure::Float64 = 0.0
+    goods_private_revenue_after_closure::Float64 = 0.0
+    goods_payment_revenue_gap_before::Float64 = 0.0
+    goods_payment_revenue_gap_after::Float64 = 0.0
+    goods_intended_demand_pressure::Float64 = 0.0
+    goods_realized_demand_pressure::Float64 = 0.0
+    goods_realized_household_units::Float64 = 0.0
+    goods_private_supply_units::Float64 = 0.0
+    goods_postclearing_investment_units::Float64 = 0.0
+    goods_postclearing_investment_money::Float64 = 0.0
+    goods_postclearing_contract_units::Float64 = 0.0
+    goods_postclearing_contract_money::Float64 = 0.0
+    goods_postclearing_housing_maintenance_units::Float64 = 0.0
+    goods_postclearing_housing_maintenance_money::Float64 = 0.0
+    goods_postclearing_overhead_units::Float64 = 0.0
+    goods_postclearing_overhead_money::Float64 = 0.0
+    goods_postclearing_demand_units::Float64 = 0.0
+    goods_postclearing_demand_money::Float64 = 0.0
+    goods_effective_demand_units::Float64 = 0.0
+    goods_effective_demand_pressure::Float64 = 0.0
 end

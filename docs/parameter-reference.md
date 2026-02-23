@@ -1,6 +1,6 @@
 # CrashLab Parameter Reference
 
-> **Generated**: 2026-02-23 10:05:02
+> **Generated**: 2026-02-23 15:38:52
 > **Source of truth**: Julia defaults in `src/econsim/types/*.jl`
 > **Generator**: `scripts/generate_parameter_reference.jl`
 
@@ -40,7 +40,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `EconomyParams`
 
-- Source hint: `economy.jl:243`
+- Source hint: `economy.jl:281`
 
 | Field | Type | Default |
 |---|---|---|
@@ -113,7 +113,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `WageParams`
 
-- Source hint: `economy.jl:279`
+- Source hint: `economy.jl:317`
 
 | Field | Type | Default |
 |---|---|---|
@@ -135,7 +135,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `InventoryParams`
 
-- Source hint: `economy.jl:311`
+- Source hint: `economy.jl:349`
 
 | Field | Type | Default |
 |---|---|---|
@@ -147,10 +147,14 @@ Each table is code-derived from the no-arg constructor defaults.
 | `replenishment_speed` | `Float64` | `0.3` |
 | `production_buffer` | `Float64` | `0.05` |
 | `min_demand_fraction` | `Float64` | `0.5` |
+| `demand_pressure_blend_weight` | `Float64` | `0.2` |
+| `demand_pressure_cap` | `Float64` | `0.15` |
+| `demand_pressure_inventory_weight` | `Float64` | `0.2` |
+| `expected_demand_adjustment_cap` | `Float64` | `0.06` |
 
 ### `MarketParams`
 
-- Source hint: `economy.jl:334`
+- Source hint: `economy.jl:376`
 
 | Field | Type | Default |
 |---|---|---|
@@ -164,7 +168,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `CreditParams`
 
-- Source hint: `economy.jl:363`
+- Source hint: `economy.jl:405`
 
 | Field | Type | Default |
 |---|---|---|
@@ -178,7 +182,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `InvestmentParams`
 
-- Source hint: `economy.jl:391`
+- Source hint: `economy.jl:433`
 
 | Field | Type | Default |
 |---|---|---|
@@ -196,7 +200,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `FirmDynamicsParams`
 
-- Source hint: `economy.jl:464`
+- Source hint: `economy.jl:512`
 
 | Field | Type | Default |
 |---|---|---|
@@ -214,7 +218,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `ProductivityParams`
 
-- Source hint: `economy.jl:415`
+- Source hint: `economy.jl:457`
 
 | Field | Type | Default |
 |---|---|---|
@@ -224,7 +228,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `PricingParams`
 
-- Source hint: `economy.jl:433`
+- Source hint: `economy.jl:475`
 
 | Field | Type | Default |
 |---|---|---|
@@ -237,10 +241,14 @@ Each table is code-derived from the no-arg constructor defaults.
 | `low_inventory_threshold` | `Float64` | `0.5` |
 | `price_adjustment_speed_up` | `Float64` | `0.5` |
 | `price_adjustment_speed_down` | `Float64` | `0.25` |
+| `weak_demand_pressure_threshold` | `Float64` | `1.0` |
+| `weak_demand_markup_upshift_floor` | `Float64` | `0.4` |
+| `weak_demand_markup_downshift_floor` | `Float64` | `0.55` |
+| `weak_demand_price_cut_floor` | `Float64` | `0.5` |
 
 ### `JobSearchParams`
 
-- Source hint: `economy.jl:543`
+- Source hint: `economy.jl:591`
 
 | Field | Type | Default |
 |---|---|---|
@@ -319,7 +327,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `Main.EconSim.FirmDebtParams`
 
-- Source hint: `economy.jl:510`
+- Source hint: `economy.jl:558`
 
 | Field | Type | Default |
 |---|---|---|
@@ -491,6 +499,34 @@ Each table is code-derived from the no-arg constructor defaults.
 | `debt_brake_full` | `Float64` | `0.6` |
 | `max_transfer_uplift` | `Float64` | `0.1` |
 | `smoothing_months` | `Int64` | `6` |
+| `debt_revenue_stabilizer_enabled` | `Bool` | `true` |
+| `debt_revenue_start` | `Float64` | `0.6` |
+| `debt_revenue_full` | `Float64` | `1.4` |
+| `debt_revenue_max_surtax` | `Float64` | `0.55` |
+| `debt_revenue_relief_u3_start` | `Float64` | `0.07` |
+| `debt_revenue_relief_u3_full` | `Float64` | `0.11` |
+| `debt_revenue_relief_floor` | `Float64` | `0.35` |
+| `debt_primary_balance_enabled` | `Bool` | `true` |
+| `debt_primary_balance_start` | `Float64` | `1.0` |
+| `debt_primary_balance_full` | `Float64` | `1.8` |
+| `debt_primary_balance_max_cut` | `Float64` | `0.35` |
+| `debt_primary_balance_u3_relief_start` | `Float64` | `0.07` |
+| `debt_primary_balance_u3_relief_full` | `Float64` | `0.12` |
+| `debt_primary_balance_u3_relief_floor` | `Float64` | `0.4` |
+| `debt_stock_levy_enabled` | `Bool` | `false` |
+| `debt_stock_levy_start` | `Float64` | `1.1` |
+| `debt_stock_levy_full` | `Float64` | `2.2` |
+| `debt_stock_levy_max_rate` | `Float64` | `0.015` |
+| `debt_stock_levy_u3_relief_start` | `Float64` | `0.07` |
+| `debt_stock_levy_u3_relief_full` | `Float64` | `0.12` |
+| `debt_stock_levy_u3_relief_floor` | `Float64` | `0.3` |
+| `debt_surplus_target_enabled` | `Bool` | `false` |
+| `debt_surplus_target_start` | `Float64` | `1.0` |
+| `debt_surplus_target_full` | `Float64` | `1.9` |
+| `debt_surplus_target_max_annual_gdp_share` | `Float64` | `0.04` |
+| `debt_surplus_target_u3_relief_start` | `Float64` | `0.07` |
+| `debt_surplus_target_u3_relief_full` | `Float64` | `0.12` |
+| `debt_surplus_target_u3_relief_floor` | `Float64` | `0.2` |
 
 ### `TransferParams`
 
