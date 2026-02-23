@@ -71,7 +71,7 @@ function process_labor_transitions!(households, firms, labor_params::LaborForceP
         elseif h.labor_status == :caregiver
             # caregiver → unemployed (re-enters labor force)
             if rand(rng) < labor_params.caregiver_to_unemployed
-                h.labor_status = :employed
+                h.labor_status = :unemployed
                 # Caregiver returns to being "just employed" — the person who was
                 # staying home is now also looking for work or has re-entered.
                 # Household was already employed (partner), status just changes back.

@@ -21,6 +21,8 @@ const ROOT_DIR = normpath(joinpath(@__DIR__, "..", ".."))
 
 include(joinpath(ROOT_DIR, "src", "econsim", "EconSim.jl"))
 using .EconSim
+include(joinpath(@__DIR__, "hard_invariant_contract.jl"))
+using .HardInvariantContract
 
 const DEFAULT_ANCHOR_METRICS = joinpath(ROOT_DIR, "docs", "realism_scorecard", "data", "anchor_metrics.yaml")
 const DEFAULT_SEED_POLICY = joinpath(ROOT_DIR, "docs", "realism_scorecard", "data", "seed_batch_policy.yaml")
@@ -529,69 +531,6 @@ function _collect_strict_errors!(strict_errors::Vector{String}, seed::Int, row::
     push!(strict_errors, "seed=$seed metric=$metric_id: $detail")
 end
 
-function _hard_fail_labor_state_impossible(rows)
-    for row in rows
-        u3 = row.metrics.unemployment_rate_u3 * 100.0
-        if u3 < 0.0 || u3 > 35.0
-            return true
-        end
-    end
-    return false
-end
-
-function _hard_fail_participation_state_impossible(rows)
-    for row in rows
-        lfpr = row.metrics.labor_force_participation * 100.0
-        if lfpr < 40.0 || lfpr > 85.0
-            return true
-        end
-    end
-    return false
-end
-
-function _hard_fail_debt_explosion(rows)
-    consecutive = 0
-    for row in rows
-        m = row.metrics
-        ratio = m.gdp > 0 ? (m.government_debt / (m.gdp * 12.0)) : Inf
-        if ratio > 2.0
-            consecutive += 1
-            consecutive >= 12 && return true
-        else
-            consecutive = 0
-        end
-    end
-    return false
-end
-
-function _evaluate_hard_fails(rows, hard_fail_conditions, strict_errors::Vector{String}; strict::Bool, seed::Int)
-    triggered = String[]
-
-    for condition_raw in hard_fail_conditions
-        condition_raw isa AbstractDict || continue
-        condition = Dict{String, Any}(string(k) => v for (k, v) in pairs(condition_raw))
-        condition_id = String(get(condition, "id", ""))
-        isempty(condition_id) && continue
-
-        is_triggered = if condition_id == "labor_state_impossible"
-            _hard_fail_labor_state_impossible(rows)
-        elseif condition_id == "participation_state_impossible"
-            _hard_fail_participation_state_impossible(rows)
-        elseif condition_id == "debt_explosion"
-            _hard_fail_debt_explosion(rows)
-        else
-            if strict
-                push!(strict_errors, "seed=$seed hard_fail=$condition_id: unsupported hard-fail condition id")
-            end
-            false
-        end
-
-        is_triggered && push!(triggered, condition_id)
-    end
-
-    return triggered
-end
-
 function _seed_metric_summary(metric_rows::Vector{Dict{String, Any}})
     ok_rows = [row for row in metric_rows if get(row, "status", "") == "ok"]
     pass_count = count(row -> get(row, "pass", false) == true, ok_rows)
@@ -626,13 +565,23 @@ function _run_seed(seed::Int, runtime, metrics::Vector{Dict{String, Any}}, tier,
         cfg.strict && _collect_strict_errors!(strict_errors, seed, result)
     end
 
-    triggered_hard_fails = _evaluate_hard_fails(
+    hard_invariant_results = evaluate_hard_invariants(
         rows,
         hard_fail_conditions,
-        strict_errors;
+        strict_errors = strict_errors,
         strict = cfg.strict,
         seed = seed,
     )
+    triggered_hard_fails = String[
+        String(get(result, "condition_id", ""))
+        for result in hard_invariant_results
+        if get(result, "triggered", false) == true
+    ]
+    triggered_hard_invariants = String[
+        String(get(result, "invariant_id", ""))
+        for result in hard_invariant_results
+        if get(result, "triggered", false) == true
+    ]
 
     seed_summary = _seed_metric_summary(metric_rows)
 
@@ -643,6 +592,9 @@ function _run_seed(seed::Int, runtime, metrics::Vector{Dict{String, Any}}, tier,
         "end_date" => string(start_date + Month(n_steps - 1)),
         "hard_fail_triggered" => !isempty(triggered_hard_fails),
         "hard_fail_ids" => triggered_hard_fails,
+        "hard_invariant_triggered" => !isempty(triggered_hard_invariants),
+        "hard_invariant_ids" => triggered_hard_invariants,
+        "hard_invariant_results" => hard_invariant_results,
         "metrics" => metric_rows,
         "summary" => seed_summary,
     )
@@ -781,6 +733,8 @@ function _write_results_csv(path::String, seed_results::Vector{Dict{String, Any}
     headers = [
         "seed",
         "hard_fail_triggered",
+        "hard_invariant_triggered",
+        "hard_invariant_ids",
         "metric_id",
         "label",
         "severity",
@@ -800,11 +754,15 @@ function _write_results_csv(path::String, seed_results::Vector{Dict{String, Any}
         for seed_row in seed_results
             seed = get(seed_row, "seed", "")
             hard_fail = get(seed_row, "hard_fail_triggered", false)
+            hard_invariant = get(seed_row, "hard_invariant_triggered", false)
+            hard_invariant_ids = join((String(v) for v in get(seed_row, "hard_invariant_ids", Any[])), ",")
             metric_rows = get(seed_row, "metrics", Any[])
             for metric in metric_rows
                 row = [
                     _csv_escape(seed),
                     _csv_escape(hard_fail),
+                    _csv_escape(hard_invariant),
+                    _csv_escape(hard_invariant_ids),
                     _csv_escape(get(metric, "id", "")),
                     _csv_escape(get(metric, "label", "")),
                     _csv_escape(get(metric, "severity", "")),
@@ -857,8 +815,8 @@ function _write_summary_md(
     push!(lines, "")
 
     push!(lines, "## Per-Seed Results")
-    push!(lines, "| seed | metric_pass | metric_total | hard_fail | hard_fail_ids |")
-    push!(lines, "|---:|---:|---:|---|---|")
+    push!(lines, "| seed | metric_pass | metric_total | hard_fail | hard_fail_ids | hard_invariant_ids |")
+    push!(lines, "|---:|---:|---:|---|---|---|")
     for seed_row in seed_results
         seed = get(seed_row, "seed", "")
         summary = get(seed_row, "summary", Dict{String, Any}())
@@ -866,7 +824,8 @@ function _write_summary_md(
         total_metrics = get(summary, "metric_count", 0)
         hard_fail = get(seed_row, "hard_fail_triggered", false)
         hard_ids = join((String(v) for v in get(seed_row, "hard_fail_ids", Any[])), ", ")
-        push!(lines, "| $seed | $pass_count | $total_metrics | $(hard_fail ? "YES" : "NO") | $(isempty(hard_ids) ? "-" : hard_ids) |")
+        hard_invariant_ids = join((String(v) for v in get(seed_row, "hard_invariant_ids", Any[])), ", ")
+        push!(lines, "| $seed | $pass_count | $total_metrics | $(hard_fail ? "YES" : "NO") | $(isempty(hard_ids) ? "-" : hard_ids) | $(isempty(hard_invariant_ids) ? "-" : hard_invariant_ids) |")
     end
     push!(lines, "")
 
@@ -952,6 +911,11 @@ function run_gate(cfg::GateConfig)
             ),
             "critical_metric_ids" => collect(policy.critical_metric_ids),
             "hard_fail_condition_count" => length(policy.hard_fail_conditions),
+            "hard_invariant_ids" => unique(filter(x -> !isnothing(x), [
+                resolve_condition_to_invariant_id(Dict{String, Any}(string(k) => v for (k, v) in pairs(condition_raw)))
+                for condition_raw in policy.hard_fail_conditions
+                if condition_raw isa AbstractDict
+            ])),
         ),
         "verdict" => verdict,
         "strict_errors" => strict_errors,

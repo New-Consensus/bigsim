@@ -314,3 +314,52 @@
   linked_rule_ids:
     - "rule.fed.bank_recap_failure_handling"
     - "rule.credit.loan_servicing_pressure"
+
+- id: "inv.hard_invariant.labor_state_possible"
+  scope: "step"
+  severity: "P0"
+  expression_description: "Hard gate: U3 unemployment must remain within feasible [0,35] percent bounds at every step."
+  test_path: "test/test_hard_invariant_contract.jl::test_hard_invariant_labor_state_possible"
+  tolerance: 0.0
+  failure_message: "Hard invariant violated: U3 unemployment entered impossible range (<0 or >35)."
+  linked_entity_ids:
+    - "entity.household.worker_household"
+  linked_flow_ids:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
+  linked_rule_ids:
+    - "rule.backbone.wage_labor_phase"
+    - "rule.labor.participation_transitions"
+
+- id: "inv.hard_invariant.participation_state_possible"
+  scope: "step"
+  severity: "P0"
+  expression_description: "Hard gate: labor-force participation must remain within feasible [40,85] percent bounds at every step."
+  test_path: "test/test_hard_invariant_contract.jl::test_hard_invariant_participation_state_possible"
+  tolerance: 0.0
+  failure_message: "Hard invariant violated: labor-force participation entered impossible range (<40 or >85)."
+  linked_entity_ids:
+    - "entity.household.worker_household"
+  linked_flow_ids:
+    - "flow.private_firm_to_household.wage"
+    - "flow.contractor_firm_to_household.wage"
+  linked_rule_ids:
+    - "rule.backbone.wage_labor_phase"
+    - "rule.labor.participation_transitions"
+
+- id: "inv.hard_invariant.debt_explosion_absent"
+  scope: "run"
+  severity: "P0"
+  expression_description: "Hard gate: government debt-to-GDP ratio must not exceed 2.0 for any sustained 12-month interval."
+  test_path: "test/test_hard_invariant_contract.jl::test_hard_invariant_debt_explosion_absent"
+  tolerance: 0.0
+  failure_message: "Hard invariant violated: sustained debt-to-GDP explosion detected (ratio > 2.0 for >=12 months)."
+  linked_entity_ids:
+    - "entity.government.fiscal_authority"
+  linked_flow_ids:
+    - "flow.household_to_government.income_tax"
+    - "flow.private_firm_to_government.corporate_tax"
+    - "flow.government_to_household.transfer"
+  linked_rule_ids:
+    - "rule.backbone.stabilizer_accounting_phase"
+    - "rule.fiscal.government_flow_allocation"

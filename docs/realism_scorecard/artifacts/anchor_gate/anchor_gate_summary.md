@@ -1,6 +1,6 @@
 # Anchor Gate Summary
 
-Generated: 2026-02-23T01:43:26Z
+Generated: 2026-02-23T04:07:14Z
 
 ## Configuration
 - Tier: `calibration`
@@ -18,13 +18,13 @@ Generated: 2026-02-23T01:43:26Z
 - Strict errors: `0`
 
 ## Per-Seed Results
-| seed | metric_pass | metric_total | hard_fail | hard_fail_ids |
-|---:|---:|---:|---|---|
-| 42 | 0 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
-| 123 | 2 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
-| 456 | 1 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
-| 789 | 1 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
-| 101112 | 2 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion |
+| seed | metric_pass | metric_total | hard_fail | hard_fail_ids | hard_invariant_ids |
+|---:|---:|---:|---|---|---|
+| 42 | 0 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion | inv.hard_invariant.labor_state_possible, inv.hard_invariant.participation_state_possible, inv.hard_invariant.debt_explosion_absent |
+| 123 | 2 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion | inv.hard_invariant.labor_state_possible, inv.hard_invariant.participation_state_possible, inv.hard_invariant.debt_explosion_absent |
+| 456 | 1 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion | inv.hard_invariant.labor_state_possible, inv.hard_invariant.participation_state_possible, inv.hard_invariant.debt_explosion_absent |
+| 789 | 1 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion | inv.hard_invariant.labor_state_possible, inv.hard_invariant.participation_state_possible, inv.hard_invariant.debt_explosion_absent |
+| 101112 | 2 | 12 | YES | labor_state_impossible, participation_state_impossible, debt_explosion | inv.hard_invariant.labor_state_possible, inv.hard_invariant.participation_state_possible, inv.hard_invariant.debt_explosion_absent |
 
 ## Metric Pass Fractions
 | metric_id | severity | critical | pass_count | seed_count | pass_fraction | required | threshold_passed |

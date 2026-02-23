@@ -69,11 +69,14 @@ escalation_policy:
 
 hard_fail_conditions:
   - id: labor_state_impossible
+    invariant_id: inv.hard_invariant.labor_state_possible
     condition: "unemployment_u3_percent < 0 or unemployment_u3_percent > 35"
     rationale: "Prevents impossible labor market states."
   - id: participation_state_impossible
+    invariant_id: inv.hard_invariant.participation_state_possible
     condition: "labor_force_participation_percent < 40 or labor_force_participation_percent > 85"
     rationale: "Prevents impossible participation states."
   - id: debt_explosion
+    invariant_id: inv.hard_invariant.debt_explosion_absent
     condition: "government_debt_to_gdp_ratio > 2.0 for any sustained 12-month period"
     rationale: "Treats explosive debt paths as structural fail regardless of pass fraction."

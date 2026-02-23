@@ -15,6 +15,9 @@ using JSON3
 using Statistics
 using YAML
 
+include(joinpath(@__DIR__, "hard_invariant_contract.jl"))
+using .HardInvariantContract
+
 const ROOT_DIR = normpath(joinpath(@__DIR__, "..", ".."))
 const DEFAULT_SOURCE_MAP = joinpath(ROOT_DIR, "docs", "realism_scorecard", "data", "source_map.yaml")
 const DEFAULT_ANCHOR_METRICS = joinpath(ROOT_DIR, "docs", "realism_scorecard", "data", "anchor_metrics.yaml")
@@ -385,10 +388,43 @@ function _evaluate_set(metric_root::Dict{String, Any}, source_meta::Dict{String,
     return out
 end
 
+function _build_hard_invariant_surface()::Dict{String, Any}
+    hard_fail_conditions = load_seed_policy_hard_fail_conditions()
+    contract_rows = Dict{String, Any}[]
+    for condition_raw in hard_fail_conditions
+        condition_raw isa AbstractDict || continue
+        condition = Dict{String, Any}(string(k) => v for (k, v) in pairs(condition_raw))
+        invariant_id = resolve_condition_to_invariant_id(condition)
+        isnothing(invariant_id) && continue
+        spec = get(HARD_INVARIANT_SPECS, invariant_id, nothing)
+        push!(contract_rows, Dict(
+            "invariant_id" => invariant_id,
+            "condition_id" => String(get(condition, "id", get(spec, :condition_id, ""))),
+            "label" => String(get(condition, "label", "")),
+            "severity" => String(get(condition, "severity", "")),
+            "status" => "not_evaluated_in_snapshot",
+            "triggered" => nothing,
+            "pass" => nothing,
+        ))
+    end
+
+    sort!(contract_rows, by = row -> String(get(row, "invariant_id", "")))
+
+    return Dict(
+        "status" => "not_evaluated_in_snapshot",
+        "contract_source" => "docs/realism_scorecard/data/seed_batch_policy.yaml",
+        "registry_source" => "docs/registry/data/invariants.yaml",
+        "invariant_count" => length(contract_rows),
+        "invariant_ids" => [String(get(row, "invariant_id", "")) for row in contract_rows],
+        "results" => contract_rows,
+    )
+end
+
 function run_snapshot(cfg::SnapshotConfig)
     source_meta = _load_source_map(cfg.source_map)
     anchor_root = _load_yaml(cfg.anchor_metrics)
     path_root = _load_yaml(cfg.path_metrics)
+    hard_invariants = _build_hard_invariant_surface()
 
     anchor_results = _evaluate_set(anchor_root, source_meta, cfg.input_dir)
     path_results = _evaluate_set(path_root, source_meta, cfg.input_dir)
@@ -401,12 +437,14 @@ function run_snapshot(cfg::SnapshotConfig)
     write(anchor_path, JSON3.write(Dict(
         "generated_at" => string(now(UTC)),
         "contract" => get(anchor_root, "contract_name", "anchor_contract"),
+        "hard_invariants" => hard_invariants,
         "results" => anchor_results,
     )))
 
     write(path_path, JSON3.write(Dict(
         "generated_at" => string(now(UTC)),
         "contract" => get(path_root, "contract_name", "path_contract"),
+        "hard_invariants" => hard_invariants,
         "results" => path_results,
     )))
 
@@ -416,6 +454,8 @@ function run_snapshot(cfg::SnapshotConfig)
         "anchor_result_count" => length(anchor_results),
         "path_result_count" => length(path_results),
         "failure_count" => failures,
+        "hard_invariant_count" => get(hard_invariants, "invariant_count", 0),
+        "hard_invariant_status" => get(hard_invariants, "status", "unknown"),
         "anchor_snapshot_path" => anchor_path,
         "path_snapshot_path" => path_path,
     )

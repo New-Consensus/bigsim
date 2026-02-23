@@ -1,0 +1,153 @@
+# Phase 1 Notes — Hard-Invariant Contract Unification
+
+Date: 2026-02-23
+Phase: 1
+Scope: Deep-read + baseline capture (no implementation edits)
+
+## Baseline Runs
+
+- `julia --project=. test/test_registry_invariants.jl`
+  - Result: `23/23` pass.
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+  - Result: `FAIL`.
+  - Artifact timestamp: `2026-02-23T02:12:41.832`.
+  - Hard-fail seeds: `5/5`.
+  - Hard-fail IDs on every seed: `labor_state_impossible`, `participation_state_impossible`, `debt_explosion`.
+  - Critical metric failures: `3`; non-critical metric failures: `8`; strict errors: `0`.
+
+## Where Invariants Exist Today
+
+### 1) Registry invariant suite (authoritative IDs + executable tests)
+
+- Registry rows live in `docs/registry/data/invariants.yaml` (18 invariant IDs).
+- Executable coverage lives in `test/test_registry_invariants.jl`.
+- The test file validates that expected invariant IDs are present in YAML and then runs executable checks.
+- Coverage is broad but currently includes many "consistency/bounds" checks, not a dedicated hard-invariant contract surface for anchor/path gate artifacts.
+
+Observed executable invariant families:
+- Fiscal channel reconciliation + debt recurrence + stabilizer bounds.
+- Labor participation identity and U3/U6 consistency.
+- Housing bounds and mortgage sync.
+- Firm sector-count consistency and inventory non-negativity.
+- Credit multiplier, loan sync, bank balance-sheet identity.
+- Checkpoint determinism/warmup behavior.
+
+### 2) Anchor hard-fail conditions (separate policy + separate evaluator)
+
+- Definitions live in `docs/realism_scorecard/data/seed_batch_policy.yaml` under `hard_fail_conditions`.
+- Execution lives in `scripts/realism_scorecard/evaluate_anchor_gate.jl` via local functions:
+  - `_hard_fail_labor_state_impossible`
+  - `_hard_fail_participation_state_impossible`
+  - `_hard_fail_debt_explosion`
+- These are not referenced by invariant IDs in registry and are not executed through `test/test_registry_invariants.jl`.
+
+## Overlap, Gaps, and Ambiguity
+
+### Overlap
+
+- Labor hard-fails and registry labor invariants both target labor feasibility/consistency, but at different thresholds and in different execution paths.
+- Debt hard-fail (`debt_explosion`) overlaps with fiscal/debt recurrence intent but is not represented as a registry invariant row/test path.
+
+### Gaps
+
+- No single executable surface evaluates hard invariants and is reused by both registry tests and anchor gate.
+- Anchor artifacts report hard-fail IDs but do not include registry invariant execution status.
+- No current path-gate evaluator script exists that records hard-invariant status; path contract exists as YAML/docs but not a dedicated gate script.
+- Long-term hard invariants called out in plan (money conservation, labor conservation, goods market clearing, flow-of-funds consistency) are not yet represented as unified executable contract IDs.
+
+### Ambiguity / Failure Mode
+
+- Current state allows simultaneous results: registry invariants green (`23/23`) while anchor hard-fail seeds are `5/5`.
+- This creates governance ambiguity: two "invariant-like" systems can disagree without a single canonical authority for hard-invariant status.
+
+## Hard-Fail Detection Location vs Conservation Checks
+
+- Hard-fail detection today is embedded inside anchor gate evaluator (`evaluate_anchor_gate.jl`), driven by seed policy YAML condition IDs.
+- Conservation/consistency checks today are housed in registry invariant test suite (`test/test_registry_invariants.jl`) + registry metadata (`invariants.yaml`).
+- There is no shared contract object/module that both systems consume.
+
+## Initial Design Direction (for implementation plan)
+
+1. Define hard-invariant contract rows in registry (`docs/registry/data/invariants.yaml`) with stable invariant IDs and severity P0.
+2. Create one evaluator module (shared script/module) that resolves hard-invariant IDs to executable predicates.
+3. Replace anchor-local hard-fail function dispatch with the shared evaluator.
+4. Emit hard-invariant status payloads in anchor artifacts using invariant IDs (not ad-hoc condition-only IDs).
+5. Add hard-invariant status payload to scorecard snapshot artifacts so path-side artifacts also carry invariant status even before a dedicated path gate script exists.
+6. Add test coverage that guarantees seed policy hard-fail entries map to registry invariant IDs and shared evaluator support.
+
+
+## Implementation Iteration 1 Outcomes
+
+### Implemented
+
+- Added shared contract evaluator module: `scripts/realism_scorecard/hard_invariant_contract.jl`.
+  - Canonical hard-invariant IDs:
+    - `inv.hard_invariant.labor_state_possible`
+    - `inv.hard_invariant.participation_state_possible`
+    - `inv.hard_invariant.debt_explosion_absent`
+  - Added compatibility mapping from legacy anchor condition IDs.
+
+- Refactored anchor gate to consume shared evaluator:
+  - Removed local hard-fail predicate implementations from `scripts/realism_scorecard/evaluate_anchor_gate.jl`.
+  - Added artifact fields:
+    - `seed_results[].hard_invariant_triggered`
+    - `seed_results[].hard_invariant_ids`
+    - `seed_results[].hard_invariant_results`
+  - Preserved legacy fields for compatibility:
+    - `hard_fail_triggered`
+    - `hard_fail_ids`
+
+- Added registry contract rows for hard invariants in `docs/registry/data/invariants.yaml`.
+
+- Added explicit mapping in seed policy:
+  - `docs/realism_scorecard/data/seed_batch_policy.yaml` now includes `invariant_id` for each hard-fail condition.
+
+- Added/expanded tests:
+  - New test file: `test/test_hard_invariant_contract.jl`.
+  - Extended `test/test_registry_invariants.jl` with alignment assertions between seed policy, registry invariant IDs, and evaluator support.
+
+### Post-Change Validation
+
+- `julia --project=. scripts/registry/validate_registries.jl --strict-data`: pass.
+- `julia --project=. test/test_registry_invariants.jl`: pass (`36/36`).
+- `julia --project=. test/test_hard_invariant_contract.jl`: pass (`6/6`).
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: pass execution; verdict remains `FAIL` with `5/5` hard-fail seeds.
+  - New artifact contract includes both legacy hard-fail IDs and canonical hard-invariant IDs.
+
+### Required Set (AGENTS.md) Status
+
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: pass (execution completes).
+- `julia --project=. test/test_runtime_parameters.jl`: pass (`18/18`).
+- `julia --project=. test/test_baseline_regression.jl`: **fails** on Year-40 unemployment lower-bound checks (existing baseline issue in current workspace state).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass (up to date).
+
+## Implementation Iteration 2 Outcomes
+
+### Implemented
+
+- Added hard-invariant contract surface to scorecard snapshots:
+  - `scripts/realism_scorecard/build_scorecard_snapshot.jl` now includes `hard_invariants` in both `anchor_snapshot.json` and `path_snapshot.json`.
+  - Surface includes:
+    - Canonical contract IDs (`invariant_ids`)
+    - Legacy condition linkage (`condition_id`)
+    - Explicit snapshot status metadata (`status = not_evaluated_in_snapshot`, `pass = null`, `triggered = null`)
+    - Contract/registry source pointers
+  - Summary artifact now includes:
+    - `hard_invariant_count`
+    - `hard_invariant_status`
+
+### Validation (Iteration 2)
+
+- `julia --project=. test/test_registry_invariants.jl`: pass (`36/36`).
+- `julia --project=. test/test_hard_invariant_contract.jl`: pass (`6/6`).
+- `julia --project=. scripts/realism_scorecard/build_scorecard_snapshot.jl --strict`: pass.
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: execution pass, verdict `FAIL`; hard-fail seeds remain `5/5` (expected given current macro calibration).
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`: pass.
+- `julia --project=. test/test_runtime_parameters.jl`: pass (`18/18`).
+- `julia --project=. test/test_baseline_regression.jl`: fails existing unemployment lower-bound checks (`u3=0.0132`, trailing average `0.0097`).
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`: pass.
+
+### Observations
+
+- Hard-invariant contract identity is now present across both anchor and path artifact surfaces.
+- The hard-invariant failures in strict anchor gate are unchanged in substance; Phase 1 unifies contract/execution surfaces but does not retune macro behavior.

@@ -33,8 +33,11 @@ The following metric IDs are hard-gated:
 These conditions trigger immediate `FAIL` regardless of pass fraction:
 
 1. `labor_state_impossible`: unemployment U-3 `< 0` or `> 35`.
+   - Registry invariant: `inv.hard_invariant.labor_state_possible`
 2. `participation_state_impossible`: labor force participation `< 40` or `> 85`.
+   - Registry invariant: `inv.hard_invariant.participation_state_possible`
 3. `debt_explosion`: debt-to-GDP ratio `> 2.0` for any sustained 12-month period.
+   - Registry invariant: `inv.hard_invariant.debt_explosion_absent`
 
 ## Verdict Logic
 

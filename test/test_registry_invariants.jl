@@ -3,14 +3,18 @@
 
 using Test
 using YAML
+using Dates
 
 include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
 using .EconSim
+include(joinpath(@__DIR__, "..", "scripts", "realism_scorecard", "hard_invariant_contract.jl"))
+using .HardInvariantContract
 
 include(joinpath(@__DIR__, "..", "scripts", "registry", "validate_registries.jl"))
 using .RegistryValidator
 
 const INVARIANTS_PATH = joinpath(@__DIR__, "..", "docs", "registry", "data", "invariants.yaml")
+const SEED_POLICY_PATH = joinpath(@__DIR__, "..", "docs", "realism_scorecard", "data", "seed_batch_policy.yaml")
 
 function load_invariant_ids(path::AbstractString)
     rows = YAML.load_file(path)
@@ -273,6 +277,16 @@ end
         )
 
         @test length(history) == 24
+        rows = [(date = Date(1986, 1, 1) + Month(idx - 1), metrics = metrics) for (idx, metrics) in enumerate(history)]
+
+        hard_fail_conditions = load_seed_policy_hard_fail_conditions(SEED_POLICY_PATH)
+        hard_invariant_results = evaluate_hard_invariants(rows, hard_fail_conditions)
+        resolved_ids = Set(String(get(row, "invariant_id", "")) for row in hard_invariant_results)
+        expected_hard_ids = supported_hard_invariant_ids()
+
+        @test resolved_ids == expected_hard_ids
+        @test all(haskey(row, "pass") for row in hard_invariant_results)
+        @test all(haskey(row, "triggered") for row in hard_invariant_results)
 
         ok_flow, flow_idx, flow_expected, flow_actual = test_gov_spending_flow_reconciliation(history)
         @test ok_flow
@@ -388,6 +402,28 @@ end
         if !ok_bank_identity
             @info "Credit bank balance-sheet identity failure" bank_identity_idx bank_assets bank_rhs
         end
+    end
+
+    @testset "Hard-invariant contract IDs are registry-backed" begin
+        hard_fail_conditions = load_seed_policy_hard_fail_conditions(SEED_POLICY_PATH)
+        invariant_ids = load_registry_invariant_ids(INVARIANTS_PATH)
+        supported_ids = supported_hard_invariant_ids()
+
+        condition_ids = String[]
+        for condition_raw in hard_fail_conditions
+            condition_raw isa AbstractDict || continue
+            condition = Dict{String, Any}(string(k) => v for (k, v) in pairs(condition_raw))
+            condition_id = String(get(condition, "id", ""))
+            isempty(condition_id) && continue
+            push!(condition_ids, condition_id)
+
+            resolved_id = resolve_condition_to_invariant_id(condition)
+            @test !isnothing(resolved_id)
+            @test resolved_id in invariant_ids
+            @test resolved_id in supported_ids
+        end
+
+        @test Set(condition_ids) == Set(["labor_state_impossible", "participation_state_impossible", "debt_explosion"])
     end
 
     @testset "Checkpoint resume/replay invariants" begin
