@@ -31,15 +31,15 @@ and labor force participation rate (LFPR).
 """
 @kwdef struct LaborForceParams
     init_caregiver_rate::Float64 = 0.07        # 7% start as caregivers
-    init_discouraged_rate::Float64 = 0.03      # 3% start as discouraged
-    employed_to_caregiver::Float64 = 0.001     # 0.1% monthly (income-neutral!)
-    caregiver_to_unemployed::Float64 = 0.012   # Legacy name; implemented as caregiver->employed participation re-entry
-    unemployed_to_discouraged_base::Float64 = 0.04   # 4% monthly base rate (any unemployed person can become discouraged)
-    unemployed_to_discouraged_6mo::Float64 = 0.05   # 5% monthly after 6mo unemployed
-    unemployed_to_discouraged_12mo::Float64 = 0.10  # 10% monthly after 12mo
-    discouraged_to_unemployed_base::Float64 = 0.01   # 1% monthly in normal times (slow re-entry)
-    discouraged_to_unemployed_boom::Float64 = 0.03   # 3% monthly when unemp < 4% (jobs plentiful)
-    discouraged_to_unemployed_random::Float64 = 0.005 # 0.5% monthly (rare spontaneous re-entry)
+    init_discouraged_rate::Float64 = 0.0025   # 0.25% start as discouraged (realistic ~2000s normal)
+    employed_to_caregiver::Float64 = 0.005     # 0.5% monthly (adjusted up from 0.001 to match ~6% annual caregiver quit rate per survey data)
+    caregiver_to_unemployed::Float64 = 0.025   # 2.5% monthly (caregiver->employed participation re-entry); was 0.012 (too low vs 4-5yr avg spell)
+    unemployed_to_discouraged_base::Float64 = 0.025   # 2.5% monthly base rate (any unemployed person can become discouraged)
+    unemployed_to_discouraged_6mo::Float64 = 0.04   # 4% monthly after 6mo unemployed
+    unemployed_to_discouraged_12mo::Float64 = 0.08  # 8% monthly after 12mo
+    discouraged_to_unemployed_base::Float64 = 0.015   # 1.5% monthly in normal times (slightly higher than 1% - discouraged workers are more job-ready than avg NILF)
+    discouraged_to_unemployed_boom::Float64 = 0.05   # 5% monthly when unemp < 4% (jobs plentiful - strong pull back to labor force)
+    discouraged_to_unemployed_random::Float64 = 0.005 # 0.5% monthly (rare spontaneous re-entry - life circumstances)
 
     # Phase 3: Feasibility guardrails for labor-state transitions.
     # These are soft control bands (not hard metric contracts) to prevent
@@ -52,7 +52,7 @@ and labor force participation rate (LFPR).
     feasibility_feedback_gain::Float64 = 8.0     # Higher = faster transition dampening near band edges
 
     # Layoff mechanics (extracted from labor_market.jl)
-    max_layoff_rate::Float64 = 0.02            # Max fraction of workforce laid off per period
+    max_layoff_rate::Float64 = 0.015          # Max fraction of workforce laid off per period (1.5% - more realistic vs 2% historical max)
     contractor_layoff_dampening::Float64 = 0.70 # Govt contractors fire at this fraction of max rate
 end
 
@@ -316,7 +316,7 @@ Parameters controlling wage dynamics and labor market adjustment.
 """
 @kwdef struct WageParams
     base_wage::Float64 = 2075.0    # 1986 median monthly household income (matches EconomyParams)
-    min_wage::Float64 = 558.0     # 1986 federal minimum wage ($3.35/hr × 167 hrs/mo)
+    min_wage::Float64 = 559.45    # 1986 federal minimum wage ($3.35/hr × 167 hrs/mo)
     wage_adjustment_speed::Float64 = 0.02   # Moderate adjustment (reduced from 0.03 to prevent wage-price spiral at scale)
     max_wage_increase::Float64 = 0.003      # Max 0.3% monthly = ~3.6% annual cap (sustainable with ~2% inflation + 1.5% productivity)
     max_wage_decrease::Float64 = 0.005      # Max 0.5% monthly decline (asymmetric: wages stickier upward, cut faster when needed)
