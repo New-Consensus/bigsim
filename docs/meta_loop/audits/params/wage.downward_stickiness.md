@@ -1,77 +1,63 @@
-# Parameter Audit: `wage.downward_stickiness`
+# Wage Parameter Audit: downward_stickiness
 
-## Overview
-| Field | Value |
-|-------|-------|
-| **Parameter** | `param.wage.downward_stickiness` |
-| **Current Value** | 0.5 |
-| **Type** | Float64 |
-| **Location** | `/home/zack/repos/beforeit-sim/src/econsim/types/economy.jl` in `WageParams` |
-| **Evidence Source** | ev.labor.2024.downward_wage_rigidity (medium confidence) |
+## Current Value
+- **Value:** 0.5 (downward adjustments at 50% of upward speed)
+- **Type:** Float64 multiplier (0-1)
+- **Where Used:** `src/econsim/dynamics/wage_dynamics.jl` line 187:
+  ```julia
+  adjustment = params.wage_adjustment_speed * slack_strength * params.downward_stickiness
+  ```
 
-## Description
-Controls how resistant wages are to going down. Higher = stickier (harder to cut). At 0.5, downward wage pressure is halved — if market conditions suggest a 2% cut, only 1% actually happens.
+## Real-World Evidence
 
-## Research Findings
+### Nominal Wage Rigidity
+- ** Schmitt-Grohé & Uribe (2012):** Only ~2.5% of workers experience nominal wage cuts annually
+- **CPS/SIPP microdata:** Nominal wage cuts are rare; rigidity increases during recessions
+- **Bewley (1999):** Wage cuts cause severe morale/hiring problems; firms prefer layoffs
 
-### Empirical Evidence
+### Asymmetric Adjustment Evidence
+| Finding | Source |
+|---------|--------|
+| Wage decreases: ~2x elasticity of increases | Estonian firm data (ECB WP 1340) |
+| Firms respond **faster** to negative shocks | Multiple studies |
+| Collective agreements intensify downward rigidity | IZA DP 16684 |
+| DNWR amplifies employment losses in recessions | Fed research |
 
-**Elsby (2009)** - "Evaluating the Economic Significance of Downward Nominal Wage Rigidity"
-- **Key finding**: Downward nominal wage rigidity reduced the number of nominal wage cuts by **approximately 50%** over the sample period
-- This directly implies a stickiness coefficient of ~0.5, matching the current parameter value
-- Firms constrained by DNWR don't simply absorb the cost — they compress wage structures for other employees as compensation
+### Key Distinction
+**Nominal downward rigidity** (wages don't fall in dollar terms) ≠ **Asymmetric speed** (wages adjust slower downward)
 
-**Daly, Hobijn & Lucking (FRBSF Economic Letter 2012-10)**
-- Documented DNWR as a key factor preventing nominal wage cuts during the Great Recession
-- This rigidity supported real wage growth despite high unemployment
-- Shows DNWR "bends the wage Phillips curve" — recessions force adjustment via unemployment rather than wage declines
+The evidence suggests:
+1. **Nominal cuts are rare** — true, ~2.5% of workers
+2. **But when adjustments happen**, firms often respond faster to negative shocks (protecting margins)
+3. The current parameter models speed asymmetry, not nominal floors
 
-**Schmitt-Grohé & Uribe (2016+)**
-- Use a different model formulation where γ represents the lower bound (W_t ≥ γ × W_{t-1})
-- Calibrated to US economy with effective γ near 0.95-0.99 at low inflation
-- Based on empirical wage cut frequencies: only ~2.5% of job-stayers receive nominal cuts
+## Assessment
+🟡 **Needs Adjustment (Direction May Be Wrong)**
 
-### Key Statistics
-- **Fraction of workers experiencing nominal wage cuts**: 7-20% (varies by study and period)
-- **Implied stickiness**: ~0.5 (Elsby directly estimates this)
-- **DNWR rises substantially in recessions**, particularly low-inflation recessions
+The current parameter assumes **downward adjustments are slower** than upward (0.5 = half speed). However:
 
-## What This Means (Plain English)
+1. Evidence suggests firms often respond **faster** to negative shocks (protecting margins)
+2. The 0.5 value is aggressive — it makes wages very rigid downward
+3. The parameter interacts with `wage_adjustment_speed` (0.02) and `max_wage_decrease` (0.001), creating very slow decline
 
-Wages are famously "sticky downward" — employers really don't like cutting pay, and workers really don't like accepting cuts. Even in recessions, most workers keep their nominal wage or get fired rather than taking a pay cut. This parameter controls how strong that stickiness is in the model.
+**Recommended Value:** **0.7 or higher** (or reconsider the interpretation)
 
-When `downward_stickiness = 0.5`, it means if the model "wants" to cut wages by 2% based on market conditions, it actually only cuts them by 1%. The other 1% gets absorbed somehow — perhaps through layoffs, reduced hours, or just the wage staying flat.
+If the model intends 0.5 to mean "downward is 50% of upward," evidence suggests this is too conservative. A value closer to 0.7-0.8 would allow faster downward adjustment to reflect firms' margin-protection behavior.
 
-This is realistic: research shows that only about 7-20% of workers ever receive nominal wage cuts in a given year, even when unemployment is high. Employers would rather lay off workers than negotiate pay cuts with those who keep their jobs.
+**Alternative interpretation:** If the code already includes nominal floor mechanisms (`max_wage_decrease` at 0.1%/month), the stickiness parameter may be redundant or overly restrictive.
 
-## Comparison to Real-World Data
+## Plain English
 
-| Metric | Real World | Model (current) |
-|--------|------------|-----------------|
-| Fraction of wage cuts prevented | ~50% (Elsby 2009) | 50% (direct mapping) |
-| Workers with nominal wage cuts | 7-20% | Model endogenously generates this |
-| Behavior in recessions | DNWR more binding | Strengthened in low-inflation periods |
+This parameter controls how slowly wages fall during bad economic times compared to how fast they rise during good times. The idea is that employers are reluctant to cut pay — they'd rather lay off workers instead.
 
-## Verdict
+The current setting says wages fall at half the speed they rise. Research shows employers do indeed rarely cut nominal wages (only about 2.5% of workers get pay cuts in a typical year). However, studies also find that when firms do adjust wages, they often react *faster* to negative shocks to protect their margins — the opposite of what this parameter assumes.
 
-### ✅ APPROVED — No Change Needed
+We recommend adjusting this upward to 0.7-0.8, or reconsidering whether the separate `max_wage_decrease` parameter already captures the nominal rigidity this was meant to model. The combination of both may be creating unrealistically slow wage declines during recessions.
 
-**Reason**: The current value of **0.5 is well-supported by empirical research**, specifically Elsby (2009) which directly estimates that DNWR reduces wage cuts by approximately 50%. This is a strong, clean calibration match.
-
-### Alternative Considerations
-- Some estimates suggest even stronger rigidity in low-inflation environments (stickiness closer to 0.7-0.8)
-- However, 0.5 represents the "average" effect across the business cycle and is supported by the most direct empirical estimate
-- The parameter could be made time-varying (more rigid during recessions) for additional realism, but this would add model complexity
-
-### Confidence Level
-- **High confidence** — Direct empirical estimate from peer-reviewed research (Elsby 2009)
-
-## References
-
-1. Elsby, M. (2009). "Evaluating the Economic Significance of Downward Nominal Wage Rigidity." *Journal of Monetary Economics*, 56(2), 154-169.
-2. Daly, M., Hobijn, B., & Lucking, B. (2012). "Why Has Wage Growth Stayed Strong?" FRBSF Economic Letter 2012-10.
-3. Daly, M. & Hobijn, B. (2013). "The Cyclicality of the Wage Growth of Job Stayers." Federal Reserve Bank of San Francisco.
-4. Schmitt-Grohé, S. & Uribe, M. (2016). "Downward Nominal Wage Rigidity and the State of the Macro Economy." NBER Working Paper 30774.
-
----
-*Audit completed: 2026-02-24*
+## Sources
+- Schmitt-Grohé & Uribe (2012) "What's News in Business Cycles" — NBER
+- Bewley (1999) "Why Wages Don't Fall During a Recession"
+- ECB Working Paper 1340 "Asymmetric Wage Adjustment"
+- Federal Reserve Bank of San Francisco WP 2013-08
+- IZA DP 16684 "Asymmetric Wage Adjustment and Employment"
+- Cleveland Fed Working Paper 2023

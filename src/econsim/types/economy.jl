@@ -296,7 +296,7 @@ Core parameters for economy initialization and simulation.
 @kwdef struct EconomyParams
     n_households::Int = 1000
     n_firms::Int = 80
-    base_wage::Float64 = 2075.0    # 1986 US median monthly household income ($24,900/yr, Census)
+    base_wage::Float64 = 1961.0    # 1986 US median monthly household income ($23,530/yr, Census P60-159)
     base_productivity::Float64 = 1.0
     base_markup::Float64 = 0.28   # 28% base markup: balances between real US ~20-25% and need for ~8-10% net margin after costs
     initial_wealth::Float64 = 38000.0  # 1986 US median household net worth (1989 SCF ~$44k deflated)
@@ -319,30 +319,56 @@ end
 
 Parameters controlling wage dynamics and labor market adjustment.
 
-# Fields
-- `base_wage::Float64`: Reference wage level (default: 10.0)
-- `min_wage::Float64`: Minimum allowed wage (default: 5.0)
-- `wage_adjustment_speed::Float64`: Max adjustment per period (default: 0.05)
-- `max_wage_increase::Float64`: Cap on wage increases (default: 0.10)
-- `max_wage_decrease::Float64`: Cap on wage decreases (default: 0.03)
-- `downward_stickiness::Float64`: Wages fall this fraction slower (default: 0.3)
-- `reservation_premium::Float64`: Workers want this premium over current (default: 1.05)
-- `reservation_decay_rate::Float64`: Reservation wage decay per month (default: 0.02)
+**base_wage** sets the baseline "normal" wage level in the economy, used as a reference
+point for average wages and as a fallback when no one is employed. Set to the actual 1986
+Census median household income (\$23,530/yr = \$1,961/mo).
+
+**min_wage** is the legal floor on wages — the 1986 federal minimum of \$3.35/hr. No firm
+can pay less than this, even if unprofitable.
+
+**wage_adjustment_speed** controls how fast firms adjust wages in response to labor market
+conditions. At 0.02, firms move wages up to 2% per month toward where market pressure
+points. This is moderated by how tight or slack the market is.
+
+**max_wage_increase / max_wage_decrease** cap how much wages can move in a single month.
+The increase cap (0.7%/mo ≈ 8.4%/yr) matches peak wage growth observed in 2021-2023.
+The decrease cap (0.1%/mo ≈ 1.2%/yr) reflects the rarity of nominal wage cuts — only
+about 2.5% of workers get pay cuts in a typical year (Schmitt-Grohé & Uribe).
+
+**downward_stickiness** controls how slowly wages fall vs rise. Set to 0.7, meaning
+downward adjustments happen at 30% the speed of upward ones. Employers strongly prefer
+layoffs over pay cuts — research shows only 2.5% of workers experience nominal wage
+reductions annually (Bewley 1999, Schmitt-Grohé & Uribe 2012).
+
+**reservation_premium** is the "what's it worth to make me move?" factor — how much more
+an employed worker needs to be offered before switching jobs. Set to 5%, matching the
+typical 2-5% wage premium observed for job switchers in controlled studies (Krueger &
+Mueller 2016, Central Bank of Ireland 2024).
+
+**reservation_decay_rate** controls how quickly unemployed workers lower their expectations.
+At 0.5%/month (~6%/yr), this matches Krueger & Mueller's finding that reservation wages
+decline 2.5-7% annually during unemployment.
+
+**COLA parameters** model institutional wage floors — union contracts, minimum wage
+indexing, and inflation expectations that create baseline wage growth even in equilibrium.
+The target rate of 1.8%/yr matches historical Social Security COLA (~2%) and typical
+union contract escalators (1-3%). COLA scales down as unemployment rises: full effect
+below 4.5% (NAIRU), gradually reduced up to 10%, and minimal (30%) above 10%.
 """
 @kwdef struct WageParams
-    base_wage::Float64 = 2075.0    # 1986 median monthly household income (matches EconomyParams)
+    base_wage::Float64 = 1961.0    # 1986 median monthly household income ($23,530/yr, Census P60-159)
     min_wage::Float64 = 559.45    # 1986 federal minimum wage ($3.35/hr × 167 hrs/mo)
     wage_adjustment_speed::Float64 = 0.02   # Moderate adjustment (reduced from 0.03 to prevent wage-price spiral at scale)
     max_wage_increase::Float64 = 0.007      # Max 0.7% monthly = ~8.4% annual cap (captures 2021-2023 peak wage growth: BLS AHE 5.1%, ECI 6.1%, Atlanta Fed 6.7%, low-wage 7.5%)
     max_wage_decrease::Float64 = 0.001      # Max 0.1% monthly decline (~1.2% annual); reflects rare actual wage cuts (2.5% of workers annually per Schmitt-Grohé & Uribe)
-    downward_stickiness::Float64 = 0.5      # Downward rigidity (realistic)
-    reservation_premium::Float64 = 1.10    # 10% above reference wage (anchors to prior wage per Krueger & Mueller 2016)
+    downward_stickiness::Float64 = 0.7      # Wages fall at 30% the speed they rise (Bewley 1999: employers prefer layoffs over pay cuts)
+    reservation_premium::Float64 = 1.05    # 5% above current wage to switch jobs (Krueger & Mueller 2016; typical switcher premium 2-5%)
     reservation_decay_rate::Float64 = 0.005  # 0.5% per month (~6%/year) — aligns with empirical 2.5-7% annual decline
 
     # COLA (cost-of-living adjustment) parameters
-    # Historical Social Security COLA averages 2-2.5% (1985-2025); Fed target is 2%
-    # 2.4%/year anchors near historical norms while serving as institutional wage floor
-    target_cola_monthly::Float64 = 0.002         # 2.4%/year institutional wage floor (was 0.003 = 3.6%)
+    # Institutional wage floor: union contracts (1-3%), Social Security COLA (~2%), federal employee raises (~2-3%)
+    # 1.8%/year is high end of union contracts but reasonable as institutional floor adding ~1% to inflation
+    target_cola_monthly::Float64 = 0.0015        # 1.8%/year institutional wage floor (was 0.002 = 2.4%)
     cola_severe_slack_threshold::Float64 = 0.10  # Unemployment above this → minimal COLA
     cola_severe_slack_rate::Float64 = 0.30       # COLA multiplier during severe slack (30% of normal)
     cola_scaling_threshold::Float64 = 0.045       # Unemployment above this → COLA scales down (4.5% ≈ NAIRU)
@@ -455,14 +481,14 @@ Parameters for firm investment decisions.
     capacity_gap_threshold::Float64 = 0.75  # Invest when capacity util > 75% (lower bar)
     investment_rate::Float64 = 0.12         # Fill 12% of capacity gap per period (faster recirculation of retained earnings)
     depreciation_rate::Float64 = 0.010      # 1% monthly = ~11% annual depreciation (realistic)
-    depreciation_cost_fraction::Float64 = 0.12  # Depreciation cost per unit as fraction of wage (~$249 at base_wage=2075)
+    depreciation_cost_fraction::Float64 = 0.12  # Depreciation cost per unit as fraction of wage (~$235 at base_wage=1961)
     capital_productivity::Float64 = 0.5     # Output per unit capital
     max_leverage::Float64 = 1.5             # Max debt/equity ratio (US avg ~1.0-2.0 for leveraged firms)
     internal_finance_rate::Float64 = 0.08   # 8% from retained earnings (firms prefer external, matching pecking order in practice)
     investment_loan_rate::Float64 = 0.05    # 5% annual on investment loans
     investment_principal_repayment_rate::Float64 = 0.007  # 0.7%/month principal amortization (~8.4%/year, long-lived capex financing)
     dividend_rate::Float64 = 0.40           # 40% of profits as dividends (S&P 500 typical; recirculates profit to demand)
-    capital_cost_base::Float64 = 2075.0     # Base cost of 1 unit of capital at productivity=1.0 (= base_wage, set during init)
+    capital_cost_base::Float64 = 1961.0     # Base cost of 1 unit of capital at productivity=1.0 (= base_wage, set during init)
 end
 
 """

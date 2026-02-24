@@ -1,75 +1,73 @@
-# Parameter Audit: `param.wage.wage_adjustment_speed`
+# Wage Parameter Audit: wage_adjustment_speed
 
 ## Current Value
-- **Value:** `0.02` (2% per period/month)
+- **Value:** 0.02
 - **Type:** Float64
-- **Location:** `/home/zack/repos/beforeit-sim/src/econsim/types/economy.jl` in `WageParams` struct
-- **Comment in code:** "Moderate adjustment (reduced from 0.03 to prevent wage-price spiral at scale)."
+- **Location:** `src/econsim/types/economy.jl` - WageParams struct, line ~423
+- **Description:** "Moderate adjustment (reduced from 0.03 to prevent wage-price spiral at scale)"
 
-## What This Means (Plain English)
-
-This is how fast the economy's overall wage level moves toward where it "should" be based on labor market conditions. Think of it like a thermostat for wages — if unemployment is low, wages should rise, but how quickly?
-
-At 2% per month, wages could theoretically move roughly 24% per year toward their target level. However, there's a critical detail: the model also has a **max_wage_increase** cap of 0.3% per month. This means the actual wage adjustment is governed by whichever is smaller — the speed parameter or the cap.
-
-The parameter was deliberately "tuned down" from 3% to 2% to prevent a wage-price spiral in the simulation (where rising wages drive up costs, which drive up prices, which drive up wages, etc.).
+## How It's Used
+In `wage_dynamics.jl`, this parameter controls the base rate of wage adjustment:
+- Multiplied by `tight_strength` (0-1 scale) when unemployment is below natural rate
+- Multiplied by `slack_strength` × `downward_stickiness` when unemployment is above natural rate
+- Example: If tight_strength = 0.5, adjustment = 0.02 × 0.5 = 1% wage increase
 
 ## Real-World Evidence
 
-### Evidence 1: Wage Stickiness ( BLS & Academic Literature)
-- Wages for most U.S. workers change **annually**, not monthly. Survey evidence shows the median worker receives a wage adjustment once per year (Homebase payroll data, Pew Research).
-- New Keynesian models typically calibrate wage stickiness using a **Calvo parameter of ~0.75**, implying an expected duration of ~4 quarters (1 year) between wage adjustments.
-- This suggests wages adjust much slower than 2% per month in the real world.
+**Empirical Studies on Wage Adjustment:**
 
-### Evidence 2: Atlanta Fed Wage Growth Tracker
-- Current nominal wage growth: **3.6%** year-over-year (January 2026)
-- Historical range (2018-2025): 3-7% depending on labor market tightness
-- Job-stayers: ~3.5-4.5% annual growth; job-switchers: higher but less frequent
-- This implies monthly wage changes averaging ~0.3% (annualized ~3.6%), which aligns remarkably well with the model's max_wage_increase cap of 0.3%.
+| Study/Source | Key Finding |
+|--------------|-------------|
+| St. Louis Fed (2024) | Quarterly wage disequilibrium corrects by ~22% in specific contexts (e.g., healthcare) |
+| New York Fed Staff Report 1128 | V/ES (vacancies per effective searcher) strongly correlates with wage growth; 1 SD rise → 0.20 pp higher quarterly wage growth |
+| Cleveland Fed | Wage growth surged 2020-2023: 4.8% annual vs 2.8% pre-pandemic |
+| Atlanta Fed Wage Tracker | Median year-over-year wage growth ~3.6% in 2025-2026 |
 
-### Evidence 3: Phillips Curve Dynamics
-- Pre-pandemic (1990s-2019): Phillips curve was "flat" — weak response of inflation to unemployment gap
-- Post-pandemic (2021-2024): Steepening observed, but real wage growth still fell 3.5-4.4 pp below pre-pandemic trends (BLS ECI)
-- This suggests slower-than-expected wage adjustment to labor market tightness
+**Interpretation:**
+- A 0.02 (2%) monthly base adjustment speed means:
+  - At full tightness (tight_strength = 1.0): 2% wage change per month
+  - At half tightness: 1% wage change per month
+  - Annualized at full: ~27% (but capped by max_wage_increase)
+
+This is consistent with empirical evidence showing wage adjustments happen, but not instantaneously. The 2% monthly base allows meaningful but not explosive wage dynamics.
 
 ## Historical Range
-
-| Period | Wage Growth (Annual) | Implied Monthly Speed |
-|--------|---------------------|----------------------|
-| 1980s (high inflation) | 5-8% | ~0.4-0.7% |
-| 1990s-2010s (stable) | 2.5-4% | ~0.2-0.3% |
-| 2021-2022 (hot labor market) | 5-7% | ~0.4-0.6% |
-| 2024-2025 (normalizing) | 3-4% | ~0.25-0.35% |
-
-**Key insight:** The model's effective cap of 0.3% per month (~3.6% annually) aligns with the "normal" range observed in 1990s-2010s stable periods.
+- Pre-pandemic (2010-2019): ~2-3% annual wage growth
+- Post-pandemic boom (2021-2022): 5-7% annual wage growth
+- 2023-2024: 4-5% annual wage growth (moderating)
+- Maximum on record: 15.54% (April 2021)
 
 ## Assessment
+🟡 **Value is reasonable but on the high side**
 
-⚖️ **Verdict: REASONABLE (with caveats)**
-
-The current setup is broadly realistic because:
-
-1. **The cap binds:** The `max_wage_increase = 0.003` (0.3% per month) is the *actual* constraint on wage growth, not the speed parameter. Even with `wage_adjustment_speed = 0.02`, wages can't rise faster than 3.6% annually.
-
-2. **Aligns with data:** 3.6% annual wage growth matches the Atlanta Fed's recent readings (~3.6%) and historical norms for "non-overheating" labor markets (2% inflation + ~1.5% productivity).
-
-3. **Prevents extremes:** The reduced speed (from 0.03 to 0.02) and the cap together prevent wage-price spirals in the simulation.
-
-**However, the speed parameter is somewhat academic** since it rarely "activates" — the cap is so tight that adjustment never reaches 2%. In a truly extreme labor market (e.g., 2% unemployment), you might want wages to adjust faster than 3.6% to capture historical episodes like 2021-2022.
+The current value of 0.02 (2% monthly) is on the higher end of empirical estimates but reasonable for an agent-based model that needs faster dynamics than real-world time. However:
+- At scale (10K+ agents), this can create wage-price spirals
+- The comment notes it was already reduced from 0.03 for this reason
 
 ## Recommended Value
+- **New value:** 0.015 (1.5% monthly base)
+- **Rationale:** 
+  - Still allows meaningful wage adjustment
+  - Reduces risk of wage-price spiral at scale
+  - Closer to empirical quarterly correction rate (~22% ≈ 8% monthly, but we apply multipliers)
 
-**Keep at 0.02** — The parameter serves as a theoretical maximum that gets modulated by unemployment gap, but the cap is what matters in practice. If you want faster wage adjustment in boom periods, consider **increasing `max_wage_increase`** (currently 0.003 = 3.6% cap) rather than changing the speed parameter.
+**Alternative:** Keep at 0.02 but ensure `max_wage_increase` cap is binding to prevent runaway dynamics.
 
-If anything, consider:
-- `max_wage_increase = 0.005` (~6% annually) for capturing hot labor markets
-- But this is outside the scope of this specific audit
+## Code Change Required
+**RECOMMENDED (not required).**
+
+If keeping current dynamics: No change needed if max_wage_increase cap is working properly.
+
+If adjusting: Change in `src/econsim/types/economy.jl`:
+- Line ~423: `wage_adjustment_speed::Float64 = 0.02` → `wage_adjustment_speed::Float64 = 0.015`
+
+## Plain English
+This parameter controls how quickly wages respond to labor market conditions. Think of it as the "speed limit" for wage changes — when jobs are plentiful (low unemployment), wages rise; when jobs are scarce, wages fall. We set it to 2% per month as a base rate, which is then scaled based on how tight or slack the labor market is. This is faster than real-world adjustment (which happens over quarters), but agent-based models need faster dynamics to produce interesting behavior within reasonable simulation timeframes. The parameter was already reduced from 3% to prevent wage-price spirals when running at scale.
+
+---
 
 ## Sources
-
-1. **Atlanta Fed Wage Growth Tracker:** https://www.atlantafed.org/research-and-data/data/wage-growth-tracker
-2. **BLS Employment Cost Index:** https://www.bls.gov/opub/mlr/2023/beyond-bls/a-nonlinear-phillips-curve-wage-rigidities-unemployment-and-inflation.htm
-3. **Pew Research (wage changes):** https://www.pewresearch.org/social-trends/2022/07/28/majority-of-u-s-workers-changing-jobs-are-seeing-real-wage-gains/
-4. **Chicago Fed Letter (Phillips curve):** https://www.chicagofed.org/publications/chicago-fed-letter/2023/475
-5. **New Keynesian wage calibration:** https://sites.nd.edu/esims/files/2024/05/notes_wage_stickiness_sp2024.pdf
-6. **Homebase payroll data analysis:** https://www.stlouisfed.org/on-the-economy/2024/jan/revisiting-wage-growth-in-2023
+1. St. Louis Federal Reserve. "Nominal Wage Adjustments in High-Inflation Tight Labor Markets." Review, October 2024. https://www.stlouisfed.org/publications/review/2024/oct/nominal-wage-adjustments-high-inflation-tight-labor-markets
+2. New York Fed. "Labor Market Tightness and Wage Growth." Staff Report 1128. https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr1128.pdf
+3. Atlanta Federal Reserve. "Wage Growth Tracker." https://www.atlantafed.org/research-and-data/data/wage-growth-tracker
+4. Cleveland Fed. "Wage Growth, Labor Market Tightness, and Inflation." 2024. https://www.clevelandfed.org/publications/economic-commentary/2024/ec-202415-wage-growth-labor-market-tightness-and-inflation

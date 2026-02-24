@@ -1,93 +1,84 @@
-# Audit Report: `param.wage.max_wage_increase`
+# Wage Parameter Audit: max_wage_increase
 
-**Parameter:** `max_wage_increase` (WageParams)  
-**Current Value:** 0.003 (0.3% per month, ~3.6% annual cap)  
-**Location:** `/home/zack/repos/beforeit-sim/src/econsim/types/economy.jl`  
-**Date:** 2026-02-24  
-**Status:** ❌ TOO RESTRICTIVE — REQUIRES FIX
+## Current Value
+- **Value:** 0.007
+- **Type:** Float64
+- **Location:** `src/econsim/types/economy.jl` - WageParams struct, line ~424
+- **Description:** "Max 0.7% monthly = ~8.4% annual cap (captures 2021-2023 peak wage growth: BLS AHE 5.1%, ECI 6.1%, Atlanta Fed 6.7%, low-wage 7.5%)"
 
----
+## How It's Used
+In `wage_dynamics.jl`:
+- When tight labor market (unemployment < natural rate), wage adjustments are capped at this rate
+- Applied as: `adjustment = min(calculated_adjustment, params.max_wage_increase)`
+- Acts as a hard ceiling to prevent runaway wage growth
 
-## 1. Summary
+## Real-World Evidence
 
-The current cap of **3.6%/year** is unrealistically low and prevents the model from capturing wage dynamics during high-inflation periods (2021-2023). Real-world US wage growth peaked at **5-7.5%** depending on the measure and worker segment.
+| Period | Annual Wage Growth | Source |
+|--------|-------------------|--------|
+| 1986-2000 (pre-tech) | 2.5-4% | BLS |
+| 2000-2010 | 2-3% | BLS |
+| 2010-2019 | 2.5-3.5% | BLS AHE |
+| 2020 | -6.12% (COVID crash) | BEA |
+| 2021 | 15.54% (record peak) | BEA |
+| 2022 | 8-9% | BLS AHE |
+| 2023 | 5-6% | BLS |
+| 2024 | 4-5% | BLS |
+| 2025 | 3.6% | Atlanta Fed |
 
----
+**Historical Maximums:**
+- Peak annual: 15.54% (April 2021)
+- Typical boom (1999-2000): 4-5%
+- COVID recovery (2021-2022): 5-8%
 
-## 2. Evidence
+Sources:
+- BEA Wage Growth data: https://tradingeconomics.com/united-states/wage-growth
+- BLS Average Hourly Earnings: https://www.bls.gov/charts/usual-weekly-earnings/
+- Atlanta Fed Wage Tracker: https://www.atlantafed.org/research-and-data/data/wage-growth-tracker
 
-### BLS Average Hourly Earnings (AHE)
-| Year | YoY Wage Growth |
-|------|-----------------|
-| 2021 | ~4.8% |
-| 2022 | **5.1%** (peak) |
-| 2023 | ~4.0% |
+## Historical Range
+- Normal times: 2-4% annual
+- Tight labor market: 4-6% annual  
+- Extreme boom (2021): 8-15% annual
+- Recession: Negative (rare)
 
-*Source: BLS Employment Situation reports, Trading Economics*
+## Assessment
+🟡 **Current value is reasonable but may be restrictive during extreme booms**
 
-### BLS Employment Cost Index (ECI)
-- **Peak (2021-2022):** 6.1% YoY
+The current cap of 0.7% monthly = 8.4% annual:
+- ✅ Captures typical boom periods (4-6%)
+- ✅ Prevents runaway inflation
+- ⚠️ Would cap at 8.4% during extreme 2021-type boom (actual was 15.5%)
+- ⚠️ Comment cites sources showing 5.1-7.5% but caps at 8.4%
 
-*Source: BLS ECI releases*
+The comment already acknowledges the 2021-2023 peak data and appears to have set the cap intentionally at 8.4% rather than higher.
 
-### Atlanta Fed Wage Tracker
-- **Peak (July 2022):** 6.7% YoY
-- Lower-wage workers (bottom half): 7.0%+ in late 2022/early 2023
-- Lowest quartile: **7.5%** peak in 2022
+## Recommended Value
+- **New value:** 0.012 (1.2% monthly = ~15% annual) — if we want to capture historical extremes
+- **OR keep at 0.007** (8.4%) — if normal operation is the goal
 
-*Source: Federal Reserve Bank of Atlanta*
+**Rationale:** 
+- 8.4% annual cap is above normal booms but would truncate extreme historical periods
+- If the goal is to capture historical extremes, raise to ~15% annual (0.012 monthly)
+- If "normal" economy behavior is the goal, 8.4% is reasonable
 
-### Indeed Wage Tracker
-- **Peak (January 2022):** 9.4% YoY (job postings, not existing employees)
+## Code Change Required
+**OPTIONAL — No immediate need to change.**
 
----
+The current value is a reasonable choice depending on goals:
+- For normal economy simulation: Current 0.007 (8.4%) is fine
+- For capturing historical extremes: Change to 0.012 (15%)
 
-## 3. Analysis
+If changing:
+- Line ~424: `max_wage_increase::Float64 = 0.007` → `max_wage_increase::Float64 = 0.012`
 
-### Why 3.6% Fails
-
-1. **Misses mainstream peaks:** BLS AHE hit 5.1%, ECI hit 6.1% — both above the current cap
-2. **Misses distribution tails:** Lower-wage workers saw 7-7.5% — the model can't capture this at all
-3. **Breaks inflation-era modeling:** The 2021-2023 period is critical for understanding post-pandemic dynamics; without realistic wage caps, the model will artificially compress wage growth
-
-### Model Implications
-
-With `max_wage_increase = 0.003`:
-- The model cannot replicate actual US wage dynamics during high-inflation periods
-- Wage-driven inflation feedback loops are artificially dampened
-- Lower-wage worker dynamics (who saw the highest gains) are misrepresented
-
----
-
-## 4. Recommended Fix
-
-**New Value:** `0.007` (0.7% per month = ~8.4% annual)
-
-**Rationale:**
-- Captures all observed peaks (5.1% AHE, 6.1% ECI, 6.7% Atlanta Fed, 7.5% low-wage)
-- Provides ~1.5pp buffer above max observed for tail scenarios
-- Remains plausible (not unbounded)
-
----
-
-## 5. What This Means (Plain English)
-
-The current wage cap of 3.6% per year is like a speed limit of 30 mph on a highway where cars regularly drive 70 mph. During the 2021-2023 inflation surge, actual US wage growth hit 5-7% — almost double what the model allows. This means:
-
-1. **The model can't replicate real history** — if you try to simulate the 2021-2022 economy, wages will be artificially stuck at 3.6% even though real wages grew much faster
-2. **Inflation feedback is broken** — when inflation spikes, wages should rise to keep up (that's what happened in reality). The model prevents this, so the wage-price spiral dynamics are wrong
-3. **Low-wage workers are misrepresented** — the workers who saw the biggest gains (7%+) are locked out entirely
-
-The fix raises the cap to ~8.4% annually, which is a speed limit of 80 mph — high enough that it rarely binds, but low enough to prevent runaway wages in extreme scenarios.
+## Plain English
+This parameter puts a ceiling on how fast wages can rise in a tight labor market. We set it to 0.7% per month, which works out to about 8.4% per year — well above normal wage growth of 2-4%, but below the extreme 15% peaks seen during the post-COVID inflation. This prevents the simulation from producing unrealistic hyperinflation while still allowing wages to rise meaningfully during good times. The cap works together with the wage_adjustment_speed parameter: the speed determines how much wages *want* to change, and this cap determines the maximum they *can* change.
 
 ---
 
-## 6. Verdict
-
-| Aspect | Assessment |
-|--------|------------|
-| **Current realism** | ❌ Far too restrictive |
-| **Historical fidelity** | ❌ Cannot capture 2021-2023 peaks |
-| **Fix needed?** | **YES** |
-
-**Change:** `0.003` → `0.007` (0.3% → 0.7% monthly)
+## Sources
+1. Trading Economics. "United States Wage Growth." https://tradingeconomics.com/united-states/wage-growth
+2. Bureau of Labor Statistics. "Usual Weekly Earnings." https://www.bls.gov/charts/usual-weekly-earnings/
+3. Atlanta Federal Reserve. "Wage Growth Tracker." https://www.atlantafed.org/research-and-data/data/wage-growth-tracker
+4. Bureau of Labor Statistics. "Employment Cost Index." https://www.bls.gov/charts/employment-cost-index/wages-and-salaries-and-benefits-in-private-industry-12-month-percent-change.htm

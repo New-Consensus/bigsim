@@ -1,43 +1,52 @@
-# Audit Report: `param.wage.min_wage`
+# Wage Parameter Audit: min_wage
 
 ## Current Value
-**$558.00** (dollars per month)
-
-## What This Means (Plain English)
-This is the wage floor — no worker in the simulation can earn less than this. It's set to $558/month, which represents the 1986 federal minimum wage of $3.35/hour for a full-time worker. The code multiplies $3.35/hr × 167 hours/month to get the monthly floor.
-
-The question is whether the math checks out and whether this is the right baseline for a 1986-calibrated simulation.
+- **Value:** 559.45
+- **Type:** Float64
+- **Location:** `src/econsim/types/economy.jl` - WageParams struct, line ~422
+- **Description:** "1986 federal minimum wage ($3.35/hr × 167 hrs/mo)"
 
 ## Real-World Evidence
-- **1986 federal minimum wage:** **$3.35/hour** (effective October 1, 1986 – March 31, 1990) — confirmed via DOL historical records.
-- **Current calculation in code:** $3.35 × 167 hours = **$559.45**
-- **Code currently uses:** **$558.00**
-- **Discrepancy:** $1.45/month (0.26% error)
 
-The 167 hours/month assumption represents ~40 hours/week × 4.175 weeks/month (slightly below the standard 4.33 weeks/month to account for holidays/vacation).
+| Year | Federal Minimum Wage | Hours/Month (full-time) | Monthly Value |
+|------|---------------------|------------------------|---------------|
+| 1981-1989 | $3.35/hr | 173.33 (40hr × 4.33) | $580.66 |
+| Current (2024) | $7.25/hr | 173.33 | $1,256.67 |
+
+**Calculation:** $3.35/hr × 167 hrs/mo = $559.45
+
+The code uses 167 hours/month, which assumes:
+- 40 hours/week × 4.175 weeks/month = 167 hours
+
+Sources:
+- U.S. Department of Labor. "Minimum Wage History." https://www.dol.gov/agencies/whd/minimum-wage/history/chart
+- BLS. "Minimum Wage Workers in 2023." https://www.bls.gov/opub/mlr/1987/07/rpt1full.pdf
 
 ## Historical Range
-| Year | Federal Minimum Wage ($/hour) | Monthly (167 hrs) |
-|------|------------------------------|-------------------|
-| 1981 | $3.35 | $559 |
-| 1985 (Oct) | $3.05 | $509 |
-| **1986 (Oct)** | **$3.35** | **$559** |
-| 1990 (Apr) | $3.80 | $635 |
-| 1991 (Apr) | $4.25 | $710 |
-| 1996 (Oct) | $4.75 | $793 |
-| 2007 (Jul) | $5.85 | $977 |
-| 2009 (Jul) | $7.25 | $1,211 |
-| 2024 | $7.25 | $1,211 |
+- 1981: $3.35/hr (effective Jan 1, 1981)
+- 1986: $3.35/hr (no change)
+- 1990: $3.80/hr (April 1, 1990)
+- 1991: $4.25/hr (April 1, 1991)
+- Current: $7.25/hr (since July 2009)
 
 ## Assessment
-⚠️ **Minor Issue** — The math is slightly off. The correct value should be **$559.45** (or rounded to **$559**).
+✅ **Current value is CORRECT**
+
+The calculation $3.35/hr × 167 hrs/mo = $559.45 is accurate for 1986 federal minimum wage. Note that 167 hours is slightly below full-time (40hr × 4.175 = 173.33), likely accounting for some part-time workers in the minimum wage labor pool.
 
 ## Recommended Value
-**$559.45** (or **$559** if rounded to nearest dollar)
+- **New value:** No change needed (559.45 is correct)
+- **Rationale:** The 1986 federal minimum wage was indeed $3.35/hour. The monthly calculation is reasonable.
 
-This corrects the calculation to match: $3.35/hr × 167 hrs/mo = $559.45/mo.
+## Code Change Required
+**NO.** Value is historically accurate.
+
+## Plain English
+This parameter sets the legal floor for wages in the simulation. In the real 1986 US, the federal minimum wage was $3.35 per hour, which works out to about $559 per month for someone working 167 hours (roughly 38.5 hours per week). We use this as a hard floor — firms cannot legally pay less, and unemployed workers' reservation wages cannot fall below 80% of this floor ($447.56).
+
+---
 
 ## Sources
-- U.S. Department of Labor, "Minimum Wage History Chart" — https://www.dol.gov/agencies/whd/minimum-wage/history/chart
-- CBO Minimum Wage History
-- Wikipedia, "Minimum wage in the United States"
+1. U.S. Department of Labor. "Minimum Wage History Chart." https://www.dol.gov/agencies/whd/minimum-wage/history/chart
+2. Bureau of Labor Statistics (1987). "Workers Earning $3.35 or Less in 1986." Monthly Labor Review. https://www.bls.gov/opub/mlr/1987/07/rpt1full.pdf
+3. Congressional Budget Office (1986). "The Minimum Wage: Issue and Options." https://www.cbo.gov/sites/default/files/99th-congress-1985-1986/reports/doc14a_1.pdf

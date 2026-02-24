@@ -337,7 +337,7 @@ end
 Calculate the average wage among employed households.
 Returns base_wage if no one is employed.
 """
-function average_wage(households::Vector{Household}, base_wage::Float64 = 2075.0)
+function average_wage(households::Vector{Household}, base_wage::Float64 = 1961.0)
     # PERFORMANCE: Single pass without allocation
     _sum = 0.0
     _n = 0
