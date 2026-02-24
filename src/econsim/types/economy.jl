@@ -228,10 +228,13 @@ pipelines without creating new untracked spending channels.
 """
 @kwdef struct FiscalLaborStabilizerParams
     enabled::Bool = true
-    u3_target::Float64 = 0.03                 # Slack target for activating stabilizer uplift
+    # Realism audit: NAIRU is 4-5% in 2020s, 3% is below full employment (was 0.03)
+    u3_target::Float64 = 0.045                 # Slack target for activating stabilizer uplift (was 0.03)
     u3_response_gain::Float64 = 0.8           # Transfer uplift sensitivity per 1.0 U3 gap
-    debt_brake_start::Float64 = 0.15          # Start tapering uplift above 15% debt/GDP
-    debt_brake_full::Float64 = 0.60           # Fully suppress uplift at 60% debt/GDP
+    # Realism audit: US debt is ~122% of GDP, 15% threshold is meaningless (was 0.15)
+    debt_brake_start::Float64 = 0.80          # Start tapering uplift above 80% debt/GDP (was 0.15)
+    # Realism audit: at 60%, stabilizer is always suppressed at US debt levels (was 0.60)
+    debt_brake_full::Float64 = 1.50           # Fully suppress uplift at 150% debt/GDP (was 0.60)
     max_transfer_uplift::Float64 = 0.10       # Cap uplift at +10% above baseline transfers
     smoothing_months::Int = 6                 # EMA horizon for multiplier smoothing
 
@@ -533,7 +536,7 @@ Parameters for firm entry and exit dynamics.
     min_entry_credit::Float64 = 100000.0     # 1986 SBA loan threshold (~$100k credit needed to start)
     startup_capital::Float64 = 30000.0      # 1986 small business startup cost (~$30k)
     startup_cash::Float64 = 30000.0         # 1986 small business startup cash (~$30k)
-    min_unemployment_for_entry::Float64 = 0.02  # Need 2% unemployed (frictional level = labor available)
+    min_unemployment_for_entry::Float64 = 0.035  # Need 3.5% unemployed (frictional+structural = labor available; was 0.02 too low)
     max_firms::Int = 0                      # Population cap (0 = auto: 1.5× n_firms parameter)
     entry_rate::Float64 = 0.015              # Max 1.5% of firms can enter per period (slower to prevent overshoot)
     min_firm_employees::Int = 5             # Minimum employees for viability
@@ -627,18 +630,25 @@ Parameters for agent-based job search and wage posting.
 """
 @kwdef struct JobSearchParams
     # Worker search behavior
-    employed_search_prob::Float64 = 0.10    # 10% of employed workers search each month
-    unemployed_search_prob::Float64 = 1.0   # All unemployed search
-    search_sample_size::Int = 3             # Sample 3 firms when searching
-    quit_threshold::Float64 = 0.10          # Quit if offer is 10% better
-    min_tenure_to_quit::Int = 3             # Must work 3 months before quitting
+    # Realism audit: FRBSF/CPS data shows ~4-5% of employed search monthly (was 10%)
+    employed_search_prob::Float64 = 0.05     # 5% of employed workers search each month
+    # Realism audit: not all unemployed search actively every month (CPS search methods vary)
+    unemployed_search_prob::Float64 = 0.92   # 92% of unemployed search
+    search_sample_size::Int = 3              # Sample 3 firms when searching
+    # Realism audit: Atlanta Fed data shows median quit threshold ~8%
+    quit_threshold::Float64 = 0.08           # Quit if offer is 8% better
+    # Realism audit: BLS data shows 20-40% quit in first 90 days
+    min_tenure_to_quit::Int = 1              # Must work 1 month before quitting
     
-    # Firm wage adjustment (TUNED DOWN to avoid wage-price spiral)
-    wage_posting_adjustment::Float64 = 0.005 # Max 0.5% change per period (~6%/year max)
-    target_turnover::Float64 = 0.02          # 2% monthly turnover is "normal"
-    turnover_ema_alpha::Float64 = 0.3        # Smoothing factor for turnover rate
-    raise_existing_wages::Bool = true        # Raise wages for current employees
-    existing_wage_catch_up::Float64 = 0.3    # Existing wages move 30% toward posted per month
+    # Firm wage adjustment
+    # Realism audit: salary compression is norm per PayScale/WorldatWork (was raising existing wages)
+    wage_posting_adjustment::Float64 = 0.005  # Max 0.5% change per period (~6%/year max)
+    target_turnover::Float64 = 0.02           # 2% monthly turnover matches BLS JOLTS
+    # Realism audit: smoother EMA signal (was 0.3, too reactive)
+    turnover_ema_alpha::Float64 = 0.15         # Smoothing factor for turnover rate
+    raise_existing_wages::Bool = false         # Don't raise wages for current employees (compression)
+    # Realism audit: was ~10x too fast (0.3 → catches up in ~10 months)
+    existing_wage_catch_up::Float64 = 0.03   # Existing wages move 3% toward posted per month
 end
 
 """
