@@ -1,6 +1,6 @@
 # Realism Registry Reference
 
-> **Generated**: 2026-02-23 12:10:32
+> **Generated**: 2026-02-23 21:33:01
 > **Source of truth**: `docs/registry/data/*.yaml`
 > **Generator**: `scripts/registry/generate_registry_docs.jl`
 

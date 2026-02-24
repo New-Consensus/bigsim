@@ -251,3 +251,58 @@ Additional Phase-8 tests:
 - `julia --project=. test/test_proxy_quality_audit.jl` — **PASS**
 - `julia --project=. test/test_historical_series_fetch.jl` — **PASS**
 - `julia --project=. test/test_scorecard_snapshot_contract.jl` — **PASS**
+
+## Iteration 3 Closeout and Retention
+
+Date: 2026-02-24
+Phase: 8
+Iteration: 3
+
+### 1) Human-readable source catalog refresh
+
+- Updated `docs/realism_scorecard/SOURCE_MAP.md` to match the active `data/source_map.yaml` contract.
+- Reflected Phase 8 hardened mappings and provider mix:
+  - U-6 reconstruction inputs (`LNS12032194`, `CLF16OV`)
+  - Direct housing affordability ratio (`MSPUS / MEHOINUSA646N`)
+  - Census BDS establishment stock/entry sources (`ESTAB`, `ESTABS_ENTRY`)
+- Added explicit freshness defaults and strict-mode coverage/freshness expectations.
+
+### 2) Validation rerun (closeout evidence)
+
+Executed:
+
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl` — **PASS** (execution complete)
+2. `julia --project=. test/test_runtime_parameters.jl` — **PASS** (`47/47`)
+3. `julia --project=. test/test_baseline_regression.jl` — **FAIL** (pre-existing U3 lower-bound miss)
+   - `0.02 <= final.unemployment_rate_u3` violated (`0.0190613`)
+   - `0.02 <= trailing_avg_unemp_u3` violated (`0.0153752`)
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` — **PASS** (`up to date`)
+5. `scripts/ci/check_generated_docs.sh` — **PASS** after one regeneration step
+   - Initial run flagged stale registry generated docs.
+   - Regenerated via `julia --project=. scripts/registry/generate_registry_docs.jl`.
+   - Re-run passed (`parameter reference` + `registry docs` up to date).
+6. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` — **PASS (execution) / FAIL (gate verdict)**
+   - `generated_at`: `2026-02-24T03:31:07.059`
+   - Threshold metrics passing: `0/12`
+   - Hard-fail seeds: `0/5`
+   - Strict errors: `0`
+
+Additional Phase-8 contract checks:
+
+- `julia --project=. scripts/realism_scorecard/audit_proxy_quality.jl --strict` — **PASS** (`33` metrics audited)
+- `julia --project=. test/test_proxy_quality_audit.jl` — **PASS** (`14/14`)
+- `julia --project=. test/test_historical_series_fetch.jl` — **PASS** (`5/5` across suites)
+- `julia --project=. test/test_scorecard_snapshot_contract.jl` — **PASS** (`17/17` across suites)
+
+### 3) Phase 8 status and handoff
+
+- Updated `docs/LONG_TERM_PLAN.md` to mark Phase 8 as **Complete** and recorded closeout learnings.
+- Updated `docs/meta_loop/state/current-state.json`:
+  - `current_phase: 9`
+  - `phase_status: START_PHASE`
+  - added `8` to `completed_phases`
+  - refreshed `last_anchor_gate` timestamp/details.
+
+### Iteration-3 conclusion
+
+Phase 8 hardening is retained and operationally complete: proxy audit surface is executable, highest-risk mappings are hardened, source freshness/coverage enforcement is strict-mode gateable, and human-readable source documentation now matches the active contract. Hard-invariant conditions remain preserved (`0/5` hard-fail seeds), while macro-fit gaps remain explicit for Phase 9 calibration work.

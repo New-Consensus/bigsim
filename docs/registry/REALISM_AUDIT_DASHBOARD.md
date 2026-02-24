@@ -1,6 +1,6 @@
 # Realism Audit Dashboard
 
-> **Generated**: 2026-02-23 12:10:32
+> **Generated**: 2026-02-23 21:33:01
 > **Source of truth**: `docs/registry/data/*.yaml` + registry validators
 > **Generator**: `scripts/registry/generate_registry_docs.jl`
 
@@ -11,7 +11,7 @@ This file is generated. It tracks integrity and metadata-coverage signals for re
 | Gate | Status | Detail |
 |---|---|---|
 | Schema + cross-registry integrity | PASS | errors=0, warnings=0 |
-| Runtime parameter coverage | FAIL | runtime_paths=327, registry_rows=316, issues=11 |
+| Runtime parameter coverage | FAIL | runtime_paths=368, registry_rows=316, issues=52 |
 | Generated docs freshness | PASS | Checked via CHECK=1 mode for parameter reference and registry docs. |
 
 ## Registry Totals

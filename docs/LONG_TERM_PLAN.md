@@ -22,7 +22,7 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 | 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Partial - Closed With Known Residual (credit stock 134-340B vs 430-600B target) |
 | 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Partial - Closed With Known Residual (firm-count gap remains structure-limited) |
 | 7.5 | Debt Stabilization Revisit (Post-Output Repair) | Revisit debt/GDP stabilization via existing fiscal channels before new mechanisms. | Medium | Partial - Closed With Known Residual (debt/GDP heterogeneity is denominator-driven, not resolvable via fiscal-channel-only tuning) |
-| 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Not Started |
+| 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Complete |
 | 9 | Anchor Calibration Pass (Post-Structure) | Recalibrate 1986 anchors after structural repairs under strict seed policy. | High | Not Started |
 | 10 | Path Realism Calibration Pass | Fit 1986-present trajectory statistics (not just anchor year levels). | High | Not Started |
 | 11 | Promotion-Grade Reliability and Meta-Loop Hardening | Make autonomous loop decisions and promotions gate-enforced and drift-resistant. | Medium | Not Started |
@@ -191,7 +191,13 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Risks**: Increasing firm counts without demand/credit support can create churn instability and false activity.
 
-**Status**: Not Started
+**Status**: Complete
+
+**Phase Learning (Closeout)**:
+- Added deterministic proxy-quality audit artifacts (`JSON` + `Markdown`) with explicit reason tags and remediation hints, making weak mappings operationally visible instead of descriptive-only.
+- Hardened the top proxy mappings (U-6 reconstruction, housing direct price-to-income ratio, establishment count/entry alignment to Census BDS) and retained strict pipeline compatibility.
+- Added strict-mode freshness/history enforcement in source fetch plus strict snapshot coverage checks, improving traceability and failure diagnostics without touching simulator flow mechanics.
+- Residual anchor-gate misses are now more clearly attributable to model-structure/calibration gaps rather than stale-source ambiguity.
 
 ## Phase 7.5: Debt Stabilization Revisit (Post-Output Repair)
 
@@ -315,8 +321,8 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 - Phase 11 depends on Phase 10.
 
 ## Execution Order Update
-- Next execution priority is **Phase 8 (Data Pipeline and Proxy Hardening)**.
-- Sequencing after that remains unchanged: **Phase 9 -> Phase 10 -> Phase 11**.
+- Next execution priority is **Phase 9 (Anchor Calibration Pass)**.
+- Sequencing after that remains unchanged: **Phase 10 -> Phase 11**.
 
 ## Risk Register
 1. Structural coupling risk
