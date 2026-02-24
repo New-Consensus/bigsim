@@ -522,6 +522,12 @@ Parameters for firm entry and exit dynamics.
     max_firms::Int = 0                      # Population cap (0 = auto: 1.5× n_firms parameter)
     entry_rate::Float64 = 0.015              # Max 1.5% of firms can enter per period (slower to prevent overshoot)
     min_firm_employees::Int = 5             # Minimum employees for viability
+    # Phase 7: composition-aware entry allocation weights.
+    # Replacement uses recent exits to preserve establishment composition;
+    # expansion uses target-share deficits to refill underweight sectors.
+    entry_replacement_weight::Float64 = 1.0
+    entry_expansion_weight::Float64 = 0.5
+    entry_floor_weight::Float64 = 0.05
     # Insolvency recovery (gradual reset when firm becomes solvent again)
     insolvency_recovery_threshold::Int = 6  # Above this many months insolvent, recovery is gradual
     insolvency_recovery_rate::Int = 2       # Months to reduce per period during gradual recovery

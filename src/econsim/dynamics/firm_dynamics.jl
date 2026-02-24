@@ -71,6 +71,121 @@ function _count_firms_by_age_bucket(firms::Vector{Firm}; active_only::Bool = fal
     )
 end
 
+function _allocate_entry_sector_budgets(
+    max_new_firms::Int,
+    active_counts,
+    exits_by_sector,
+    params::FirmDynamicsParams,
+    econ_params::EconomyParams,
+)
+    max_new_firms <= 0 && return (
+        private = 0,
+        contractor = 0,
+        nonprofit = 0,
+        government = 0,
+        religious = 0,
+    )
+
+    sp = econ_params.sector_params
+    # Phase 7 Step 2 bounded rollout: start composition targeting on
+    # dynamically-viable private/contractor cohorts only. Public/nonprofit/
+    # religious replenishment will be introduced with dedicated financing rules.
+    share_sum = max(
+        sp.private_employment_share + sp.contractor_employment_share,
+        1.0e-9,
+    )
+
+    target_private_share = sp.private_employment_share / share_sum
+    target_contractor_share = sp.contractor_employment_share / share_sum
+    target_nonprofit_share = 0.0
+    target_government_share = 0.0
+    target_religious_share = 0.0
+
+    active_entry_eligible = max(
+        active_counts.private +
+        active_counts.contractor +
+        active_counts.nonprofit +
+        active_counts.government +
+        active_counts.religious,
+        1,
+    )
+
+    target_private = round(Int, active_entry_eligible * target_private_share)
+    target_contractor = round(Int, active_entry_eligible * target_contractor_share)
+    target_nonprofit = 0
+    target_government = 0
+    target_religious = 0
+
+    # Preserve bounded entry with three channels:
+    # replacement (recent exits), expansion (target-share deficits), and floor.
+    private_score =
+        params.entry_replacement_weight * exits_by_sector.private +
+        params.entry_expansion_weight * max(0, target_private - active_counts.private) +
+        params.entry_floor_weight * target_private_share
+    contractor_score =
+        params.entry_replacement_weight * exits_by_sector.contractor +
+        params.entry_expansion_weight * max(0, target_contractor - active_counts.contractor) +
+        params.entry_floor_weight * target_contractor_share
+    nonprofit_score =
+        params.entry_floor_weight * target_nonprofit_share
+    government_score =
+        params.entry_floor_weight * target_government_share
+    religious_score =
+        params.entry_floor_weight * target_religious_share
+
+    scores = [private_score, contractor_score, nonprofit_score, government_score, religious_score]
+    total_score = sum(scores)
+    if total_score <= 0.0
+        return (
+            private = max_new_firms,
+            contractor = 0,
+            nonprofit = 0,
+            government = 0,
+            religious = 0,
+        )
+    end
+
+    raw_budget = [max_new_firms * s / total_score for s in scores]
+    budgets = [floor(Int, b) for b in raw_budget]
+    used_budget = sum(budgets)
+    remainder = max_new_firms - used_budget
+
+    if remainder > 0
+        order = sortperm([raw_budget[i] - budgets[i] for i in eachindex(raw_budget)], rev = true)
+        for idx in order[1:remainder]
+            budgets[idx] += 1
+        end
+    end
+
+    # Keep at least one private-sector attempt when any entry is possible.
+    if budgets[1] == 0 && max_new_firms > 0
+        donor_idx = argmax(budgets)
+        if budgets[donor_idx] > 0
+            budgets[donor_idx] -= 1
+            budgets[1] += 1
+        else
+            budgets[1] = 1
+        end
+    end
+
+    # Bound contractor cohort expansion to avoid overshooting debt-sensitive
+    # contractor/public-demand channels in one period.
+    contractor_cap = max(1, round(Int, max_new_firms * 0.25))
+    if budgets[2] > contractor_cap
+        spill = budgets[2] - contractor_cap
+        budgets[2] = contractor_cap
+        budgets[1] += spill
+    end
+
+    return (
+        private = budgets[1],
+        contractor = budgets[2],
+        nonprofit = budgets[3],
+        government = budgets[4],
+        religious = budgets[5],
+    )
+end
+
 #==============================================================================#
 # Firm Exit (Bankruptcy)
 #==============================================================================#
@@ -683,7 +798,15 @@ function process_firm_entry!(
     params::FirmDynamicsParams,
     econ_params::EconomyParams;
     rng::AbstractRNG = Random.default_rng(),
-    govt_debt_ratio::Float64 = 0.0
+    govt_debt_ratio::Float64 = 0.0,
+    exits_by_sector = (
+        private = 0,
+        contractor = 0,
+        nonprofit = 0,
+        government = 0,
+        religious = 0,
+        self_employed = 0,
+    ),
 )
     active_count = count(f -> f.is_active, firms)
     
@@ -753,62 +876,88 @@ function process_firm_entry!(
     entries_religious = 0
     entries_self_employed = 0
     
-    # === Phase 5: Sector-aware firm entry ===
-    # Only :private and :self_employed enter through normal dynamics
-    # :contractor enters at 50% the rate of private
-    # :nonprofit, :government, :religious — NO entry through firm_dynamics
-    
-    for _ in 1:max_new_firms
+    active_counts = _count_firms_by_sector(firms; active_only = true)
+    entry_budgets = _allocate_entry_sector_budgets(
+        max_new_firms,
+        active_counts,
+        exits_by_sector,
+        params,
+        econ_params,
+    )
+    entry_attempt_plan = Symbol[]
+    append!(entry_attempt_plan, fill(:private, entry_budgets.private))
+    append!(entry_attempt_plan, fill(:contractor, entry_budgets.contractor))
+    # Keep non-private cohorts out of dynamic entry until financing/flow
+    # semantics are explicitly modeled for those sectors.
+    shuffle!(rng, entry_attempt_plan)
+
+    for entry_sector in entry_attempt_plan
         can_enter, financing_type = can_create_new_firm(
             firms, households, cbank, params;
             govt_debt_ratio = govt_debt_ratio
         )
         
-        if can_enter
-            # Entry probability — lower in normal times, higher in crisis
-            # Scale thresholds with firm population
-            entry_prob = if active_count < crisis_threshold
-                0.8  # Crisis: most attempts succeed
-            elseif active_count < recovery_threshold
-                0.5  # Recovery: even odds
-            else
-                0.40  # Normal: 40% of attempts succeed (Phase 5: boosted to prevent decline)
-            end
-            
-            if rand(rng) < entry_prob
-                # Phase 5: Decide entry sector
-                # Small chance of contractor entry (50% of private rate)
-                entry_sector = :private
-                if rand(rng) < 0.10  # 10% chance of contractor entry
-                    entry_sector = :contractor
-                end
-
-                entry_attempts_total += 1
-                if entry_sector == :private
-                    entry_attempts_private += 1
-                elseif entry_sector == :contractor
-                    entry_attempts_contractor += 1
-                end
-                
-                new_firm = create_new_firm(
-                    firms, cbank, params, econ_params;
-                    financing_type = financing_type,
-                    entry_sector = entry_sector
-                )
-                push!(firms, new_firm)
-                new_firms_created += 1
-                if entry_sector == :private
-                    entries_private += 1
-                elseif entry_sector == :contractor
-                    entries_contractor += 1
-                end
-                
-                if financing_type == :emergency
-                    emergency_spending += params.startup_cash * 2.0
-                end
-            end
-        else
+        if !can_enter
             break
+        end
+
+        entry_attempts_total += 1
+        if entry_sector == :private
+            entry_attempts_private += 1
+        elseif entry_sector == :contractor
+            entry_attempts_contractor += 1
+        elseif entry_sector == :nonprofit
+            entry_attempts_nonprofit += 1
+        elseif entry_sector == :government
+            entry_attempts_government += 1
+        elseif entry_sector == :religious
+            entry_attempts_religious += 1
+        end
+
+        # Entry probability — lower in normal times, higher in crisis.
+        base_entry_prob = if active_count < crisis_threshold
+            0.8  # Crisis: most attempts succeed
+        elseif active_count < recovery_threshold
+            0.5  # Recovery: even odds
+        else
+            0.40  # Normal: 40% of attempts succeed
+        end
+        sector_prob_mult = if entry_sector == :private
+            1.00
+        elseif entry_sector == :contractor
+            0.95
+        elseif entry_sector == :nonprofit
+            0.90
+        elseif entry_sector == :government
+            0.85
+        else
+            0.85
+        end
+        entry_prob = clamp(base_entry_prob * sector_prob_mult, 0.05, 0.90)
+
+        if rand(rng) < entry_prob
+            new_firm = create_new_firm(
+                firms, cbank, params, econ_params;
+                financing_type = financing_type,
+                entry_sector = entry_sector
+            )
+            push!(firms, new_firm)
+            new_firms_created += 1
+            if entry_sector == :private
+                entries_private += 1
+            elseif entry_sector == :contractor
+                entries_contractor += 1
+            elseif entry_sector == :nonprofit
+                entries_nonprofit += 1
+            elseif entry_sector == :government
+                entries_government += 1
+            elseif entry_sector == :religious
+                entries_religious += 1
+            end
+
+            if financing_type == :emergency
+                emergency_spending += params.startup_cash * 2.0
+            end
         end
     end
     
@@ -929,7 +1078,8 @@ function run_firm_dynamics!(
         entry_result = process_firm_entry!(
             firms, households, cbank, params, econ_params;
             rng = rng,
-            govt_debt_ratio = govt_debt_ratio
+            govt_debt_ratio = govt_debt_ratio,
+            exits_by_sector = exit_result.exits_by_sector,
         )
     end
     

@@ -1,6 +1,6 @@
 # CrashLab Parameter Reference
 
-> **Generated**: 2026-02-23 17:11:43
+> **Generated**: 2026-02-23 18:34:16
 > **Source of truth**: Julia defaults in `src/econsim/types/*.jl`
 > **Generator**: `scripts/generate_parameter_reference.jl`
 
@@ -214,6 +214,9 @@ Each table is code-derived from the no-arg constructor defaults.
 | `max_firms` | `Int64` | `0` |
 | `entry_rate` | `Float64` | `0.015` |
 | `min_firm_employees` | `Int64` | `5` |
+| `entry_replacement_weight` | `Float64` | `1.0` |
+| `entry_expansion_weight` | `Float64` | `0.5` |
+| `entry_floor_weight` | `Float64` | `0.05` |
 | `insolvency_recovery_threshold` | `Int64` | `6` |
 | `insolvency_recovery_rate` | `Int64` | `2` |
 
@@ -249,7 +252,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `JobSearchParams`
 
-- Source hint: `economy.jl:598`
+- Source hint: `economy.jl:604`
 
 | Field | Type | Default |
 |---|---|---|
@@ -328,7 +331,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `Main.EconSim.FirmDebtParams`
 
-- Source hint: `economy.jl:564`
+- Source hint: `economy.jl:570`
 
 | Field | Type | Default |
 |---|---|---|

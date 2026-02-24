@@ -126,3 +126,73 @@ Result (`2026-02-24T00:21:25Z`):
 - Threshold metrics passing: `1/12` (unchanged)
 - Hard-fail seeds: `0/5` (unchanged; hard floor preserved)
 - `anchor.firm.establishment_count_proxy`: `0/5` pass fraction (unchanged, as expected for diagnostics-only step)
+
+## Iteration 2 Step-2 implementation (composition-aware entry allocation)
+
+Implemented bounded composition-aware entry allocation in `firm_dynamics`:
+
+1. Added Phase-7 entry allocation weights to `FirmDynamicsParams`:
+   - `entry_replacement_weight`
+   - `entry_expansion_weight`
+   - `entry_floor_weight`
+2. Added `_allocate_entry_sector_budgets(...)` helper to allocate monthly
+   entry budget from:
+   - replacement pressure (recent exits),
+   - expansion pressure (share deficits),
+   - small floor pressure (avoid zero-allocation degeneracy).
+3. Wired `run_firm_dynamics!` to pass `exits_by_sector` into
+   `process_firm_entry!`, and rewired entry attempts to follow the allocated
+   plan rather than a single scalar loop.
+4. Added a bounded rollout guardrail:
+   - dynamic entry currently applies to `:private` and `:contractor` only,
+   - contractor allocation is capped to `25%` of monthly entry budget,
+   - overflow budget is reassigned to private entry.
+   This avoided debt-stress regressions observed in the first broad-sector
+   rollout.
+5. Added allocator test coverage in `test/test_step.jl`:
+   - total budget conservation,
+   - contractor cap behavior,
+   - non-enabled sectors pinned to zero in this bounded rollout.
+
+### Iteration 2 strict-anchor validation snapshots
+
+1. First broad-sector allocation attempt:
+   - strict anchor timestamp `2026-02-24T00:27:34Z`
+   - hard-fail seeds regressed to `4/5` (debt_explosion), rejected.
+2. Intermediate narrowed rollout (private/contractor only):
+   - strict anchor timestamp `2026-02-24T00:30:57Z`
+   - hard-fail seeds `1/5`, still above baseline, rejected.
+3. Retained bounded rollout (private/contractor + contractor cap):
+   - strict anchor timestamp `2026-02-24T00:33:37Z`
+   - hard-fail seeds restored to `0/5` (meets hard-floor constraint).
+   - `anchor.firm.establishment_count_proxy` remained `0/5`, but seed-level
+     establishment values shifted to:
+     - `42`: `7452.124`
+     - `123`: `6739.730`
+     - `456`: `7795.314`
+     - `789`: `7190.979`
+     - `101112`: `6641.675`
+   Relative to iteration-1 baseline (`5523..7363`), this is directional
+   uplift in 4/5 seeds while preserving hard-invariant safety.
+
+### Required-command status this iteration
+
+1. `julia --project=. test/test_runtime_parameters.jl`
+   - PASS (`47/47`).
+2. `julia --project=. test/test_baseline_regression.jl`
+   - BLOCKED by checkpoint deserialize error on
+     `data/checkpoints/anchor_1986_default_direct.jls` (EOF/incompatible serialization).
+3. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+   - Initially stale due new params; regenerated docs with
+     `julia --project=. scripts/generate_parameter_reference.jl`,
+     then CHECK passed.
+4. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+   - BLOCKED by same checkpoint deserialize error.
+
+### Registry checks (supporting)
+
+1. `julia --project=. test/test_registry_invariants.jl`
+   - One non-phase-specific wealth-floor failure plus checkpoint deserialize blocker.
+2. `julia --project=. test/test_registry_directionality.jl`
+   - One failing case in labor slice (`labor.wage_max_wage_increase`); firm
+     directionality slice passes (`3/3`) under direct rerun.

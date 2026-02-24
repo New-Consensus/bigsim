@@ -323,6 +323,43 @@ using .EconSim
             )
         end
     end
+
+    @testset "firm entry allocation budgets are bounded and composition-aware" begin
+        params = EconomyParams(n_households = 1000, n_firms = 80)
+        firm_params = FirmDynamicsParams()
+        active_counts = (
+            private = 40,
+            contractor = 3,
+            nonprofit = 1,
+            government = 1,
+            religious = 1,
+            self_employed = 0,
+        )
+        exits_by_sector = (
+            private = 0,
+            contractor = 0,
+            nonprofit = 3,
+            government = 2,
+            religious = 1,
+            self_employed = 0,
+        )
+
+        budgets = EconSim._allocate_entry_sector_budgets(
+            8,
+            active_counts,
+            exits_by_sector,
+            firm_params,
+            params,
+        )
+
+        @test budgets.private + budgets.contractor + budgets.nonprofit +
+              budgets.government + budgets.religious == 8
+        @test budgets.private >= 1
+        @test budgets.contractor <= 2
+        @test budgets.nonprofit == 0
+        @test budgets.government == 0
+        @test budgets.religious == 0
+    end
     
     @testset "step increments economy.step" begin
         rng = Random.MersenneTwister(42)
