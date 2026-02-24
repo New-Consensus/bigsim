@@ -1,6 +1,6 @@
 # Anchor Gate Summary
 
-Generated: 2026-02-24T03:08:49Z
+Generated: 2026-02-24T03:25:01Z
 
 ## Configuration
 - Tier: `calibration`
@@ -23,7 +23,7 @@ Generated: 2026-02-24T03:08:49Z
 | 42 | 1 | 12 | NO | - | - |
 | 123 | 0 | 12 | NO | - | - |
 | 456 | 0 | 12 | NO | - | - |
-| 789 | 0 | 12 | NO | - | - |
+| 789 | 1 | 12 | NO | - | - |
 | 101112 | 0 | 12 | NO | - | - |
 
 ## Metric Pass Fractions
@@ -33,7 +33,7 @@ Generated: 2026-02-24T03:08:49Z
 | anchor.firm.establishment_count_proxy | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.fiscal.debt_to_gdp | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
 | anchor.housing.homeownership_rate | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
-| anchor.housing.price_to_income_proxy | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
+| anchor.housing.price_to_income_proxy | P1 | NO | 1 | 5 | 0.200 | 0.600 | FAIL |
 | anchor.labor.nominal_hourly_wage | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.labor.participation | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
 | anchor.labor.unemployment_u3 | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |

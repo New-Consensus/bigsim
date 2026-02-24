@@ -3,6 +3,11 @@ created_at: "2026-02-21"
 notes: >
   First-pass historical source map. Prefer direct public time-series endpoints.
   Add fields carefully and keep source IDs stable.
+freshness_policy_defaults:
+  monthly_max_staleness_days: 120
+  quarterly_max_staleness_days: 500
+  annual_max_staleness_days: 1300
+  weekly_max_staleness_days: 45
 
 sources:
   - id: src.fred.unrate
@@ -14,6 +19,7 @@ sources:
     default_start: "1948-01-01"
     value_notes: "Percent of labor force."
     citation: "FRED/BLS UNRATE"
+    min_history_start: "1948-01-01"
 
   - id: src.fred.u6rate
     provider: fred
@@ -24,6 +30,29 @@ sources:
     default_start: "1994-01-01"
     value_notes: "U-6 proxy; unavailable for full 1986 window."
     citation: "FRED/BLS U6RATE"
+    min_history_start: "1994-01-01"
+
+  - id: src.fred.part_time_economic_reasons
+    provider: fred
+    series_id: LNS12032194
+    title: Employed Part Time for Economic Reasons
+    frequency: monthly
+    units: thousands_persons
+    default_start: "1955-05-01"
+    value_notes: "BLS level series used in pre-1994 broad underutilization reconstruction."
+    citation: "FRED/BLS LNS12032194"
+    min_history_start: "1955-05-01"
+
+  - id: src.fred.civilian_labor_force_level
+    provider: fred
+    series_id: CLF16OV
+    title: Civilian Labor Force Level
+    frequency: monthly
+    units: thousands_persons
+    default_start: "1948-01-01"
+    value_notes: "Labor-force denominator for broad underutilization reconstruction."
+    citation: "FRED/BLS CLF16OV"
+    min_history_start: "1948-01-01"
 
   - id: src.fred.civpart
     provider: fred
@@ -104,6 +133,36 @@ sources:
     default_start: "1984-01-01"
     value_notes: "Annual establishment/enterprise stock proxy for firm-count realism checks."
     citation: "FRED/OECD USNUM"
+    min_history_start: "1984-01-01"
+    max_staleness_days: 5000
+
+  - id: src.census.bds_establishment_count
+    provider: census_bds
+    title: Business Dynamics Statistics Establishment Count (US, NAICS total)
+    frequency: annual
+    units: establishments_count
+    default_start: "1978-01-01"
+    census_metric: ESTAB
+    census_naics: "00"
+    census_geo: "us:*"
+    value_notes: "Annual US establishment stock aligned to BED/BDS establishment semantics."
+    citation: "US Census Bureau BDS"
+    min_history_start: "1978-01-01"
+    max_staleness_days: 1300
+
+  - id: src.census.bds_establishment_entry
+    provider: census_bds
+    title: Business Dynamics Statistics Establishment Entries (US, NAICS total)
+    frequency: annual
+    units: establishments_count
+    default_start: "1978-01-01"
+    census_metric: ESTABS_ENTRY
+    census_naics: "00"
+    census_geo: "us:*"
+    value_notes: "Annual establishment entry counts from BDS for firm-dynamism alignment."
+    citation: "US Census Bureau BDS"
+    min_history_start: "1978-01-01"
+    max_staleness_days: 1300
 
   - id: src.fred.business_applications
     provider: fred
@@ -134,6 +193,29 @@ sources:
     default_start: "1975-01-01"
     value_notes: "Broad US house price index."
     citation: "FRED/FHFA USSTHPI"
+    min_history_start: "1975-01-01"
+
+  - id: src.fred.median_house_price
+    provider: fred
+    series_id: MSPUS
+    title: Median Sales Price of Houses Sold for the United States
+    frequency: quarterly
+    units: current_usd
+    default_start: "1963-01-01"
+    value_notes: "Direct house-price numerator used for price-to-income mapping."
+    citation: "FRED/US Census MSPUS"
+    min_history_start: "1963-01-01"
+
+  - id: src.fred.median_household_income
+    provider: fred
+    series_id: MEHOINUSA646N
+    title: Median Household Income in the United States
+    frequency: annual
+    units: current_usd
+    default_start: "1984-01-01"
+    value_notes: "Direct household-income denominator used for price-to-income mapping."
+    citation: "FRED/Census MEHOINUSA646N"
+    min_history_start: "1984-01-01"
 
   - id: src.fred.bank_loans
     provider: fred

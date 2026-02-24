@@ -37,22 +37,31 @@ metrics:
     notes: "Direct historical anchor from UNRATE annual mean."
 
   - id: anchor.labor.unemployment_u6_like
-    label: U-6-like underutilization proxy (1986 backcast)
-    source_id: src.fred.unrate
+    label: U-6-like underutilization (1986 reconstructed)
+    source_id: derived.u6_broad_underutilization
     aggregation: annual_mean
+    components:
+      formula_type: base_plus_ratio
+      base_source_id: src.fred.unrate
+      numerator_source_id: src.fred.part_time_economic_reasons
+      denominator_source_id: src.fred.civilian_labor_force_level
+      numerator_scale: 1.0
+      denominator_scale: 1.0
+      ratio_scale: 100.0
+      formula: "u3 + (part_time_for_economic_reasons / labor_force_level) * 100"
     transform:
       type: affine
       scale: 1.0
-      offset: 4.4781
+      offset: 1.0004
     window:
       start: "1986-01-01"
       end: "1986-12-31"
-    target_value: 11.4781
-    acceptable_min: 9.5
-    acceptable_max: 13.5
+    target_value: 12.7496
+    acceptable_min: 10.5
+    acceptable_max: 14.8
     units: percent
     simulator_metric: history.unemployment_rate_u6
-    confidence: low
+    confidence: medium
     severity: P1
     registry_links:
       rule_ids:
@@ -65,7 +74,7 @@ metrics:
         - inv.labor.metrics.unemployment_consistency
       evidence_ids:
         - ev.labor.2024.participation_transition_assumptions
-    notes: "Backcast proxy: 1986 U3 plus mean 1994-2025 U6-U3 spread (4.4781pp)."
+    notes: "Reconstructed broad underutilization using U3 plus involuntary part-time share; affine offset calibrated on 1994+ overlap with U6RATE."
 
   - id: anchor.labor.participation
     label: Labor force participation (1986 annual average)
@@ -230,18 +239,22 @@ metrics:
     notes: "Average hourly earnings proxy for nominal wage level alignment."
 
   - id: anchor.firm.establishment_count_proxy
-    label: Establishment count proxy (1986 annual level)
-    source_id: src.fred.business_count_proxy
+    label: Establishment count (BDS, 1986 annual level)
+    source_id: src.census.bds_establishment_count
     aggregation: annual_mean
+    transform:
+      type: affine
+      scale: 0.001
+      offset: 0.0
     window:
       start: "1986-01-01"
       end: "1986-12-31"
-    target_value: 14170.25
-    acceptable_min: 13000.0
-    acceptable_max: 15500.0
+    target_value: 5112.726
+    acceptable_min: 4300.0
+    acceptable_max: 6000.0
     units: establishments_thousands
     simulator_metric: history.active_firm_count
-    confidence: low
+    confidence: medium
     severity: P1
     registry_links:
       rule_ids:
@@ -253,7 +266,7 @@ metrics:
         - inv.firm.metrics.active_firm_count_sector_consistency
       evidence_ids:
         - ev.firm.2024.business_dynamics_entry_exit
-    notes: "USNUM annual enterprise stock used as low-confidence firm-count proxy."
+    notes: "Direct US Census BDS establishment stock (scaled to thousands) aligned with establishment-count semantics."
 
   - id: anchor.housing.homeownership_rate
     label: Homeownership rate (1986 annual average)
@@ -283,24 +296,24 @@ metrics:
     notes: "Direct anchor level from RHORUSQ156N annual mean."
 
   - id: anchor.housing.price_to_income_proxy
-    label: Housing price-to-income proxy (1986 annual mean)
-    source_id: derived.house_price_to_compensation_ratio
+    label: Housing price-to-income (1986 annual direct ratio)
+    source_id: derived.house_price_to_income_direct
     aggregation: annual_mean
     components:
-      numerator_source_id: src.fred.house_price_index
-      denominator_source_id: src.fred.compensation_per_hour
+      numerator_source_id: src.fred.median_house_price
+      denominator_source_id: src.fred.median_household_income
       numerator_scale: 1.0
       denominator_scale: 1.0
-      formula: "house_price_index / compensation_per_hour_index"
+      formula: "median_house_price / median_household_income"
     window:
       start: "1986-01-01"
       end: "1986-12-31"
-    target_value: 1.8183
-    acceptable_min: 1.4
-    acceptable_max: 2.3
+    target_value: 3.5341
+    acceptable_min: 2.8
+    acceptable_max: 4.4
     units: ratio
     simulator_metric: history.home_price_to_income
-    confidence: low
+    confidence: medium
     severity: P1
     registry_links:
       rule_ids:
@@ -313,7 +326,7 @@ metrics:
         - inv.housing.metrics.homeownership_bounds
       evidence_ids:
         - ev.housing.2024.price_cycle_dynamics
-    notes: "Proxy affordability ratio using house-price index over compensation index."
+    notes: "Direct affordability ratio from median sales price of houses sold over median household income."
 
   - id: anchor.credit.bank_loans_stock
     label: Bank loan stock proxy (1986 annual mean)

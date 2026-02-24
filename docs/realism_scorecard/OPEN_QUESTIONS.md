@@ -1,24 +1,24 @@
 # Realism Scorecard Open Questions
 
 Status: Active
-Last updated: 2026-02-21
+Last updated: 2026-02-24
 
 ## High-Impact Open Questions
 
 1. U6 pre-1994 anchor representation
-- Current state: `anchor.labor.unemployment_u6_like` uses a U3+spread backcast proxy.
-- Risk: backcast may under/overstate true 1986 broad underutilization.
-- Needed improvement: identify a historical labor-underutilization series or validated reconstruction method spanning 1986.
+- Current state: `anchor.labor.unemployment_u6_like` now uses reconstructed broad underutilization (`UNRATE + involuntary part-time share`) with overlap-calibrated offset, replacing fixed-spread backcast.
+- Residual risk: pre-1994 marginally-attached workers are still not directly observed in this construction.
+- Next improvement: evaluate archival annual broad-underutilization tabulations to reduce remaining reconstruction uncertainty.
 
 2. Firm stock/churn historical fidelity
-- Current state: firm stock proxy uses `USNUM`; churn proxy uses `BABATOTALSAUS` (post-2004 only).
-- Risk: proxy coverage and series definitions may not match simulator entry/exit semantics.
-- Needed improvement: integrate establishment birth/death or BED/BDS-like flow series with stable pre-2000 coverage.
+- Current state: firm stock and entry-flow mappings now use Census BDS (`ESTAB`, `ESTABS_ENTRY`) with full 1986+ coverage.
+- Residual risk: simulator maps firms (not establishments), so one-to-many establishment semantics still need explicit crosswalk assumptions.
+- Next improvement: add BDS establishment exits and net-change consistency checks directly into path audit.
 
 3. Housing affordability denominator quality
-- Current state: affordability proxy uses `USSTHPI / COMPRNFB`.
-- Risk: compensation index denominator may diverge from household-income concept.
-- Needed improvement: migrate to direct house-price-to-household-income historical pairing (or robust stitched proxy with evidence).
+- Current state: affordability mapping now uses direct ratio `MSPUS / MEHOINUSA646N`.
+- Residual risk: numerator is quarterly and denominator annual; current join uses annual observation overlap.
+- Next improvement: implement annualized numerator harmonization (for example quarterly annual-mean rollup) before ratio construction.
 
 4. Credit-cycle stress comparability
 - Current state: credit cycle uses BUSLOANS growth volatility and drawdown metrics.
@@ -32,9 +32,9 @@ Last updated: 2026-02-21
 
 ## Backlog Entries (Next Pass)
 
-- `backlog.scorecard.u6_reconstruction`: replace U6 backcast with stronger historical method.
-- `backlog.scorecard.firm_churn_data_upgrade`: add richer establishment birth/death source map.
-- `backlog.scorecard.affordability_denominator_upgrade`: move from compensation index to household-income-aligned denominator.
+- `backlog.scorecard.u6_reconstruction`: quantify residual gap from missing marginally-attached pre-1994 component.
+- `backlog.scorecard.firm_churn_data_upgrade`: add BDS establishment exits and churn-balance checks.
+- `backlog.scorecard.affordability_denominator_upgrade`: add annual harmonization for quarterly house-price numerator.
 - `backlog.scorecard.credit_cycle_metric_stabilization`: test smoothing/aggregation alternatives for BUSLOANS-based volatility.
 - `backlog.scorecard.simulator_metric_extractor`: consolidate `derived.*` mappings into executable contract evaluator.
 

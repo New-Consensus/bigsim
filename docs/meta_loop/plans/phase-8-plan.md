@@ -66,3 +66,16 @@ Why this approach:
 1. script + tests
 2. docs + closeout metadata
 3. full validation and retention notes
+
+## Iteration 2 Addendum (2026-02-24)
+
+Executed scope expansion per Taskmaster directive:
+
+1. Investigate seed-789 bifurcation (proxy artifact vs model instability).
+2. Harden top-3 weak mappings (U6 reconstruction, housing direct ratio, establishment BDS alignment).
+3. Add freshness + coverage enforcement to fetch/snapshot pipeline with strict-mode failures.
+
+Remaining for Phase 8 closeout:
+
+- Regenerate any dependent human-readable source catalog docs if required by docs freshness checks.
+- Package final phase summary and commit retained slice.

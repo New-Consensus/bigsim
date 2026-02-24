@@ -356,18 +356,22 @@ metrics:
     notes: "Long-run participation trend constraint."
 
   - id: path.firm.establishment_count_mean
-    label: Establishment count proxy mean
-    source_id: src.fred.business_count_proxy
+    label: Establishment count mean (BDS)
+    source_id: src.census.bds_establishment_count
     statistic: mean
+    transform:
+      type: affine
+      scale: 0.001
+      offset: 0.0
     window:
       start: "1986-01-01"
       end: "2025-12-31"
-    target_value: 8412.3741
-    acceptable_min: 7000.0
-    acceptable_max: 9800.0
+    target_value: 6427.0828
+    acceptable_min: 5200.0
+    acceptable_max: 7600.0
     units: establishments_thousands
     simulator_metric: history.active_firm_count
-    confidence: low
+    confidence: medium
     severity: P1
     registry_links:
       rule_ids:
@@ -379,21 +383,21 @@ metrics:
         - inv.firm.metrics.active_firm_count_sector_consistency
       evidence_ids:
         - ev.firm.2024.business_dynamics_entry_exit
-    notes: "Annual firm-stock proxy for active-firm path realism."
+    notes: "Annual BDS establishment stock (scaled to thousands) for active-firm path realism."
 
   - id: path.firm.business_applications_mean
-    label: Business applications level mean (entry-flow proxy)
-    source_id: src.fred.business_applications
+    label: Establishment entry flow mean (BDS)
+    source_id: src.census.bds_establishment_entry
     statistic: mean
     window:
-      start: "2004-07-01"
+      start: "1986-01-01"
       end: "2025-12-31"
-    target_value: 287013.6783
-    acceptable_min: 200000.0
-    acceptable_max: 450000.0
+    target_value: 712153.8684
+    acceptable_min: 550000.0
+    acceptable_max: 900000.0
     units: count
     simulator_metric: derived.firm_entry_flow_level_proxy
-    confidence: low
+    confidence: medium
     severity: P2
     registry_links:
       rule_ids:
@@ -405,7 +409,7 @@ metrics:
         - inv.firm.metrics.active_firm_count_sector_consistency
       evidence_ids:
         - ev.firm.2024.business_dynamics_entry_exit
-    notes: "Post-2004 entry-flow proxy for churn dynamics; limited history."
+    notes: "Annual BDS establishment-entry flow for firm dynamism alignment."
 
   - id: path.housing.homeownership_mean
     label: Homeownership mean over window
@@ -434,24 +438,24 @@ metrics:
     notes: "Broad housing tenure path check."
 
   - id: path.housing.price_to_income_proxy_mean
-    label: Housing price-to-income proxy mean
-    source_id: derived.house_price_to_compensation_ratio
+    label: Housing price-to-income mean (direct ratio)
+    source_id: derived.house_price_to_income_direct
     statistic: mean
     components:
-      numerator_source_id: src.fred.house_price_index
-      denominator_source_id: src.fred.compensation_per_hour
+      numerator_source_id: src.fred.median_house_price
+      denominator_source_id: src.fred.median_household_income
       numerator_scale: 1.0
       denominator_scale: 1.0
-      formula: "house_price_index / compensation_per_hour_index"
+      formula: "median_house_price / median_household_income"
     window:
       start: "1986-01-01"
       end: "2025-12-31"
-    target_value: 3.3726
-    acceptable_min: 2.6
-    acceptable_max: 4.3
+    target_value: 4.4891
+    acceptable_min: 3.3
+    acceptable_max: 5.7
     units: ratio
     simulator_metric: history.home_price_to_income
-    confidence: low
+    confidence: medium
     severity: P1
     registry_links:
       rule_ids:
@@ -464,7 +468,7 @@ metrics:
         - inv.housing.metrics.homeownership_bounds
       evidence_ids:
         - ev.housing.2024.homeownership_affordability
-    notes: "Affordability proxy based on house-price and compensation indexes."
+    notes: "Affordability ratio from median house price over median household income."
 
   - id: path.housing.mortgage_rate_mean
     label: Mortgage rate mean (30-year fixed)

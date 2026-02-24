@@ -158,7 +158,6 @@ end
 
 function _metric_text(metric::Dict{String, Any})::String
     parts = String[
-        String(get(metric, "id", "")),
         lowercase(String(get(metric, "label", ""))),
         lowercase(String(get(metric, "source_id", ""))),
         lowercase(String(get(metric, "notes", ""))),

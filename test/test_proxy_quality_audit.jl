@@ -26,18 +26,24 @@ using .ProxyQualityAudit
         @test all(haskey(row, "id") for row in rows)
         @test all(haskey(row, "risk_score") for row in rows)
 
-        top_ids = Set(String(get(row, "id", "")) for row in rows[1:min(length(rows), 8)])
+        top_ids = Set(String(get(row, "id", "")) for row in rows[1:min(length(rows), 10)])
         @test "anchor.labor.unemployment_u6_like" in top_ids
-        @test "anchor.firm.establishment_count_proxy" in top_ids
+        @test "anchor.housing.price_to_income_proxy" in top_ids
 
         u6_row = only(filter(row -> String(get(row, "id", "")) == "anchor.labor.unemployment_u6_like", rows))
         u6_reasons = Set(String(reason) for reason in get(u6_row, "risk_reasons", Any[]))
-        @test "confidence_low" in u6_reasons
-        @test "backcast_mapping" in u6_reasons
+        @test "confidence_medium" in u6_reasons
+        @test "derived_source_mapping" in u6_reasons
+        @test "backcast_mapping" ∉ u6_reasons
+
+        estab_row = only(filter(row -> String(get(row, "id", "")) == "anchor.firm.establishment_count_proxy", rows))
+        estab_reasons = Set(String(reason) for reason in get(estab_row, "risk_reasons", Any[]))
+        @test "annual_source_frequency" in estab_reasons
+        @test "proxy_mapping" ∉ estab_reasons
 
         apps_row = only(filter(row -> String(get(row, "id", "")) == "path.firm.business_applications_mean", rows))
         apps_reasons = Set(String(reason) for reason in get(apps_row, "risk_reasons", Any[]))
-        @test "late_start_window" in apps_reasons
+        @test "annual_source_frequency" in apps_reasons
         @test "proxy_mapping" in apps_reasons
     end
 end

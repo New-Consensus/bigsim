@@ -36,10 +36,12 @@ The scorecard defines historical targets for:
 ## First-Pass Scripts
 
 - `scripts/realism_scorecard/fetch_historical_series.jl`
-  - Fetches historical source series defined in `source_map.yaml`.
-  - Saves raw CSV + normalized JSON artifacts.
+  - Fetches historical source series defined in `source_map.yaml` (`fred` + `census_bds`).
+  - Enforces source freshness/history policy from `source_map.yaml` in strict mode.
+  - Saves raw payloads + normalized JSON artifacts with traceability metadata.
 - `scripts/realism_scorecard/build_scorecard_snapshot.jl`
   - Computes observed historical values/statistics against anchor/path templates.
+  - Enforces metric-window coverage checks; low-coverage mappings fail in strict mode.
   - Emits JSON snapshots for review and future gate integration.
 - `scripts/realism_scorecard/audit_proxy_quality.jl`
   - Audits anchor/path metric mappings and ranks weakest proxy surfaces.
@@ -48,5 +50,5 @@ The scorecard defines historical targets for:
 ## Notes
 
 1. This scaffold is intentionally lightweight and deterministic.
-2. Extend source providers over time (FRED is implemented first).
+2. Keep source freshness/traceability metadata current when adding series.
 3. Keep formulas and assumptions explicit in YAML fields.

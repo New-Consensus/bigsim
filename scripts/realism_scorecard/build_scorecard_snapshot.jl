@@ -262,6 +262,42 @@ end
 
 function _build_derived_ratio(metric::Dict{String, Any}, input_dir::String)
     components = get(metric, "components", Dict{String, Any}())
+    formula_type = lowercase(String(get(components, "formula_type", "ratio")))
+    if formula_type == "base_plus_ratio"
+        base_id = String(get(components, "base_source_id", ""))
+        num_id = String(get(components, "numerator_source_id", ""))
+        den_id = String(get(components, "denominator_source_id", ""))
+        isempty(base_id) && error("Derived metric missing base source")
+        isempty(num_id) && error("Derived metric missing numerator source")
+        isempty(den_id) && error("Derived metric missing denominator source")
+
+        base_scale = Float64(get(components, "base_scale", 1.0))
+        numerator_scale = Float64(get(components, "numerator_scale", 1.0))
+        denominator_scale = Float64(get(components, "denominator_scale", 1.0))
+        ratio_scale = Float64(get(components, "ratio_scale", 1.0))
+        denominator_scale == 0.0 && error("Derived metric denominator_scale cannot be zero")
+
+        base = _load_series(base_id, input_dir)
+        numerator = _load_series(num_id, input_dir)
+        denominator = _load_series(den_id, input_dir)
+        base_by_date = Dict(row.date => row.value for row in base)
+        den_by_date = Dict(row.date => row.value for row in denominator)
+
+        out = NamedTuple{(:date, :value), Tuple{Date, Float64}}[]
+        for row in numerator
+            haskey(base_by_date, row.date) || continue
+            haskey(den_by_date, row.date) || continue
+            den_val = den_by_date[row.date]
+            den_val == 0.0 && continue
+
+            base_term = base_by_date[row.date] * base_scale
+            ratio_term = ((row.value * numerator_scale) / (den_val * denominator_scale)) * ratio_scale
+            push!(out, (date = row.date, value = base_term + ratio_term))
+        end
+        return out
+    end
+
+    formula_type == "ratio" || error("Unsupported derived formula_type `$formula_type`")
     num_id = String(get(components, "numerator_source_id", ""))
     den_id = String(get(components, "denominator_source_id", ""))
     isempty(num_id) && error("Derived metric missing numerator source")
@@ -285,6 +321,49 @@ function _build_derived_ratio(metric::Dict{String, Any}, input_dir::String)
         push!(out, (date = row.date, value = scaled_num / scaled_den))
     end
     return out
+end
+
+function _infer_frequency_from_series(series)::String
+    length(series) <= 1 && return "annual"
+    day_diffs = Int[]
+    for i in 2:length(series)
+        push!(day_diffs, Dates.value(series[i].date - series[i - 1].date))
+    end
+    isempty(day_diffs) && return "annual"
+    med = median(day_diffs)
+    med <= 10 && return "weekly"
+    med <= 45 && return "monthly"
+    med <= 120 && return "quarterly"
+    return "annual"
+end
+
+function _expected_observation_count(start_date::Date, end_date::Date, freq::String)::Int
+    end_date < start_date && return 0
+    if freq == "monthly"
+        return (year(end_date) - year(start_date)) * 12 + (month(end_date) - month(start_date)) + 1
+    elseif freq == "quarterly"
+        q_start = (month(start_date) - 1) ÷ 3
+        q_end = (month(end_date) - 1) ÷ 3
+        return (year(end_date) - year(start_date)) * 4 + (q_end - q_start) + 1
+    elseif freq == "weekly"
+        return max(1, Int(floor((Dates.value(end_date - start_date) + 1) / 7)))
+    elseif freq == "annual"
+        return year(end_date) - year(start_date) + 1
+    end
+    return 0
+end
+
+function _coverage_ratio(windowed, metric::Dict{String, Any}, freq::String)::Union{Nothing, Float64}
+    window = get(metric, "window", nothing)
+    window isa AbstractDict || return nothing
+    start_raw = get(window, "start", nothing)
+    end_raw = get(window, "end", nothing)
+    (start_raw === nothing || end_raw === nothing) && return nothing
+    start_date = Date(String(start_raw))
+    end_date = Date(String(end_raw))
+    expected = _expected_observation_count(start_date, end_date, freq)
+    expected > 0 || return nothing
+    return min(1.0, length(windowed) / expected)
 end
 
 function _resolve_metric_series(metric::Dict{String, Any}, input_dir::String)
@@ -320,7 +399,23 @@ function _evaluate_metric(metric::Dict{String, Any}, source_meta::Dict{String, D
     isempty(windowed) && return Dict("id" => metric_id, "observed_value" => nothing, "status" => "window_empty")
 
     source_id = String(get(metric, "source_id", ""))
-    freq = startswith(source_id, "derived.") ? "quarterly" : _source_frequency(get(source_meta, source_id, Dict{String, Any}()))
+    freq = if startswith(source_id, "derived.")
+        _infer_frequency_from_series(windowed)
+    else
+        _source_frequency(get(source_meta, source_id, Dict{String, Any}()))
+    end
+
+    coverage_ratio = _coverage_ratio(windowed, metric, freq)
+    if coverage_ratio !== nothing && coverage_ratio < 0.8
+        return Dict(
+            "id" => metric_id,
+            "label" => get(metric, "label", metric_id),
+            "source_id" => source_id,
+            "observed_value" => nothing,
+            "status" => "insufficient_coverage",
+            "coverage_ratio" => coverage_ratio,
+        )
+    end
     observed = nothing
 
     if haskey(metric, "aggregation")
@@ -366,6 +461,7 @@ function _evaluate_metric(metric::Dict{String, Any}, source_meta::Dict{String, D
         "pass" => pass,
         "units" => get(metric, "units", nothing),
         "status" => "ok",
+        "coverage_ratio" => coverage_ratio,
     )
 end
 
