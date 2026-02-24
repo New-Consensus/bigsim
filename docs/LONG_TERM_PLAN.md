@@ -124,9 +124,7 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Risks**: Fixes that only bypass checkpoint paths can mask state-compatibility defects; acceptance requires full command-level recovery, not scratch-only fallback.
 
-**Status**: Partial - Closed With Known Residual (credit stock 134-340B vs 430-600B target)
-
-**Phase Learning (Closeout)**: Credit depth improved ~4x through structural supply-side repair (creditor priority, recovery path, segmented accounting), but residual gap (134-340B vs 430-600B target) is downstream of firm-population under-scaling and demand/output coupling, not addressable through credit-mechanism tuning alone. Parameter probes on recovery/repayment rates showed non-monotonic or debt-explosion-coupled responses, confirming structure-limited classification.
+**Status**: Not Started
 
 ## Phase 5: Price-Output Transmission Stabilization
 
@@ -169,7 +167,9 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Risks**: Credit deepening can induce asset-price or debt-instability side effects if not coupled with safeguards.
 
-**Status**: Not Started
+**Status**: Partial - Closed With Known Residual (credit stock 134-340B vs 430-600B target)
+
+**Phase Learning (Closeout)**: Credit depth improved ~4x through structural supply-side repair (creditor priority, recovery path, segmented accounting), but residual gap (134-340B vs 430-600B target) is downstream of firm-population under-scaling and demand/output coupling, not addressable through credit-mechanism tuning alone. Parameter probes on recovery/repayment rates showed non-monotonic or debt-explosion-coupled responses, confirming structure-limited classification.
 
 ## Phase 7: Firm Population Dynamics Repair
 
