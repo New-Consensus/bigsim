@@ -325,13 +325,16 @@ Parameters controlling wage dynamics and labor market adjustment.
     reservation_decay_rate::Float64 = 0.005  # 0.5% per month (~6%/year) — aligns with empirical 2.5-7% annual decline
 
     # COLA (cost-of-living adjustment) parameters
-    target_cola_monthly::Float64 = 0.003         # 3.6%/year institutional wage floor (anchors inflation near 2%)
+    # Historical Social Security COLA averages 2-2.5% (1985-2025); Fed target is 2%
+    # 2.4%/year anchors near historical norms while serving as institutional wage floor
+    target_cola_monthly::Float64 = 0.002         # 2.4%/year institutional wage floor (was 0.003 = 3.6%)
     cola_severe_slack_threshold::Float64 = 0.10  # Unemployment above this → minimal COLA
     cola_severe_slack_rate::Float64 = 0.30       # COLA multiplier during severe slack (30% of normal)
-    cola_scaling_threshold::Float64 = 0.06       # Unemployment above this → COLA scales down
+    cola_scaling_threshold::Float64 = 0.045       # Unemployment above this → COLA scales down (4.5% ≈ NAIRU)
     cola_scaling_coefficient::Float64 = 0.70     # Coefficient for COLA interpolation
     cola_scaling_range::Float64 = 0.04           # Divisor for COLA interpolation range
-    cola_margin_threshold::Float64 = 0.10        # Firm margin above this → full COLA application
+    # Average corporate margins are 5-8%, not 10% — 5% threshold allows marginally profitable firms COLA
+    cola_margin_threshold::Float64 = 0.05        # Firm margin above this → full COLA application (was 0.10)
 end
 
 """

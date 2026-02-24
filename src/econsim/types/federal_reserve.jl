@@ -9,7 +9,7 @@ Parameters for Federal Reserve monetary policy.
 # Rate Policy
 - `normal_rate::Float64`: Normal Fed funds rate (default: 0.05 = 5%)
 - `rate_floor::Float64`: Zero lower bound (default: 0.0)
-- `rate_cut_unemployment_trigger::Float64`: Cut rates when unemployment > this (default: 0.06 = 6%)
+- `rate_cut_unemployment_trigger::Float64`: Cut rates when unemployment > this (default: 0.065 = 6.5%)
 - `rate_cut_stock_trigger::Float64`: Cut rates when stocks fall > this (default: -0.20 = -20%)
 - `rate_cut_increment::Float64`: Rate change per meeting (default: 0.0025 = 25bp)
 - `rate_hike_increment::Float64`: Rate hike per meeting (default: 0.0025 = 25bp)
@@ -20,7 +20,7 @@ Parameters for Federal Reserve monetary policy.
 - `inflation_target::Float64`: Target inflation rate (default: 0.02 = 2%)
 - `neutral_unemployment::Float64`: Natural rate of unemployment (default: 0.05 = 5%)
 - `taylor_inflation_weight::Float64`: Weight on inflation gap (default: 0.5)
-- `taylor_unemployment_weight::Float64`: Weight on unemployment gap (default: 0.5)
+- `taylor_unemployment_weight::Float64`: Weight on unemployment gap (default: 0.75)
 """
 @kwdef struct FedParams
     # Normal rate policy
@@ -29,7 +29,7 @@ Parameters for Federal Reserve monetary policy.
     rate_ceiling::Float64 = 0.20             # 20% ceiling (Volcker territory)
     
     # Crisis triggers
-    rate_cut_unemployment_trigger::Float64 = 0.06    # 6% unemployment triggers cuts
+    rate_cut_unemployment_trigger::Float64 = 0.065    # 6.5% unemployment triggers cuts (raised from 6% to reflect slower post-2008 Fed response)
     rate_cut_stock_trigger::Float64 = -0.20          # 20% stock decline triggers cuts
     rate_cut_housing_trigger::Float64 = -0.10        # 10% housing decline triggers cuts
     
@@ -46,7 +46,7 @@ Parameters for Federal Reserve monetary policy.
     inflation_target::Float64 = 0.02
     neutral_unemployment::Float64 = 0.05
     taylor_inflation_weight::Float64 = 0.5
-    taylor_unemployment_weight::Float64 = 0.5
+    taylor_unemployment_weight::Float64 = 0.75  # Raised from 0.5 toward Yellen-era practice (1.0) to give more weight to employment
 end
 
 """
