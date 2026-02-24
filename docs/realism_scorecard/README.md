@@ -41,6 +41,9 @@ The scorecard defines historical targets for:
 - `scripts/realism_scorecard/build_scorecard_snapshot.jl`
   - Computes observed historical values/statistics against anchor/path templates.
   - Emits JSON snapshots for review and future gate integration.
+- `scripts/realism_scorecard/audit_proxy_quality.jl`
+  - Audits anchor/path metric mappings and ranks weakest proxy surfaces.
+  - Emits `proxy_quality_report.json` and `proxy_quality_report.md` for Phase 8 triage.
 
 ## Notes
 

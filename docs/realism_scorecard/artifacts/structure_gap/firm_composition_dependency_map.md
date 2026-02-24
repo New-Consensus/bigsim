@@ -1,40 +1,40 @@
 # Gap 4 Firm Composition Dependency Map
 
-Generated: 2026-02-23T01:42:15Z
+Generated: 2026-02-24T02:02:20Z
 
 ## Scope
 - Tier: calibration (`20000` households, `920` firms)
 - Seeds: `42,123,456,789,101112`
 - Scenarios: `baseline`, `scalar_churn_up`, `scalar_churn_down`, `cohort_micro_entry_push`, `cohort_survival_guard`
-- Monthly decomposition artifact: `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_20260223T013920.csv`
+- Monthly decomposition artifact: `docs/realism_scorecard/artifacts/structure_gap/firm_churn_decomposition_20260224T015222.csv`
 
 ## Firm Churn Decomposition (scenario means)
 | scenario | axis | active_firms | entries | exits | net_change | exit_debt_insolvent | exit_chronic_micro | private_share | self_employed_share |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| baseline | baseline | 397.103 | 3.410 | 4.136 | -0.726 | 0.000 | 0.000 | 0.653 | 0.262 |
-| scalar_churn_up | scalar | 417.084 | 3.816 | 4.270 | -0.454 | 0.000 | 0.000 | 0.686 | 0.246 |
-| scalar_churn_down | scalar | 381.216 | 2.484 | 3.131 | -0.647 | 0.000 | 0.000 | 0.708 | 0.215 |
-| cohort_micro_entry_push | cohort | 435.542 | 5.044 | 5.321 | -0.277 | 0.000 | 0.000 | 0.723 | 0.172 |
-| cohort_survival_guard | cohort | 386.356 | 3.163 | 3.892 | -0.729 | 0.000 | 0.000 | 0.679 | 0.249 |
+| baseline | baseline | 636.125 | 10.663 | 9.615 | 1.048 | 0.000 | 0.113 | 0.714 | 0.195 |
+| scalar_churn_up | scalar | 803.643 | 19.550 | 18.222 | 1.328 | 0.000 | 0.210 | 0.777 | 0.132 |
+| scalar_churn_down | scalar | 510.526 | 5.312 | 4.605 | 0.707 | 0.000 | 0.015 | 0.699 | 0.214 |
+| cohort_micro_entry_push | cohort | 793.126 | 15.232 | 13.745 | 1.487 | 0.000 | 0.297 | 0.800 | 0.113 |
+| cohort_survival_guard | cohort | 683.942 | 14.453 | 13.205 | 1.248 | 0.000 | 0.098 | 0.787 | 0.122 |
 
 ## Year-40 Firm Anchor Feasibility (`anchor.firm.establishment_count_proxy`)
 - Anchor band: `13000..15500`
 | scenario | seeds_in_band | mean_year40_active_firms |
 |---|---:|---:|
-| baseline | 0 | 325.717 |
-| scalar_churn_up | 0 | 439.600 |
-| scalar_churn_down | 0 | 331.517 |
-| cohort_micro_entry_push | 0 | 477.967 |
-| cohort_survival_guard | 0 | 312.983 |
+| baseline | 0 | 1121.617 |
+| scalar_churn_up | 0 | 1238.850 |
+| scalar_churn_down | 0 | 799.150 |
+| cohort_micro_entry_push | 0 | 1275.900 |
+| cohort_survival_guard | 0 | 1086.950 |
 
 ## Cross-Domain Dependency Signals
 | scenario | mean_debt_to_gdp | mean_u3 | mean_participation | mean_home_price_to_income | mean_bank_loans_stock |
 |---|---:|---:|---:|---:|---:|
-| baseline | 1.175 | 10.736 | 71.419 | 2.287 | 11736386.428 |
-| scalar_churn_up | 1.203 | 10.100 | 73.181 | 2.380 | 10885031.098 |
-| scalar_churn_down | 1.256 | 10.750 | 70.733 | 2.234 | 19832067.022 |
-| cohort_micro_entry_push | 1.300 | 10.555 | 70.785 | 2.074 | 14550936.315 |
-| cohort_survival_guard | 1.308 | 12.561 | 67.823 | 2.590 | 8758678.394 |
+| baseline | 0.736 | 2.436 | 78.743 | 3.118 | 10208041.816 |
+| scalar_churn_up | 0.619 | 2.007 | 79.671 | 3.273 | 8143229.756 |
+| scalar_churn_down | 0.659 | 2.459 | 77.576 | 3.590 | 9267347.633 |
+| cohort_micro_entry_push | 0.733 | 2.474 | 78.271 | 3.613 | 8150195.360 |
+| cohort_survival_guard | 0.628 | 1.911 | 79.835 | 2.987 | 7781541.170 |
 
 ## Classification
 - **Gap 4 classification: `structure-limited`**.

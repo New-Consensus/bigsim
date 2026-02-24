@@ -1,6 +1,6 @@
 # Anchor Gate Summary
 
-Generated: 2026-02-24T00:33:37Z
+Generated: 2026-02-24T03:08:49Z
 
 ## Configuration
 - Tier: `calibration`
@@ -20,10 +20,10 @@ Generated: 2026-02-24T00:33:37Z
 ## Per-Seed Results
 | seed | metric_pass | metric_total | hard_fail | hard_fail_ids | hard_invariant_ids |
 |---:|---:|---:|---|---|---|
-| 42 | 2 | 12 | NO | - | - |
-| 123 | 1 | 12 | NO | - | - |
-| 456 | 1 | 12 | NO | - | - |
-| 789 | 1 | 12 | NO | - | - |
+| 42 | 1 | 12 | NO | - | - |
+| 123 | 0 | 12 | NO | - | - |
+| 456 | 0 | 12 | NO | - | - |
+| 789 | 0 | 12 | NO | - | - |
 | 101112 | 0 | 12 | NO | - | - |
 
 ## Metric Pass Fractions
@@ -34,9 +34,9 @@ Generated: 2026-02-24T00:33:37Z
 | anchor.fiscal.debt_to_gdp | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
 | anchor.housing.homeownership_rate | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.housing.price_to_income_proxy | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
-| anchor.labor.nominal_hourly_wage | P1 | NO | 1 | 5 | 0.200 | 0.600 | FAIL |
-| anchor.labor.participation | P0 | YES | 2 | 5 | 0.400 | 0.800 | FAIL |
-| anchor.labor.unemployment_u3 | P0 | YES | 1 | 5 | 0.200 | 0.800 | FAIL |
+| anchor.labor.nominal_hourly_wage | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
+| anchor.labor.participation | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
+| anchor.labor.unemployment_u3 | P0 | YES | 0 | 5 | 0.000 | 0.800 | FAIL |
 | anchor.labor.unemployment_u6_like | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.output.nominal_gdp_level | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |
 | anchor.output.real_gdp_level | P1 | NO | 0 | 5 | 0.000 | 0.600 | FAIL |

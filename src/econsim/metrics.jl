@@ -159,6 +159,23 @@ StepMetrics is immutable after creation. Use `collect_metrics` to create instanc
     firm_churn_age_share_after_0_12::Float64 = 0.0
     firm_churn_age_share_after_13_60::Float64 = 0.0
     firm_churn_age_share_after_61_plus::Float64 = 0.0
+    firm_churn_reconcile_total_stock_flow_residual::Int = 0
+    firm_churn_reconcile_entry_attempts_total_residual::Int = 0
+    firm_churn_reconcile_entries_total_residual::Int = 0
+    firm_churn_reconcile_exits_total_residual::Int = 0
+    firm_churn_reconcile_sector_before_total_residual::Int = 0
+    firm_churn_reconcile_sector_after_total_residual::Int = 0
+    firm_churn_reconcile_sector_exits_total_residual::Int = 0
+    firm_churn_reconcile_sector_flow_private_residual::Int = 0
+    firm_churn_reconcile_sector_flow_contractor_residual::Int = 0
+    firm_churn_reconcile_sector_flow_nonprofit_residual::Int = 0
+    firm_churn_reconcile_sector_flow_government_residual::Int = 0
+    firm_churn_reconcile_sector_flow_religious_residual::Int = 0
+    firm_churn_reconcile_sector_flow_self_employed_residual::Int = 0
+    firm_churn_reconcile_age_before_total_residual::Int = 0
+    firm_churn_reconcile_age_after_total_residual::Int = 0
+    firm_churn_reconcile_age_exits_total_residual::Int = 0
+    firm_churn_reconcile_pass::Bool = true
     
     # Government spending flow
     govt_flow_direct_payroll::Float64 = 0.0
@@ -866,6 +883,23 @@ function collect_metrics(
         firm_churn_age_share_after_0_12 = fdiag.age_bucket_share_after_0_12,
         firm_churn_age_share_after_13_60 = fdiag.age_bucket_share_after_13_60,
         firm_churn_age_share_after_61_plus = fdiag.age_bucket_share_after_61_plus,
+        firm_churn_reconcile_total_stock_flow_residual = fdiag.reconcile_total_stock_flow_residual,
+        firm_churn_reconcile_entry_attempts_total_residual = fdiag.reconcile_entry_attempts_total_residual,
+        firm_churn_reconcile_entries_total_residual = fdiag.reconcile_entries_total_residual,
+        firm_churn_reconcile_exits_total_residual = fdiag.reconcile_exits_total_residual,
+        firm_churn_reconcile_sector_before_total_residual = fdiag.reconcile_sector_before_total_residual,
+        firm_churn_reconcile_sector_after_total_residual = fdiag.reconcile_sector_after_total_residual,
+        firm_churn_reconcile_sector_exits_total_residual = fdiag.reconcile_sector_exits_total_residual,
+        firm_churn_reconcile_sector_flow_private_residual = fdiag.reconcile_sector_flow_private_residual,
+        firm_churn_reconcile_sector_flow_contractor_residual = fdiag.reconcile_sector_flow_contractor_residual,
+        firm_churn_reconcile_sector_flow_nonprofit_residual = fdiag.reconcile_sector_flow_nonprofit_residual,
+        firm_churn_reconcile_sector_flow_government_residual = fdiag.reconcile_sector_flow_government_residual,
+        firm_churn_reconcile_sector_flow_religious_residual = fdiag.reconcile_sector_flow_religious_residual,
+        firm_churn_reconcile_sector_flow_self_employed_residual = fdiag.reconcile_sector_flow_self_employed_residual,
+        firm_churn_reconcile_age_before_total_residual = fdiag.reconcile_age_before_total_residual,
+        firm_churn_reconcile_age_after_total_residual = fdiag.reconcile_age_after_total_residual,
+        firm_churn_reconcile_age_exits_total_residual = fdiag.reconcile_age_exits_total_residual,
+        firm_churn_reconcile_pass = fdiag.reconcile_pass,
         govt_flow_direct_payroll = govt_flow_direct_payroll,
         govt_flow_grants = govt_flow_grants,
         govt_flow_contracts = govt_flow_contracts,
@@ -1006,6 +1040,10 @@ function validate_metrics(metrics::StepMetrics)
     end
     
     if metrics.active_firm_count < 0
+        return false
+    end
+
+    if !metrics.firm_churn_reconcile_pass
         return false
     end
     

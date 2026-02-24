@@ -1,6 +1,6 @@
 # CrashLab Parameter Reference
 
-> **Generated**: 2026-02-23 18:34:16
+> **Generated**: 2026-02-23 20:27:50
 > **Source of truth**: Julia defaults in `src/econsim/types/*.jl`
 > **Generator**: `scripts/generate_parameter_reference.jl`
 
@@ -217,6 +217,12 @@ Each table is code-derived from the no-arg constructor defaults.
 | `entry_replacement_weight` | `Float64` | `1.0` |
 | `entry_expansion_weight` | `Float64` | `0.5` |
 | `entry_floor_weight` | `Float64` | `0.05` |
+| `exit_relief_private_max` | `Float64` | `1.3` |
+| `exit_relief_contractor_max` | `Float64` | `1.45` |
+| `exit_relief_deficit_half_saturation` | `Float64` | `0.2` |
+| `exit_relief_insolvency_weight` | `Float64` | `0.35` |
+| `exit_relief_zero_employee_weight` | `Float64` | `1.0` |
+| `exit_relief_micro_weight` | `Float64` | `0.7` |
 | `insolvency_recovery_threshold` | `Int64` | `6` |
 | `insolvency_recovery_rate` | `Int64` | `2` |
 
@@ -252,7 +258,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `JobSearchParams`
 
-- Source hint: `economy.jl:604`
+- Source hint: `economy.jl:613`
 
 | Field | Type | Default |
 |---|---|---|
@@ -331,7 +337,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `Main.EconSim.FirmDebtParams`
 
-- Source hint: `economy.jl:570`
+- Source hint: `economy.jl:579`
 
 | Field | Type | Default |
 |---|---|---|
@@ -505,12 +511,12 @@ Each table is code-derived from the no-arg constructor defaults.
 | `max_transfer_uplift` | `Float64` | `0.1` |
 | `smoothing_months` | `Int64` | `6` |
 | `debt_revenue_stabilizer_enabled` | `Bool` | `true` |
-| `debt_revenue_start` | `Float64` | `0.6` |
-| `debt_revenue_full` | `Float64` | `1.4` |
-| `debt_revenue_max_surtax` | `Float64` | `0.55` |
+| `debt_revenue_start` | `Float64` | `0.55` |
+| `debt_revenue_full` | `Float64` | `1.25` |
+| `debt_revenue_max_surtax` | `Float64` | `0.6` |
 | `debt_revenue_relief_u3_start` | `Float64` | `0.07` |
 | `debt_revenue_relief_u3_full` | `Float64` | `0.11` |
-| `debt_revenue_relief_floor` | `Float64` | `0.35` |
+| `debt_revenue_relief_floor` | `Float64` | `0.4` |
 | `debt_primary_balance_enabled` | `Bool` | `true` |
 | `debt_primary_balance_start` | `Float64` | `1.0` |
 | `debt_primary_balance_full` | `Float64` | `1.8` |

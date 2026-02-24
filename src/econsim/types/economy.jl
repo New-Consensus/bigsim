@@ -225,12 +225,12 @@ pipelines without creating new untracked spending channels.
 
     # Phase 4: revenue-side debt stabilizer (orthogonal to transfer eligibility rules).
     debt_revenue_stabilizer_enabled::Bool = true
-    debt_revenue_start::Float64 = 0.60        # Start surcharge ramp in elevated debt-stress zone (60% debt/GDP)
-    debt_revenue_full::Float64 = 1.40         # Reach max surcharge before hard-fail region to avoid late reaction
-    debt_revenue_max_surtax::Float64 = 0.55   # Emergency bound: max +55% tax-rate surcharge under severe debt stress
+    debt_revenue_start::Float64 = 0.55        # Start surcharge ramp modestly earlier (55% debt/GDP) to reduce prolonged high-debt drift
+    debt_revenue_full::Float64 = 1.25         # Reach max surcharge earlier in sustained stress while staying below hard-fail frontier
+    debt_revenue_max_surtax::Float64 = 0.60   # Slightly stronger emergency cap (+60%) to improve debt control in high-ratio seeds
     debt_revenue_relief_u3_start::Float64 = 0.07  # Start tapering surcharge above 7% U3
     debt_revenue_relief_u3_full::Float64 = 0.11   # Reach minimum relief floor at/above 11% U3
-    debt_revenue_relief_floor::Float64 = 0.35     # Preserve at least 35% of surcharge under high slack to avoid debt runaway
+    debt_revenue_relief_floor::Float64 = 0.40     # Preserve at least 40% of surcharge under high slack to avoid debt runaway
 
     # Phase 4: debt-state spending guardrail to enforce bounded primary-balance consolidation.
     debt_primary_balance_enabled::Bool = true
@@ -528,6 +528,15 @@ Parameters for firm entry and exit dynamics.
     entry_replacement_weight::Float64 = 1.0
     entry_expansion_weight::Float64 = 0.5
     entry_floor_weight::Float64 = 0.05
+    # Phase 7 Step 3: composition-aware exit-pressure modulation.
+    # Relief factors are bounded and only soften non-terminal exit channels for
+    # underweight private/contractor cohorts (debt insolvency remains immediate).
+    exit_relief_private_max::Float64 = 1.30
+    exit_relief_contractor_max::Float64 = 1.45
+    exit_relief_deficit_half_saturation::Float64 = 0.20
+    exit_relief_insolvency_weight::Float64 = 0.35
+    exit_relief_zero_employee_weight::Float64 = 1.0
+    exit_relief_micro_weight::Float64 = 0.70
     # Insolvency recovery (gradual reset when firm becomes solvent again)
     insolvency_recovery_threshold::Int = 6  # Above this many months insolvent, recovery is gradual
     insolvency_recovery_rate::Int = 2       # Months to reduce per period during gradual recovery
@@ -711,6 +720,26 @@ composition gaps with explicit evidence instead of scalar tuning guesses.
     age_bucket_share_after_0_12::Float64 = 0.0
     age_bucket_share_after_13_60::Float64 = 0.0
     age_bucket_share_after_61_plus::Float64 = 0.0
+
+    # Phase 7 Step 4: explicit monthly composition reconciliation diagnostics.
+    # Residuals are exact-count checks and should remain zero each step.
+    reconcile_total_stock_flow_residual::Int = 0
+    reconcile_entry_attempts_total_residual::Int = 0
+    reconcile_entries_total_residual::Int = 0
+    reconcile_exits_total_residual::Int = 0
+    reconcile_sector_before_total_residual::Int = 0
+    reconcile_sector_after_total_residual::Int = 0
+    reconcile_sector_exits_total_residual::Int = 0
+    reconcile_sector_flow_private_residual::Int = 0
+    reconcile_sector_flow_contractor_residual::Int = 0
+    reconcile_sector_flow_nonprofit_residual::Int = 0
+    reconcile_sector_flow_government_residual::Int = 0
+    reconcile_sector_flow_religious_residual::Int = 0
+    reconcile_sector_flow_self_employed_residual::Int = 0
+    reconcile_age_before_total_residual::Int = 0
+    reconcile_age_after_total_residual::Int = 0
+    reconcile_age_exits_total_residual::Int = 0
+    reconcile_pass::Bool = true
 end
 
 #==============================================================================#

@@ -308,6 +308,23 @@ using .EconSim
         @test metrics.firm_churn_active_after == active_is_active
         @test metrics.firm_churn_net_change == metrics.firm_churn_entries_total - metrics.firm_churn_exits_total
         @test metrics.firm_churn_entry_attempts_total >= metrics.firm_churn_entries_total
+        @test metrics.firm_churn_reconcile_pass
+        @test metrics.firm_churn_reconcile_total_stock_flow_residual == 0
+        @test metrics.firm_churn_reconcile_entry_attempts_total_residual == 0
+        @test metrics.firm_churn_reconcile_entries_total_residual == 0
+        @test metrics.firm_churn_reconcile_exits_total_residual == 0
+        @test metrics.firm_churn_reconcile_sector_before_total_residual == 0
+        @test metrics.firm_churn_reconcile_sector_after_total_residual == 0
+        @test metrics.firm_churn_reconcile_sector_exits_total_residual == 0
+        @test metrics.firm_churn_reconcile_sector_flow_private_residual == 0
+        @test metrics.firm_churn_reconcile_sector_flow_contractor_residual == 0
+        @test metrics.firm_churn_reconcile_sector_flow_nonprofit_residual == 0
+        @test metrics.firm_churn_reconcile_sector_flow_government_residual == 0
+        @test metrics.firm_churn_reconcile_sector_flow_religious_residual == 0
+        @test metrics.firm_churn_reconcile_sector_flow_self_employed_residual == 0
+        @test metrics.firm_churn_reconcile_age_before_total_residual == 0
+        @test metrics.firm_churn_reconcile_age_after_total_residual == 0
+        @test metrics.firm_churn_reconcile_age_exits_total_residual == 0
 
         @test 0.0 <= metrics.firm_churn_age_survival_0_12 <= 1.0
         @test 0.0 <= metrics.firm_churn_age_survival_13_60 <= 1.0
@@ -359,6 +376,52 @@ using .EconSim
         @test budgets.nonprofit == 0
         @test budgets.government == 0
         @test budgets.religious == 0
+    end
+
+    @testset "firm exit relief factors are bounded and composition-aware" begin
+        params = EconomyParams(n_households = 200, n_firms = 20)
+        firm_params = FirmDynamicsParams(
+            exit_relief_private_max = 1.3,
+            exit_relief_contractor_max = 1.5,
+            exit_relief_deficit_half_saturation = 0.20,
+        )
+        firms = Firm[]
+        for id in 1:19
+            push!(firms, Firm(id = id, is_active = true, sector = :private))
+        end
+        push!(firms, Firm(id = 20, is_active = false, sector = :contractor))
+
+        relief = EconSim._sector_exit_relief_factors(firms, firm_params, params)
+        @test 1.0 <= relief.private <= firm_params.exit_relief_private_max
+        @test 1.0 <= relief.contractor <= firm_params.exit_relief_contractor_max
+        @test relief.contractor > relief.private
+    end
+
+    @testset "identify_bankrupt_firms preserves immediate insolvency and softens non-terminal exits" begin
+        params = EconomyParams(n_households = 200, n_firms = 20)
+        firm_params = FirmDynamicsParams(
+            exit_loss_months = 24,
+            exit_relief_private_max = 1.30,
+            exit_relief_contractor_max = 1.60,
+            exit_relief_deficit_half_saturation = 0.20,
+            exit_relief_insolvency_weight = 1.0,
+            exit_relief_zero_employee_weight = 1.0,
+            exit_relief_micro_weight = 1.0,
+        )
+
+        # Contractor is underweight, so non-terminal exit thresholds are softened.
+        firms = Firm[
+            Firm(id = 1, sector = :contractor, is_active = true, months_insolvent = 24, loan_balance = 10.0, capital_stock = 5.0, inventory = 0.0, cash = 0.0),
+            Firm(id = 2, sector = :contractor, is_active = true, is_insolvent = true),
+        ]
+        for id in 3:42
+            push!(firms, Firm(id = id, sector = :private, is_active = true))
+        end
+
+        bankrupt = EconSim.identify_bankrupt_firms(firms, firm_params, params)
+        bankrupt_ids = Set(f.id for f in bankrupt)
+        @test 2 in bankrupt_ids
+        @test !(1 in bankrupt_ids)
     end
     
     @testset "step increments economy.step" begin

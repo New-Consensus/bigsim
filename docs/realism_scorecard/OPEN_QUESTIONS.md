@@ -42,3 +42,4 @@ Last updated: 2026-02-21
 
 - Internal plausibility pass completed for target magnitudes and band widths.
 - Remaining items above are data-quality and mapping-quality upgrades rather than missing contract coverage.
+- Phase 8 audit command (`scripts/realism_scorecard/audit_proxy_quality.jl`) now generates ranked weakness artifacts at `docs/realism_scorecard/artifacts/proxy_quality/`.

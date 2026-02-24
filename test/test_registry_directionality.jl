@@ -61,3 +61,100 @@ using .RegistrySensitivitySmoke
         end
     end
 end
+
+@testset "Registry Directionality - Phase 7 firm active-count contracts" begin
+    cfg = SensitivityRunConfig(
+        seeds = [42],
+        cases = copy(RegistrySensitivitySmoke.DEFAULT_FIRM_CASES),
+        n_steps = 24,
+        warmup_months = 0,
+        n_households = 1000,
+        n_firms = nothing,
+        delta = 0.20,
+    )
+
+    # Entry-control contract on active_firm_count under elevated churn stress.
+    low_entry_runtime = RegistrySensitivitySmoke._build_runtime(
+        cfg;
+        runtime_overrides = Dict{String, Any}(
+            "firm_dynamics.entry_rate" => 0.03,
+            "firm_dynamics.exit_loss_months" => 2,
+        ),
+    )
+    high_entry_runtime = RegistrySensitivitySmoke._build_runtime(
+        cfg;
+        runtime_overrides = Dict{String, Any}(
+            "firm_dynamics.entry_rate" => 0.12,
+            "firm_dynamics.exit_loss_months" => 2,
+        ),
+    )
+    low_entry_history = RegistrySensitivitySmoke._run_history(low_entry_runtime, cfg, 42)
+    high_entry_history = RegistrySensitivitySmoke._run_history(high_entry_runtime, cfg, 42)
+    low_entry_active = RegistrySensitivitySmoke._metric_mean(low_entry_history, :active_firm_count)
+    high_entry_active = RegistrySensitivitySmoke._metric_mean(high_entry_history, :active_firm_count)
+    @test high_entry_active > low_entry_active
+
+    # Exit-pressure contract on active_firm_count via deterministic distressed
+    # private-cohort composition where relief should reduce avoidable exits.
+    function active_after_bankruptcy_screen(exit_relief_private_max::Float64)
+        econ_params = RegistrySensitivitySmoke.EconSim.EconomyParams(
+            n_households = 200,
+            n_firms = 40,
+        )
+        firm_params = RegistrySensitivitySmoke.EconSim.FirmDynamicsParams(
+            exit_loss_months = 24,
+            exit_relief_private_max = exit_relief_private_max,
+            exit_relief_contractor_max = 1.0,
+            exit_relief_deficit_half_saturation = 0.20,
+            exit_relief_insolvency_weight = 1.0,
+            exit_relief_zero_employee_weight = 1.0,
+            exit_relief_micro_weight = 1.0,
+        )
+
+        firms = RegistrySensitivitySmoke.EconSim.Firm[
+            RegistrySensitivitySmoke.EconSim.Firm(
+                id = 1,
+                sector = :private,
+                is_active = true,
+                months_insolvent = 24,
+                loan_balance = 10.0,
+                capital_stock = 5.0,
+                inventory = 0.0,
+                cash = 0.0,
+            ),
+            RegistrySensitivitySmoke.EconSim.Firm(
+                id = 2,
+                sector = :private,
+                is_active = true,
+                months_insolvent = 24,
+                loan_balance = 8.0,
+                capital_stock = 4.0,
+                inventory = 0.0,
+                cash = 0.0,
+            ),
+        ]
+        for id in 3:30
+            push!(firms, RegistrySensitivitySmoke.EconSim.Firm(
+                id = id,
+                sector = :contractor,
+                is_active = true,
+                months_insolvent = 0,
+                cash = 100.0,
+                capital_stock = 50.0,
+                inventory = 10.0,
+            ))
+        end
+
+        active_before = count(f -> f.is_active, firms)
+        bankrupt = RegistrySensitivitySmoke.EconSim.identify_bankrupt_firms(
+            firms,
+            firm_params,
+            econ_params,
+        )
+        return active_before - length(bankrupt)
+    end
+
+    low_relief_active = active_after_bankruptcy_screen(1.00)
+    high_relief_active = active_after_bankruptcy_screen(1.30)
+    @test high_relief_active > low_relief_active
+end

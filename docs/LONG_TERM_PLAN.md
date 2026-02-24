@@ -17,10 +17,11 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 | 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
 | 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
 | 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
-| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
+| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Complete |
 | 5 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Partial - Closed With Known Residual (inflation/GDP 0/5, structure-limited) |
 | 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Partial - Closed With Known Residual (credit stock 134-340B vs 430-600B target) |
-| 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
+| 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Partial - Closed With Known Residual (firm-count gap remains structure-limited) |
+| 7.5 | Debt Stabilization Revisit (Post-Output Repair) | Revisit debt/GDP stabilization via existing fiscal channels before new mechanisms. | Medium | Partial - Closed With Known Residual (debt/GDP heterogeneity is denominator-driven, not resolvable via fiscal-channel-only tuning) |
 | 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Not Started |
 | 9 | Anchor Calibration Pass (Post-Structure) | Recalibrate 1986 anchors after structural repairs under strict seed policy. | High | Not Started |
 | 10 | Path Realism Calibration Pass | Fit 1986-present trajectory statistics (not just anchor year levels). | High | Not Started |
@@ -112,11 +113,11 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 **Why Now**: During Phase 4, three of four required verification commands were repeatedly blocked by checkpoint load failures (`segfault`/`EOFError`), which removed required validation coverage and made retention decisions less trustworthy.
 
 **Success Criteria**:
-- [ ] `julia --project=. scripts/scenarios/test_phase1_quick.jl` runs successfully through checkpoint path.
-- [ ] `julia --project=. test/test_runtime_parameters.jl` remains green (control check).
-- [ ] `julia --project=. test/test_baseline_regression.jl` runs without checkpoint deserialize crash.
-- [ ] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` remains green.
-- [ ] `julia --project=. test/test_registry_invariants.jl` runs without checkpoint deserialize crash.
+- [x] `julia --project=. scripts/scenarios/test_phase1_quick.jl` runs successfully through checkpoint path.
+- [x] `julia --project=. test/test_runtime_parameters.jl` remains green (control check).
+- [x] `julia --project=. test/test_baseline_regression.jl` runs without checkpoint deserialize crash.
+- [x] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` remains green.
+- [x] `julia --project=. test/test_registry_invariants.jl` runs without checkpoint deserialize crash.
 
 **Estimated Complexity**: Medium
 
@@ -124,7 +125,9 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Risks**: Fixes that only bypass checkpoint paths can mask state-compatibility defects; acceptance requires full command-level recovery, not scratch-only fallback.
 
-**Status**: Not Started
+**Status**: Complete
+
+**Phase Learning (Closeout)**: Checkpoint artifact refresh plus guardrail coverage restored required command-path reliability. Validation now executes through checkpoint initialization without checkpoint deserialize crashes/segfault failure mode in required workflows, so subsequent phase retention decisions have full command-level coverage again.
 
 ## Phase 5: Price-Output Transmission Stabilization
 
@@ -197,10 +200,10 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 **Why Now**: Phase 4 evidence indicates fiscal channels were not the primary blocker; they should be re-evaluated only after Price-Output transmission (Phase 5) improves GDP scaling.
 
 **Implementation Note**: Reuse and retune the four Phase 4 channels already scaffolded, tested, and retained as default-off surfaces:
-- [ ] debt revenue stabilizer
-- [ ] debt primary-balance guardrail
-- [ ] debt stock levy
-- [ ] debt surplus-target spending cap
+- [x] debt revenue stabilizer
+- [x] debt primary-balance guardrail
+- [x] debt stock levy
+- [x] debt surplus-target spending cap
 
 **Success Criteria**:
 - [ ] `debt_explosion` hard-fail incidence decreases versus Phase 4 retained baseline without labor hard-fail regressions.
@@ -212,7 +215,13 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Risks**: Premature activation before output denominator recovery can recreate Phase 4 failure pattern.
 
-**Status**: Not Started
+**Status**: Partial - Closed With Known Residual (debt/GDP heterogeneity is denominator-driven, not resolvable via fiscal-channel-only tuning)
+
+**Phase Learning (Closeout)**:
+- Retained tuning from the revisit is limited to modest debt revenue stabilizer compression at high debt states; it preserves hard-fail safety.
+- All four existing Phase 4 fiscal channels were exercised in bounded slices, including stock-levy and surplus-target pilots.
+- Existing channels are necessary for hard-fail safety (`debt_explosion` remained `0/5` only with active channel protections), but insufficient for debt/GDP target closure.
+- Residual heterogeneity is denominator/output-driven across seeds (including the low-debt outlier behavior) and is not closable through fiscal-channel-only tuning.
 
 ## Phase 8: Data Pipeline and Proxy Hardening
 
@@ -304,6 +313,10 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 - Phase 9 depends on Phases 1-8 and Phase 7.5.
 - Phase 10 depends on Phase 9.
 - Phase 11 depends on Phase 10.
+
+## Execution Order Update
+- Next execution priority is **Phase 8 (Data Pipeline and Proxy Hardening)**.
+- Sequencing after that remains unchanged: **Phase 9 -> Phase 10 -> Phase 11**.
 
 ## Risk Register
 1. Structural coupling risk

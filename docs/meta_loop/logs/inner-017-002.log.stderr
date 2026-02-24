@@ -1,0 +1,2681 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c8d7c-4033-7c32-b783-d9f20fcc5111
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\nContinue Phase 7.5. You reported partial progress — review what's done and what remains, then keep going.
+
+## Iteration Context\n\n- Phase: 7.5
+- Inner iteration: 2 of 8
+- Outer iteration: 17
+
+## Your Phase Plan
+
+# Phase 7.5: Debt Stabilization Revisit (Post-Output Repair) — Implementation Plan
+
+## Current State Analysis
+
+- Strict anchor baseline (`2026-02-24T02:19:03Z`) is `FAIL` with `1/12` threshold metrics passing and `0/5` hard-fail seeds.
+- Debt/GDP anchor (`0.40..0.52`) is `0/5` pass fraction with strong seed heterogeneity:
+  - high-debt seeds: `0.97`, `1.02`, `0.77`, `0.70`
+  - low-debt outlier: `0.12` (seed `789`)
+- Phase 4 fiscal channels already exist and are accounting-wired:
+  1. debt revenue stabilizer (default **on**)
+  2. debt primary-balance guardrail (default **on**)
+  3. debt stock levy (default **off**)
+  4. debt surplus-target spending cap (default **off**)
+- Channel ordering in fiscal flow is coherent: revenue-side measures feed `govt.tax_revenue`; spending-side measures cut `govt.spending`; debt recurrence remains `debt += spending - revenue`.
+- Hard-floor safety (`debt_explosion` hard-fail `0/5`) is the key retained improvement from Phases 5-7 and must not regress.
+
+## Approach
+
+Use conservative retuning of existing Phase 4 channels only, with bounded state-contingent behavior and strict non-regression checks after each change.
+
+Why this approach:
+
+- Directive requires revisiting existing channels before adding new mechanisms.
+- Current problem is heterogeneity/mis-centering, not universal explosion, so aggressive global tightening is likely harmful.
+- Existing channels already have tests and runtime validations, enabling low-risk bounded adjustments.
+
+Guiding policy:
+
+- Keep stock levy and surplus-target channels off unless lighter retuning fails and a narrowly-scoped activation shows clear benefit without hard-fail regression.
+- Prefer late activation and moderate slopes to avoid over-correcting low-debt seeds.
+- Validate strict anchor after each behavioral change; reject any slice that increases hard-fail seeds above `0/5`.
+
+## Steps
+
+1. Formal closure housekeeping (Phase 4.5)
+- Mark Phase 4.5 complete in `docs/meta_loop/state/current-state.json` and `docs/LONG_TERM_PLAN.md`.
+- Expected outcome: plan/state consistency before Phase 7.5 tuning.
+
+2. Establish fiscal-channel baseline diagnostics
+- Capture baseline debt/GDP distribution and channel defaults from strict anchor artifact.
+- Expected outcome: explicit comparison point for each tuning slice.
+
+3. Retune revenue stabilizer shape (bounded)
+- Adjust only `debt_revenue_start/full/max_surtax` and relief-floor shape to reduce over-broad pressure while preserving high-debt response.
+- Expected outcome: debt/GDP moves toward center in high seeds without worsening low seed or hard-fail status.
+
+4. Retune primary-balance guardrail shape (bounded)
+- Adjust `debt_primary_balance_start/full/max_cut` and relief-floor only after Step 3 results.
+- Expected outcome: improved debt control on high seeds with minimal labor-side distortion.
+
+5. Optional fallback: narrow stock-levy pilot (default-off unless needed)
+- If Steps 3-4 are insufficient, trial very-late, low-rate levy activation with strong U3 relief floor.
+- Expected outcome: incremental high-debt compression only; immediately reject if hard-fails regress.
+
+6. Optional fallback: narrow surplus-target pilot (default-off unless needed)
+- If still insufficient, trial very-late, low-intensity surplus target.
+- Expected outcome: modest cap on late-stage deficits; reject on any hard-fail regression.
+
+7. Validation and retention
+- Run required verification commands plus strict anchor.
+- Record final before/after debt/GDP seed values and hard-invariant status in notes.
+
+## Risk Assessment
+
+- Risk: debt hard-fail regression from overly aggressive fiscal tightening.
+  - Mitigation: strict anchor after each behavioral change; immediate rollback of regressive slices.
+
+- Risk: improved high-debt seeds worsen low-debt outlier (seed `789`) away from target.
+  - Mitigation: prefer late activation thresholds and avoid globally high baseline pressure.
+
+- Risk: labor realism drift from spending cuts.
+  - Mitigation: retain U3 relief taper and floors; keep spending-side changes moderate.
+
+- Risk: parameter retuning cannot resolve denominator-driven heterogeneity.
+  - Mitigation: explicitly classify residual as cross-domain if bounded slices fail while hard floors remain intact.
+
+## Validation Criteria
+
+Per behavioral step:
+
+1. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+2. Hard-fail seeds must remain `0/5`.
+3. Debt/GDP seed distribution must not worsen materially (especially avoid new >1.1 or further collapse of low seed).
+
+Final phase validation:
+
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+2. `julia --project=. test/test_runtime_parameters.jl`
+3. `julia --project=. test/test_baseline_regression.jl`
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+## Estimated Iterations
+
+- 4-6 inner iterations:
+  1. baseline + Step 3 slice
+  2. Step 4 slice
+  3. optional Step 5 or 6 fallback
+  4. retention validation and documentation
+
+
+## Your Phase Notes
+
+# Phase 7.5 Notes — Debt Stabilization Revisit (Post-Output Repair)
+
+Date: 2026-02-24
+Phase: 7.5
+Iteration: 1
+
+## Step 1 Evidence (No simulation logic changes)
+
+### Mandatory context reviewed
+
+1. `AGENTS.md`
+2. `docs/LONG_TERM_PLAN.md` (Phase 7.5 goal, implementation note, success criteria)
+3. `docs/meta_loop/state/current-state.json`
+4. `docs/meta_loop/plans/phase-4-notes.md`
+5. `src/econsim/step_phases.jl`
+6. `src/econsim/types/economy.jl`
+7. `src/econsim/runtime_parameters.jl`
+8. `test/test_step.jl`
+9. `test/test_runtime_parameters.jl`
+
+### Current strict anchor baseline (required)
+
+Command:
+
+`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+Result (generated `2026-02-24T02:19:03Z`):
+
+- Verdict: `FAIL`
+- Threshold metrics passing: `1/12`
+- Hard-fail seeds: `0/5`
+- Strict errors: `0`
+- Debt-to-GDP pass fraction (`anchor.fiscal.debt_to_gdp`): `0/5`
+
+Seed-level debt/GDP (annual-average anchor metric):
+
+- `42`: `0.9741`
+- `123`: `1.0202`
+- `456`: `0.7730`
+- `789`: `0.1229`
+- `101112`: `0.6991`
+
+Target band: `0.40..0.52`.
+
+### Fiscal channel implementation trace (Phase 4 surfaces)
+
+All four channels are implemented in `src/econsim/step_phases.jl` with parameter surfaces in `src/econsim/types/economy.jl` and cross-field validation in `src/econsim/runtime_parameters.jl`.
+
+1. Debt revenue stabilizer
+- Helper: `_fiscal_debt_revenue_surtax_rate(...)`.
+- Application point: tax collection in `fiscal_phase!` (income + corporate taxes multiplied by `1 + surtax_rate`).
+- Accounting path: private-sector debits are explicit (`debit_wealth!` for households, `f.cash -= tax` for firms), then credited through `govt.tax_revenue`.
+- Current default surface: **enabled**.
+
+2. Debt primary-balance guardrail
+- Helper: `_fiscal_debt_primary_balance_cut_share(...)`.
+- Application point: after baseline spending/consolidation, apply bounded proportional cut to `govt.spending` and track in `govt.monthly_debt_guardrail_spending_cut`.
+- Current default surface: **enabled**.
+
+3. Debt stock levy
+- Helper: `_fiscal_debt_stock_levy_rate(...)`.
+- Application point: levy household wealth and private-firm cash, credit proceeds to `govt.tax_revenue`, track in `govt.monthly_debt_stock_levy_revenue`.
+- Current default surface: **disabled**.
+
+4. Debt surplus-target spending cap
+- Helper: `_fiscal_debt_surplus_target_share(...)`.
+- Application point: convert debt pressure to required monthly surplus and cap `govt.spending` by `govt.tax_revenue - required_surplus`; track cut in `govt.monthly_debt_surplus_target_spending_cut`.
+- Current default surface: **disabled**.
+
+### Interaction notes in existing fiscal flow
+
+1. Ordering and coupling
+- Revenue-side channels (surtax + levy) affect `govt.tax_revenue` before spending and debt update.
+- Spending-side channels (primary-balance cut + surplus-target cap) reduce `govt.spending` later in the same fiscal phase.
+- Debt recurrence remains `govt.deficit = govt.spending - govt.tax_revenue`, `govt.debt += govt.deficit`.
+
+2. Shared unemployment relief taper
+- Each channel applies U3-based relief with a floor, preserving some stabilization pressure under high slack.
+
+3. Existing hard-floor state
+- `debt_explosion` hard-fail currently absent on all calibration seeds (`0/5`), so Phase 7.5 must preserve this status while improving debt/GDP target fit.
+
+### Initial diagnosis for Phase 7.5
+
+- The dominant issue is not universal debt explosion anymore; it is cross-seed heterogeneity and mis-centering of debt/GDP:
+  - high outliers (`~1.0`) and one deep under-target seed (`~0.12`) coexist.
+- This suggests broad aggressive activation of all debt-tightening channels is risky; it could worsen low-debt seeds while helping high-debt seeds.
+- A conservative revisit should prioritize bounded, late-activation, debt-state-contingent shaping and strict hard-fail non-regression checks after each behavioral change.
+
+## Iteration 1 Implementation and Validation
+
+### Phase 4.5 formal closure updates (requested pre-step)
+
+- Updated `docs/meta_loop/state/current-state.json`:
+  - added `4.5` to `completed_phases`.
+- Updated `docs/LONG_TERM_PLAN.md`:
+  - Phase-overview table marks Phase `4.5` as `Complete`.
+  - Phase 4.5 detailed status set to `Complete`.
+  - Phase 4.5 success-criteria checklist marked complete.
+  - Execution-order note updated to next priority `Phase 7.5`.
+
+### Phase 7.5 behavioral slices executed
+
+1. Revenue stabilizer retune (retained)
+- `debt_revenue_start`: `0.60 -> 0.55`
+- `debt_revenue_full`: `1.40 -> 1.25`
+- `debt_revenue_max_surtax`: `0.55 -> 0.60`
+- `debt_revenue_relief_floor`: `0.35 -> 0.40`
+
+Strict anchor result (`2026-02-24T02:23:27Z`):
+- Hard-fail seeds: `0/5` (preserved)
+- Debt/GDP by seed: `0.9621, 1.0042, 0.7462, 0.1067, 0.7015`
+- Debt pass fraction remains `0/5`.
+
+2. Primary-balance guardrail retune trial (rejected)
+- Tried earlier/stronger guardrail activation in defaults.
+- Strict anchor showed negligible additional benefit versus slice 1.
+- Reverted guardrail fields to pre-slice values to keep minimal retained delta.
+
+Final retained tuning for Phase 7.5 iteration keeps only slice (1).
+
+### Required-command validation status (post-retained state)
+
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- Initially failed due checkpoint EOF deserialize.
+- Regenerated canonical direct checkpoint with:
+  - `julia --project=. scripts/scenarios/generate_1986_anchor_checkpoint_direct.jl`
+- Re-run after regeneration: **PASS** (command completes).
+
+2. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`47/47`).
+
+3. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (behavioral thresholds, not checkpoint crash).
+- Failing assertions: Year-40 U3 lower-bound checks (`final.unemployment_rate_u3`, `trailing_avg_unemp_u3` below `0.02`).
+
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- Initially stale after parameter change.
+- Regenerated docs then CHECK: **PASS**.
+
+### Final strict anchor confirmation on retained state
+
+Command:
+
+`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+Result (`2026-02-24T02:30:39Z`):
+
+- Verdict: `FAIL`
+- Threshold metrics passing: `1/12`
+- Hard-fail seeds: `0/5` (no regression)
+- Debt/GDP pass fraction: `0/5`
+- Debt/GDP seeds:
+  - `42`: `0.9621` (baseline `0.9741`)
+  - `123`: `1.0042` (baseline `1.0202`)
+  - `456`: `0.7462` (baseline `0.7730`)
+  - `789`: `0.1067` (baseline `0.1229`)
+  - `101112`: `0.7015` (baseline `0.6991`)
+
+### Iteration-1 conclusion
+
+- Phase 7.5 revisit confirms the existing Phase 4 channels can modestly compress high-debt seeds while preserving the critical `0/5` hard-fail floor.
+- However, debt/GDP remains structurally off-target across seeds, especially the low-debt outlier (`seed 789`) and high-debt cluster (`42/123/456/101112`).
+- Residual remains cross-domain/denominator-coupled and not closable via bounded fiscal-channel retune alone in this iteration.
+
+
+mcp startup: no servers
+
+thinking
+**Starting phase continuation**
+codex
+I’ll continue Phase 7.5 from the retained iteration-1 state: first I’m checking current repo state, fiscal parameter values, and the latest notes/artifacts so I can choose the next bounded tuning slice before making edits.
+exec
+/bin/zsh -lc 'rg -n "debt_revenue_|debt_primary_balance_|debt_stock_levy_|debt_surplus_target_" src/econsim/types/economy.jl src/econsim/runtime_parameters.jl src/econsim/step_phases.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git status --short && git branch --show-current' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'ls -lt docs/meta_loop/plans | head -n 20' in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+src/econsim/step_phases.jl:820:function _fiscal_debt_revenue_surtax_rate(
+src/econsim/step_phases.jl:825:    if !params.debt_revenue_stabilizer_enabled
+src/econsim/step_phases.jl:829:    debt_pressure = if debt_ratio <= params.debt_revenue_start
+src/econsim/step_phases.jl:831:    elseif debt_ratio >= params.debt_revenue_full
+src/econsim/step_phases.jl:834:        (debt_ratio - params.debt_revenue_start) / (params.debt_revenue_full - params.debt_revenue_start)
+src/econsim/step_phases.jl:837:    labor_relief = if current_unemployment <= params.debt_revenue_relief_u3_start
+src/econsim/step_phases.jl:839:    elseif current_unemployment >= params.debt_revenue_relief_u3_full
+src/econsim/step_phases.jl:840:        params.debt_revenue_relief_floor
+src/econsim/step_phases.jl:843:            (current_unemployment - params.debt_revenue_relief_u3_start) /
+src/econsim/step_phases.jl:844:            (params.debt_revenue_relief_u3_full - params.debt_revenue_relief_u3_start)
+src/econsim/step_phases.jl:846:        1.0 - taper_share * (1.0 - params.debt_revenue_relief_floor)
+src/econsim/step_phases.jl:849:    return params.debt_revenue_max_surtax * clamp(debt_pressure, 0.0, 1.0) * clamp(labor_relief, 0.0, 1.0)
+src/econsim/step_phases.jl:852:function _fiscal_debt_primary_balance_cut_share(
+src/econsim/step_phases.jl:857:    if !params.debt_primary_balance_enabled
+src/econsim/step_phases.jl:861:    debt_pressure = if debt_ratio <= params.debt_primary_balance_start
+src/econsim/step_phases.jl:863:    elseif debt_ratio >= params.debt_primary_balance_full
+src/econsim/step_phases.jl:866:        (debt_ratio - params.debt_primary_balance_start) /
+src/econsim/step_phases.jl:867:        (params.debt_primary_balance_full - params.debt_primary_balance_start)
+src/econsim/step_phases.jl:872:    labor_relief = if current_unemployment <= params.debt_primary_balance_u3_relief_start
+src/econsim/step_phases.jl:874:    elseif current_unemployment >= params.debt_primary_balance_u3_relief_full
+ succeeded in 52ms:
+ M data/checkpoints/anchor_1986_default_direct.jls
+ M docs/LONG_TERM_PLAN.md
+ M docs/meta_loop/plans/phase-7-notes.md
+ M docs/meta_loop/state/current-state.json
+ M docs/parameter-reference.md
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M docs/realism_scorecard/artifacts/structure_gap/firm_composition_dependency_map.md
+ M src/econsim/dynamics/firm_dynamics.jl
+ M src/econsim/metrics.jl
+ M src/econsim/types/economy.jl
+ M test/test_registry_directionality.jl
+ M test/test_step.jl
+?? docs/meta_loop/logs/inner-014-001.log.stderr
+?? docs/meta_loop/logs/inner-015-001.log.stderr
+?? docs/meta_loop/logs/inner-015-002.log.stderr
+?? docs/meta_loop/logs/inner-015-003.log.stderr
+?? docs/meta_loop/logs/inner-015-004.log.stderr
+?? docs/meta_loop/logs/inner-015-005.log.stderr
+ succeeded in 51ms:
+total 592
+-rw-r--r--  1 evan  staff   6947 Feb 23 20:30 phase-7.5-notes.md
+-rw-r--r--  1 evan  staff   5065 Feb 23 20:20 phase-7.5-plan.md
+-rw-r--r--  1 evan  staff  23773 Feb 23 20:11 phase-7-notes.md
+-rw-r--r--  1 evan  staff   5947 Feb 23 18:04 phase-7-plan.md
+-rw-r--r--  1 evan  staff  32616 Feb 23 17:57 phase-6-notes.md
+-rw-r--r--  1 evan  staff   6612 Feb 23 16:34 phase-6-plan.md
+-rw-r--r--  1 evan  staff   6050 Feb 23 16:15 phase-4.5-notes.md
+-rw-r--r--  1 evan  staff  30609 Feb 23 16:08 phase-5-notes.md
+-rw-r--r--  1 evan  staff   7471 Feb 23 14:33 phase-5-plan.md
+-rw-r--r--  1 evan  staff   3132 Feb 23 14:14 phase-4.5-plan.md
+-rw-r--r--  1 evan  staff  28226 Feb 23 14:08 phase-4-notes.md
+-rw-r--r--  1 evan  staff   5643 Feb 23 12:03 phase-4-plan.md
+-rw-r--r--  1 evan  staff  35279 Feb 23 11:57 phase-3-notes.md
+-rw-r--r--  1 evan  staff   6254 Feb 23 09:04 phase-3-plan.md
+-rw-r--r--  1 evan  staff  25311 Feb 22 23:31 phase-2-notes.md
+-rw-r--r--  1 evan  staff   5212 Feb 22 22:40 phase-2-plan.md
+-rw-r--r--  1 evan  staff  22252 Feb 22 22:36 phase-1-notes.md
+-rw-r--r--  1 evan  staff   4795 Feb 22 20:13 phase-1-plan.md
+-rw-r--r--  1 evan  staff   5406 Feb 22 20:06 step0-analysis-notes.md
+
+thinking
+**Reviewing fallback and phase plan**
+codex
+I found the retained debt tuning values in `economy.jl` and confirmed we’re on a dirty tree with many pre-existing changes. Next I’m reading the phase-7.5 plan/notes to align the next slice and then I’ll run a strict anchor on current state to confirm the exact baseline for this iteration.
+exec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-7.5-plan.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,280p' docs/meta_loop/plans/phase-7.5-notes.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "Phase 7.5|Debt Stabilization Revisit|7.5" docs/LONG_TERM_PLAN.md' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# Phase 7.5: Debt Stabilization Revisit (Post-Output Repair) — Implementation Plan
+
+## Current State Analysis
+
+- Strict anchor baseline (`2026-02-24T02:19:03Z`) is `FAIL` with `1/12` threshold metrics passing and `0/5` hard-fail seeds.
+- Debt/GDP anchor (`0.40..0.52`) is `0/5` pass fraction with strong seed heterogeneity:
+  - high-debt seeds: `0.97`, `1.02`, `0.77`, `0.70`
+  - low-debt outlier: `0.12` (seed `789`)
+- Phase 4 fiscal channels already exist and are accounting-wired:
+  1. debt revenue stabilizer (default **on**)
+  2. debt primary-balance guardrail (default **on**)
+  3. debt stock levy (default **off**)
+  4. debt surplus-target spending cap (default **off**)
+- Channel ordering in fiscal flow is coherent: revenue-side measures feed `govt.tax_revenue`; spending-side measures cut `govt.spending`; debt recurrence remains `debt += spending - revenue`.
+- Hard-floor safety (`debt_explosion` hard-fail `0/5`) is the key retained improvement from Phases 5-7 and must not regress.
+
+## Approach
+
+Use conservative retuning of existing Phase 4 channels only, with bounded state-contingent behavior and strict non-regression checks after each change.
+
+ succeeded in 51ms:
+195:## Phase 7.5: Debt Stabilization Revisit (Post-Output Repair)
+304:- Phase 7.5 depends on Phase 5 and should be evaluated before Phase 9 retention decisions.
+306:- Phase 9 depends on Phases 1-8 and Phase 7.5.
+311:- Next execution priority is **Phase 7.5 (Debt Stabilization Revisit)**.
+ succeeded in 52ms:
+# Phase 7.5 Notes — Debt Stabilization Revisit (Post-Output Repair)
+
+Date: 2026-02-24
+Phase: 7.5
+Iteration: 1
+
+## Step 1 Evidence (No simulation logic changes)
+
+### Mandatory context reviewed
+
+1. `AGENTS.md`
+2. `docs/LONG_TERM_PLAN.md` (Phase 7.5 goal, implementation note, success criteria)
+3. `docs/meta_loop/state/current-state.json`
+4. `docs/meta_loop/plans/phase-4-notes.md`
+5. `src/econsim/step_phases.jl`
+6. `src/econsim/types/economy.jl`
+7. `src/econsim/runtime_parameters.jl`
+8. `test/test_step.jl`
+9. `test/test_runtime_parameters.jl`
+
+
+thinking
+**Planning strict anchor baseline run**
+codex
+I’ve confirmed iteration-1 notes and current parameter surfaces; next I’m running a fresh strict anchor on the current working state to establish the iteration-2 baseline before applying another bounded slice.
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-sim
+thinking
+**Planning poll session**
+codex
+The strict run is still in progress; I’m polling until completion and then I’ll extract seed-level debt/GDP deltas to choose the next parameter move.
+codex
+I’m now through seed initialization logs; waiting for all 5 seed evaluations and summary metrics to finish so we can compare against the iteration-1 retained baseline.
+
+thinking
+**Planning long polling with timeouts**
+codex
+The run is progressing through seed 123; I’ll keep polling to completion, then capture exact debt/GDP values and hard-fail counts for the next slice decision.
+codex
+Seed 789 is now running; once the strict summary is emitted I’ll parse the JSON artifact directly so we have precise machine values for before/after comparison.
+
+thinking
+**Polling for completion**
+ succeeded in 2m 07s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Planning JSON debt inspection**
+codex
+The strict run completed and rewrote the anchor artifacts. I’m extracting debt/GDP per seed plus hard-fail status from the JSON now, then I’ll apply one guarded Phase 7.5 slice (likely a narrow stock-levy pilot) and re-run strict.
+exec
+/bin/zsh -lc "jq -r '.generated_at, .aggregate.threshold_metrics_passing, .aggregate.threshold_metrics_total, .aggregate.hard_fail_seeds, .aggregate.total_seeds' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seeds[] | [.seed, (.anchors.fiscal.debt_to_gdp.value|tostring), (.hard_fail_count|tostring)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.aggregate.anchor_pass_fractions[] | select(.anchor_id==\"anchor.fiscal.debt_to_gdp\") | [.passed,.total,.fraction] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim exited 5 in 52ms:
+jq: error (at docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json:0): Cannot iterate over null (null)
+ succeeded in 53ms:
+2026-02-24T02:33:17.215
+null
+null
+null
+null
+ exited 5 in 52ms:
+jq: error (at docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json:0): Cannot iterate over null (null)
+
+thinking
+**Inspecting JSON schema structure**
+codex
+The artifact schema is different than expected, so I’m inspecting the JSON structure first and then pulling the correct fields for seed debt/GDP and hard-fail counts.
+exec
+/bin/zsh -lc "sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+{"seed_results":[{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":4.100584285909215,"status":"ok","id":"anchor.labor.unemployment_u3","pass":false,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":11.800584285909215},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":32.302227903741084,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":45.802227903741084},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":-3.296666666666674,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":61.203333333333326},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-5.68107337998924,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-4.68107337998924},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":-1086.4355762982495,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":7113.5644237017505},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":-886.6921371524718,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":3413.307862847528},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":0.44212089977315816,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":0.9621208997731582},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":1.381281429600488,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":false,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":11.181281429600489},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-5902.072081758332,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":7097.927918241668},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":8.735,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":73.735},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":2.7122194641445754,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":5.012219464144575},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":0.0,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":true,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":433.0381828747415}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":1},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":42,"n_steps":480},{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":4.522475394895744,"status":"ok","id":"anchor.labor.unemployment_u3","pass":false,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":12.222475394895744},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":33.66297293246563,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":47.16297293246563},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":-4.447916666666664,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":60.052083333333336},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-5.88125404548991,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-4.88125404548991},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":-1205.9309874055953,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":6994.069012594405},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":-959.7604656107342,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":3340.239534389266},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":0.4842141215065425,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":1.0042141215065425},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":1.2751311293850929,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":false,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":11.075131129385094},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-5575.891576916666,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":7424.108423083334},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":8.376666666666651,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":73.37666666666665},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":2.6722142702895555,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":4.972214270289555},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":-23.661970067109905,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":false,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":406.3380299328901}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":0},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":123,"n_steps":480},{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":1.3020279601941676,"status":"ok","id":"anchor.labor.unemployment_u3","pass":false,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":9.002027960194168},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":30.562863451070847,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":44.06286345107085},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":-3.195833333333333,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":61.30416666666667},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-4.994580665750966,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-3.994580665750966},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":-733.4547530612517,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":7466.545246938748},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":-688.403263304097,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":3611.596736695903},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":0.22618958904643882,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":0.7461895890464388},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":0.9377459140888593,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":false,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":10.73774591408886},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-5855.046058054167,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":7144.953941945833},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":8.65958333333333,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":73.65958333333333},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":3.0352221826298162,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":5.335222182629816},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":-78.20584426788423,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":false,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":351.79415573211577}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":0},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":456,"n_steps":480},{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":-5.874513648614752,"status":"ok","id":"anchor.labor.unemployment_u3","pass":false,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":0.4254863513852483},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":6.867008254327317,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":20.367008254327317},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":13.72333333333333,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":79.72333333333333},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-5.12773630511928,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-4.12773630511928},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":7612.263014223983,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":17112.263014223983},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":3401.6981406043724,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":8251.698140604372},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":-0.293275082821474,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":0.10672491717852599},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":0.35410012505269073,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":false,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":10.154100125052691},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-5291.734327300001,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":7708.265672699999},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":8.432916666666657,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":73.43291666666666},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":1.9672180264418326,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":4.2672180264418325},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":-256.4229682749741,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":false,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":173.57703172502593}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":0},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":789,"n_steps":480},{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":0.5548619726907136,"status":"ok","id":"anchor.labor.unemployment_u3","pass":false,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":8.254861972690714},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":30.50596484361585,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":44.00596484361585},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":-3.643333333333338,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":60.85666666666666},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-4.1637377943218254,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-3.163737794321825},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":-787.2980462923888,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":7412.701953707611},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":-678.6049568303333,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":3621.3950431696667},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":0.18146531126826337,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":0.7014653112682634},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":0.8920407309769498,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":false,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":10.69204073097695},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-6249.264214212501,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":6750.735785787499},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":8.632083333333341,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":73.63208333333334},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":3.1618188207946236,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":5.461818820794623},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":-79.55328052784421,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":false,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":350.4467194721558}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":0},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":101112,"n_steps":480}],"strict_errors":[],"policy":{"hard_fail_condition_count":3,"tier":{"firms":920,"seeds":[42,123,456,789,101112],"id":"calibration","years":40,"households":20000,"pass_fraction_min":0.8,"critical_metric_failures_allowed":0,"warmup_months":240},"hard_invariant_validation_errors":[],"hard_invariant_validation_error_count":0,"critical_metric_ids":["path.labor.unemployment_u3_mean","path.labor.unemployment_u3_peak","path.output.real_gdp_growth_mean","path.prices.inflation_yoy_mean","path.fiscal.debt_to_gdp_level","anchor.labor.unemployment_u3","anchor.labor.participation","anchor.fiscal.debt_to_gdp"],"hard_invariant_ids":["inv.hard_invariant.labor_state_possible","inv.hard_invariant.participation_state_possible","inv.hard_invariant.debt_explosion_absent"]},"config":{"strict":true,"tier":"calibration","n_firms":920,"seed_policy":"/Users/evan/repos/beforeit-sim/docs/realism_scorecard/data/seed_batch_policy.yaml","reference_year":1986,"runtime_preset":"Real US Economy","anchor_metrics":"/Users/evan/repos/beforeit-sim/docs/realism_scorecard/data/anchor_metrics.yaml","runtime_parameters_path":"/Users/evan/repos/beforeit-sim/config/parameters.yaml","n_households":20000,"noncritical_pass_fraction_min":0.6,"lookback_years":1},"verdict":{"hard_fail_ok":true,"hard_fail_seed_count":0,"critical_metric_failures":3,"noncritical_metric_failures":9,"verdict":"FAIL","strict_ok":true,"critical_ok":false,"noncritical_ok":false,"strict_error_count":0},"metric_summary":[{"label":"Bank loan stock proxy (1986 annual mean)","seed_count":5,"pass_fraction":0.2,"pass_count":1,"id":"anchor.credit.bank_loans_stock","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":4},{"label":"Establishment count proxy (1986 annual level)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.firm.establishment_count_proxy","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Federal debt-to-GDP ratio (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.fiscal.debt_to_gdp","evaluated_seed_count":5,"threshold_passed":false,"critical":true,"severity":"P0","error_count":0,"required_pass_fraction":0.8,"fail_count":5},{"label":"Homeownership rate (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.housing.homeownership_rate","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Housing price-to-income proxy (1986 annual mean)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.housing.price_to_income_proxy","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Nominal hourly wage proxy (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.labor.nominal_hourly_wage","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Labor force participation (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.labor.participation","evaluated_seed_count":5,"threshold_passed":false,"critical":true,"severity":"P0","error_count":0,"required_pass_fraction":0.8,"fail_count":5},{"label":"U-3 unemployment rate (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.labor.unemployment_u3","evaluated_seed_count":5,"threshold_passed":false,"critical":true,"severity":"P0","error_count":0,"required_pass_fraction":0.8,"fail_count":5},{"label":"U-6-like underutilization proxy (1986 backcast)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.labor.unemployment_u6_like","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Nominal GDP level (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.output.nominal_gdp_level","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Real GDP level (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.output.real_gdp_level","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"CPI YoY inflation (1986 annual mean)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.prices.inflation_yoy","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5}],"schema_version":"anchor-gate-v1","generated_at":"2026-02-24T02:33:17.215"}
+
+thinking
+**Planning JSON parsing with jq**
+exec
+/bin/zsh -lc "jq -r '.generated_at, .verdict.verdict, (.metric_summary|map(select(.threshold_passed))|length|tostring) + \"/\" + (.metric_summary|length|tostring), (.verdict.hard_fail_seed_count|tostring)+\"/\"+(.seed_results|length|tostring)' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value), .hard_fail_triggered] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 50ms:
+2026-02-24T02:33:17.215
+FAIL
+0/12
+0/5
+ succeeded in 53ms:
+42	0.9621208997731582	false
+123	1.0042141215065425	false
+456	0.7461895890464388	false
+789	0.10672491717852599	false
+101112	0.7014653112682634	false
+
+thinking
+**Planning bounded stock levy**
+codex
+Baseline is stable and matches iteration-1 debt values with hard-fail `0/5`. I’m moving to Step 5 fallback with a narrow stock-levy pilot by adjusting only levy defaults in `economy.jl` (late/low-rate activation), then re-running strict anchor to check for non-regression.
+exec
+/bin/zsh -lc "sed -n '214,272p' src/econsim/types/economy.jl" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+a debt brake as debt/GDP rises. This is routed through existing transfer/UI
+pipelines without creating new untracked spending channels.
+"""
+@kwdef struct FiscalLaborStabilizerParams
+    enabled::Bool = true
+    u3_target::Float64 = 0.03                 # Slack target for activating stabilizer uplift
+    u3_response_gain::Float64 = 0.8           # Transfer uplift sensitivity per 1.0 U3 gap
+    debt_brake_start::Float64 = 0.15          # Start tapering uplift above 15% debt/GDP
+    debt_brake_full::Float64 = 0.60           # Fully suppress uplift at 60% debt/GDP
+    max_transfer_uplift::Float64 = 0.10       # Cap uplift at +10% above baseline transfers
+    smoothing_months::Int = 6                 # EMA horizon for multiplier smoothing
+
+    # Phase 4: revenue-side debt stabilizer (orthogonal to transfer eligibility rules).
+    debt_revenue_stabilizer_enabled::Bool = true
+    debt_revenue_start::Float64 = 0.55        # Start surcharge ramp modestly earlier (55% debt/GDP) to reduce prolonged high-debt drift
+    debt_revenue_full::Float64 = 1.25         # Reach max surcharge earlier in sustained stress while staying below hard-fail frontier
+    debt_revenue_max_surtax::Float64 = 0.60   # Slightly stronger emergency cap (+60%) to improve debt control in high-ratio seeds
+    debt_revenue_relief_u3_start::Float64 = 0.07  # Start tapering surcharge above 7% U3
+    debt_revenue_relief_u3_full::Float64 = 0.11   # Reach minimum relief floor at/above 11% U3
+    debt_revenue_relief_floor::Float64 = 0.40     # Preserve at least 40% of surcharge under high slack to avoid debt runaway
+
+thinking
+**Adjusting patch parameters**
+file update
+M /Users/evan/repos/beforeit-sim/src/econsim/types/economy.jl
+@@ -244,9 +244,9 @@
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+apply_patch(auto_approved=true) exited 0 in 27ms:
+Success. Updated the following files:
+M /Users/evan/repos/beforeit-sim/src/econsim/types/economy.jl
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+codex
+I’ve applied a minimal stock-levy pilot slice (enabled, start `0.90`, full `1.60`, max rate `0.002`, relief floor `0.20`) with comments documenting intent. I’m running strict anchor now to see whether this compresses high-debt seeds without breaking the `0/5` hard-fail floor.
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+
+thinking
+**Implementing poll loop updates**
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+
+thinking
+**Scheduling periodic updates**
+codex
+The strict run for the pilot slice is underway normally; I’ll wait for all seeds to complete and then compare debt/GDP deltas directly against the pre-slice baseline values.
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+codex
+Seed 123 has started; still no anomalies in execution logs. I’ll continue polling and then decide retain/reject strictly from hard-fail and debt/GDP movement.
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+codex
+The pilot run is in seed 789 now. After completion I’ll parse the artifact and compute exact per-seed debt changes versus baseline to decide if this slice is worth keeping.
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+ succeeded in 2m 08s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Parsing and comparing metrics**
+exec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.hard_fail_triggered|tostring), ((.hard_fail_ids|join(\",\")) // \"\")] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.generated_at, .verdict.verdict, (.metric_summary|map(select(.threshold_passed))|length|tostring)+\"/\"+(.metric_summary|length|tostring), (.verdict.hard_fail_seed_count|tostring)+\"/\"+(.seed_results|length|tostring)' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+42	false	
+123	false	
+456	false	
+789	false	
+101112	false	
+ succeeded in 53ms:
+42	0.9621208403139586
+123	1.0042129375490718
+456	0.7484808598832277
+789	0.10798449412056375
+101112	0.6937702775775532
+ succeeded in 53ms:
+2026-02-24T02:36:00.412
+FAIL
+0/12
+0/5
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..e9b567d94d1a1abd2b9895cb610d980c20a9c5fb
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -242,13 +242,13 @@
+     debt_primary_balance_u3_relief_floor::Float64 = 0.40  # Preserve at least 40% of cut pressure in deep slack
+ 
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = false
+-    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
+-    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
+-    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
++    debt_stock_levy_enabled::Bool = true
++    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
++    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
++    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
++    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
+ 
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+
+
+thinking
+**Refining pilot trial parameters**
+codex
+The stock-levy pilot preserved hard-fail safety but produced only tiny, mixed debt changes (no meaningful net gain), so I’m rejecting it and moving to the Step 6 fallback: a narrow surplus-target pilot with low intensity and strong labor relief.
+file update
+M /Users/evan/repos/beforeit-sim/src/econsim/types/economy.jl
+@@ -244,9 +244,9 @@
+     # Phase 4: debt-stock levy to stabilize prolonged high debt when flow channels are insufficient.
+-    debt_stock_levy_enabled::Bool = true
+-    debt_stock_levy_start::Float64 = 0.90     # Start a narrow levy pilot above 90% debt/GDP to target only high-debt seeds
+-    debt_stock_levy_full::Float64 = 1.60      # Reach pilot max well before hard-fail frontier while avoiding broad activation
+-    debt_stock_levy_max_rate::Float64 = 0.002 # Pilot cap: 0.2% monthly levy on taxable stock base (intentionally mild)
++    debt_stock_levy_enabled::Bool = false
++    debt_stock_levy_start::Float64 = 1.10     # Start levy ramp above 110% debt/GDP (late-stage stress zone)
++    debt_stock_levy_full::Float64 = 2.20      # Reach max levy around contract hard-fail frontier (220% debt/GDP)
++    debt_stock_levy_max_rate::Float64 = 0.015 # Monthly emergency levy cap: 1.5% of taxable stock base
+     debt_stock_levy_u3_relief_start::Float64 = 0.07  # Start tapering levy above 7% U3
+     debt_stock_levy_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_stock_levy_u3_relief_floor::Float64 = 0.20  # Preserve only 20% pressure in deep slack to limit labor-side drag
++    debt_stock_levy_u3_relief_floor::Float64 = 0.30  # Preserve 30% levy pressure under deep slack to avoid debt runaway
+ 
+@@ -255,9 +255,9 @@
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+apply_patch(auto_approved=true) exited 0 in 36ms:
+Success. Updated the following files:
+M /Users/evan/repos/beforeit-sim/src/econsim/types/economy.jl
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+
+thinking
+**Re-running strict checks**
+codex
+I reverted the levy pilot and switched to a low-intensity surplus-target pilot (`enabled`, `start 0.95`, `full 1.50`, `max 1% GDP`, relief floor `0.10`). I’m running strict anchor now to evaluate this slice under the same hard-fail guardrails.
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+
+thinking
+**Noting poll loop mention**
+codex
+The surplus-target pilot run is in progress; I’m polling through all seeds and will keep only this slice if debt metrics improve without any hard-fail regression.
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+
+thinking
+**Sending status update**
+codex
+Seed 42 completed and the run is progressing; once all seeds finish I’ll compute before/after debt deltas versus the baseline table (`42/123/456/789/101112`) to make a retain/reject call.
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+
+thinking
+**Updating poll and commentary**
+codex
+Seed 789 is running now; I’ll finish the run and verify we still have `0/5` hard-fail seeds before considering any retention of this surplus-target slice.
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+ succeeded in 2m 06s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Parsing metrics data**
+exec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.generated_at, .verdict.verdict, (.metric_summary|map(select(.threshold_passed))|length|tostring)+\"/\"+(.metric_summary|length|tostring), (.verdict.hard_fail_seed_count|tostring)+\"/\"+(.seed_results|length|tostring)' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.metrics[]|select(.id==\"anchor.labor.unemployment_u3\")|.observed_value)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+42	0.9621208997731582
+123	1.0020551772015127
+456	1.3846178726429776
+789	0.12491231714663066
+101112	1.4353550450747743
+ succeeded in 53ms:
+2026-02-24T02:38:31.198
+FAIL
+0/12
+1/5
+ succeeded in 52ms:
+42	11.800584285909215
+123	12.100399635356238
+456	14.345140500417772
+789	1.8838151486236117
+101112	16.017415436287788
+file update:
+diff --git a/src/econsim/types/economy.jl b/src/econsim/types/economy.jl
+index 38fe72bca8b90f6482f819960ecd1efc64b74d49..fe5a608f69f46205ed7fdae06702a6bc0a954ba4
+--- a/src/econsim/types/economy.jl
++++ b/src/econsim/types/economy.jl
+@@ -253,13 +253,13 @@
+     # Phase 4: debt-state surplus target to cap spending when debt stress is persistent.
+     # This targets sustained deficit closure directly (orthogonal to transfer eligibility),
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = false
+-    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
+-    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
++    debt_surplus_target_enabled::Bool = true
++    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
++    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
+ end
+ 
+ """
+
+
+thinking
+**Reverting risky regression changes**
+codex
+This surplus-target pilot regressed hard (`hard-fail 1/5`) and drove major debt blowups in seeds `456` and `101112`, so I’m immediately rolling it back to preserve the hard-floor safety requirement, then revalidating strict baseline.
+file update
+M /Users/evan/repos/beforeit-sim/src/econsim/types/economy.jl
+@@ -255,9 +255,9 @@
+     # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+-    debt_surplus_target_enabled::Bool = true
+-    debt_surplus_target_start::Float64 = 0.95          # Start narrow pilot only in near-stress debt states
+-    debt_surplus_target_full::Float64 = 1.50           # Reach pilot max below frontier while avoiding broad austerity
+-    debt_surplus_target_max_annual_gdp_share::Float64 = 0.01  # Pilot cap: 1% of GDP annualized required surplus
++    debt_surplus_target_enabled::Bool = false
++    debt_surplus_target_start::Float64 = 1.00          # Activate surplus targeting above 100% debt/GDP
++    debt_surplus_target_full::Float64 = 1.90           # Reach max target before hard-fail frontier
++    debt_surplus_target_max_annual_gdp_share::Float64 = 0.04  # Max annualized primary surplus target: 4% of GDP
+     debt_surplus_target_u3_relief_start::Float64 = 0.07  # Start tapering target above 7% U3
+     debt_surplus_target_u3_relief_full::Float64 = 0.12   # Reach relief floor at/above 12% U3
+-    debt_surplus_target_u3_relief_floor::Float64 = 0.10  # Preserve only 10% target pressure in deep slack
++    debt_surplus_target_u3_relief_floor::Float64 = 0.20  # Preserve 20% target pressure in deep slack
+ end
+apply_patch(auto_approved=true) exited 0 in 40ms:
+Success. Updated the following files:
+M /Users/evan/repos/beforeit-sim/src/econsim/types/economy.jl
+
+thinking
+**Running strict confirmation test**
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-simcodex
+I’ve reverted the surplus-target pilot and started a strict re-check to confirm we’re back to the safe retained state (`hard-fail 0/5`) before documenting iteration-2 results.
+
+thinking
+**Scheduling periodic polling**
+codex
+The revert validation run is proceeding normally; I’m waiting for full seed completion and then I’ll verify debt values match the retained iteration-1 profile.
+codex
+Seed 456 has started; after completion I’ll finalize notes with both trial outcomes (stock-levy rejected for low impact, surplus-target rejected for hard-fail regression).
+codex
+Final seed is running. Once this exits I’ll parse the artifact and then update phase notes with the iteration-2 evidence and next-step recommendation.
+ succeeded in 2m 07s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+exec
+/bin/zsh -lc "jq -r '.generated_at, .verdict.verdict, (.metric_summary|map(select(.threshold_passed))|length|tostring)+\"/\"+(.metric_summary|length|tostring), (.verdict.hard_fail_seed_count|tostring)+\"/\"+(.seed_results|length|tostring)' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+42	0.9621208997731582
+123	1.0042141215065425
+456	0.7461895890464388
+789	0.10672491717852599
+101112	0.7014653112682634
+ succeeded in 52ms:
+2026-02-24T02:40:53.607
+FAIL
+0/12
+0/5
+
+thinking
+**Appending iteration notes**
+exec
+/bin/zsh -lc 'tail -n 80 docs/meta_loop/plans/phase-7.5-notes.md' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+- The dominant issue is not universal debt explosion anymore; it is cross-seed heterogeneity and mis-centering of debt/GDP:
+  - high outliers (`~1.0`) and one deep under-target seed (`~0.12`) coexist.
+- This suggests broad aggressive activation of all debt-tightening channels is risky; it could worsen low-debt seeds while helping high-debt seeds.
+- A conservative revisit should prioritize bounded, late-activation, debt-state-contingent shaping and strict hard-fail non-regression checks after each behavioral change.
+
+## Iteration 1 Implementation and Validation
+
+### Phase 4.5 formal closure updates (requested pre-step)
+
+- Updated `docs/meta_loop/state/current-state.json`:
+  - added `4.5` to `completed_phases`.
+- Updated `docs/LONG_TERM_PLAN.md`:
+  - Phase-overview table marks Phase `4.5` as `Complete`.
+  - Phase 4.5 detailed status set to `Complete`.
+  - Phase 4.5 success-criteria checklist marked complete.
+  - Execution-order note updated to next priority `Phase 7.5`.
+
+### Phase 7.5 behavioral slices executed
+
+1. Revenue stabilizer retune (retained)
+
+thinking
+**Adding final patch with baseline data**
+codex
+I’ve restored the safe retained configuration and confirmed strict metrics are back to the prior values. Next I’m appending iteration-2 trial evidence to `phase-7.5-notes.md` so the phase history clearly records what was attempted, rejected, and why.
+file update
+M /Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-7.5-notes.md
+@@ -164 +164,99 @@
+ - Residual remains cross-domain/denominator-coupled and not closable via bounded fiscal-channel retune alone in this iteration.
++
++## Iteration 2 Implementation and Validation
++
++Date: 2026-02-24
++Phase: 7.5
++Iteration: 2
++
++### Iteration-2 strict baseline confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:33:17Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12` (schema uses threshold-level summary)
++- Hard-fail seeds: `0/5`
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Behavioral slice A: narrow stock-levy pilot (rejected)
++
++Trial defaults:
++
++- `debt_stock_levy_enabled = true`
++- `debt_stock_levy_start = 0.90`
++- `debt_stock_levy_full = 1.60`
++- `debt_stock_levy_max_rate = 0.002`
++- `debt_stock_levy_u3_relief_floor = 0.20`
++
++Strict anchor result (`2026-02-24T02:36:00Z`):
++
++- Hard-fail seeds: `0/5` (preserved)
++- Debt/GDP seeds:
++  - `42`: `0.9621208403`
++  - `123`: `1.0042129375`
++  - `456`: `0.7484808599`
++  - `789`: `0.1079844941`
++  - `101112`: `0.6937702776`
++
++Assessment:
++
++- Effect size was very small and mixed (minor improvement in some seeds, deterioration in others).
++- No meaningful debt-to-target closure; slice rejected.
++
++### Behavioral slice B: narrow surplus-target pilot (rejected)
++
++Trial defaults:
++
++- `debt_surplus_target_enabled = true`
++- `debt_surplus_target_start = 0.95`
++- `debt_surplus_target_full = 1.50`
++- `debt_surplus_target_max_annual_gdp_share = 0.01`
++- `debt_surplus_target_u3_relief_floor = 0.10`
++
++Strict anchor result (`2026-02-24T02:38:31Z`):
++
++- Hard-fail seeds: `1/5` (**regression**)
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0020551772`
++  - `456`: `1.3846178726`
++  - `789`: `0.1249123171`
++  - `101112`: `1.4353550451`
++
++Assessment:
++
++- Severe cross-seed instability with debt blow-up in `456` and `101112`.
++- Violates hard-floor non-regression requirement; slice immediately rolled back.
++
++### Post-rollback strict confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:40:53Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12`
++- Hard-fail seeds: `0/5` (restored)
++- Debt/GDP seeds restored to retained baseline:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Iteration-2 conclusion
++
++- Step-5/Step-6 fallback pilots were explored and both rejected: stock levy for negligible/mixed effect, surplus target for hard-fail regression.
++- Retained Phase 7.5 parameter state is unchanged from iteration 1 (revenue stabilizer retune only).
++- Current evidence indicates debt heterogeneity is not closing via bounded debt-channel retuning without violating stability.
+apply_patch(auto_approved=true) exited 0 in 45ms:
+Success. Updated the following files:
+M /Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-7.5-notes.md
+file update:
+diff --git a/docs/meta_loop/plans/phase-7.5-notes.md b/docs/meta_loop/plans/phase-7.5-notes.md
+index 1a1a4c3601e0642b8093187182fdfa73ffd0b00c..c9716f23b14decfa4e80350cf0f25c1363aff4ae
+--- a/docs/meta_loop/plans/phase-7.5-notes.md
++++ b/docs/meta_loop/plans/phase-7.5-notes.md
+@@ -162,3 +162,101 @@
+ - Phase 7.5 revisit confirms the existing Phase 4 channels can modestly compress high-debt seeds while preserving the critical `0/5` hard-fail floor.
+ - However, debt/GDP remains structurally off-target across seeds, especially the low-debt outlier (`seed 789`) and high-debt cluster (`42/123/456/101112`).
+ - Residual remains cross-domain/denominator-coupled and not closable via bounded fiscal-channel retune alone in this iteration.
++
++## Iteration 2 Implementation and Validation
++
++Date: 2026-02-24
++Phase: 7.5
++Iteration: 2
++
++### Iteration-2 strict baseline confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:33:17Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12` (schema uses threshold-level summary)
++- Hard-fail seeds: `0/5`
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Behavioral slice A: narrow stock-levy pilot (rejected)
++
++Trial defaults:
++
++- `debt_stock_levy_enabled = true`
++- `debt_stock_levy_start = 0.90`
++- `debt_stock_levy_full = 1.60`
++- `debt_stock_levy_max_rate = 0.002`
++- `debt_stock_levy_u3_relief_floor = 0.20`
++
++Strict anchor result (`2026-02-24T02:36:00Z`):
++
++- Hard-fail seeds: `0/5` (preserved)
++- Debt/GDP seeds:
++  - `42`: `0.9621208403`
++  - `123`: `1.0042129375`
++  - `456`: `0.7484808599`
++  - `789`: `0.1079844941`
++  - `101112`: `0.6937702776`
++
++Assessment:
++
++- Effect size was very small and mixed (minor improvement in some seeds, deterioration in others).
++- No meaningful debt-to-target closure; slice rejected.
++
++### Behavioral slice B: narrow surplus-target pilot (rejected)
++
++Trial defaults:
++
++- `debt_surplus_target_enabled = true`
++- `debt_surplus_target_start = 0.95`
++- `debt_surplus_target_full = 1.50`
++- `debt_surplus_target_max_annual_gdp_share = 0.01`
++- `debt_surplus_target_u3_relief_floor = 0.10`
++
++Strict anchor result (`2026-02-24T02:38:31Z`):
++
++- Hard-fail seeds: `1/5` (**regression**)
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0020551772`
++  - `456`: `1.3846178726`
++  - `789`: `0.1249123171`
++  - `101112`: `1.4353550451`
++
++Assessment:
++
++- Severe cross-seed instability with debt blow-up in `456` and `101112`.
++- Violates hard-floor non-regression requirement; slice immediately rolled back.
++
++### Post-rollback strict confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:40:53Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12`
++- Hard-fail seeds: `0/5` (restored)
++- Debt/GDP seeds restored to retained baseline:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Iteration-2 conclusion
++
++- Step-5/Step-6 fallback pilots were explored and both rejected: stock levy for negligible/mixed effect, surplus target for hard-fail regression.
++- Retained Phase 7.5 parameter state is unchanged from iteration 1 (revenue stabilizer retune only).
++- Current evidence indicates debt heterogeneity is not closing via bounded debt-channel retuning without violating stability.
+
+file update:
+diff --git a/docs/meta_loop/plans/phase-7.5-notes.md b/docs/meta_loop/plans/phase-7.5-notes.md
+index 1a1a4c3601e0642b8093187182fdfa73ffd0b00c..c9716f23b14decfa4e80350cf0f25c1363aff4ae
+--- a/docs/meta_loop/plans/phase-7.5-notes.md
++++ b/docs/meta_loop/plans/phase-7.5-notes.md
+@@ -162,3 +162,101 @@
+ - Phase 7.5 revisit confirms the existing Phase 4 channels can modestly compress high-debt seeds while preserving the critical `0/5` hard-fail floor.
+ - However, debt/GDP remains structurally off-target across seeds, especially the low-debt outlier (`seed 789`) and high-debt cluster (`42/123/456/101112`).
+ - Residual remains cross-domain/denominator-coupled and not closable via bounded fiscal-channel retune alone in this iteration.
++
++## Iteration 2 Implementation and Validation
++
++Date: 2026-02-24
++Phase: 7.5
++Iteration: 2
++
++### Iteration-2 strict baseline confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:33:17Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12` (schema uses threshold-level summary)
++- Hard-fail seeds: `0/5`
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Behavioral slice A: narrow stock-levy pilot (rejected)
++
++Trial defaults:
++
++- `debt_stock_levy_enabled = true`
++- `debt_stock_levy_start = 0.90`
++- `debt_stock_levy_full = 1.60`
++- `debt_stock_levy_max_rate = 0.002`
++- `debt_stock_levy_u3_relief_floor = 0.20`
++
++Strict anchor result (`2026-02-24T02:36:00Z`):
++
++- Hard-fail seeds: `0/5` (preserved)
++- Debt/GDP seeds:
++  - `42`: `0.9621208403`
++  - `123`: `1.0042129375`
++  - `456`: `0.7484808599`
++  - `789`: `0.1079844941`
++  - `101112`: `0.6937702776`
++
++Assessment:
++
++- Effect size was very small and mixed (minor improvement in some seeds, deterioration in others).
++- No meaningful debt-to-target closure; slice rejected.
++
++### Behavioral slice B: narrow surplus-target pilot (rejected)
++
++Trial defaults:
++
++- `debt_surplus_target_enabled = true`
++- `debt_surplus_target_start = 0.95`
++- `debt_surplus_target_full = 1.50`
++- `debt_surplus_target_max_annual_gdp_share = 0.01`
++- `debt_surplus_target_u3_relief_floor = 0.10`
++
++Strict anchor result (`2026-02-24T02:38:31Z`):
++
++- Hard-fail seeds: `1/5` (**regression**)
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0020551772`
++  - `456`: `1.3846178726`
++  - `789`: `0.1249123171`
++  - `101112`: `1.4353550451`
++
++Assessment:
++
++- Severe cross-seed instability with debt blow-up in `456` and `101112`.
++- Violates hard-floor non-regression requirement; slice immediately rolled back.
++
++### Post-rollback strict confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:40:53Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12`
++- Hard-fail seeds: `0/5` (restored)
++- Debt/GDP seeds restored to retained baseline:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Iteration-2 conclusion
++
++- Step-5/Step-6 fallback pilots were explored and both rejected: stock levy for negligible/mixed effect, surplus target for hard-fail regression.
++- Retained Phase 7.5 parameter state is unchanged from iteration 1 (revenue stabilizer retune only).
++- Current evidence indicates debt heterogeneity is not closing via bounded debt-channel retuning without violating stability.
+
+
+thinking
+**Confirming no new code changes**
+codex
+I’ve documented iteration-2 outcomes in the phase notes and retained the safe parameter state. I’m doing a quick status check now to report exactly what changed this iteration and then I’ll send the phase status footer.
+exec
+/bin/zsh -lc 'git status --short docs/meta_loop/plans/phase-7.5-notes.md src/econsim/types/economy.jl docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md' in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/types/economy.jl
+?? docs/meta_loop/plans/phase-7.5-notes.md
+file update:
+diff --git a/docs/meta_loop/plans/phase-7.5-notes.md b/docs/meta_loop/plans/phase-7.5-notes.md
+index 1a1a4c3601e0642b8093187182fdfa73ffd0b00c..c9716f23b14decfa4e80350cf0f25c1363aff4ae
+--- a/docs/meta_loop/plans/phase-7.5-notes.md
++++ b/docs/meta_loop/plans/phase-7.5-notes.md
+@@ -162,3 +162,101 @@
+ - Phase 7.5 revisit confirms the existing Phase 4 channels can modestly compress high-debt seeds while preserving the critical `0/5` hard-fail floor.
+ - However, debt/GDP remains structurally off-target across seeds, especially the low-debt outlier (`seed 789`) and high-debt cluster (`42/123/456/101112`).
+ - Residual remains cross-domain/denominator-coupled and not closable via bounded fiscal-channel retune alone in this iteration.
++
++## Iteration 2 Implementation and Validation
++
++Date: 2026-02-24
++Phase: 7.5
++Iteration: 2
++
++### Iteration-2 strict baseline confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:33:17Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12` (schema uses threshold-level summary)
++- Hard-fail seeds: `0/5`
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Behavioral slice A: narrow stock-levy pilot (rejected)
++
++Trial defaults:
++
++- `debt_stock_levy_enabled = true`
++- `debt_stock_levy_start = 0.90`
++- `debt_stock_levy_full = 1.60`
++- `debt_stock_levy_max_rate = 0.002`
++- `debt_stock_levy_u3_relief_floor = 0.20`
++
++Strict anchor result (`2026-02-24T02:36:00Z`):
++
++- Hard-fail seeds: `0/5` (preserved)
++- Debt/GDP seeds:
++  - `42`: `0.9621208403`
++  - `123`: `1.0042129375`
++  - `456`: `0.7484808599`
++  - `789`: `0.1079844941`
++  - `101112`: `0.6937702776`
++
++Assessment:
++
++- Effect size was very small and mixed (minor improvement in some seeds, deterioration in others).
++- No meaningful debt-to-target closure; slice rejected.
++
++### Behavioral slice B: narrow surplus-target pilot (rejected)
++
++Trial defaults:
++
++- `debt_surplus_target_enabled = true`
++- `debt_surplus_target_start = 0.95`
++- `debt_surplus_target_full = 1.50`
++- `debt_surplus_target_max_annual_gdp_share = 0.01`
++- `debt_surplus_target_u3_relief_floor = 0.10`
++
++Strict anchor result (`2026-02-24T02:38:31Z`):
++
++- Hard-fail seeds: `1/5` (**regression**)
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0020551772`
++  - `456`: `1.3846178726`
++  - `789`: `0.1249123171`
++  - `101112`: `1.4353550451`
++
++Assessment:
++
++- Severe cross-seed instability with debt blow-up in `456` and `101112`.
++- Violates hard-floor non-regression requirement; slice immediately rolled back.
++
++### Post-rollback strict confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:40:53Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12`
++- Hard-fail seeds: `0/5` (restored)
++- Debt/GDP seeds restored to retained baseline:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Iteration-2 conclusion
++
++- Step-5/Step-6 fallback pilots were explored and both rejected: stock levy for negligible/mixed effect, surplus target for hard-fail regression.
++- Retained Phase 7.5 parameter state is unchanged from iteration 1 (revenue stabilizer retune only).
++- Current evidence indicates debt heterogeneity is not closing via bounded debt-channel retuning without violating stability.
+
+
+thinking
+**Summarizing iteration results**
+codex
+Iteration 2 is complete with no retained fiscal-logic change beyond the prior retained slice. I ran a fresh strict baseline, tested two bounded fallback pilots, rejected both, rolled back, and revalidated the safe state.
+
+- Updated notes: [phase-7.5-notes.md](/Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-7.5-notes.md)
+- Final strict recheck (`2026-02-24T02:40:53`): `FAIL`, threshold metrics `0/12`, hard-fail seeds `0/5`, debt/GDP restored to:
+  - `42=0.9621208998`, `123=1.0042141215`, `456=0.7461895890`, `789=0.1067249172`, `101112=0.7014653113`
+
+---
+INNER_STATUS: PHASE_PARTIAL
+PHASE: 7.5
+PHASE_NAME: Debt Stabilization Revisit (Post-Output Repair)
+ITERATION: 2
+FILES_CHANGED: docs/meta_loop/plans/phase-7.5-notes.md, src/econsim/types/economy.jl, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ANCHOR_GATE_BEFORE: 0/12 at start of this iteration
+ANCHOR_GATE_AFTER: 0/12 at end of this iteration
+HARD_INVARIANTS: PASS — no hard invariant failures in retained state (`hard-fail seeds 0/5`)
+SELF_REVIEW: PASS — conservation/hard-floor discipline preserved; no regressive slice retained
+SUMMARY: |
+  Ran strict baseline on retained iteration-1 state, then tested two bounded fallback slices.
+  A narrow stock-levy pilot was rejected due negligible/mixed debt impact.
+  A narrow surplus-target pilot was rejected immediately after causing hard-fail regression (1/5) and debt blowups in seeds 456 and 101112.
+  Rolled back to safe retained configuration and revalidated strict results with hard-fail seeds restored to 0/5.
+REMAINING: |
+  Continue Phase 7.5 with alternative bounded retune strategies (or classify residual as cross-domain if additional bounded slices keep failing non-regression criteria).
+  Final required-command suite rerun should be done once a new retained slice is selected.
+file update:
+diff --git a/docs/meta_loop/plans/phase-7.5-notes.md b/docs/meta_loop/plans/phase-7.5-notes.md
+index 1a1a4c3601e0642b8093187182fdfa73ffd0b00c..c9716f23b14decfa4e80350cf0f25c1363aff4ae
+--- a/docs/meta_loop/plans/phase-7.5-notes.md
++++ b/docs/meta_loop/plans/phase-7.5-notes.md
+@@ -162,3 +162,101 @@
+ - Phase 7.5 revisit confirms the existing Phase 4 channels can modestly compress high-debt seeds while preserving the critical `0/5` hard-fail floor.
+ - However, debt/GDP remains structurally off-target across seeds, especially the low-debt outlier (`seed 789`) and high-debt cluster (`42/123/456/101112`).
+ - Residual remains cross-domain/denominator-coupled and not closable via bounded fiscal-channel retune alone in this iteration.
++
++## Iteration 2 Implementation and Validation
++
++Date: 2026-02-24
++Phase: 7.5
++Iteration: 2
++
++### Iteration-2 strict baseline confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:33:17Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12` (schema uses threshold-level summary)
++- Hard-fail seeds: `0/5`
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Behavioral slice A: narrow stock-levy pilot (rejected)
++
++Trial defaults:
++
++- `debt_stock_levy_enabled = true`
++- `debt_stock_levy_start = 0.90`
++- `debt_stock_levy_full = 1.60`
++- `debt_stock_levy_max_rate = 0.002`
++- `debt_stock_levy_u3_relief_floor = 0.20`
++
++Strict anchor result (`2026-02-24T02:36:00Z`):
++
++- Hard-fail seeds: `0/5` (preserved)
++- Debt/GDP seeds:
++  - `42`: `0.9621208403`
++  - `123`: `1.0042129375`
++  - `456`: `0.7484808599`
++  - `789`: `0.1079844941`
++  - `101112`: `0.6937702776`
++
++Assessment:
++
++- Effect size was very small and mixed (minor improvement in some seeds, deterioration in others).
++- No meaningful debt-to-target closure; slice rejected.
++
++### Behavioral slice B: narrow surplus-target pilot (rejected)
++
++Trial defaults:
++
++- `debt_surplus_target_enabled = true`
++- `debt_surplus_target_start = 0.95`
++- `debt_surplus_target_full = 1.50`
++- `debt_surplus_target_max_annual_gdp_share = 0.01`
++- `debt_surplus_target_u3_relief_floor = 0.10`
++
++Strict anchor result (`2026-02-24T02:38:31Z`):
++
++- Hard-fail seeds: `1/5` (**regression**)
++- Debt/GDP seeds:
++  - `42`: `0.9621208998`
++  - `123`: `1.0020551772`
++  - `456`: `1.3846178726`
++  - `789`: `0.1249123171`
++  - `101112`: `1.4353550451`
++
++Assessment:
++
++- Severe cross-seed instability with debt blow-up in `456` and `101112`.
++- Violates hard-floor non-regression requirement; slice immediately rolled back.
++
++### Post-rollback strict confirmation
++
++Command:
++
++`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++
++Result (`2026-02-24T02:40:53Z`):
++
++- Verdict: `FAIL`
++- Threshold metrics passing: `0/12`
++- Hard-fail seeds: `0/5` (restored)
++- Debt/GDP seeds restored to retained baseline:
++  - `42`: `0.9621208998`
++  - `123`: `1.0042141215`
++  - `456`: `0.7461895890`
++  - `789`: `0.1067249172`
++  - `101112`: `0.7014653113`
++
++### Iteration-2 conclusion
++
++- Step-5/Step-6 fallback pilots were explored and both rejected: stock levy for negligible/mixed effect, surplus target for hard-fail regression.
++- Retained Phase 7.5 parameter state is unchanged from iteration 1 (revenue stabilizer retune only).
++- Current evidence indicates debt heterogeneity is not closing via bounded debt-channel retuning without violating stability.
+
+tokens used
+148,691

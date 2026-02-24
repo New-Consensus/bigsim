@@ -186,12 +186,59 @@ function _allocate_entry_sector_budgets(
     )
 end
 
+@inline function _bounded_relief_from_deficit(
+    deficit_ratio::Float64,
+    max_relief::Float64,
+    half_saturation::Float64,
+)::Float64
+    max_relief <= 1.0 && return 1.0
+    deficit = max(0.0, deficit_ratio)
+    sat = max(half_saturation, 1.0e-9)
+    return 1.0 + (max_relief - 1.0) * deficit / (deficit + sat)
+end
+
+function _sector_exit_relief_factors(
+    firms::Vector{Firm},
+    params::FirmDynamicsParams,
+    econ_params::EconomyParams,
+)
+    active_counts = _count_firms_by_sector(firms; active_only = true)
+    active_private_contractor = max(active_counts.private + active_counts.contractor, 1)
+    sp = econ_params.sector_params
+    target_share_sum = max(sp.private_employment_share + sp.contractor_employment_share, 1.0e-9)
+
+    target_private_share = sp.private_employment_share / target_share_sum
+    target_contractor_share = sp.contractor_employment_share / target_share_sum
+    target_private = max(1, round(Int, active_private_contractor * target_private_share))
+    target_contractor = max(1, round(Int, active_private_contractor * target_contractor_share))
+
+    private_deficit_ratio = max(0, target_private - active_counts.private) / target_private
+    contractor_deficit_ratio = max(0, target_contractor - active_counts.contractor) / target_contractor
+
+    return (
+        private = _bounded_relief_from_deficit(
+            private_deficit_ratio,
+            params.exit_relief_private_max,
+            params.exit_relief_deficit_half_saturation,
+        ),
+        contractor = _bounded_relief_from_deficit(
+            contractor_deficit_ratio,
+            params.exit_relief_contractor_max,
+            params.exit_relief_deficit_half_saturation,
+        ),
+    )
+end
+
 #==============================================================================#
 # Firm Exit (Bankruptcy)
 #==============================================================================#
 
 """
-    identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams) -> Vector{Firm}
+    identify_bankrupt_firms(
+        firms::Vector{Firm},
+        params::FirmDynamicsParams,
+        econ_params::EconomyParams,
+    ) -> Vector{Firm}
 
 Identify firms that should exit the economy.
 
@@ -200,12 +247,37 @@ Identify firms that should exit the economy.
 2. No employees and no cash
 3. Explicitly marked as inactive
 """
-function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams)
+function identify_bankrupt_firms(
+    firms::Vector{Firm},
+    params::FirmDynamicsParams,
+    econ_params::EconomyParams,
+)
     bankrupt = Firm[]
+    exit_relief = _sector_exit_relief_factors(firms, params, econ_params)
     
     for f in firms
         # Already inactive
         !f.is_active && continue
+
+        sector_relief = if f.sector == :private
+            exit_relief.private
+        elseif f.sector == :contractor
+            exit_relief.contractor
+        else
+            1.0
+        end
+        insolvency_relief_mult = max(
+            1.0,
+            1.0 + (sector_relief - 1.0) * params.exit_relief_insolvency_weight,
+        )
+        zero_emp_relief_mult = max(
+            1.0,
+            1.0 + (sector_relief - 1.0) * params.exit_relief_zero_employee_weight,
+        )
+        micro_relief_mult = max(
+            1.0,
+            1.0 + (sector_relief - 1.0) * params.exit_relief_micro_weight,
+        )
         
         # === Phase 8: DEBT INSOLVENCY (highest priority) ===
         # Firms marked as insolvent from debt distress are immediately bankrupt
@@ -239,11 +311,12 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # Contractors with >40% govt contract share get extra time (9 months vs standard)
         # Government contracts come with obligations — can't just shut down mid-contract
         if f.sector == :contractor && f.govt_contract_share > 0.4
-            if f.months_insolvent >= 9 && firm_net_worth(f) < 0
+            contractor_threshold = max(9, round(Int, 9 * insolvency_relief_mult))
+            if f.months_insolvent >= contractor_threshold && firm_net_worth(f) < 0
                 push!(bankrupt, f)
             end
             # Skip standard checks — contractor has its own threshold above
-            if f.months_insolvent < 9
+            if f.months_insolvent < contractor_threshold
                 continue
             end
         end
@@ -251,7 +324,11 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # === Standard bankruptcy checks (private, contractor, self_employed) ===
         
         # Check bankruptcy conditions
-        if f.months_insolvent >= params.exit_loss_months
+        effective_loss_months = max(
+            params.exit_loss_months,
+            round(Int, params.exit_loss_months * insolvency_relief_mult),
+        )
+        if f.months_insolvent >= effective_loss_months
             if firm_net_worth(f) < 0
                 push!(bankrupt, f)
             end
@@ -275,7 +352,11 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # Phase 5 FIX: Self-employed firms get 12 months (not 6) since they are
         # sole proprietorships that take time to re-establish.
         # Regular firms get 6 months.
-        zero_emp_threshold = f.sector == :self_employed ? 12 : 6
+        base_zero_emp_threshold = f.sector == :self_employed ? 12 : 6
+        zero_emp_threshold = max(
+            base_zero_emp_threshold,
+            round(Int, base_zero_emp_threshold * zero_emp_relief_mult),
+        )
         if length(f.employees) == 0 && f.age > zero_emp_threshold
             push!(bankrupt, f)
             continue
@@ -287,7 +368,8 @@ function identify_bankrupt_firms(firms::Vector{Firm}, params::FirmDynamicsParams
         # Phase 5 FIX: Self-employed are DESIGNED to be 1-person firms.
         # Only apply this check to private/contractor sectors.
         if f.sector in (:private, :contractor)
-            if length(f.employees) <= 2 && f.age > 24 && avg_profit(f) < 0
+            micro_unviable_age_threshold = max(24, round(Int, 24 * micro_relief_mult))
+            if length(f.employees) <= 2 && f.age > micro_unviable_age_threshold && avg_profit(f) < 0
                 push!(bankrupt, f)
             end
         end
@@ -475,12 +557,13 @@ function process_firm_exits!(
     households::Vector{Household},
     cbank::CommercialBank,
     central_bank::CentralBank,
-    params::FirmDynamicsParams;
+    params::FirmDynamicsParams,
+    econ_params::EconomyParams;
     labor_params::LaborForceParams = LaborForceParams(),
     firm_default_recovery_rate::Float64 = 0.0,
     rng::AbstractRNG = Random.default_rng(),
 )
-    bankrupt_firms = identify_bankrupt_firms(firms, params)
+    bankrupt_firms = identify_bankrupt_firms(firms, params, econ_params)
     # Phase 3: Near the U3/LFPR hard-feasibility frontier, smooth concentrated
     # bankruptcy waves so one-period displacement spikes do not push U3 above
     # the hard contract ceiling while LFPR headroom is nearly exhausted.
@@ -720,7 +803,7 @@ function create_new_firm(
     # Financing depends on type
     actual_loan = 0.0
     starting_cash = params.startup_cash
-    
+
     if financing_type == :bank
         # Normal bank loan
         startup_loan = params.startup_cash * 2
@@ -825,7 +908,7 @@ function process_firm_entry!(
         # Normal mode: slow, realistic entry (1-2 firms/month max)
         max_new_firms = max(1, round(Int, active_count * params.entry_rate))
     end
-    
+
     # Diminishing returns as firm count approaches capacity
     # Harder to enter as market gets more crowded
     # Key insight: More firms don't create more demand — they fragment it.
@@ -976,7 +1059,6 @@ function process_firm_entry!(
         n_new_se = 1 + floor(Int, (unemp_rate_entry - 0.03) / 0.02)
         n_new_se = min(n_new_se, 3)  # Cap at 3 per month
         n_new_se = min(n_new_se, max_self_employed - active_self_employed)  # Don't exceed cap
-        
         for _ in 1:n_new_se
             entry_attempts_total += 1
             entry_attempts_self_employed += 1
@@ -1057,7 +1139,8 @@ function run_firm_dynamics!(
         households,
         cbank,
         central_bank,
-        params;
+        params,
+        econ_params;
         labor_params = labor_params,
         firm_default_recovery_rate = firm_default_recovery_rate,
         rng = rng,
@@ -1165,6 +1248,105 @@ function run_firm_dynamics!(
     diag.age_bucket_share_after_0_12 = diag.age_bucket_after_0_12 / denom_after
     diag.age_bucket_share_after_13_60 = diag.age_bucket_after_13_60 / denom_after
     diag.age_bucket_share_after_61_plus = diag.age_bucket_after_61_plus / denom_after
+
+    # Phase 7 Step 4: explicit monthly reconciliation checks for composition
+    # accounting. These are exact integer residuals and should remain zero.
+    sector_before_total =
+        diag.active_before_private +
+        diag.active_before_contractor +
+        diag.active_before_nonprofit +
+        diag.active_before_government +
+        diag.active_before_religious +
+        diag.active_before_self_employed
+    sector_after_total =
+        diag.active_after_private +
+        diag.active_after_contractor +
+        diag.active_after_nonprofit +
+        diag.active_after_government +
+        diag.active_after_religious +
+        diag.active_after_self_employed
+    sector_exits_total =
+        diag.exits_private +
+        diag.exits_contractor +
+        diag.exits_nonprofit +
+        diag.exits_government +
+        diag.exits_religious +
+        diag.exits_self_employed
+    entry_attempts_sector_total =
+        diag.entry_attempts_private +
+        diag.entry_attempts_contractor +
+        diag.entry_attempts_nonprofit +
+        diag.entry_attempts_government +
+        diag.entry_attempts_religious +
+        diag.entry_attempts_self_employed
+    entries_sector_total =
+        diag.entries_private +
+        diag.entries_contractor +
+        diag.entries_nonprofit +
+        diag.entries_government +
+        diag.entries_religious +
+        diag.entries_self_employed
+    age_before_total =
+        diag.age_bucket_before_0_12 +
+        diag.age_bucket_before_13_60 +
+        diag.age_bucket_before_61_plus
+    age_after_total =
+        diag.age_bucket_after_0_12 +
+        diag.age_bucket_after_13_60 +
+        diag.age_bucket_after_61_plus
+    age_exits_total =
+        diag.age_bucket_exits_0_12 +
+        diag.age_bucket_exits_13_60 +
+        diag.age_bucket_exits_61_plus
+
+    diag.reconcile_total_stock_flow_residual =
+        final_active_count - (active_before_total + n_entries - n_exits)
+    diag.reconcile_entry_attempts_total_residual =
+        diag.entry_attempts_total - entry_attempts_sector_total
+    diag.reconcile_entries_total_residual =
+        diag.firms_entered_total - entries_sector_total
+    diag.reconcile_exits_total_residual =
+        diag.firms_exited_total - sector_exits_total
+    diag.reconcile_sector_before_total_residual =
+        sector_before_total - active_before_total
+    diag.reconcile_sector_after_total_residual =
+        sector_after_total - final_active_count
+    diag.reconcile_sector_exits_total_residual =
+        sector_exits_total - n_exits
+
+    diag.reconcile_sector_flow_private_residual =
+        diag.active_after_private - (diag.active_before_private + diag.entries_private - diag.exits_private)
+    diag.reconcile_sector_flow_contractor_residual =
+        diag.active_after_contractor - (diag.active_before_contractor + diag.entries_contractor - diag.exits_contractor)
+    diag.reconcile_sector_flow_nonprofit_residual =
+        diag.active_after_nonprofit - (diag.active_before_nonprofit + diag.entries_nonprofit - diag.exits_nonprofit)
+    diag.reconcile_sector_flow_government_residual =
+        diag.active_after_government - (diag.active_before_government + diag.entries_government - diag.exits_government)
+    diag.reconcile_sector_flow_religious_residual =
+        diag.active_after_religious - (diag.active_before_religious + diag.entries_religious - diag.exits_religious)
+    diag.reconcile_sector_flow_self_employed_residual =
+        diag.active_after_self_employed - (diag.active_before_self_employed + diag.entries_self_employed - diag.exits_self_employed)
+
+    diag.reconcile_age_before_total_residual = age_before_total - active_before_total
+    diag.reconcile_age_after_total_residual = age_after_total - final_active_count
+    diag.reconcile_age_exits_total_residual = age_exits_total - n_exits
+    diag.reconcile_pass =
+        diag.reconcile_total_stock_flow_residual == 0 &&
+        diag.reconcile_entry_attempts_total_residual == 0 &&
+        diag.reconcile_entries_total_residual == 0 &&
+        diag.reconcile_exits_total_residual == 0 &&
+        diag.reconcile_sector_before_total_residual == 0 &&
+        diag.reconcile_sector_after_total_residual == 0 &&
+        diag.reconcile_sector_exits_total_residual == 0 &&
+        diag.reconcile_sector_flow_private_residual == 0 &&
+        diag.reconcile_sector_flow_contractor_residual == 0 &&
+        diag.reconcile_sector_flow_nonprofit_residual == 0 &&
+        diag.reconcile_sector_flow_government_residual == 0 &&
+        diag.reconcile_sector_flow_religious_residual == 0 &&
+        diag.reconcile_sector_flow_self_employed_residual == 0 &&
+        diag.reconcile_age_before_total_residual == 0 &&
+        diag.reconcile_age_after_total_residual == 0 &&
+        diag.reconcile_age_exits_total_residual == 0
     
     return (
         firms_exited = n_exits,
