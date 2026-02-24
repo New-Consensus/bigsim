@@ -65,40 +65,51 @@ Parameters for multi-sector economy (private, contractor, nonprofit, government,
 """
 @kwdef struct SectorParams
     # Employment shares (must sum to ~1.0)
-    private_employment_share::Float64 = 0.695    # ~660/950
-    contractor_employment_share::Float64 = 0.058  # ~55/950
-    nonprofit_employment_share::Float64 = 0.080   # ~76/950
-    government_employment_share::Float64 = 0.140  # ~133/950
-    religious_employment_share::Float64 = 0.014   # ~13/950
-    self_employed_share::Float64 = 0.014          # ~13/950
+    # Based on BLS 2022 data: https://www.bls.gov/spotlight/2023/for-profit-nonprofit-and-government-sector-jobs-in-2022/home.htm
+    # Private for-profit: 69.6%, Government: 13.4%, Nonprofit: 6.5%, Self-employed: 10.4%, Religious: ~1%
+    # Note: "contractor" category (government contractors) estimated at ~3.3%
+    private_employment_share::Float64 = 0.666    # ~69.6% private for-profit (adjusted for contractor split)
+    contractor_employment_share::Float64 = 0.033  # ~3.3% government contractors (estimated)
+    nonprofit_employment_share::Float64 = 0.062   # ~6.5% private nonprofit
+    government_employment_share::Float64 = 0.128   # ~13.4% government (federal+state+local)
+    religious_employment_share::Float64 = 0.010   # ~1.0% religious organizations
+    self_employed_share::Float64 = 0.099          # ~10.4% self-employed (incorporated + unincorporated)
 
     # Government spending flow allocation (must sum to 1.0)
-    govt_direct_payroll_share::Float64 = 0.50   # 50% → government establishments (was 40%, underfunded payroll)
-    govt_grants_share::Float64 = 0.20           # 20% (was 25%, reduced to fund payroll)           # 25% → nonprofit grants
-    govt_contracts_share::Float64 = 0.20        # 20% → contractor firms
-    govt_transfers_share::Float64 = 0.10        # 10% (was 15%, reduced to fund payroll)        # 15% → household transfers
+    # Aligned with real US federal spending patterns (see audit docs)
+    # - Payroll: ~15-20% of discretionary spending
+    # - Contracts: ~50%+ of discretionary (heavily defense)
+    # - Grants: ~60-70% of discretionary (federal to state/local)
+    # - Transfers: direct transfers outside mandatory programs
+    govt_direct_payroll_share::Float64 = 0.25   # 25% → government establishments (was 50%)
+    govt_grants_share::Float64 = 0.30          # 30% → nonprofit grants (was 20%)
+    govt_contracts_share::Float64 = 0.35       # 35% → contractor firms (was 20%)
+    govt_transfers_share::Float64 = 0.10       # 10% → household transfers (unchanged)
 
     # Wage multipliers relative to market
     private_wage_mult::Float64 = 1.0
-    contractor_wage_mult::Float64 = 1.0
-    nonprofit_wage_mult::Float64 = 0.85
-    government_wage_mult::Float64 = 0.90
-    religious_wage_mult::Float64 = 0.70
-    self_employed_wage_mult::Float64 = 0.80
+    contractor_wage_mult::Float64 = 1.10     # Was 1.0 — reflects 10-25% premium for specialized/cleared work
+    nonprofit_wage_mult::Float64 = 0.96      # Was 0.85 — closer to 97% reality (was too low)
+    government_wage_mult::Float64 = 0.90     # ~10% wage penalty matches CBO data
+    religious_wage_mult::Float64 = 0.82      # Was 0.70 — 18% gap realistic for clergy vs secular
+    self_employed_wage_mult::Float64 = 0.85 # Was 0.80 — slight upward adjustment
 
     # Hiring speed multipliers (1.0 = normal)
+    # Based on: OPM federal hiring ~101 days (0.45), contractor clearance delays (0.75),
+    # nonprofit high turnover (0.60), religious informal processes (0.65)
     private_hiring_speed::Float64 = 1.0
-    contractor_hiring_speed::Float64 = 1.0
-    nonprofit_hiring_speed::Float64 = 0.5     # 50% slower
-    government_hiring_speed::Float64 = 0.7    # 30% slower
-    religious_hiring_speed::Float64 = 0.3
+    contractor_hiring_speed::Float64 = 0.75   # Federal contractors: 6-12mo cleared roles, 30-60d uncleared
+    nonprofit_hiring_speed::Float64 = 0.60    # High turnover (19%) but mission screening
+    government_hiring_speed::Float64 = 0.45   # OPM: 101 days avg (~45% of private 44-68d)
+    religious_hiring_speed::Float64 = 0.65    # Less formal HR, faster than government
 
     # Firing speed multipliers (1.0 = normal)
+    # Government firing is extremely difficult (civil service protections)
     private_firing_speed::Float64 = 1.0
-    contractor_firing_speed::Float64 = 1.0
-    nonprofit_firing_speed::Float64 = 0.5
-    government_firing_speed::Float64 = 0.3    # 70% slower
-    religious_firing_speed::Float64 = 0.5
+    contractor_firing_speed::Float64 = 1.0    # Similar to private (at-will)
+    nonprofit_firing_speed::Float64 = 0.60    # Board processes add friction
+    government_firing_speed::Float64 = 0.20   # Very difficult: months of due process
+    religious_firing_speed::Float64 = 0.55    # Informal but mission-sensitive
 
     # Entry/exit rates by sector (annual rates, applied monthly)
     private_entry_rate::Float64 = 0.10        # 10%/year
@@ -113,9 +124,10 @@ Parameters for multi-sector economy (private, contractor, nonprofit, government,
     enable_sectors::Bool = true
 
     # Non-private sector reserve targeting (monthly operating-cost multiples)
+    # Real-world benchmarks: nonprofits 3-6 months (NORI recommends 3mo minimum)
     govt_reserve_target_months::Float64 = 1.0       # Government establishments hold ~1 month reserve
-    nonprofit_reserve_target_months::Float64 = 1.5  # Nonprofits hold modest operating reserve
-    religious_reserve_target_months::Float64 = 1.5  # Religious orgs hold modest operating reserve
+    nonprofit_reserve_target_months::Float64 = 3.0  # Nonprofits hold 3 months (was 1.5, aligned with NORI)
+    religious_reserve_target_months::Float64 = 2.0 # Religious orgs hold 2 months (was 1.5)
 
     # Hybrid fiscal rebalance for unused direct-payroll/grants budgets.
     # 0.0 = fully reallocate; 1.0 = fully hold back (austerity).
