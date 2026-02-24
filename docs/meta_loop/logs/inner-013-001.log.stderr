@@ -5573,3 +5573,360 @@ index 585d066cc265b4c959fcda7167a1db24234de532..137595550c718a6a61c8efe54f4dfbd7
 
 thinking
 **Staging and committing all relevant changes**
+exec
+/bin/zsh -lc 'git add src/econsim/dynamics/firm_dynamics.jl test/test_step.jl docs/meta_loop/plans/phase-6-notes.md docs/meta_loop/plans/phase-6-plan.md docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T222054.csv docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T223930.csv docs/meta_loop/logs/inner-013-001.log.stderr && git commit -m "Phase 6.1: prioritize creditor recovery in bankruptcy debt resolution" && git status --short' in /Users/evan/repos/beforeit-sim succeeded in 107ms:
+[main 1c9794e] Phase 6.1: prioritize creditor recovery in bankruptcy debt resolution
+ Committer: Zack Exley <evan@Zacks-Mac-mini.local>
+Your name and email address were configured automatically based
+on your username and hostname. Please check that they are accurate.
+You can suppress this message by setting them explicitly. Run the
+following command and follow the instructions in your editor to edit
+your configuration file:
+
+    git config --global --edit
+
+After doing this, you may fix the identity used for this commit with:
+
+    git commit --amend --reset-author
+
+ 11 files changed, 19840 insertions(+), 128 deletions(-)
+ create mode 100644 docs/meta_loop/plans/phase-6-notes.md
+ create mode 100644 docs/meta_loop/plans/phase-6-plan.md
+ create mode 100644 docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T222054.csv
+ create mode 100644 docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T223930.csv
+ M docs/meta_loop/logs/inner-013-001.log.stderr
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 8705a020fb76c02d8c626ce3e95e9c277057fe34..5df6a000082ee511bf23ece1695419ea085496cb
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -187,24 +187,46 @@
+     end
+     empty!(firm.employees)
+     
+-    # BUG 14 FIX: Calculate liquidation value BEFORE writing off debt.
+-    # Creditors are senior to shareholders — remaining cash goes to debt first,
+-    # only the remainder (if any) goes to shareholders.
+-    total_debt = firm.loan_balance + firm.investment_loan
+-    liquidation_value = max(0.0, firm.cash - total_debt)
++    # BUG 14 FIX + Phase 6 credit-depth repair:
++    # Creditors are senior to shareholders. Use available firm cash to repay
++    # bank principal first, then write off only the residual debt shortfall.
++    # Writing off full balances before applying cash overstates bank losses,
++    # erodes bank capital, and can mechanically shut down lending capacity.
++    available_cash = max(0.0, firm.cash)
++    wc_debt = max(0.0, firm.loan_balance)
++    inv_debt = max(0.0, firm.investment_loan)
++    total_debt = wc_debt + inv_debt
+     
+-    # Write off loans through CommercialBank.
+-    # Bank loss = shortfall between total debt and available cash.
++    if total_debt > 0 && available_cash > 0
++        debt_repayment = min(available_cash, total_debt)
++        wc_share = wc_debt / total_debt
++        wc_principal_paid = debt_repayment * wc_share
++        inv_principal_paid = debt_repayment - wc_principal_paid
++
++        if wc_principal_paid > 0
++            firm.loan_balance = max(0.0, firm.loan_balance - wc_principal_paid)
++            receive_loan_payment!(cbank, wc_principal_paid, 0.0)
++        end
++        if inv_principal_paid > 0
++            firm.investment_loan = max(0.0, firm.investment_loan - inv_principal_paid)
++            receive_loan_payment!(cbank, inv_principal_paid, 0.0)
++        end
++
++        firm.cash = max(0.0, firm.cash - debt_repayment)
++    end
++
++    # Write off residual balances through CommercialBank.
+     if firm.loan_balance > 0
+         write_off_loan!(cbank, firm.loan_balance)
+         firm.loan_balance = 0.0
+     end
+-    
+-    # Write off investment loans (commercial bank)
+     if firm.investment_loan > 0
+         write_off_loan!(cbank, firm.investment_loan)
+         firm.investment_loan = 0.0
+     end
++
++    # Any cash left after senior creditor repayment goes to shareholders.
++    liquidation_value = max(0.0, firm.cash)
+     
+     # Liquidate remaining assets to shareholders (households).
+     # After debt repayment, any remaining cash goes to shareholders.
+diff --git a/test/test_step.jl b/test/test_step.jl
+index 585d066cc265b4c959fcda7167a1db24234de532..137595550c718a6a61c8efe54f4dfbd79e17f4d2
+--- a/test/test_step.jl
++++ b/test/test_step.jl
+@@ -510,35 +510,45 @@
+         end
+     end
+     
+-    @testset "bankruptcy handling" begin
++    @testset "bankruptcy handling preserves creditor seniority" begin
+         rng = Random.MersenneTwister(42)
+         params = EconomyParams(n_households = 100, n_firms = 10)
+         economy = initialize_economy(params, rng)
+-        
+-        # Force a firm into insolvency
+-        economy.firms[1].cash = -1000.0
+-        economy.firms[1].months_insolvent = 3
+-        economy.firms[1].loan_balance = 500.0
+-        
+-        initial_loans = economy.bank.loans_outstanding + 500.0  # Add the loan
+-        economy.bank.loans_outstanding = initial_loans
+-        
+-        # Get employees of bankrupt firm
+-        bankrupt_employees = copy(economy.firms[1].employees)
+-        
+-        # Run step
+-        step!(economy, params; rng=rng)
+-        
+-        # Firm should have been cleaned up
+-        @test length(economy.firms[1].employees) == 0
+-        @test economy.firms[1].cash == 0.0
+-        @test economy.firms[1].inventory == 0.0
+-        @test economy.firms[1].loan_balance == 0.0
+-        
+-        # Bad debt should have increased
+-        @test economy.bank.bad_debt >= 500.0
+-        
+-        # Former employees should be unemployed
++
++        firm = economy.firms[1]
++        firm.cash = 200.0
++        firm.loan_balance = 500.0
++        firm.investment_loan = 100.0
++        firm.months_insolvent = 3
++        firm.is_active = true
++
++        # Ensure outstanding loan stock can absorb repayment + writeoff.
++        economy.commercial_bank.loans_outstanding += 600.0
++
++        initial_bad_debt = economy.commercial_bank.total_bad_debt
++        initial_loans = economy.commercial_bank.loans_outstanding
++        bankrupt_employees = copy(firm.employees)
++
++        EconSim.process_bankruptcy!(
++            firm,
++            economy.households,
++            economy.commercial_bank,
++            economy.bank;
++            rng = rng,
++        )
++
++        # Firm should be fully cleaned up.
++        @test length(firm.employees) == 0
++        @test firm.cash == 0.0
++        @test firm.inventory == 0.0
++        @test firm.loan_balance == 0.0
++        @test firm.investment_loan == 0.0
++
++        # Debt resolution should be: 200 principal repaid, 400 written off.
++        @test economy.commercial_bank.total_bad_debt ≈ initial_bad_debt + 400.0 atol = 1e-6
++        @test economy.commercial_bank.loans_outstanding ≈ initial_loans - 600.0 atol = 1e-6
++
++        # Former employees should be detached from employer.
+         for emp_id in bankrupt_employees
+             h = findfirst(h -> h.id == emp_id, economy.households)
+             if !isnothing(h)
+
+
+thinking
+**Summarizing iteration status and validations**
+codex
+Implemented the Phase 6 kickoff plus first structural fix after completing mandatory understanding/planning.
+
+- Housekeeping done:
+1. Committed outstanding Phase 4.5/5 work: `328ec2e`
+2. Updated and committed state transition to Phase 6 start: `3f3251f`
+   - `completed_phases`: `[1,2,3,4,4.5,5]`
+   - `current_phase`: `6`
+   - `phase_status`: `START_PHASE`
+   - `outer_iteration`: `13`
+   - `inner_iteration`: `0`
+   - `last_anchor_gate`: `1/12`, hard-fail seeds `3/5`
+
+- Step 1 (no logic edits) completed:
+1. Read required docs and all requested credit code paths (`credit.jl`, `types/banking_sector.jl`, `dynamics/investment.jl`, `step_phases.jl`)
+2. Ran strict anchor baseline and recorded in [phase-6-notes.md](/Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-6-notes.md)
+3. Wrote detailed implementation plan in [phase-6-plan.md](/Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-6-plan.md)
+
+- Phase 6 execution started (first implementation slice):
+1. Fixed bankruptcy debt resolution in [firm_dynamics.jl](/Users/evan/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl):
+   - Firm cash now repays bank principal first
+   - Only residual debt is written off
+   - Shareholder liquidation only after creditor repayment
+2. Added/updated regression coverage in [test_step.jl](/Users/evan/repos/beforeit-sim/test/test_step.jl) (`bankruptcy handling preserves creditor seniority`)
+3. Committed as `1c9794e`
+
+Validation after the fix:
+1. `test/test_runtime_parameters.jl`: PASS
+2. `CHECK=1 scripts/generate_parameter_reference.jl`: PASS
+3. `scripts/scenarios/test_phase1_quick.jl`: PASS
+4. `test/test_baseline_regression.jl`: FAIL (existing U3 floor failures)
+5. `scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`: FAIL overall, but:
+   - hard-fail seeds improved from `3/5` to `0/5`
+   - credit stock improved (seed range from `11–73` to `84–247`), still below `430–600` target
+6. Gap-3 credit diagnostic refreshed; classification still `structure-limited`.
+
+---
+INNER_STATUS: IN_PROGRESS
+PHASE: 6
+PHASE_NAME: Credit Depth Structure Repair
+ITERATION: 1
+FILES_CHANGED: docs/meta_loop/state/current-state.json, docs/meta_loop/plans/phase-6-notes.md, docs/meta_loop/plans/phase-6-plan.md, src/econsim/dynamics/firm_dynamics.jl, test/test_step.jl, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md, docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md, docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T222054.csv, docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T223930.csv
+ANCHOR_GATE_BEFORE: 1/12 at start of this iteration
+ANCHOR_GATE_AFTER: 0/12 at end of this iteration
+HARD_INVARIANTS: PASS — no hard-fail seeds in strict anchor after this slice
+SELF_REVIEW: PASS — change is scope-aligned, conservation-preserving (creditor seniority enforced before writeoff), and regression-tested with a focused bankruptcy test
+SUMMARY: |
+  Completed mandatory Phase 6 understanding and planning, then implemented the first structural repair in bankruptcy debt resolution so firm cash repays creditors before residual writeoff.
+  This directly addressed the diagnosed supply choke where bank capital depletion was collapsing lending capacity.
+  Post-change strict anchor still fails threshold metrics, but hard-fail seeds improved from 3/5 to 0/5 and credit stock moved materially upward (still below target band).
+  Required quick/runtime/docs checks passed; baseline-regression and legacy step test failures remain in known pre-existing areas.
+REMAINING: |
+  Implement segmented credit creation/retention mechanics (working-capital vs investment paths), add segment reconciliation invariants/directionality coverage, and continue Phase 6 validation loops.
+  Credit stock is still below target (430-600B), so additional structural work is required before phase completion.
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 8705a020fb76c02d8c626ce3e95e9c277057fe34..5df6a000082ee511bf23ece1695419ea085496cb
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -187,24 +187,46 @@
+     end
+     empty!(firm.employees)
+     
+-    # BUG 14 FIX: Calculate liquidation value BEFORE writing off debt.
+-    # Creditors are senior to shareholders — remaining cash goes to debt first,
+-    # only the remainder (if any) goes to shareholders.
+-    total_debt = firm.loan_balance + firm.investment_loan
+-    liquidation_value = max(0.0, firm.cash - total_debt)
++    # BUG 14 FIX + Phase 6 credit-depth repair:
++    # Creditors are senior to shareholders. Use available firm cash to repay
++    # bank principal first, then write off only the residual debt shortfall.
++    # Writing off full balances before applying cash overstates bank losses,
++    # erodes bank capital, and can mechanically shut down lending capacity.
++    available_cash = max(0.0, firm.cash)
++    wc_debt = max(0.0, firm.loan_balance)
++    inv_debt = max(0.0, firm.investment_loan)
++    total_debt = wc_debt + inv_debt
+     
+-    # Write off loans through CommercialBank.
+-    # Bank loss = shortfall between total debt and available cash.
++    if total_debt > 0 && available_cash > 0
++        debt_repayment = min(available_cash, total_debt)
++        wc_share = wc_debt / total_debt
++        wc_principal_paid = debt_repayment * wc_share
++        inv_principal_paid = debt_repayment - wc_principal_paid
++
++        if wc_principal_paid > 0
++            firm.loan_balance = max(0.0, firm.loan_balance - wc_principal_paid)
++            receive_loan_payment!(cbank, wc_principal_paid, 0.0)
++        end
++        if inv_principal_paid > 0
++            firm.investment_loan = max(0.0, firm.investment_loan - inv_principal_paid)
++            receive_loan_payment!(cbank, inv_principal_paid, 0.0)
++        end
++
++        firm.cash = max(0.0, firm.cash - debt_repayment)
++    end
++
++    # Write off residual balances through CommercialBank.
+     if firm.loan_balance > 0
+         write_off_loan!(cbank, firm.loan_balance)
+         firm.loan_balance = 0.0
+     end
+-    
+-    # Write off investment loans (commercial bank)
+     if firm.investment_loan > 0
+         write_off_loan!(cbank, firm.investment_loan)
+         firm.investment_loan = 0.0
+     end
++
++    # Any cash left after senior creditor repayment goes to shareholders.
++    liquidation_value = max(0.0, firm.cash)
+     
+     # Liquidate remaining assets to shareholders (households).
+     # After debt repayment, any remaining cash goes to shareholders.
+diff --git a/test/test_step.jl b/test/test_step.jl
+index 585d066cc265b4c959fcda7167a1db24234de532..137595550c718a6a61c8efe54f4dfbd79e17f4d2
+--- a/test/test_step.jl
++++ b/test/test_step.jl
+@@ -510,35 +510,45 @@
+         end
+     end
+     
+-    @testset "bankruptcy handling" begin
++    @testset "bankruptcy handling preserves creditor seniority" begin
+         rng = Random.MersenneTwister(42)
+         params = EconomyParams(n_households = 100, n_firms = 10)
+         economy = initialize_economy(params, rng)
+-        
+-        # Force a firm into insolvency
+-        economy.firms[1].cash = -1000.0
+-        economy.firms[1].months_insolvent = 3
+-        economy.firms[1].loan_balance = 500.0
+-        
+-        initial_loans = economy.bank.loans_outstanding + 500.0  # Add the loan
+-        economy.bank.loans_outstanding = initial_loans
+-        
+-        # Get employees of bankrupt firm
+-        bankrupt_employees = copy(economy.firms[1].employees)
+-        
+-        # Run step
+-        step!(economy, params; rng=rng)
+-        
+-        # Firm should have been cleaned up
+-        @test length(economy.firms[1].employees) == 0
+-        @test economy.firms[1].cash == 0.0
+-        @test economy.firms[1].inventory == 0.0
+-        @test economy.firms[1].loan_balance == 0.0
+-        
+-        # Bad debt should have increased
+-        @test economy.bank.bad_debt >= 500.0
+-        
+-        # Former employees should be unemployed
++
++        firm = economy.firms[1]
++        firm.cash = 200.0
++        firm.loan_balance = 500.0
++        firm.investment_loan = 100.0
++        firm.months_insolvent = 3
++        firm.is_active = true
++
++        # Ensure outstanding loan stock can absorb repayment + writeoff.
++        economy.commercial_bank.loans_outstanding += 600.0
++
++        initial_bad_debt = economy.commercial_bank.total_bad_debt
++        initial_loans = economy.commercial_bank.loans_outstanding
++        bankrupt_employees = copy(firm.employees)
++
++        EconSim.process_bankruptcy!(
++            firm,
++            economy.households,
++            economy.commercial_bank,
++            economy.bank;
++            rng = rng,
++        )
++
++        # Firm should be fully cleaned up.
++        @test length(firm.employees) == 0
++        @test firm.cash == 0.0
++        @test firm.inventory == 0.0
++        @test firm.loan_balance == 0.0
++        @test firm.investment_loan == 0.0
++
++        # Debt resolution should be: 200 principal repaid, 400 written off.
++        @test economy.commercial_bank.total_bad_debt ≈ initial_bad_debt + 400.0 atol = 1e-6
++        @test economy.commercial_bank.loans_outstanding ≈ initial_loans - 600.0 atol = 1e-6
++
++        # Former employees should be detached from employer.
+         for emp_id in bankrupt_employees
+             h = findfirst(h -> h.id == emp_id, economy.households)
+             if !isnothing(h)
+
+tokens used
+236,899

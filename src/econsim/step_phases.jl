@@ -2444,7 +2444,14 @@ for firm in active_firms
     # 2. Principal = wc_debt × repayment rate
     monthly_interest_rate = firm.firm_interest_rate / 12
     interest_payment = wc_debt * monthly_interest_rate
-    principal_payment = wc_debt * firm_debt_params.principal_repayment_rate
+    # Phase 6: allow working-capital amortization to differ from investment debt
+    # so short-horizon churn does not force identical destruction dynamics.
+    wc_principal_rate = clamp(
+        firm_debt_params.principal_repayment_rate * firm_debt_params.working_capital_principal_repayment_multiplier,
+        0.0,
+        1.0,
+    )
+    principal_payment = wc_debt * wc_principal_rate
     
     debt_service = interest_payment + principal_payment
     firm.debt_service_due = debt_service
@@ -2460,7 +2467,7 @@ for firm in active_firms
         
         # Pay down working capital principal only
         firm.loan_balance = max(0.0, firm.loan_balance - principal_payment)
-        receive_loan_payment!(cbank, principal_payment, interest_payment)
+        receive_segmented_loan_payment!(cbank, principal_payment, interest_payment, :working_capital)
         
         # Recover from distress (slowly)
         firm.months_debt_distress = max(0, firm.months_debt_distress - 1)
@@ -2477,7 +2484,7 @@ for firm in active_firms
         interest_paid = min(partial_payment, interest_payment)
         principal_paid = min(principal_payment, max(0.0, partial_payment - interest_paid))
         firm.loan_balance = max(0.0, firm.loan_balance - principal_paid)
-        receive_loan_payment!(cbank, principal_paid, interest_paid)
+        receive_segmented_loan_payment!(cbank, principal_paid, interest_paid, :working_capital)
         
         # The shortfall becomes "distress" — unpaid interest accrues
         shortfall = debt_service - partial_payment
@@ -2697,6 +2704,7 @@ firm_dynamics_results = run_firm_dynamics!(
     firm_dynamics_params,
     params;
     labor_params = labor_force_params,
+    firm_default_recovery_rate = banking_params.firm_default_recovery_rate,
     rng = rng
 )
 
@@ -3315,6 +3323,10 @@ end
 # Calculate final deficit and accumulate debt (after all spending tallied)
 govt.deficit = govt.spending - govt.tax_revenue
 govt.debt += govt.deficit
+
+# Phase 6: Reconcile segmented working-capital/investment stocks to the
+# aggregate commercial-bank loan book before end-of-step bank management.
+reconcile_credit_segments!(cbank, active_firms)
 
 #==========================================================================
 # Phase 16: COMMERCIAL BANK ACCOUNTING

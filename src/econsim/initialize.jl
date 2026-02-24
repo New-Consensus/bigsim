@@ -703,6 +703,8 @@ function initialize_economy(params::EconomyParams, rng::AbstractRNG;
     
     # Update commercial bank with initial loans
     commercial_bank.loans_outstanding = total_initial_loans
+    commercial_bank.working_capital_loans_outstanding = total_initial_loans
+    commercial_bank.investment_loans_outstanding = 0.0
     commercial_bank.reserves = total_deposits * 0.15 - total_initial_loans * 0.10
     commercial_bank.reserves = max(commercial_bank.reserves, total_deposits * 0.05)  # Min 5% reserves
     

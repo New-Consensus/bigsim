@@ -1,8 +1,8 @@
 {
   "current_phase": 6,
-  "phase_status": "START_PHASE",
-  "outer_iteration": 13,
-  "inner_iteration": 0,
+  "phase_status": "ADJUST_PLAN",
+  "outer_iteration": 14,
+  "inner_iteration": 8,
   "last_anchor_gate": {
     "timestamp": "2026-02-23T22:08:31.659",
     "passed": 1,

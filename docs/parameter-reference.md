@@ -1,6 +1,6 @@
 # CrashLab Parameter Reference
 
-> **Generated**: 2026-02-23 16:06:15
+> **Generated**: 2026-02-23 17:11:43
 > **Source of truth**: Julia defaults in `src/econsim/types/*.jl`
 > **Generator**: `scripts/generate_parameter_reference.jl`
 
@@ -182,7 +182,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `InvestmentParams`
 
-- Source hint: `economy.jl:433`
+- Source hint: `economy.jl:435`
 
 | Field | Type | Default |
 |---|---|---|
@@ -195,12 +195,13 @@ Each table is code-derived from the no-arg constructor defaults.
 | `max_leverage` | `Float64` | `1.5` |
 | `internal_finance_rate` | `Float64` | `0.08` |
 | `investment_loan_rate` | `Float64` | `0.05` |
+| `investment_principal_repayment_rate` | `Float64` | `0.007` |
 | `dividend_rate` | `Float64` | `0.4` |
 | `capital_cost_base` | `Float64` | `2075.0` |
 
 ### `FirmDynamicsParams`
 
-- Source hint: `economy.jl:512`
+- Source hint: `economy.jl:515`
 
 | Field | Type | Default |
 |---|---|---|
@@ -218,7 +219,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `ProductivityParams`
 
-- Source hint: `economy.jl:457`
+- Source hint: `economy.jl:460`
 
 | Field | Type | Default |
 |---|---|---|
@@ -228,7 +229,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `PricingParams`
 
-- Source hint: `economy.jl:475`
+- Source hint: `economy.jl:478`
 
 | Field | Type | Default |
 |---|---|---|
@@ -248,7 +249,7 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `JobSearchParams`
 
-- Source hint: `economy.jl:591`
+- Source hint: `economy.jl:598`
 
 | Field | Type | Default |
 |---|---|---|
@@ -327,12 +328,13 @@ Each table is code-derived from the no-arg constructor defaults.
 
 ### `Main.EconSim.FirmDebtParams`
 
-- Source hint: `economy.jl:558`
+- Source hint: `economy.jl:564`
 
 | Field | Type | Default |
 |---|---|---|
 | `max_debt_to_revenue` | `Float64` | `3.0` |
 | `principal_repayment_rate` | `Float64` | `0.01` |
+| `working_capital_principal_repayment_multiplier` | `Float64` | `1.0` |
 | `base_interest_rate` | `Float64` | `0.05` |
 | `distress_cash_retention` | `Float64` | `0.8` |
 | `insolvency_months` | `Int64` | `6` |

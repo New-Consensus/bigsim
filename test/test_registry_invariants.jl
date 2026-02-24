@@ -234,6 +234,20 @@ function test_credit_bank_balance_sheet_identity(economy)
     return true, 0, 0.0, 0.0
 end
 
+function test_credit_segment_reconciliation(economy)
+    cbank = economy.commercial_bank
+    expected_wc = sum(max(0.0, f.loan_balance) for f in economy.firms if f.is_active; init=0.0)
+    expected_inv = sum(max(0.0, f.investment_loan) for f in economy.firms if f.is_active; init=0.0)
+    expected_total = expected_wc + expected_inv
+
+    ok_wc = isapprox(cbank.working_capital_loans_outstanding, expected_wc; atol = 1e-6, rtol = 1e-6)
+    ok_inv = isapprox(cbank.investment_loans_outstanding, expected_inv; atol = 1e-6, rtol = 1e-6)
+    ok_total = isapprox(cbank.loans_outstanding, expected_total; atol = 1e-6, rtol = 1e-6)
+
+    return (ok_wc && ok_inv && ok_total), expected_wc, cbank.working_capital_loans_outstanding,
+           expected_inv, cbank.investment_loans_outstanding, expected_total, cbank.loans_outstanding
+end
+
 function test_checkpoint_replay_deterministic(history_a, history_b)
     length(history_a) == length(history_b) || return false, "length mismatch"
 
@@ -447,6 +461,13 @@ end
 
         if !ok_bank_identity
             @info "Credit bank balance-sheet identity failure" bank_identity_idx bank_assets bank_rhs
+        end
+
+        ok_credit_segments, exp_wc, act_wc, exp_inv, act_inv, exp_total, act_total = test_credit_segment_reconciliation(economy)
+        @test ok_credit_segments
+
+        if !ok_credit_segments
+            @info "Credit segment reconciliation failure" exp_wc act_wc exp_inv act_inv exp_total act_total
         end
     end
 

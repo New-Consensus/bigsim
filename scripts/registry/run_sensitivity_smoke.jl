@@ -187,6 +187,24 @@ const DEFAULT_CREDIT_CASES = SensitivityCase[
         expected_direction = :negative,
         description = "Higher target bank capital ratio should reduce effective credit multiplier while banks rebuild buffers.",
     ),
+    SensitivityCase(
+        case_id = "credit.working_capital_principal_multiplier_bank_loans",
+        rule_id = "rule.credit.segmented_working_capital_amortization",
+        parameter_id = "param.firm_debt.working_capital_principal_repayment_multiplier",
+        runtime_path = "firm_debt.working_capital_principal_repayment_multiplier",
+        metric_field = :bank_loans,
+        expected_direction = :negative,
+        description = "Higher working-capital principal repayment multiplier should reduce average bank-loan stock.",
+    ),
+    SensitivityCase(
+        case_id = "credit.investment_principal_repayment_rate_total_firm_debt",
+        rule_id = "rule.credit.segmented_investment_amortization",
+        parameter_id = "param.investment.investment_principal_repayment_rate",
+        runtime_path = "investment.investment_principal_repayment_rate",
+        metric_field = :total_firm_debt,
+        expected_direction = :negative,
+        description = "Higher investment principal repayment rate should reduce average total firm debt.",
+    ),
 ]
 
 const DEFAULT_HOUSING_CASES = SensitivityCase[

@@ -95,7 +95,7 @@ function process_loan_requests!(
                 
                 if loan_amount > 0
                     # Use CommercialBank's make_loan! for proper accounting
-                    actual_loan = make_loan!(cbank, loan_amount)
+                    actual_loan = make_segmented_loan!(cbank, loan_amount, :working_capital)
                     
                     if actual_loan > 0
                         firm.loan_balance += actual_loan
@@ -209,7 +209,7 @@ function process_loan_payments!(cbank::CommercialBank, firms::Vector{Firm})
                     firm.loan_balance -= principal_payment
                     firm.cash -= principal_payment
                     # BUG 29 FIX: Use CommercialBank's receive_loan_payment! 
-                    receive_loan_payment!(cbank, principal_payment, 0.0)
+                    receive_segmented_loan_payment!(cbank, principal_payment, 0.0, :working_capital)
                     total_principal_paid += principal_payment
                 end
             end
@@ -265,7 +265,7 @@ function write_off_bad_debt!(cbank::CommercialBank, bankrupt_firms::Vector{Firm}
     for firm in bankrupt_firms
         if firm.loan_balance > 0
             total_written_off += firm.loan_balance
-            write_off_loan!(cbank, firm.loan_balance)
+            write_off_segmented_loan!(cbank, firm.loan_balance, :working_capital)
             firm.loan_balance = 0.0
         end
     end

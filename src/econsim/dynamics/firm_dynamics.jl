@@ -125,10 +125,10 @@ Handle a single firm bankruptcy.
 
 # Actions
 1. Fire all employees
-2. Write off working capital loans (central bank)
-3. Write off investment loans (commercial bank)
-4. Mark firm as inactive
-5. Return any remaining assets to... nowhere (destroyed in this model)
+2. Apply available cash to creditor repayment (senior to equity)
+3. Apply configured collateral recovery on residual defaults
+4. Write off only remaining principal shortfall
+5. Mark firm as inactive and distribute residual equity cash
 """
 function process_bankruptcy!(
     firm::Firm,
@@ -136,6 +136,7 @@ function process_bankruptcy!(
     cbank::CommercialBank,
     central_bank::CentralBank;
     labor_params::LaborForceParams = LaborForceParams(),
+    firm_default_recovery_rate::Float64 = 0.0,
     rng::AbstractRNG = Random.default_rng(),
 )
     # PERFORMANCE: Use direct vector indexing (h.id == vector index)
@@ -205,23 +206,45 @@ function process_bankruptcy!(
 
         if wc_principal_paid > 0
             firm.loan_balance = max(0.0, firm.loan_balance - wc_principal_paid)
-            receive_loan_payment!(cbank, wc_principal_paid, 0.0)
+            receive_segmented_loan_payment!(cbank, wc_principal_paid, 0.0, :working_capital)
         end
         if inv_principal_paid > 0
             firm.investment_loan = max(0.0, firm.investment_loan - inv_principal_paid)
-            receive_loan_payment!(cbank, inv_principal_paid, 0.0)
+            receive_segmented_loan_payment!(cbank, inv_principal_paid, 0.0, :investment)
         end
 
         firm.cash = max(0.0, firm.cash - debt_repayment)
     end
 
+    # Apply residual collateral recovery before loss recognition. Recovery only
+    # affects defaulted principal resolution; remaining shortfall is written off.
+    recovery_rate = clamp(firm_default_recovery_rate, 0.0, 1.0)
+    if recovery_rate > 0.0
+        if firm.loan_balance > 0
+            wc_recovered = recover_segmented_loan!(
+                cbank,
+                firm.loan_balance * recovery_rate,
+                :working_capital
+            )
+            firm.loan_balance = max(0.0, firm.loan_balance - wc_recovered)
+        end
+        if firm.investment_loan > 0
+            inv_recovered = recover_segmented_loan!(
+                cbank,
+                firm.investment_loan * recovery_rate,
+                :investment
+            )
+            firm.investment_loan = max(0.0, firm.investment_loan - inv_recovered)
+        end
+    end
+
     # Write off residual balances through CommercialBank.
     if firm.loan_balance > 0
-        write_off_loan!(cbank, firm.loan_balance)
+        write_off_segmented_loan!(cbank, firm.loan_balance, :working_capital)
         firm.loan_balance = 0.0
     end
     if firm.investment_loan > 0
-        write_off_loan!(cbank, firm.investment_loan)
+        write_off_segmented_loan!(cbank, firm.investment_loan, :investment)
         firm.investment_loan = 0.0
     end
 
@@ -271,6 +294,7 @@ function process_firm_exits!(
     central_bank::CentralBank,
     params::FirmDynamicsParams;
     labor_params::LaborForceParams = LaborForceParams(),
+    firm_default_recovery_rate::Float64 = 0.0,
     rng::AbstractRNG = Random.default_rng(),
 )
     bankrupt_firms = identify_bankrupt_firms(firms, params)
@@ -317,6 +341,7 @@ function process_firm_exits!(
             cbank,
             central_bank;
             labor_params = labor_params,
+            firm_default_recovery_rate = firm_default_recovery_rate,
             rng = rng,
         )
     end
@@ -510,7 +535,7 @@ function create_new_firm(
     if financing_type == :bank
         # Normal bank loan
         startup_loan = params.startup_cash * 2
-        actual_loan = make_loan!(cbank, startup_loan)
+        actual_loan = make_segmented_loan!(cbank, startup_loan, :investment)
         starting_cash += actual_loan
     else  # :emergency
         # Government emergency fund - direct capital injection, no debt
@@ -730,6 +755,7 @@ function run_firm_dynamics!(
     params::FirmDynamicsParams,
     econ_params::EconomyParams;
     labor_params::LaborForceParams = LaborForceParams(),
+    firm_default_recovery_rate::Float64 = 0.0,
     rng::AbstractRNG = Random.default_rng()
 )
     firms = economy.firms
@@ -746,6 +772,7 @@ function run_firm_dynamics!(
         central_bank,
         params;
         labor_params = labor_params,
+        firm_default_recovery_rate = firm_default_recovery_rate,
         rng = rng,
     )
     

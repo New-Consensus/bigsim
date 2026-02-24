@@ -1,0 +1,1675 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c8ccf-4116-7ad3-8f7c-3915bbb3c693
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\nContinue your current work on Phase 6. Pick up where you left off — review your plan and notes, then proceed to the next step.
+
+## Iteration Context\n\n- Phase: 6
+- Inner iteration: 5 of 8
+- Outer iteration: 13
+
+## Your Phase Plan
+
+# Phase 6: Credit Depth Structure Repair — Implementation Plan
+
+## Current State Analysis
+
+Baseline strict anchor (`2026-02-23T22:20:27.040`) remains `FAIL` with `1/12` threshold metrics passing and `3/5` hard-fail seeds (`debt_explosion`).
+
+Phase-6 target metric remains fully missed:
+
+- `anchor.credit.bank_loans_stock`: `0/5` pass fraction
+- Seed range: `11.39` to `72.99` (billions) vs target `430–600`
+
+From direct code + diagnostics review:
+
+1. Supply-side choke:
+- Post-warmup commercial-bank lending capacity commonly collapses to `0.0` because capital-room becomes negative.
+- Warmup probe (`seed=42`) shows reserve room positive but capital too low (`~22k`) relative to outstanding loans (`~1.86M`) under capital requirement constraints.
+
+2. Capital destruction path:
+- Firm bankruptcy path (`process_firm_bankruptcy!`) writes off both working-capital and investment loans via `write_off_loan!` (capital hit), while liquidation value is distributed to households rather than partially recovering bank exposures.
+- This can drain commercial-bank capital and suppress future credit creation.
+
+3. Demand/channel structure gap:
+- Working-capital borrowing is driven by a short-horizon cash-buffer trigger; investment borrowing exists but remains small.
+- Credit flows are not purpose-segmented for stock-retention controls.
+
+4. Creation-destruction coupling:
+- Diagnostic pipeline confirms gross creation is repeatedly offset by repayment/write-off destruction before anchor-scale stock can accumulate.
+
+5. Test/contract gap:
+- Existing default credit directionality cases are about banking capital-ratio responses, not credit-depth stock mechanisms.
+- `test/test_credit.jl` still uses legacy `CentralBank` assumptions, not the production `CommercialBank` flow.
+
+## Approach
+
+Implement a bounded structural repair centered on credit retention and bank-capacity survivability before adding broad demand-side expansion.
+
+Why this approach:
+
+- The immediate blocker is structural supply collapse (capacity `0.0`), so deepening demand alone will not scale stock.
+- The highest-leverage fix is to stop over-destructive bank-capital loss mechanics in firm default/exit paths while preserving accounting realism.
+- Then layer explicit credit-stock segmentation and diagnostics so demand/supply channels can be tuned without blind aggregate side effects.
+
+## Steps
+
+1. Add Phase-6 credit diagnostics scaffolding (no behavior change first)
+- Add persistent per-step metrics for:
+  - working-capital issuance/repayment/write-off
+  - investment-loan issuance/repayment/write-off
+  - commercial-bank capital-room and reserve-room decomposition
+- Expected outcome: explicit visibility into creation vs destruction and binding constraints.
+
+2. Repair firm-default loss allocation to include creditor recovery before full write-off
+- Rework bankruptcy liquidation sequencing so available liquidation value offsets bank exposures before residual write-off.
+- Preserve transaction accounting and sector stock consistency.
+- Expected outcome: reduce artificial capital destruction and sustain non-zero lending capacity.
+
+3. Introduce segmented credit-stock accounting (bounded first slice)
+- Add minimal segmented stock state for at least:
+  - working capital
+  - investment loans
+- Reconcile segment totals to aggregate `bank_loans` each step.
+- Expected outcome: explicit retention controls per segment without breaking aggregate metrics.
+
+4. Decouple destruction dynamics by segment
+- Apply separate repayment/write-off multipliers or schedules for working-capital vs investment loans.
+- Keep defaults conservative and bounded.
+- Expected outcome: reduce over-tight coupling where short-horizon working-capital churn prevents stock accumulation.
+
+5. Expand/repair credit tests and directionality cases
+- Update/add tests for:
+  - post-default bank-loss recovery path
+  - segment reconciliation invariant
+  - non-negative segment amortization/write-off and capacity decomposition
+- Add directionality cases tied to credit-depth controls (stock-level, not only capital-ratio metrics).
+- Expected outcome: Phase-6 mechanisms become regression-protected and auditable.
+
+6. Validate and retain
+- Run required command set + strict anchor + registry invariant/directionality checks.
+- Compare anchor and hard-fail profile to baseline.
+- Retain only if hard invariants are preserved and credit stock materially improves.
+
+## Risk Assessment
+
+1. Risk: Over-correcting defaults inflates bank capital unrealistically
+- Mitigation: cap recoverable liquidation at firm available assets and keep loss recognition explicit.
+
+2. Risk: Higher credit stock worsens debt-explosion hard-fail incidence
+- Mitigation: run strict anchor after each major step and reject any retained state that increases hard-fail seeds.
+
+3. Risk: Segment bookkeeping diverges from aggregate metrics
+- Mitigation: add strict per-step reconciliation assertions and invariant tests.
+
+4. Risk: Scope creep into firm-dynamics redesign
+- Mitigation: confine firm-touching changes to creditor recovery ordering and debt accounting only.
+
+5. Risk: Legacy tests create false confidence/noise
+- Mitigation: prioritize runtime-relevant tests (`registry`, `baseline`, `runtime`, phase-specific unit tests) and modernize legacy credit tests if touched.
+
+## Validation Criteria
+
+1. Hard invariants (must not regress)
+- No new violations in conservation/consistency checks.
+- Hard-fail seed count must not increase above baseline `3/5`.
+
+2. Required AGENTS command set
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- `julia --project=. test/test_runtime_parameters.jl`
+- `julia --project=. test/test_baseline_regression.jl`
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+
+3. Registry/credit integrity checks
+- `julia --project=. test/test_registry_invariants.jl`
+- `julia --project=. test/test_registry_directionality.jl`
+
+4. Anchor + credit diagnostics
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- `julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- Focus metrics:
+  - `anchor.credit.bank_loans_stock`
+  - pre/post lending-capacity decomposition
+  - segment-level creation/destruction traces
+
+## Estimated Iterations
+
+6-8 inner iterations:
+
+1. Diagnostics scaffolding
+2. Bankruptcy recovery sequencing fix
+3. Segmented credit-stock state wiring
+4. Segment-specific destruction controls
+5. Tests + directionality additions
+6. Full validation + retention decision
+7. Optional bounded follow-up if anchor response is directionally positive but still below target
+
+
+## Your Phase Notes
+
+# Phase 6 Notes — Credit Depth Structure Repair
+
+Date: 2026-02-23
+Engineer: Codex inner-loop iteration 1
+
+## Step 1 Evidence (No simulation logic changes)
+
+### Mandatory context/docs reviewed
+
+1. `AGENTS.md`
+2. `docs/LONG_TERM_PLAN.md` (Phase 6 goal, success criteria, dependencies)
+3. `docs/realism_scorecard/PHASE6_SLICE_PLAN_CREDIT_DEPTH.md`
+4. `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+5. `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md` (refreshed this iteration)
+
+### Core code paths reviewed
+
+1. `src/econsim/credit.jl`
+   - `process_loan_requests!`
+   - `process_loan_payments!`
+   - `write_off_bad_debt!`
+2. `src/econsim/types/commercial_bank.jl`
+   - `lending_capacity`
+   - `make_loan!`
+   - `receive_loan_payment!`
+   - `write_off_loan!`
+3. `src/econsim/types/banking_sector.jl`
+   - `sync_loans_to_banks!`
+   - `process_firm_default!`
+   - `update_banking_aggregates!`
+4. `src/econsim/dynamics/investment.jl`
+   - `calculate_financing`
+   - `execute_investment!`
+   - `process_investment_loan_payments!`
+5. `src/econsim/step_phases.jl`
+   - production-credit phase (`process_loan_requests!` call)
+   - debt-service phase (`Phase 13a`, principal + interest repayment)
+   - late-phase commercial-bank capital/reserve maintenance
+   - banking-sector sync path
+6. `src/econsim/dynamics/firm_dynamics.jl`
+   - bankruptcy path (`process_firm_bankruptcy!`) and loan write-off behavior
+7. `src/econsim/initialize.jl`
+   - initial commercial-bank balance-sheet setup
+
+### Related tests reviewed
+
+1. `test/test_registry_invariants.jl` (credit multiplier bounds, bank-portfolio sync, bank identity checks)
+2. `test/test_registry_directionality.jl`
+3. `scripts/registry/run_sensitivity_smoke.jl` (`DEFAULT_CREDIT_CASES`)
+4. `test/test_credit.jl` (legacy coverage; currently wired to `CentralBank` types despite production code using `CommercialBank`)
+
+## Baseline Anchor Gate Run (Required)
+
+Command:
+
+`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+Result:
+
+- Verdict: `FAIL`
+- Generated timestamp: `2026-02-23T22:20:27.040`
+- Thresholds passing: `1/12`
+- Hard-fail seeds: `3/5` (`42`, `123`, `101112`), all `debt_explosion`
+- `anchor.credit.bank_loans_stock`: `0/5` pass fraction
+  - Seed loan-stock observations (billions):
+    - `42`: `56.36`
+    - `123`: `11.39`
+    - `456`: `72.99`
+    - `789`: `68.89`
+    - `101112`: `21.62`
+
+Target band: `430–600` (1986 USD billions).
+
+## Credit Gap Diagnostics (Refreshed in this iteration)
+
+Command:
+
+`julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+
+Generated artifacts:
+
+- `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T222054.csv`
+- `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md`
+
+Diagnostic result:
+
+- Classification remains `structure-limited`.
+- Year-40 credit anchor closure remains `0/5` for all scenarios.
+- Best bounded uplift vs baseline:
+  - demand-side: `+17.783%`
+  - supply-side: `+11.497%`
+- Even with these bounded perturbations, loan stock remains orders of magnitude below anchor scale.
+
+## Key implementation observations (root-cause focus)
+
+### 1) Supply path frequently binds at zero lending capacity after warmup
+
+In the refreshed pipeline CSV, `bank_capacity_snapshot_pre` is often `0.0` despite positive demand candidates.
+
+Direct warmup probe (`seed=42`, calibration tier, after 240 months) shows:
+
+- `reserve_ratio = 0.10`
+- `deposits ≈ 115.7M`
+- `reserves ≈ 17.35M`
+- reserve room is positive (`≈ 5.78M`)
+- but `capital ≈ 22,000` with `loans ≈ 1.86M`
+- capital-room term is negative, so `lending_capacity = 0.0`
+
+Conclusion: the dominant immediate supply limiter post-warmup is capital adequacy, not reserves.
+
+### 2) Commercial-bank capital is structurally eroded by full debt write-offs in firm exits
+
+In `process_firm_bankruptcy!` (`firm_dynamics.jl`):
+
+- both `loan_balance` and `investment_loan` are written off via `write_off_loan!(cbank, amount)`
+- `write_off_loan!` directly reduces `cbank.capital`
+- liquidation value is distributed to households, not used to offset bank losses
+
+This creates strong capital destruction pressure that can choke future lending capacity.
+
+### 3) Credit demand is concentrated in short-horizon working-capital borrowing
+
+`process_loan_requests!` triggers mostly on a 3-month wage-bill cash target, constrained by:
+
+- collateral proxy (`cash + inventory * avg_price`) via `max_loan_to_value`
+- bank lending capacity
+- `max_single_loan`
+
+There is no segmented purpose-specific pipeline in current retained runtime path; investment loans exist but remain small relative to needed stock scale.
+
+### 4) Creation-destruction coupling remains tight
+
+Pipeline summary continues to show `loans_created` partially offset by `loan_destruction` (principal repayment + defaults), limiting stock persistence.
+
+### 5) Credit directionality coverage is shallow for this phase goal
+
+Current default credit directionality tests in `run_sensitivity_smoke.jl` cover banking capital-ratio/multiplier responses, not explicit bank-loan stock depth mechanisms.
+
+### 6) Legacy credit unit tests are out of sync with production architecture
+
+`test/test_credit.jl` still instantiates `CentralBank`, while production credit paths use `CommercialBank`. This is a reliability gap for Phase 6 modifications.
+
+## Initial Phase 6 root-cause hypothesis
+
+Credit under-scaling is not a single-parameter tuning problem. It is the combined result of:
+
+1. post-warmup supply freeze from commercial-bank capital depletion,
+2. non-segmented demand pipeline concentrated in short-horizon working-capital borrowing,
+3. tight creation-destruction coupling that prevents loan-stock accumulation,
+4. insufficient test/diagnostic contract around credit-depth-specific directionality.
+
+## Scope guard for next step
+
+- No simulation logic edits were made in this step.
+- Next step is Phase 6 implementation planning (`docs/meta_loop/plans/phase-6-plan.md`) focused on structural repair in credit creation/retention while preserving hard invariants.
+
+## Iteration 1 Execution (2026-02-23) — Bankruptcy creditor-priority repair
+
+### Change implemented
+
+File changed:
+
+- `src/econsim/dynamics/firm_dynamics.jl`
+
+Logic change in `process_bankruptcy!`:
+
+1. Apply available firm cash to principal repayment first (working-capital + investment debt, pro-rata).
+2. Call `receive_loan_payment!(cbank, principal, 0.0)` for that recovered amount.
+3. Write off only residual debt balances via `write_off_loan!`.
+4. Distribute shareholder liquidation value only after debt repayment.
+
+Why:
+
+- Previous flow wrote off full loan balances regardless of available firm cash, overstating bank losses and draining commercial-bank capital.
+- This directly fed zero-lending-capacity states and suppressed credit depth.
+
+### Test updates
+
+File changed:
+
+- `test/test_step.jl`
+
+Added deterministic unit coverage:
+
+- `bankruptcy handling preserves creditor seniority`
+- Verifies:
+  - debt repayment uses available firm cash before write-off,
+  - bad-debt increase reflects residual shortfall only,
+  - loan stock decreases by total resolved debt,
+  - firm/employee cleanup still holds.
+
+### Validation results
+
+1. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`43/43`)
+
+2. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- **PASS**
+
+3. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **PASS** (command completed end-to-end)
+
+4. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (existing U3 lower-bound assertions)
+  - `final.unemployment_rate_u3`: `0.0122` < `0.02`
+  - `trailing_avg_unemp_u3`: `0.0122` < `0.02`
+
+5. `julia --project=. test/test_step.jl`
+- **FAIL** on many pre-existing legacy assertions unrelated to this slice.
+- New bankruptcy creditor-priority test passes.
+
+6. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Generated: `2026-02-23T22:39:09.725`
+- Verdict: `FAIL`
+- Threshold pass count: `0/12` (down from `1/12` baseline)
+- Hard-fail seeds: `0/5` (improved from `3/5` baseline)
+- `anchor.credit.bank_loans_stock` still `0/5`, but seed values improved:
+  - pre-change range: `11.39–72.99`
+  - post-change range: `83.82–247.27`
+
+7. Focused credit diagnostic refresh:
+- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- New artifact: `credit_segment_pipeline_20260223T223930.csv`
+- Capacity decomposition shift:
+  - pre-step capacity zero fraction: `0.0000`
+  - mean pre-step capacity: `411.45`
+  - mean post-step capacity: `38829.43`
+- Classification remains `structure-limited`.
+
+### Assessment
+
+- The supply-side freeze mechanism was materially reduced (hard-fail seeds dropped to zero, credit stock increased significantly), validating the core root-cause diagnosis around loss-allocation and capital survivability.
+- Credit stock is still below anchor band and threshold gate remains failing; Phase 6 still needs segmented creation/retention controls and directionality/invariant expansion.
+
+## Iteration 2 Execution (2026-02-23) — Segmented credit-stock wiring + reconciliation
+
+### Change implemented
+
+Files changed:
+
+- `src/econsim/types/commercial_bank.jl`
+- `src/econsim/credit.jl`
+- `src/econsim/dynamics/investment.jl`
+- `src/econsim/dynamics/firm_dynamics.jl`
+- `src/econsim/step_phases.jl`
+- `src/econsim/initialize.jl`
+- `src/econsim/EconSim.jl`
+- `test/test_registry_invariants.jl`
+
+Phase-6 step delivered:
+
+1. Added segmented commercial-bank state for:
+   - stock: `working_capital_loans_outstanding`, `investment_loans_outstanding`
+   - monthly flows: issuance/repayment/write-off per segment
+2. Added segment-aware lending/payment/write-off APIs:
+   - `make_segmented_loan!`
+   - `receive_segmented_loan_payment!`
+   - `write_off_segmented_loan!`
+3. Routed runtime credit events through segment-aware APIs:
+   - working-capital issuance/repayment/write-off (`credit.jl`, `step_phases.jl`, bankruptcy path)
+   - investment issuance/repayment/write-off (`investment.jl`, startup financing, bankruptcy path)
+4. Added monthly reconciliation hook:
+   - `reconcile_credit_segments!(cbank, active_firms)` in `step_phases.jl` before bank-management logic
+   - enforces aggregate `loans_outstanding == working_capital + investment` from firm ledgers
+5. Extended bank diagnostics:
+   - `lending_capacity_decomposition` with reserve-room/capital-room split
+   - exposed decomposition in `bank_statistics`
+6. Added registry invariant coverage:
+   - `test_credit_segment_reconciliation(economy)` in `test/test_registry_invariants.jl`
+
+Why:
+
+- Phase-6 required explicit segmented stock controls before retention tuning.
+- Event-level segment tagging plus month-end reconciliation creates a stable accounting surface for subsequent destruction decoupling (next step).
+
+### Validation results
+
+1. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`43/43`)
+
+2. `julia --project=. test/test_registry_invariants.jl`
+- **FAIL** (pre-existing environment/test blockers)
+  - `minimum_wealth` invariant failed in existing fiscal/labor smoke path
+  - checkpoint replay errored due corrupted/incompatible checkpoint deserialize:
+    `data/checkpoints/anchor_1986_default_direct.jls`
+
+3. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **FAIL** in default checkpoint mode (same checkpoint deserialize error)
+- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - **PASS** end-to-end
+
+4. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (blocked at checkpoint load; same deserialize error)
+
+5. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- **PASS** (up to date)
+
+6. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Generated: `2026-02-23T22:49:27Z`
+- Verdict: **FAIL**
+- Per-seed metric pass totals: `2,1,0,1,0` (aggregate still below threshold gate)
+- Hard-fail seeds: **`0/5`** (maintained improvement from iteration 1)
+- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction, with observed values:
+  - `42`: `187.01`
+  - `123`: `247.27`
+  - `456`: `83.82`
+  - `789`: `100.47`
+  - `101112`: `238.24`
+
+7. `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- Wrote:
+  - `credit_segment_pipeline_20260223T224945.csv`
+  - refreshed `credit_spillover_matrix.md`
+- Classification remains `structure-limited`.
+
+8. `julia --project=. test/test_registry_directionality.jl`
+- **FAIL** with pre-existing non-credit case failures:
+  - `labor.wage_max_wage_increase`
+  - `firm.startup_capital_total_firm_debt`
+- Credit directionality cases remained passing (`3/3`).
+
+### Assessment
+
+- Segmented credit-stock plumbing is now in the runtime path with reconciliation and invariant coverage, satisfying the bounded Step-3 objective.
+- Credit depth improved versus pre-Phase-6 baseline but remains below anchor band; next step is segment-specific destruction controls (repayment/write-off dynamics) to raise stock retention without reintroducing hard fails.
+- Validation remains partially blocked by checkpoint artifact incompatibility in this environment; scratch-mode executions and strict anchor runs still provide directional signal.
+
+## Iteration 3 Execution (2026-02-23) — Segment-specific repayment controls (safe defaults)
+
+### Change implemented
+
+Files changed:
+
+- `src/econsim/types/economy.jl`
+- `src/econsim/dynamics/investment.jl`
+- `src/econsim/step_phases.jl`
+- `src/econsim/runtime_parameters.jl`
+- `src/econsim/presets/real_us_economy.jl`
+- `test/test_runtime_parameters.jl`
+
+Phase-6 step delivered:
+
+1. Added explicit segment-level amortization knobs:
+   - `InvestmentParams.investment_principal_repayment_rate`
+   - `FirmDebtParams.working_capital_principal_repayment_multiplier`
+2. Wired runtime debt-service paths to segment knobs:
+   - investment amortization now uses `params.investment_principal_repayment_rate` (`investment.jl`)
+   - working-capital principal in Phase 13a now uses
+     `principal_repayment_rate * working_capital_principal_repayment_multiplier` (clamped)
+3. Added runtime range constraints for new knobs in `runtime_parameters.jl`.
+4. Added runtime-parameter tests for new knobs (valid overrides + rejection of invalid ranges).
+
+Safety retention decision in this iteration:
+
+- Tried more aggressive retention tuning first (lower segment repayments), but strict anchor reintroduced a hard-fail seed (`debt_explosion`).
+- Retained only the structural decoupling with **behavior-safe defaults** equivalent to prior effective rates:
+  - `investment_principal_repayment_rate = 0.007`
+  - `working_capital_principal_repayment_multiplier = 1.0`
+  - preset override also set to `1.0`
+
+Why:
+
+- Phase-6 validation contract requires hard-fail seed count to not increase above the iteration-2 baseline (`0/5`).
+- Keeping the knobs but neutral defaults preserves new segment-control surface without violating hard invariants.
+
+### Validation results
+
+1. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`47/47`)
+
+2. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **FAIL** in this environment (Julia crash on default init path; checkpoint path instability remains)
+
+3. `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **PASS** end-to-end
+
+4. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (pre-existing checkpoint deserialize blocker)
+  - `data/checkpoints/anchor_1986_default_direct.jls` EOF/incompatible serialization
+
+5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Generated: `2026-02-23T23:09:24Z`
+- Verdict: **FAIL**
+- Hard-fail seeds: **`0/5`** (maintained iteration-2 level)
+- Per-seed metric pass totals: `2,1,0,1,0`
+- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction with values:
+  - `42`: `187.01`
+  - `123`: `247.27`
+  - `456`: `83.82`
+  - `789`: `100.47`
+  - `101112`: `238.24`
+
+6. `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- Wrote: `credit_segment_pipeline_20260223T230937.csv`
+- Classification: `structure-limited`
+
+7. Parameter docs freshness:
+- `julia --project=. scripts/generate_parameter_reference.jl` → **PASS** (regenerated)
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
+
+### Assessment
+
+- Phase-6 Step-4 structural objective is now implemented: repayment destruction can be tuned independently by credit segment through explicit runtime knobs.
+- Hard-invariant safety was preserved only after reverting to neutral defaults/preset, so this iteration should be treated as infrastructure-complete, calibration-neutral.
+- Credit depth anchor remains far below target band; next work should use these knobs in bounded directionality sweeps plus additional retention mechanics/tests (Step 5+).
+
+## Iteration 4 Execution (2026-02-23) — Credit tests + stock-depth directionality coverage
+
+### Change implemented
+
+Files changed:
+
+- `scripts/registry/run_sensitivity_smoke.jl`
+- `test/test_registry_directionality.jl`
+- `test/test_credit.jl`
+
+Phase-6 Step-5 coverage delivered:
+
+1. Expanded default credit directionality cases from 3 to 5 with stock-depth controls:
+   - `credit.working_capital_principal_multiplier_bank_loans`
+   - `credit.investment_principal_repayment_rate_total_firm_debt`
+2. Updated registry directionality test expectations to enforce presence of the two new credit-depth case IDs.
+3. Replaced legacy `test/test_credit.jl` (CentralBank-oriented) with production-path tests on `CommercialBank` + segmented APIs:
+   - segmented issuance/repayment/write-off non-negativity
+   - segmented stock reconciliation to aggregate loan stock
+   - lending-capacity decomposition/binding constraint checks
+   - bankruptcy creditor-priority repayment-before-writeoff path
+
+Why:
+
+- Phase-6 needed regression coverage for segmented creation/destruction and capacity diagnostics, not only capital-ratio directionality.
+- Legacy credit tests were out-of-sync with production `CommercialBank` flow and did not protect the new Phase-6 mechanisms.
+
+### Validation results
+
+1. `julia --project=. test/test_credit.jl`
+- **PASS** (`37/37`)
+
+2. Credit-directionality isolation probe (same harness used by registry smoke):
+- command:
+  - `julia --project=. -e 'include("scripts/registry/run_sensitivity_smoke.jl"); ...'`
+- result by label:
+  - fiscal: `6/6` pass
+  - labor: `3/4` pass (`labor.wage_max_wage_increase` fails; pre-existing)
+  - credit: **`5/5` pass**
+  - housing: `2/2` pass
+  - firm: `2/3` pass (`firm.startup_capital_total_firm_debt` fails; pre-existing)
+
+3. `julia --project=. test/test_registry_directionality.jl`
+- **FAIL** due pre-existing non-credit failures above; credit slice passes.
+
+4. Required AGENTS command set:
+- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl` → **FAIL** (Julia segfault in default init path)
+- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` → **PASS**
+- `julia --project=. test/test_baseline_regression.jl` → **FAIL** (pre-existing checkpoint deserialize EOF)
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
+
+5. Registry invariant checks:
+- `julia --project=. test/test_registry_invariants.jl` → **FAIL**
+  - pre-existing wealth floor breach (`minimum_wealth = -123.307...`)
+  - checkpoint deserialize EOF in replay block
+
+6. Strict anchor:
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- generated: `2026-02-23T23:19:44.909`
+- verdict: **FAIL**
+- hard-fail seeds: **`0/5`** (maintained)
+- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction
+  - `42`: `187.01`
+  - `123`: `247.27`
+  - `456`: `83.82`
+  - `789`: `100.47`
+  - `101112`: `238.24`
+
+7. Credit diagnostic refresh:
+- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- wrote: `credit_segment_pipeline_20260223T231728.csv`
+- classification: `structure-limited`
+
+### Assessment
+
+- Phase-6 Step-5 test/directionality objective is now met for the credit slice: new stock-depth controls are regression-tested and directional behavior is verified (`5/5` credit cases passing).
+- Hard-fail seed count remains improved at `0/5`, but anchor credit stock is still well below target band.
+- Remaining blockers are primarily pre-existing/non-credit test failures and checkpoint artifact incompatibility in this environment.
+
+
+mcp startup: no servers
+
+thinking
+**Acknowledging phase continuation**
+codex
+I’m continuing Phase 6 from your iteration-4 state: first I’ll review current repo changes, the phase plan/notes files, and the latest credit diagnostics artifacts to pick the next bounded implementation step before editing code.
+
+thinking
+**Checking repo status and notes**
+exec
+/bin/zsh -lc 'ls -la docs/meta_loop/plans' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+total 480
+drwxr-xr-x  17 evan  staff    544 Feb 23 16:34 .
+drwxr-xr-x  12 evan  staff    384 Feb 23 08:58 ..
+-rw-r--r--   1 evan  staff  22252 Feb 22 22:36 phase-1-notes.md
+-rw-r--r--   1 evan  staff   4795 Feb 22 20:13 phase-1-plan.md
+-rw-r--r--   1 evan  staff  25311 Feb 22 23:31 phase-2-notes.md
+-rw-r--r--   1 evan  staff   5212 Feb 22 22:40 phase-2-plan.md
+-rw-r--r--   1 evan  staff  35279 Feb 23 11:57 phase-3-notes.md
+-rw-r--r--   1 evan  staff   6254 Feb 23 09:04 phase-3-plan.md
+-rw-r--r--   1 evan  staff  28226 Feb 23 14:08 phase-4-notes.md
+-rw-r--r--   1 evan  staff   5643 Feb 23 12:03 phase-4-plan.md
+-rw-r--r--   1 evan  staff   6050 Feb 23 16:15 phase-4.5-notes.md
+-rw-r--r--   1 evan  staff   3132 Feb 23 14:14 phase-4.5-plan.md
+-rw-r--r--   1 evan  staff  30609 Feb 23 16:08 phase-5-notes.md
+-rw-r--r--   1 evan  staff   7471 Feb 23 14:33 phase-5-plan.md
+-rw-r--r--   1 evan  staff  20604 Feb 23 17:21 phase-6-notes.md
+-rw-r--r--   1 evan  staff   6612 Feb 23 16:34 phase-6-plan.md
+-rw-r--r--   1 evan  staff   5406 Feb 22 20:06 step0-analysis-notes.md
+exec
+/bin/zsh -lc 'rg --files docs/meta_loop/plans | sort' in /Users/evan/repos/beforeit-sim succeeded in 50ms:
+ M docs/meta_loop/logs/inner-013-001.log.stderr
+ M docs/meta_loop/plans/phase-6-notes.md
+ M docs/meta_loop/state/current-state.json
+ M docs/parameter-reference.md
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md
+ M scripts/registry/run_sensitivity_smoke.jl
+ M src/econsim/EconSim.jl
+ M src/econsim/credit.jl
+ M src/econsim/dynamics/firm_dynamics.jl
+ M src/econsim/dynamics/investment.jl
+ M src/econsim/initialize.jl
+ M src/econsim/presets/real_us_economy.jl
+ M src/econsim/runtime_parameters.jl
+ M src/econsim/step_phases.jl
+ M src/econsim/types/commercial_bank.jl
+ M src/econsim/types/economy.jl
+ M test/test_credit.jl
+ succeeded in 53ms:
+docs/meta_loop/plans/phase-1-notes.md
+docs/meta_loop/plans/phase-1-plan.md
+docs/meta_loop/plans/phase-2-notes.md
+docs/meta_loop/plans/phase-2-plan.md
+docs/meta_loop/plans/phase-3-notes.md
+docs/meta_loop/plans/phase-3-plan.md
+docs/meta_loop/plans/phase-4-notes.md
+docs/meta_loop/plans/phase-4-plan.md
+docs/meta_loop/plans/phase-4.5-notes.md
+docs/meta_loop/plans/phase-4.5-plan.md
+docs/meta_loop/plans/phase-5-notes.md
+docs/meta_loop/plans/phase-5-plan.md
+docs/meta_loop/plans/phase-6-notes.md
+docs/meta_loop/plans/phase-6-plan.md
+docs/meta_loop/plans/step0-analysis-notes.md
+codex
+I confirmed the branch is dirty with prior Phase 6 edits and artifacts in place. Next I’m inspecting the phase-6 plan/notes plus current credit-flow code to choose a safe Step-6 action that can improve loan stock without reintroducing hard-fail seeds.
+exec
+/bin/zsh -lc "sed -n '1,260p' docs/meta_loop/plans/phase-6-notes.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,240p' docs/meta_loop/plans/phase-6-plan.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "working_capital_principal_repayment_multiplier|investment_principal_repayment_rate|credit segment|reconcile_credit_segments|segment" src/econsim | head -n 200' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+# Phase 6: Credit Depth Structure Repair — Implementation Plan
+
+## Current State Analysis
+
+Baseline strict anchor (`2026-02-23T22:20:27.040`) remains `FAIL` with `1/12` threshold metrics passing and `3/5` hard-fail seeds (`debt_explosion`).
+
+Phase-6 target metric remains fully missed:
+
+- `anchor.credit.bank_loans_stock`: `0/5` pass fraction
+- Seed range: `11.39` to `72.99` (billions) vs target `430–600`
+
+From direct code + diagnostics review:
+
+1. Supply-side choke:
+- Post-warmup commercial-bank lending capacity commonly collapses to `0.0` because capital-room becomes negative.
+- Warmup probe (`seed=42`) shows reserve room positive but capital too low (`~22k`) relative to outstanding loans (`~1.86M`) under capital requirement constraints.
+
+2. Capital destruction path:
+- Firm bankruptcy path (`process_firm_bankruptcy!`) writes off both working-capital and investment loans via `write_off_loan!` (capital hit), while liquidation value is distributed to households rather than partially recovering bank exposures.
+- This can drain commercial-bank capital and suppress future credit creation.
+ succeeded in 53ms:
+# Phase 6 Notes — Credit Depth Structure Repair
+
+Date: 2026-02-23
+Engineer: Codex inner-loop iteration 1
+
+## Step 1 Evidence (No simulation logic changes)
+
+### Mandatory context/docs reviewed
+
+1. `AGENTS.md`
+2. `docs/LONG_TERM_PLAN.md` (Phase 6 goal, success criteria, dependencies)
+3. `docs/realism_scorecard/PHASE6_SLICE_PLAN_CREDIT_DEPTH.md`
+4. `docs/realism_scorecard/STRUCTURE_GAP_BACKLOG.md`
+5. `docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md` (refreshed this iteration)
+
+### Core code paths reviewed
+
+1. `src/econsim/credit.jl`
+   - `process_loan_requests!`
+   - `process_loan_payments!`
+ succeeded in 53ms:
+src/econsim/EconSim.jl:151:export accept_deposit!, withdraw_deposit!, make_loan!, make_segmented_loan!
+src/econsim/EconSim.jl:152:export receive_loan_payment!, receive_segmented_loan_payment!
+src/econsim/EconSim.jl:153:export write_off_loan!, write_off_segmented_loan!
+src/econsim/EconSim.jl:155:export reset_period_accounting!, reconcile_credit_segments!, bank_statistics
+src/econsim/presets/real_us_economy.jl:143:            working_capital_principal_repayment_multiplier = 1.00, # Keep baseline WC amortization; segment knob remains tunable for Phase 6 sweeps
+src/econsim/step_phases.jl:2450:        firm_debt_params.principal_repayment_rate * firm_debt_params.working_capital_principal_repayment_multiplier,
+src/econsim/step_phases.jl:2470:        receive_segmented_loan_payment!(cbank, principal_payment, interest_payment, :working_capital)
+src/econsim/step_phases.jl:2487:        receive_segmented_loan_payment!(cbank, principal_paid, interest_paid, :working_capital)
+src/econsim/step_phases.jl:3326:# Phase 6: Reconcile segmented working-capital/investment stocks to the
+src/econsim/step_phases.jl:3328:reconcile_credit_segments!(cbank, active_firms)
+src/econsim/runtime_parameters.jl:98:    "investment.investment_principal_repayment_rate" => (min = 0.0, max = 1.0),
+src/econsim/runtime_parameters.jl:101:    "firm_debt.working_capital_principal_repayment_multiplier" => (min = 0.0, max = 2.0),
+src/econsim/credit.jl:98:                    actual_loan = make_segmented_loan!(cbank, loan_amount, :working_capital)
+src/econsim/credit.jl:212:                    receive_segmented_loan_payment!(cbank, principal_payment, 0.0, :working_capital)
+src/econsim/credit.jl:268:            write_off_segmented_loan!(cbank, firm.loan_balance, :working_capital)
+src/econsim/types/economy.jl:432:- `investment_principal_repayment_rate::Float64`: Monthly principal amortization on investment debt
+src/econsim/types/economy.jl:445:    investment_principal_repayment_rate::Float64 = 0.007  # 0.7%/month principal amortization (~8.4%/year, long-lived capex financing)
+src/econsim/types/economy.jl:543:- `working_capital_principal_repayment_multiplier::Float64`: Segment multiplier for
+src/econsim/types/economy.jl:569:    principal_repayment_rate::Float64 = 0.01  # Baseline 1%/month principal paydown before segment multiplier
+src/econsim/types/economy.jl:570:    working_capital_principal_repayment_multiplier::Float64 = 1.0  # Effective WC paydown = base × multiplier (default keeps existing behavior)
+
+thinking
+**Planning credit parameter tuning**
+codex
+I’ve confirmed Steps 1–5 are implemented. I’m now drilling into the working-capital demand and credit-limit parameters to run a bounded retention/depth calibration pass for iteration 5, then I’ll validate with strict anchor and hard-invariant checks.
+exec
+/bin/zsh -lc "sed -n '1,340p' src/econsim/credit.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '500,700p' src/econsim/types/economy.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' scripts/registry/run_sensitivity_smoke.jl" in /Users/evan/repos/beforeit-sim succeeded in 50ms:
+# Credit System for economic simulation
+# Implements central bank lending to firms
+
+#==============================================================================#
+# Main Functions
+#==============================================================================#
+
+"""
+    process_loan_requests!(bank::CentralBank, firms::Vector{Firm}, params::CreditParams)
+
+Process loan requests from firms that need working capital.
+
+# Algorithm
+
+## 1. Identify Cash-Strapped Firms
+Firms can request loans if `cash < wage_bill` where:
+- `wage_bill = length(employees) * wage_offer`
+
+## 2. Calculate Maximum Loan
+For each requesting firm:
+ succeeded in 53ms:
+"""
+    FirmDynamicsParams
+
+Parameters for firm entry and exit dynamics.
+
+# Fields
+- `entry_profit_threshold::Float64`: Industry profit rate to attract entry (default: 0.08)
+- `exit_loss_months::Float64`: Months of losses before exit (default: 6)
+- `min_entry_credit::Float64`: Minimum available credit for new firm (default: 5000.0)
+- `startup_capital::Float64`: Initial capital for new firm (default: 500.0)
+- `startup_cash::Float64`: Initial cash for new firm (default: 1000.0)
+- `min_unemployment_for_entry::Float64`: Unemployment needed for labor (default: 0.03)
+- `max_firms::Int`: Maximum number of firms allowed (default: 200)
+- `entry_rate::Float64`: Max firms to create per period as % of current (default: 0.02)
+"""
+@kwdef struct FirmDynamicsParams
+    entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (must be genuinely profitable)
+    exit_loss_months::Int = 24              # Exit after 24 months of losses (prevents bankruptcy cascades)
+    min_entry_credit::Float64 = 100000.0     # 1986 SBA loan threshold (~$100k credit needed to start)
+    startup_capital::Float64 = 30000.0      # 1986 small business startup cost (~$30k)
+ succeeded in 53ms:
+#!/usr/bin/env julia
+"""
+Run registry directional sensitivity smoke checks for registry domains.
+
+The harness executes -20% / baseline / +20% perturbations for selected
+parameter cases across a fixed seed list and verifies expected metric
+directionality.
+
+Usage:
+  julia --project=. scripts/registry/run_sensitivity_smoke.jl
+  julia --project=. scripts/registry/run_sensitivity_smoke.jl --steps 24 --seeds 42,123,456
+  julia --project=. scripts/registry/run_sensitivity_smoke.jl --report-path docs/registry/SENSITIVITY_SMOKE.md
+"""
+
+module RegistrySensitivitySmoke
+
+using Dates
+using Logging
+using Printf
+using Random
+
+thinking
+**Identifying credit parameter opportunities**
+exec
+/bin/zsh -lc "rg -n \"struct CreditParams|max_loan_to_value|max_single_loan|CreditParams\\(\" src/econsim/types/economy.jl src/econsim/presets/real_us_economy.jl src/econsim/runtime_parameters.jl" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+src/econsim/runtime_parameters.jl:86:    "credit.max_loan_to_value" => (min = 0.0, max = 1.0),
+src/econsim/types/economy.jl:395:- `max_single_loan::Float64`: Maximum loan to one firm (default: 2,075,000.0)
+src/econsim/types/economy.jl:396:- `max_loan_to_value::Float64`: Max loan as fraction of assets (default: 0.8)
+src/econsim/types/economy.jl:405:@kwdef struct CreditParams
+src/econsim/types/economy.jl:407:    max_single_loan::Float64 = 2_075_000.0      # 1000x base_wage (scaled from legacy 10_000 at base_wage=10)
+src/econsim/types/economy.jl:408:    max_loan_to_value::Float64 = 0.8
+exec
+/bin/zsh -lc "sed -n '360,460p' src/econsim/types/economy.jl" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+    demand_pressure_inventory_weight::Float64 = 0.20  # Phase 5: moderate pressure contribution in inventory controller expected-demand updates
+    expected_demand_adjustment_cap::Float64 = 0.06    # Max ±6% monthly expected_demand update after blending inventory + pressure signals
+end
+
+"""
+    MarketParams
+
+Parameters for goods market clearing mechanism.
+
+# Fields
+- `price_sensitivity::Float64`: β in logit demand model (default: 2.0)
+- `rationing_threshold::Float64`: Demand/supply ratio to trigger rationing (default: 1.01)
+- `demand_price_elasticity::Float64`: Price elasticity of demand (default: -0.5).
+  Scales desired consumption by (avg_price / baseline_price)^elasticity.
+  At -0.5, a 10% price increase reduces demand by ~5% (standard macro estimate).
+"""
+@kwdef struct MarketParams
+    price_sensitivity::Float64 = 2.0
+    rationing_threshold::Float64 = 1.01
+    demand_price_elasticity::Float64 = -0.5
+
+thinking
+**Planning parameter sweep for validation**
+exec
+/bin/zsh -lc "sed -n '1,320p' scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+#!/usr/bin/env julia
+"""
+Gap 3 (Phase 5): Credit demand/supply under-scaling diagnostics.
+
+Produces:
+- credit_segment_pipeline_<timestamp>.csv
+- credit_spillover_matrix.md
+
+Contract:
+- Diagnostic only (no retained tuning changes).
+- Calibration tier scale: 20,000 households, 920 firms.
+- Seeds: 42, 123, 456, 789, 101112.
+- Bounded perturbation matrix with separate demand-side and supply-side probes.
+"""
+
+module StructureGapCreditDiagnosis
+
+using Dates
+using Printf
+using Random
+
+thinking
+**Planning parameterized cash buffer**
+exec
+/bin/zsh -lc "rg -n \"cash_target\\s*=\\s*operating_costs \\* 3\\.0|3-month|3 months|working capital buffer|wage_bill\" src/econsim scripts test | head -n 200" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+src/econsim/initialize.jl:394:        # Use 3 months of wage bill as starting cash (consistent with loan sizing).
+src/econsim/initialize.jl:695:        wage_bill = length(f.employees) * f.wage_offer
+src/econsim/initialize.jl:696:        loan_amount = wage_bill * (params.init_loan_months * (0.5 + rand(rng)))
+src/econsim/initialize.jl:1043:            eq_wage_bill = length(f.employees) * f.wage_offer
+src/econsim/initialize.jl:1047:            eq_costs = eq_wage_bill + depreciation_charge
+src/econsim/initialize.jl:1065:            eq_wage_bill = length(f.employees) * f.wage_offer
+src/econsim/initialize.jl:1067:            f.costs = eq_wage_bill
+src/econsim/step_phases.jl:70:    wage_bill = length(firm.employees) * firm.wage_offer
+src/econsim/step_phases.jl:71:    overhead_bill = wage_bill * overhead_rate
+src/econsim/step_phases.jl:75:    reserve_target = (wage_bill + overhead_bill) * reserve_target_months
+src/econsim/step_phases.jl:338:# - Firms with cash < wage_bill can request loans from central bank
+src/econsim/step_phases.jl:467:    # - Positive inventory (1-3 months of sales as buffer)
+src/econsim/step_phases.jl:1016:    wage_bill = 0.0
+src/econsim/step_phases.jl:1022:    full_wage_bill = firm.wage_offer * n_emps
+src/econsim/step_phases.jl:1023:    if firm.sector == :religious && firm.cash < full_wage_bill
+src/econsim/step_phases.jl:1026:        wage_ratio = n_emps > 0 ? available_cash / max(full_wage_bill, 1.0) : 0.0
+src/econsim/step_phases.jl:1045:            wage_bill += actual_wage
+src/econsim/step_phases.jl:1050:    firm.cash -= wage_bill
+src/econsim/step_phases.jl:1628:    wage_bill = length(f.employees) * f.wage_offer
+src/econsim/step_phases.jl:1629:    overhead_due = wage_bill * overhead_rate
+
+thinking
+**Inspecting initial loan months parameter**
+exec
+/bin/zsh -lc 'rg -n "init_loan_months|initial_firm_cash|CreditParams|loan months" src/econsim/types/economy.jl src/econsim/initialize.jl src/econsim/presets/real_us_economy.jl | head -n 120' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+src/econsim/initialize.jl:392:        # Previously used flat `params.initial_firm_cash` (500) regardless of size.
+src/econsim/initialize.jl:398:            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 12.0)
+src/econsim/initialize.jl:405:            firm_cash = max(params.initial_firm_cash, wage_offer * target_emp * 12.0)
+src/econsim/initialize.jl:694:        # Loan size tunable via params.init_loan_months (months of wage bill)
+src/econsim/initialize.jl:696:        loan_amount = wage_bill * (params.init_loan_months * (0.5 + rand(rng)))
+src/econsim/types/economy.jl:278:- `initial_firm_cash::Float64`: Starting cash per firm (default: 1000.0)
+src/econsim/types/economy.jl:289:    initial_firm_cash::Float64 = 40000.0   # 1986 small business working capital (~$40k, 2-3 months wages)
+src/econsim/types/economy.jl:296:    init_loan_months::Float64 = 3.0          # Loan size in months of wage bill (reduced for healthier starts)
+src/econsim/types/economy.jl:389:    CreditParams
+src/econsim/types/economy.jl:405:@kwdef struct CreditParams
+
+thinking
+**Planning validation test runs**
+codex
+I’m moving into Step 6 validation now. I’ll run the required and registry checks from a clean command sequence, record pass/fail with blockers, then decide whether we can retain current Phase 6 state or need another bounded code change.
+exec
+/bin/zsh -lc 'julia --project=. test/test_runtime_parameters.jl' in /Users/evan/repos/beforeit-sim succeeded in 8.34s:
+Test Summary:                | Pass  Total  Time
+Runtime Parameter Resolution |   47     47  4.5s
+exec
+/bin/zsh -lc 'julia --project=. test/test_credit.jl' in /Users/evan/repos/beforeit-sim succeeded in 10.05s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 7 caregivers, 3 discouraged, 93 employed, 4 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=48.4%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$3.514293e6, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 43 shareholders, total shares=14999.1, avg unrealized gain=98.7%
+Test Summary: | Pass  Total  Time
+Credit System |   37     37  6.1s
+exec
+/bin/zsh -lc 'CHECK=1 julia --project=. scripts/generate_parameter_reference.jl' in /Users/evan/repos/beforeit-sim succeeded in 4.73s:
+Parameter reference is up to date.
+
+thinking
+**Preparing test runs and diagnostics**
+codex
+Quick validation checks are green so far (`runtime_parameters`, `test_credit`, docs freshness). Next I’m running the scenario/regression/registry suites and the strict anchor to capture final Phase 6 retention status.
+exec
+/bin/zsh -lc 'julia --project=. scripts/scenarios/test_phase1_quick.jl' in /Users/evan/repos/beforeit-sim exited -1 in 4.46s:
+
+[94673] signal 11 (2): Segmentation fault: 11
+in expression starting at none:0
+jl_gc_small_alloc_noinline at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/libjulia-internal.1.12.5.dylib (unknown line)
+jl_gc_alloc_ at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/libjulia-internal.1.12.5.dylib (unknown line)
+jl_alloc_genericmemory_unchecked at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/libjulia-internal.1.12.5.dylib (unknown line)
+julia_compute_basic_blocks_11395.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_inflate_irNOT._12189.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_inflate_irNOT._12179.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_retrieve_ir_for_inlining_24715.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+jfptr_retrieve_ir_for_inlining_24716.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+tojlinvoke84671.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+j_retrieve_ir_for_inlining_79310.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_resolve_todo_79301.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_YY.analyze_methodNOT.YY.189_79297.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_YY.handle_matchNOT.YY.192_79292.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_YY.handle_any_const_resultNOT.YY.190_79255.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_compute_inlining_cases_79246.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_assemble_inline_todoNOT._80145.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+julia_run_passes_ipo_safe_80492.1 at /opt/homebrew/Cellar/julia/1.12.5/lib/julia/sys.dylib (unknown line)
+exec
+/bin/zsh -lc 'INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl' in /Users/evan/repos/beforeit-sim succeeded in 17.58s:
+================================================================================
+Phase 1 Quick Test: 1000 HH, 46 firms, seed 42
+================================================================================
+Preset layer: Real US Economy
+Parameters file: /Users/evan/repos/beforeit-sim/config/parameters.yaml
+Init mode: scratch
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 70 caregivers, 30 discouraged, 930 employed, 40 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.6%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$3.3743128e7, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 430 shareholders, total shares=100486.4, avg unrealized gain=97.0%
+Year  1 | GDP:     33782483 | Unemp:   5.6% | Firms:   60 | AvgWage:     2032 | AvgPrice:     2165 | Debt/GDP:  17.6%
+Year  2 | GDP:     29540731 | Unemp:   7.9% | Firms:   57 | AvgWage:     2076 | AvgPrice:     2214 | Debt/GDP:  13.6%
+Year  3 | GDP:     26913666 | Unemp:   9.5% | Firms:   55 | AvgWage:     2108 | AvgPrice:     2046 | Debt/GDP:  14.2%
+Year  4 | GDP:     28835301 | Unemp:  13.8% | Firms:   57 | AvgWage:     2088 | AvgPrice:     1609 | Debt/GDP:  16.6%
+Year  5 | GDP:     31567896 | Unemp:  12.7% | Firms:   61 | AvgWage:     2095 | AvgPrice:     1187 | Debt/GDP:  12.3%
+Year  6 | GDP:     31584921 | Unemp:  13.8% | Firms:   60 | AvgWage:     2090 | AvgPrice:     1138 | Debt/GDP:   8.7%
+
+thinking
+**Planning comprehensive tests**
+exec
+/bin/zsh -lc 'julia --project=. test/test_registry_invariants.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'julia --project=. test/test_baseline_regression.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'julia --project=. test/test_registry_directionality.jl' in /Users/evan/repos/beforeit-sim exited 1 in 17.33s:
+Baseline 40-year Regression Bands: Error During Test at /Users/evan/repos/beforeit-sim/test/test_baseline_regression.jl:110
+  Got exception outside of a @test
+  ArgumentError: Failed to deserialize checkpoint '/Users/evan/repos/beforeit-sim/data/checkpoints/anchor_1986_default_direct.jls'. This can happen when checkpoints are produced by an incompatible Julia/serialization version. Regenerate the checkpoint with the current toolchain. Root error: EOFError: read end of file.
+  Stacktrace:
+   [1] load_anchor_checkpoint(path::String; allow_legacy::Bool, validate::Bool)
+     @ Main.EconSim ~/repos/beforeit-sim/src/econsim/checkpointing.jl:456
+   [2] load_anchor_checkpoint
+     @ ~/repos/beforeit-sim/src/econsim/checkpointing.jl:445 [inlined]
+   [3] run_simulation_with_economy(params::EconomyParams, n_steps::Int64; init_mode::Symbol, checkpoint_path::String, checkpoint_state::Nothing, warmup_months::Int64, wage_params::WageParams, inventory_params::InventoryParams, market_params::MarketParams, credit_params::CreditParams, investment_params::InvestmentParams, firm_dynamics_params::FirmDynamicsParams, productivity_params::ProductivityParams, pricing_params::PricingParams, job_search_params::JobSearchParams, stock_market_params::StockMarketParams, housing_market_params::HousingMarketParams, firm_debt_params::Main.EconSim.FirmDebtParams, banking_params::BankingParams, fed_params::FedParams, qe_params::QEParams, bailout_params::BailoutParams, foreclosure_params::ForeclosureParams, stimulus_params::StimulusParams, labor_force_params::LaborForceParams, fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams, transfer_params::TransferParams, nonprofit_params::NonprofitParams, seed::Nothing, verbose::Bool, ai_disruption::Nothing)
+     @ Main.EconSim ~/repos/beforeit-sim/src/econsim/step.jl:791
+   [4] run_simulation_with_economy
+     @ ~/repos/beforeit-sim/src/econsim/step.jl:741 [inlined]
+   [5] run_baseline_history(runtime::@NamedTuple{params::EconomyParams, step_kwargs::@NamedTuple{wage_params::WageParams, inventory_params::InventoryParams, market_params::MarketParams, credit_params::CreditParams, investment_params::InvestmentParams, firm_dynamics_params::FirmDynamicsParams, productivity_params::ProductivityParams, pricing_params::PricingParams, job_search_params::JobSearchParams, stock_market_params::StockMarketParams, housing_market_params::HousingMarketParams, firm_debt_params::Main.EconSim.FirmDebtParams, banking_params::BankingParams, fed_params::FedParams, qe_params::QEParams, bailout_params::BailoutParams, foreclosure_params::ForeclosureParams, stimulus_params::StimulusParams, labor_force_params::LaborForceParams, fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams, transfer_params::TransferParams, nonprofit_params::NonprofitParams}, applied_preset::String, applied_preset_description::String, parameters_path::String}; init_mode::Symbol)
+     @ Main ~/repos/beforeit-sim/test/test_baseline_regression.jl:38
+   [6] top-level scope
+     @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:111
+   [7] macro expansion
+     @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+   [8] macro expansion
+     @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:115 [inlined]
+ exited 1 in 24.88s:
+Registry Directionality: Test Failed at /Users/evan/repos/beforeit-sim/test/test_registry_directionality.jl:37
+  Expression: result.summary.failed_cases == 0
+   Evaluated: 1 == 0
+
+Stacktrace:
+ [1] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:680 [inlined]
+ [2] macro expansion
+   @ ~/repos/beforeit-sim/test/test_registry_directionality.jl:37 [inlined]
+ [3] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+ [4] top-level scope
+   @ ~/repos/beforeit-sim/test/test_registry_directionality.jl:10
+Registry Directionality: Test Failed at /Users/evan/repos/beforeit-sim/test/test_registry_directionality.jl:38
+  Expression: result.summary.passed_cases == result.summary.total_cases
+   Evaluated: 3 == 4
+
+Stacktrace:
+ [1] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:680 [inlined]
+ exited 1 in 26.76s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 70 caregivers, 30 discouraged, 930 employed, 40 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=43.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$3.3080099e7, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 430 shareholders, total shares=100486.4, avg unrealized gain=94.2%
+Fiscal + labor slice executable invariants: Test Failed at /Users/evan/repos/beforeit-sim/test/test_registry_invariants.jl:382
+  Expression: ok_wealth
+
+Stacktrace:
+ [1] top-level scope
+   @ ~/repos/beforeit-sim/test/test_registry_invariants.jl:285
+ [2] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+ [3] macro expansion
+   @ ~/repos/beforeit-sim/test/test_registry_invariants.jl:317 [inlined]
+ [4] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+codex
+Validation confirms the same environment-level blockers (checkpoint deserialize and default-init instability). I’m running strict anchor and refreshed credit diagnostics now to capture the latest Phase 6 metric/hard-invariant state before deciding on retention for this iteration.
+exec
+/bin/zsh -lc 'SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-sim
+thinking
+**Planning concurrent session polling**
+codex
+Both long-running diagnostics are in progress in parallel. I’m polling each session until completion and will summarize the new anchor/hard-invariant values immediately after.
+ succeeded in 2m 18s:
+[gap3] running credit diagnostics (scenarios=1, seeds=5)
+[gap3] scenario=baseline axis=baseline
+  - seed=42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+  - seed=123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+ succeeded in 2m 28s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+codex
+Strict anchor completed; I’m extracting the exact per-seed credit-stock values and hard-fail counts from the generated artifacts, then I’ll update Phase 6 notes with this iteration’s retention decision.
+exec
+/bin/zsh -lc "sed -n '1,240p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'tail -n 40 docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "bank_loans_stock|hard_fail|debt_explosion|seed" docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json | head -n 120' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+# Anchor Gate Summary
+
+Generated: 2026-02-23T23:26:51Z
+
+## Configuration
+- Tier: `calibration`
+- Scale: `20000` households, `920` firms
+- Seeds: `42, 123, 456, 789, 101112`
+- Horizon: `40` years (`480` months), warmup `240` months
+- Reference year: `1986` (lookback years: `1`)
+- Strict mode: `true`
+
+## Verdict
+- Gate verdict: **FAIL**
+- Hard-fail seeds: `0`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Strict errors: `0`
+
+## Per-Seed Results
+ succeeded in 53ms:
+123,false,false,,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,6432.559710512502,14170.25,13000.0,15500.0,-6567.440289487498
+123,false,false,,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,false,73.98625000000001,63.775,62.5,65.0,8.986250000000013
+123,false,false,,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,false,5.706532511700512,1.8183,1.4,2.3,3.4065325117005125
+123,false,false,,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,247.27251666238737,513.3189,430.0,600.0,-182.72748333761263
+456,false,false,,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,5.792597047298899,7.0,6.3,7.7,-0.507402952701101
+456,false,false,,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,32.26933639134622,11.4781,9.5,13.5,18.769336391346222
+456,false,false,,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,71.70166666666667,65.2417,64.5,66.0,5.701666666666668
+456,false,false,,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-3.205479490667176,1.9503,1.0,3.2,-4.205479490667177
+456,false,false,,anchor.output.real_gdp_level,Real GDP level (1986 annual average),P1,history.gdp_real_proxy,ok,false,6432.547622513266,8832.6113,8200.0,9500.0,-1767.452377486734
+456,false,false,,anchor.output.nominal_gdp_level,Nominal GDP level (1986 annual average),P1,history.gdp_nominal_proxy,ok,false,3142.3103041144313,4579.6325,4300.0,4850.0,-1157.6896958855687
+456,false,false,,anchor.fiscal.debt_to_gdp,Federal debt-to-GDP ratio (1986 annual average),P0,history.government_debt_to_gdp,ok,false,0.3785077524071376,0.4576,0.4,0.52,-0.021492247592862446
+456,false,false,,anchor.labor.nominal_hourly_wage,Nominal hourly wage proxy (1986 annual average),P1,history.avg_wage,ok,false,7.989066297754971,8.9242,8.0,9.8,-0.010933702245028876
+456,false,false,,anchor.firm.establishment_count_proxy,Establishment count proxy (1986 annual level),P1,history.active_firm_count,ok,false,5585.0907301416655,14170.25,13000.0,15500.0,-7414.9092698583345
+456,false,false,,anchor.housing.homeownership_rate,Homeownership rate (1986 annual average),P1,history.homeownership_rate,ok,false,72.82208333333334,63.775,62.5,65.0,7.822083333333339
+456,false,false,,anchor.housing.price_to_income_proxy,Housing price-to-income proxy (1986 annual mean),P1,history.home_price_to_income,ok,false,2.670702005964929,1.8183,1.4,2.3,0.3707020059649291
+456,false,false,,anchor.credit.bank_loans_stock,Bank loan stock proxy (1986 annual mean),P1,history.bank_loans,ok,false,83.82020569683944,513.3189,430.0,600.0,-346.1797943031606
+789,false,false,,anchor.labor.unemployment_u3,U-3 unemployment rate (1986 annual average),P0,history.unemployment_rate_u3,ok,false,0.0,7.0,6.3,7.7,-6.3
+789,false,false,,anchor.labor.unemployment_u6_like,U-6-like underutilization proxy (1986 backcast),P1,history.unemployment_rate_u6,ok,false,19.599857224107915,11.4781,9.5,13.5,6.0998572241079145
+789,false,false,,anchor.labor.participation,Labor force participation (1986 annual average),P0,history.labor_force_participation,ok,false,80.00583333333334,65.2417,64.5,66.0,14.005833333333342
+789,false,false,,anchor.prices.inflation_yoy,CPI YoY inflation (1986 annual mean),P1,derived.inflation_yoy_from_history_avg_price,ok,false,-1.1411965705532288,1.9503,1.0,3.2,-2.1411965705532285
+ succeeded in 52ms:
+1:{"seed_results":[{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":0.0,"status":"ok","id":"anchor.labor.unemployment_u3","pass":true,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":7.317676205093458},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":34.57187648158409,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":48.07187648158409},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":-8.60125,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":55.89875},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-4.097751706815394,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-3.097751706815394},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":-2132.5196975259814,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":6067.480302474019},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":-1319.0046515072777,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":2980.9953484927223},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":0.5092383804709304,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":1.0292383804709304},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":0.0,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":true,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":9.629864254763213},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-7199.790225254167,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":5800.209774745833},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":10.187083333333348,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":75.18708333333335},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":3.3041143727571853,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":5.604114372757185},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":-242.9891144731778,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":false,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":187.0108855268222}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":2},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":42,"n_steps":480},{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":0.0,"status":"ok","id":"anchor.labor.unemployment_u3","pass":true,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":6.998334533833039},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":32.42193498115077,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":45.92193498115077},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":-6.479999999999997,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":58.02},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-2.9338318820544043,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-1.9338318820544045},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":-1642.1487047302971,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":6557.851295269703},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":-1023.6796968311533,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":3276.3203031688467},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":0.17833066218424498,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":0.698330662184245},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":0.31915178377552955,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":false,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":10.11915178377553},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-6567.440289487498,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":6432.559710512502},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":8.986250000000013,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":73.98625000000001},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":3.4065325117005125,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":5.706532511700512},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":-182.72748333761263,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":false,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":247.27251666238737}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":1},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":123,"n_steps":480},{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":-0.507402952701101,"status":"ok","id":"anchor.labor.unemployment_u3","pass":false,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":5.792597047298899},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":18.769336391346222,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":32.26933639134622},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":5.701666666666668,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":71.70166666666667},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-4.205479490667177,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-3.205479490667176},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":-1767.452377486734,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":6432.547622513266},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":-1157.6896958855687,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":3142.3103041144313},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":-0.021492247592862446,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":0.3785077524071376},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":-0.010933702245028876,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":false,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":7.989066297754971},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-7414.9092698583345,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":5585.0907301416655},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":7.822083333333339,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":72.82208333333334},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":0.3707020059649291,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":2.670702005964929},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":-346.1797943031606,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":false,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":83.82020569683944}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":0},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":456,"n_steps":480},{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":-6.3,"status":"ok","id":"anchor.labor.unemployment_u3","pass":false,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":0.0},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":6.0998572241079145,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":19.599857224107915},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":14.005833333333342,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":80.00583333333334},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-2.1411965705532285,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-1.1411965705532288},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":3703.878949520882,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":13203.878949520882},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":1854.5989467997033,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":6704.598946799703},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":-0.27920901625710953,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":0.12079098374289048},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":0.0,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":true,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":9.002337358983938},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-6983.670626954168,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":6016.329373045832},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":9.286249999999995,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":74.28625},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":1.1776394035105642,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":3.477639403510564},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":-329.53205474518126,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":false,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":100.46794525481873}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":1},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":789,"n_steps":480},{"metrics":[{"label":"U-3 unemployment rate (1986 annual average)","acceptable_min":6.3,"simulator_metric":"history.unemployment_rate_u3","deviation_from_band":2.790093897234134,"status":"ok","id":"anchor.labor.unemployment_u3","pass":false,"source_id":"src.fred.unrate","target_value":7.0,"acceptable_max":7.7,"severity":"P0","units":"percent","observed_value":10.490093897234134},{"label":"U-6-like underutilization proxy (1986 backcast)","acceptable_min":9.5,"simulator_metric":"history.unemployment_rate_u6","deviation_from_band":30.699291372560673,"status":"ok","id":"anchor.labor.unemployment_u6_like","pass":false,"source_id":"src.fred.unrate","target_value":11.4781,"acceptable_max":13.5,"severity":"P1","units":"percent","observed_value":44.19929137256067},{"label":"Labor force participation (1986 annual average)","acceptable_min":64.5,"simulator_metric":"history.labor_force_participation","deviation_from_band":-2.3562499999999957,"status":"ok","id":"anchor.labor.participation","pass":false,"source_id":"src.fred.civpart","target_value":65.2417,"acceptable_max":66.0,"severity":"P0","units":"percent","observed_value":62.143750000000004},{"label":"CPI YoY inflation (1986 annual mean)","acceptable_min":1.0,"simulator_metric":"derived.inflation_yoy_from_history_avg_price","deviation_from_band":-3.92078515694415,"status":"ok","id":"anchor.prices.inflation_yoy","pass":false,"source_id":"src.fred.cpi","target_value":1.9503,"acceptable_max":3.2,"severity":"P1","units":"percent","observed_value":-2.92078515694415},{"label":"Real GDP level (1986 annual average)","acceptable_min":8200.0,"simulator_metric":"history.gdp_real_proxy","deviation_from_band":-1190.7258999552796,"status":"ok","id":"anchor.output.real_gdp_level","pass":false,"source_id":"src.fred.real_gdp","target_value":8832.6113,"acceptable_max":9500.0,"severity":"P1","units":"chained_2017_usd_billions","observed_value":7009.27410004472},{"label":"Nominal GDP level (1986 annual average)","acceptable_min":4300.0,"simulator_metric":"history.gdp_nominal_proxy","deviation_from_band":-826.586235138886,"status":"ok","id":"anchor.output.nominal_gdp_level","pass":false,"source_id":"src.fred.nominal_gdp","target_value":4579.6325,"acceptable_max":4850.0,"severity":"P1","units":"current_usd_billions","observed_value":3473.413764861114},{"label":"Federal debt-to-GDP ratio (1986 annual average)","acceptable_min":0.4,"simulator_metric":"history.government_debt_to_gdp","deviation_from_band":0.28782890086343915,"status":"ok","id":"anchor.fiscal.debt_to_gdp","pass":false,"source_id":"derived.debt_to_gdp.federal","target_value":0.4576,"acceptable_max":0.52,"severity":"P0","units":"ratio","observed_value":0.8078289008634392},{"label":"Nominal hourly wage proxy (1986 annual average)","acceptable_min":8.0,"simulator_metric":"history.avg_wage","deviation_from_band":0.9899287030999666,"status":"ok","id":"anchor.labor.nominal_hourly_wage","pass":false,"source_id":"src.fred.nominal_hourly_wage","target_value":8.9242,"acceptable_max":9.8,"severity":"P1","units":"current_usd_per_hour","observed_value":10.789928703099967},{"label":"Establishment count proxy (1986 annual level)","acceptable_min":13000.0,"simulator_metric":"history.active_firm_count","deviation_from_band":-5594.902097137499,"status":"ok","id":"anchor.firm.establishment_count_proxy","pass":false,"source_id":"src.fred.business_count_proxy","target_value":14170.25,"acceptable_max":15500.0,"severity":"P1","units":"establishments_thousands","observed_value":7405.097902862501},{"label":"Homeownership rate (1986 annual average)","acceptable_min":62.5,"simulator_metric":"history.homeownership_rate","deviation_from_band":8.459166666666675,"status":"ok","id":"anchor.housing.homeownership_rate","pass":false,"source_id":"src.fred.homeownership","target_value":63.775,"acceptable_max":65.0,"severity":"P1","units":"percent","observed_value":73.45916666666668},{"label":"Housing price-to-income proxy (1986 annual mean)","acceptable_min":1.4,"simulator_metric":"history.home_price_to_income","deviation_from_band":2.8485780389566866,"status":"ok","id":"anchor.housing.price_to_income_proxy","pass":false,"source_id":"derived.house_price_to_compensation_ratio","target_value":1.8183,"acceptable_max":2.3,"severity":"P1","units":"ratio","observed_value":5.148578038956686},{"label":"Bank loan stock proxy (1986 annual mean)","acceptable_min":430.0,"simulator_metric":"history.bank_loans","deviation_from_band":-191.75679081568376,"status":"ok","id":"anchor.credit.bank_loans_stock","pass":false,"source_id":"src.fred.bank_loans","target_value":513.3189,"acceptable_max":600.0,"severity":"P1","units":"current_usd_billions","observed_value":238.24320918431624}],"hard_invariant_triggered":false,"hard_fail_triggered":false,"summary":{"evaluated_metric_count":12,"metric_count":12,"pass_count":0},"start_date":"1985-01-01","hard_invariant_ids":[],"hard_fail_ids":[],"hard_invariant_results":[{"invariant_id":"inv.hard_invariant.labor_state_possible","condition_id":"labor_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.participation_state_possible","condition_id":"participation_state_impossible","pass":true,"triggered":false},{"invariant_id":"inv.hard_invariant.debt_explosion_absent","condition_id":"debt_explosion","pass":true,"triggered":false}],"end_date":"2024-12-01","seed":101112,"n_steps":480}],"strict_errors":[],"policy":{"hard_fail_condition_count":3,"tier":{"firms":920,"seeds":[42,123,456,789,101112],"id":"calibration","years":40,"households":20000,"pass_fraction_min":0.8,"critical_metric_failures_allowed":0,"warmup_months":240},"hard_invariant_validation_errors":[],"hard_invariant_validation_error_count":0,"critical_metric_ids":["path.labor.unemployment_u3_mean","path.labor.unemployment_u3_peak","path.output.real_gdp_growth_mean","path.prices.inflation_yoy_mean","path.fiscal.debt_to_gdp_level","anchor.labor.unemployment_u3","anchor.labor.participation","anchor.fiscal.debt_to_gdp"],"hard_invariant_ids":["inv.hard_invariant.labor_state_possible","inv.hard_invariant.participation_state_possible","inv.hard_invariant.debt_explosion_absent"]},"config":{"strict":true,"tier":"calibration","n_firms":920,"seed_policy":"/Users/evan/repos/beforeit-sim/docs/realism_scorecard/data/seed_batch_policy.yaml","reference_year":1986,"runtime_preset":"Real US Economy","anchor_metrics":"/Users/evan/repos/beforeit-sim/docs/realism_scorecard/data/anchor_metrics.yaml","runtime_parameters_path":"/Users/evan/repos/beforeit-sim/config/parameters.yaml","n_households":20000,"noncritical_pass_fraction_min":0.6,"lookback_years":1},"verdict":{"hard_fail_ok":true,"hard_fail_seed_count":0,"critical_metric_failures":3,"noncritical_metric_failures":9,"verdict":"FAIL","strict_ok":true,"critical_ok":false,"noncritical_ok":false,"strict_error_count":0},"metric_summary":[{"label":"Bank loan stock proxy (1986 annual mean)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.credit.bank_loans_stock","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Establishment count proxy (1986 annual level)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.firm.establishment_count_proxy","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Federal debt-to-GDP ratio (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.fiscal.debt_to_gdp","evaluated_seed_count":5,"threshold_passed":false,"critical":true,"severity":"P0","error_count":0,"required_pass_fraction":0.8,"fail_count":5},{"label":"Homeownership rate (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.housing.homeownership_rate","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Housing price-to-income proxy (1986 annual mean)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.housing.price_to_income_proxy","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Nominal hourly wage proxy (1986 annual average)","seed_count":5,"pass_fraction":0.4,"pass_count":2,"id":"anchor.labor.nominal_hourly_wage","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":3},{"label":"Labor force participation (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.labor.participation","evaluated_seed_count":5,"threshold_passed":false,"critical":true,"severity":"P0","error_count":0,"required_pass_fraction":0.8,"fail_count":5},{"label":"U-3 unemployment rate (1986 annual average)","seed_count":5,"pass_fraction":0.4,"pass_count":2,"id":"anchor.labor.unemployment_u3","evaluated_seed_count":5,"threshold_passed":false,"critical":true,"severity":"P0","error_count":0,"required_pass_fraction":0.8,"fail_count":3},{"label":"U-6-like underutilization proxy (1986 backcast)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.labor.unemployment_u6_like","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Nominal GDP level (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.output.nominal_gdp_level","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"Real GDP level (1986 annual average)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.output.real_gdp_level","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5},{"label":"CPI YoY inflation (1986 annual mean)","seed_count":5,"pass_fraction":0.0,"pass_count":0,"id":"anchor.prices.inflation_yoy","evaluated_seed_count":5,"threshold_passed":false,"critical":false,"severity":"P1","error_count":0,"required_pass_fraction":0.6,"fail_count":5}],"schema_version":"anchor-gate-v1","generated_at":"2026-02-23T23:26:51.021"}
+
+thinking
+**Preparing iteration 5 summary update**
+codex
+I have the latest anchor and diagnostic outputs: hard-fail seeds remain `0/5`, credit stock still `0/5` pass with the same range (`83.82–247.27`). I’m now appending Iteration 5 validation/retention notes to the Phase 6 notes file and then I’ll provide the phase-status footer.
+
+thinking
+**Preparing to append patch correctly**
+exec
+/bin/zsh -lc 'tail -n 120 docs/meta_loop/plans/phase-6-notes.md' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+### Validation results
+
+1. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`47/47`)
+
+2. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **FAIL** in this environment (Julia crash on default init path; checkpoint path instability remains)
+
+3. `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **PASS** end-to-end
+
+4. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (pre-existing checkpoint deserialize blocker)
+  - `data/checkpoints/anchor_1986_default_direct.jls` EOF/incompatible serialization
+
+5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Generated: `2026-02-23T23:09:24Z`
+- Verdict: **FAIL**
+- Hard-fail seeds: **`0/5`** (maintained iteration-2 level)
+- Per-seed metric pass totals: `2,1,0,1,0`
+
+thinking
+**Appending new iteration section**
+file update
+M /Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-6-notes.md
+@@ -485 +485,51 @@
+ - Remaining blockers are primarily pre-existing/non-credit test failures and checkpoint artifact incompatibility in this environment.
++
++## Iteration 5 Execution (2026-02-23) — Step-6 validation refresh and retention check
++
++### Change implemented
++
++Files changed:
++
++- `docs/meta_loop/plans/phase-6-notes.md`
++
++No simulation logic changes were retained in this iteration. The goal was to execute the Step-6 validation contract after the Step-5 test modernization and confirm retention status.
++
++### Validation results
++
++1. Required AGENTS command set:
++- `julia --project=. scripts/scenarios/test_phase1_quick.jl` → **FAIL** (Julia segfault in default init path; environment/runtime instability)
++- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` → **PASS**
++- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
++- `julia --project=. test/test_baseline_regression.jl` → **FAIL** (pre-existing checkpoint deserialize EOF)
++- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
++
++2. Credit/unit + registry checks:
++- `julia --project=. test/test_credit.jl` → **PASS** (`37/37`)
++- `julia --project=. test/test_registry_invariants.jl` → **FAIL**
++  - pre-existing minimum wealth floor breach (`minimum_wealth = -120.971...`)
++  - pre-existing checkpoint deserialize EOF in replay block
++- `julia --project=. test/test_registry_directionality.jl` → **FAIL** (pre-existing non-credit cases; credit cases remain passing)
++
++3. Strict anchor:
++- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- generated: `2026-02-23T23:26:51.021`
++- verdict: **FAIL**
++- hard-fail seeds: **`0/5`** (maintained from iterations 1-4)
++- per-seed metric pass totals: `2,1,0,1,0`
++- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction with values:
++  - `42`: `187.01`
++  - `123`: `247.27`
++  - `456`: `83.82`
++  - `789`: `100.47`
++  - `101112`: `238.24`
++
++4. Credit diagnostics refresh:
++- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
++- wrote: `credit_segment_pipeline_20260223T232431.csv`
++- classification: `structure-limited`
++
++### Assessment
++
++- Phase-6 retained mechanisms continue to hold the key hard-invariant improvement (`debt_explosion` hard-fail seeds stay at `0/5` vs baseline `3/5`).
++- Credit depth remains materially improved over pre-Phase-6 baseline but still below anchor closure (`bank_loans_stock` remains `0/5` threshold pass).
++- Iteration-5 output is a validation checkpoint, not a new behavioral slice; additional bounded follow-up tuning/mechanics are still required to close the remaining credit-depth gap.
+apply_patch(auto_approved=true) exited 0 in 29ms:
+Success. Updated the following files:
+M docs/meta_loop/plans/phase-6-notes.md
+file update:
+diff --git a/docs/meta_loop/plans/phase-6-notes.md b/docs/meta_loop/plans/phase-6-notes.md
+index 5d3d6f667c2f7c4a4501f726c5b7e78f0ab261d3..2d6a8e0bef5e8ed53c995e5d1375e6a98ad743ab
+--- a/docs/meta_loop/plans/phase-6-notes.md
++++ b/docs/meta_loop/plans/phase-6-notes.md
+@@ -483,3 +483,53 @@
+ - Phase-6 Step-5 test/directionality objective is now met for the credit slice: new stock-depth controls are regression-tested and directional behavior is verified (`5/5` credit cases passing).
+ - Hard-fail seed count remains improved at `0/5`, but anchor credit stock is still well below target band.
+ - Remaining blockers are primarily pre-existing/non-credit test failures and checkpoint artifact incompatibility in this environment.
++
++## Iteration 5 Execution (2026-02-23) — Step-6 validation refresh and retention check
++
++### Change implemented
++
++Files changed:
++
++- `docs/meta_loop/plans/phase-6-notes.md`
++
++No simulation logic changes were retained in this iteration. The goal was to execute the Step-6 validation contract after the Step-5 test modernization and confirm retention status.
++
++### Validation results
++
++1. Required AGENTS command set:
++- `julia --project=. scripts/scenarios/test_phase1_quick.jl` → **FAIL** (Julia segfault in default init path; environment/runtime instability)
++- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` → **PASS**
++- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
++- `julia --project=. test/test_baseline_regression.jl` → **FAIL** (pre-existing checkpoint deserialize EOF)
++- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
++
++2. Credit/unit + registry checks:
++- `julia --project=. test/test_credit.jl` → **PASS** (`37/37`)
++- `julia --project=. test/test_registry_invariants.jl` → **FAIL**
++  - pre-existing minimum wealth floor breach (`minimum_wealth = -120.971...`)
++  - pre-existing checkpoint deserialize EOF in replay block
++- `julia --project=. test/test_registry_directionality.jl` → **FAIL** (pre-existing non-credit cases; credit cases remain passing)
++
++3. Strict anchor:
++- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- generated: `2026-02-23T23:26:51.021`
++- verdict: **FAIL**
++- hard-fail seeds: **`0/5`** (maintained from iterations 1-4)
++- per-seed metric pass totals: `2,1,0,1,0`
++- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction with values:
++  - `42`: `187.01`
++  - `123`: `247.27`
++  - `456`: `83.82`
++  - `789`: `100.47`
++  - `101112`: `238.24`
++
++4. Credit diagnostics refresh:
++- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
++- wrote: `credit_segment_pipeline_20260223T232431.csv`
++- classification: `structure-limited`
++
++### Assessment
++
++- Phase-6 retained mechanisms continue to hold the key hard-invariant improvement (`debt_explosion` hard-fail seeds stay at `0/5` vs baseline `3/5`).
++- Credit depth remains materially improved over pre-Phase-6 baseline but still below anchor closure (`bank_loans_stock` remains `0/5` threshold pass).
++- Iteration-5 output is a validation checkpoint, not a new behavioral slice; additional bounded follow-up tuning/mechanics are still required to close the remaining credit-depth gap.
+
+file update:
+diff --git a/docs/meta_loop/plans/phase-6-notes.md b/docs/meta_loop/plans/phase-6-notes.md
+index 5d3d6f667c2f7c4a4501f726c5b7e78f0ab261d3..2d6a8e0bef5e8ed53c995e5d1375e6a98ad743ab
+--- a/docs/meta_loop/plans/phase-6-notes.md
++++ b/docs/meta_loop/plans/phase-6-notes.md
+@@ -483,3 +483,53 @@
+ - Phase-6 Step-5 test/directionality objective is now met for the credit slice: new stock-depth controls are regression-tested and directional behavior is verified (`5/5` credit cases passing).
+ - Hard-fail seed count remains improved at `0/5`, but anchor credit stock is still well below target band.
+ - Remaining blockers are primarily pre-existing/non-credit test failures and checkpoint artifact incompatibility in this environment.
++
++## Iteration 5 Execution (2026-02-23) — Step-6 validation refresh and retention check
++
++### Change implemented
++
++Files changed:
++
++- `docs/meta_loop/plans/phase-6-notes.md`
++
++No simulation logic changes were retained in this iteration. The goal was to execute the Step-6 validation contract after the Step-5 test modernization and confirm retention status.
++
++### Validation results
++
++1. Required AGENTS command set:
++- `julia --project=. scripts/scenarios/test_phase1_quick.jl` → **FAIL** (Julia segfault in default init path; environment/runtime instability)
++- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` → **PASS**
++- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
++- `julia --project=. test/test_baseline_regression.jl` → **FAIL** (pre-existing checkpoint deserialize EOF)
++- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
++
++2. Credit/unit + registry checks:
++- `julia --project=. test/test_credit.jl` → **PASS** (`37/37`)
++- `julia --project=. test/test_registry_invariants.jl` → **FAIL**
++  - pre-existing minimum wealth floor breach (`minimum_wealth = -120.971...`)
++  - pre-existing checkpoint deserialize EOF in replay block
++- `julia --project=. test/test_registry_directionality.jl` → **FAIL** (pre-existing non-credit cases; credit cases remain passing)
++
++3. Strict anchor:
++- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- generated: `2026-02-23T23:26:51.021`
++- verdict: **FAIL**
++- hard-fail seeds: **`0/5`** (maintained from iterations 1-4)
++- per-seed metric pass totals: `2,1,0,1,0`
++- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction with values:
++  - `42`: `187.01`
++  - `123`: `247.27`
++  - `456`: `83.82`
++  - `789`: `100.47`
++  - `101112`: `238.24`
++
++4. Credit diagnostics refresh:
++- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
++- wrote: `credit_segment_pipeline_20260223T232431.csv`
++- classification: `structure-limited`
++
++### Assessment
++
++- Phase-6 retained mechanisms continue to hold the key hard-invariant improvement (`debt_explosion` hard-fail seeds stay at `0/5` vs baseline `3/5`).
++- Credit depth remains materially improved over pre-Phase-6 baseline but still below anchor closure (`bank_loans_stock` remains `0/5` threshold pass).
++- Iteration-5 output is a validation checkpoint, not a new behavioral slice; additional bounded follow-up tuning/mechanics are still required to close the remaining credit-depth gap.
+
+
+thinking
+**Summarizing iteration file changes**
+codex
+I finished the Step-6 validation pass and updated the Phase 6 notes with this iteration’s exact results. I’m now preparing the iteration report with retained status, blockers, and remaining work.
+
+thinking
+**Crafting concise iterative status update**
+codex
+Completed Phase 6 iteration 5 as a Step-6 validation checkpoint with no retained simulation-logic changes. Current retained Phase 6 state is stable on hard-fail seeds (`0/5`) and credit-slice tests, but anchor credit depth is still below target and full gate closure is not achieved.
+
+---
+INNER_STATUS: IN_PROGRESS
+PHASE: 6
+PHASE_NAME: Credit Depth Structure Repair
+ITERATION: 5
+FILES_CHANGED: docs/meta_loop/plans/phase-6-notes.md, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md, docs/realism_scorecard/artifacts/structure_gap/credit_spillover_matrix.md, docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T232431.csv
+ANCHOR_GATE_BEFORE: 0/12 at start of this iteration
+ANCHOR_GATE_AFTER: 0/12 at end of this iteration
+HARD_INVARIANTS: PASS — strict anchor hard-fail seeds remained 0/5; no hard-invariant IDs triggered
+SELF_REVIEW: PASS — scope held to Step-6 validation and documentation; concerns remain on pre-existing checkpoint incompatibility and non-credit registry failures
+SUMMARY: |
+  I executed the full Phase-6 validation refresh and retained the current Phase-6 mechanics without additional behavior changes.
+  Required checks show `test_runtime_parameters`, `test_credit`, docs freshness, and scratch-mode quick scenario passing.
+  Pre-existing blockers persist: default-init quick scenario segfault, baseline regression checkpoint deserialize EOF, registry invariants minimum-wealth + checkpoint replay failure, and non-credit registry directionality failures.
+  Strict anchor remains FAIL with unchanged per-seed passes (2,1,0,1,0), hard-fail seeds at 0/5, and credit stock still 0/5 pass (`83.82–247.27` vs 430–600 target).
+REMAINING: |
+  Additional bounded Phase-6 follow-up is still needed to raise retained bank-loan stock while preserving 0/5 hard-fail seed performance.
+  Next work should focus on credit-depth uplift mechanisms/tuning beyond the completed segmented accounting, repayment controls, and test-directionality scaffolding.
+
+file update:
+diff --git a/docs/meta_loop/plans/phase-6-notes.md b/docs/meta_loop/plans/phase-6-notes.md
+index 5d3d6f667c2f7c4a4501f726c5b7e78f0ab261d3..2d6a8e0bef5e8ed53c995e5d1375e6a98ad743ab
+--- a/docs/meta_loop/plans/phase-6-notes.md
++++ b/docs/meta_loop/plans/phase-6-notes.md
+@@ -483,3 +483,53 @@
+ - Phase-6 Step-5 test/directionality objective is now met for the credit slice: new stock-depth controls are regression-tested and directional behavior is verified (`5/5` credit cases passing).
+ - Hard-fail seed count remains improved at `0/5`, but anchor credit stock is still well below target band.
+ - Remaining blockers are primarily pre-existing/non-credit test failures and checkpoint artifact incompatibility in this environment.
++
++## Iteration 5 Execution (2026-02-23) — Step-6 validation refresh and retention check
++
++### Change implemented
++
++Files changed:
++
++- `docs/meta_loop/plans/phase-6-notes.md`
++
++No simulation logic changes were retained in this iteration. The goal was to execute the Step-6 validation contract after the Step-5 test modernization and confirm retention status.
++
++### Validation results
++
++1. Required AGENTS command set:
++- `julia --project=. scripts/scenarios/test_phase1_quick.jl` → **FAIL** (Julia segfault in default init path; environment/runtime instability)
++- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` → **PASS**
++- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
++- `julia --project=. test/test_baseline_regression.jl` → **FAIL** (pre-existing checkpoint deserialize EOF)
++- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
++
++2. Credit/unit + registry checks:
++- `julia --project=. test/test_credit.jl` → **PASS** (`37/37`)
++- `julia --project=. test/test_registry_invariants.jl` → **FAIL**
++  - pre-existing minimum wealth floor breach (`minimum_wealth = -120.971...`)
++  - pre-existing checkpoint deserialize EOF in replay block
++- `julia --project=. test/test_registry_directionality.jl` → **FAIL** (pre-existing non-credit cases; credit cases remain passing)
++
++3. Strict anchor:
++- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
++- generated: `2026-02-23T23:26:51.021`
++- verdict: **FAIL**
++- hard-fail seeds: **`0/5`** (maintained from iterations 1-4)
++- per-seed metric pass totals: `2,1,0,1,0`
++- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction with values:
++  - `42`: `187.01`
++  - `123`: `247.27`
++  - `456`: `83.82`
++  - `789`: `100.47`
++  - `101112`: `238.24`
++
++4. Credit diagnostics refresh:
++- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
++- wrote: `credit_segment_pipeline_20260223T232431.csv`
++- classification: `structure-limited`
++
++### Assessment
++
++- Phase-6 retained mechanisms continue to hold the key hard-invariant improvement (`debt_explosion` hard-fail seeds stay at `0/5` vs baseline `3/5`).
++- Credit depth remains materially improved over pre-Phase-6 baseline but still below anchor closure (`bank_loans_stock` remains `0/5` threshold pass).
++- Iteration-5 output is a validation checkpoint, not a new behavioral slice; additional bounded follow-up tuning/mechanics are still required to close the remaining credit-depth gap.
+
+tokens used
+120,105

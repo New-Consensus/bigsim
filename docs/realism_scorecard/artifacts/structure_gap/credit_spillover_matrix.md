@@ -1,22 +1,22 @@
 # Gap 3 Credit Spillover Matrix
 
-Generated: 2026-02-23T22:41:34Z
+Generated: 2026-02-23T23:56:41Z
 
 ## Scope
 - Tier: calibration (`20000` households, `920` firms)
 - Seeds: `42,123,456,789,101112`
 - Scenarios: `baseline`
-- Monthly pipeline artifact: `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T223930.csv`
+- Monthly pipeline artifact: `docs/realism_scorecard/artifacts/structure_gap/credit_segment_pipeline_20260223T235441.csv`
 
 ## Scenario Means (full horizon)
 | scenario | axis | bank_loans_stock | working_capital_stock | investment_loan_stock | approval_rate_proxy | request_coverage_ratio | demand_block_expected | supply_block_collateral | supply_block_bank_capacity | loans_created | loan_destruction |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| baseline | baseline | 6724214.620 | 6645032.382 | 79182.238 | 0.022 | 0.198 | 0.000 | 92.885 | 156.300 | 39423.785 | 66337.075 |
+| baseline | baseline | 9982648.511 | 9531521.465 | 451127.045 | 0.023 | 0.183 | 0.000 | 91.728 | 168.196 | 49775.256 | 97004.423 |
 
 ## Cross-Domain Spillovers
 | scenario | mean_home_price_to_income | mean_debt_to_gdp | mean_u3 | mean_participation |
 |---|---:|---:|---:|---:|
-| baseline | 3.383 | 0.610 | 1.967 | 78.265 |
+| baseline | 3.294 | 0.669 | 2.577 | 78.056 |
 
 ## Year-40 Credit Anchor Feasibility (`anchor.credit.bank_loans_stock`)
 - Anchor band (billions): `430..600`

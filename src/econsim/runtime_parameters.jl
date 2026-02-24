@@ -95,7 +95,11 @@ const RUNTIME_RANGE_CONSTRAINTS = Dict{String, NamedTuple{(:min, :max), Tuple{Un
     "investment.max_leverage" => (min = 0.0, max = 100.0),
     "investment.internal_finance_rate" => (min = 0.0, max = 1.0),
     "investment.investment_loan_rate" => (min = 0.0, max = 1.0),
+    "investment.investment_principal_repayment_rate" => (min = 0.0, max = 1.0),
     "investment.dividend_rate" => (min = 0.0, max = 1.0),
+    "firm_debt.principal_repayment_rate" => (min = 0.0, max = 1.0),
+    "firm_debt.working_capital_principal_repayment_multiplier" => (min = 0.0, max = 2.0),
+    "firm_debt.distress_cash_retention" => (min = 0.0, max = 1.0),
 
     # Phase 14+ parameter groups
     "stock_market.crash_prob_base" => (min = 0.0, max = 1.0),

@@ -74,6 +74,17 @@ Actually simpler:
     new_loans_this_period::Float64 = 0.0
     loan_repayments_this_period::Float64 = 0.0
     bad_debt_this_period::Float64 = 0.0
+
+    # Phase 6: segmented credit-stock accounting for retention tuning.
+    # Segment totals should reconcile to loans_outstanding each step.
+    working_capital_loans_outstanding::Float64 = 0.0
+    investment_loans_outstanding::Float64 = 0.0
+    wc_new_loans_this_period::Float64 = 0.0
+    wc_repayments_this_period::Float64 = 0.0
+    wc_writeoffs_this_period::Float64 = 0.0
+    inv_new_loans_this_period::Float64 = 0.0
+    inv_repayments_this_period::Float64 = 0.0
+    inv_writeoffs_this_period::Float64 = 0.0
     
     # Cumulative tracking
     total_bad_debt::Float64 = 0.0
@@ -157,7 +168,7 @@ Constrained by:
 
 Returns the minimum of these constraints.
 """
-function lending_capacity(bank::CommercialBank)
+function lending_capacity_decomposition(bank::CommercialBank)
     # Reserve constraint: (deposits - reserves_required) - loans_outstanding
     # When we make a loan, we create a deposit, so this is iterative
     # Simplified: available_for_lending = deposits * (1/reserve_ratio - 1) - loans
@@ -177,9 +188,23 @@ function lending_capacity(bank::CommercialBank)
     max_loans_by_capital = bank.capital / bank.capital_requirement
     capital_room = max_loans_by_capital - bank.loans_outstanding
     capital_constrained = max(0.0, capital_room)
-    
+
     # Return the binding constraint
-    return min(reserve_constrained, capital_constrained)
+    binding_capacity = min(reserve_constrained, capital_constrained)
+
+    return (
+        required_reserves = required,
+        reserve_room = reserve_room,
+        reserve_constrained = reserve_constrained,
+        max_loans_by_capital = max_loans_by_capital,
+        capital_room = capital_room,
+        capital_constrained = capital_constrained,
+        lending_capacity = binding_capacity,
+    )
+end
+
+function lending_capacity(bank::CommercialBank)
+    return lending_capacity_decomposition(bank).lending_capacity
 end
 
 """
@@ -258,6 +283,29 @@ function make_loan!(bank::CommercialBank, amount::Float64)
 end
 
 """
+    make_segmented_loan!(bank::CommercialBank, amount::Float64, segment::Symbol)
+
+Create a purpose-tagged loan segment (`:working_capital` or `:investment`) and
+update both aggregate and segmented month accounting.
+"""
+function make_segmented_loan!(bank::CommercialBank, amount::Float64, segment::Symbol)
+    actual_loan = make_loan!(bank, amount)
+    actual_loan <= 0 && return 0.0
+
+    if segment == :working_capital
+        bank.working_capital_loans_outstanding += actual_loan
+        bank.wc_new_loans_this_period += actual_loan
+    elseif segment == :investment
+        bank.investment_loans_outstanding += actual_loan
+        bank.inv_new_loans_this_period += actual_loan
+    else
+        error("unknown credit segment: $segment")
+    end
+
+    return actual_loan
+end
+
+"""
     receive_loan_payment!(bank::CommercialBank, principal::Float64, interest::Float64)
 
 Process a loan repayment (principal + interest).
@@ -297,6 +345,37 @@ function receive_loan_payment!(bank::CommercialBank, principal::Float64, interes
 end
 
 """
+    receive_segmented_loan_payment!(
+        bank::CommercialBank,
+        principal::Float64,
+        interest::Float64,
+        segment::Symbol
+    )
+
+Process a principal/interest payment for a specific credit segment.
+"""
+function receive_segmented_loan_payment!(
+    bank::CommercialBank,
+    principal::Float64,
+    interest::Float64,
+    segment::Symbol
+)
+    if segment == :working_capital
+        actual_principal = min(max(principal, 0.0), bank.working_capital_loans_outstanding)
+        receive_loan_payment!(bank, actual_principal, interest)
+        bank.working_capital_loans_outstanding -= actual_principal
+        bank.wc_repayments_this_period += actual_principal
+    elseif segment == :investment
+        actual_principal = min(max(principal, 0.0), bank.investment_loans_outstanding)
+        receive_loan_payment!(bank, actual_principal, interest)
+        bank.investment_loans_outstanding -= actual_principal
+        bank.inv_repayments_this_period += actual_principal
+    else
+        error("unknown credit segment: $segment")
+    end
+end
+
+"""
     write_off_loan!(bank::CommercialBank, amount::Float64)
 
 Write off a bad loan. 
@@ -310,6 +389,62 @@ function write_off_loan!(bank::CommercialBank, amount::Float64)
     bank.loan_loss_provision += actual_writeoff  # Track for reporting
     bank.bad_debt_this_period += actual_writeoff
     bank.total_bad_debt += actual_writeoff
+end
+
+"""
+    write_off_segmented_loan!(bank::CommercialBank, amount::Float64, segment::Symbol)
+
+Write off bad debt against a specific credit segment and track segment-level
+write-off flow for diagnostics.
+"""
+function write_off_segmented_loan!(bank::CommercialBank, amount::Float64, segment::Symbol)
+    if segment == :working_capital
+        actual_writeoff = min(max(amount, 0.0), bank.working_capital_loans_outstanding)
+        write_off_loan!(bank, actual_writeoff)
+        bank.working_capital_loans_outstanding -= actual_writeoff
+        bank.wc_writeoffs_this_period += actual_writeoff
+    elseif segment == :investment
+        actual_writeoff = min(max(amount, 0.0), bank.investment_loans_outstanding)
+        write_off_loan!(bank, actual_writeoff)
+        bank.investment_loans_outstanding -= actual_writeoff
+        bank.inv_writeoffs_this_period += actual_writeoff
+    else
+        error("unknown credit segment: $segment")
+    end
+end
+
+"""
+    recover_segmented_loan!(
+        bank::CommercialBank,
+        amount::Float64,
+        segment::Symbol
+    ) -> Float64
+
+Resolve a portion of defaulted principal via collateral recovery without
+recognizing the recovered amount as a capital loss.
+
+# Notes
+- This removes recovered principal from loan assets and segment stock.
+- Capital impact remains limited to the residual amount later written off.
+"""
+function recover_segmented_loan!(
+    bank::CommercialBank,
+    amount::Float64,
+    segment::Symbol
+)
+    if segment == :working_capital
+        actual_recovery = min(max(amount, 0.0), bank.working_capital_loans_outstanding)
+        bank.loans_outstanding -= actual_recovery
+        bank.working_capital_loans_outstanding -= actual_recovery
+        return actual_recovery
+    elseif segment == :investment
+        actual_recovery = min(max(amount, 0.0), bank.investment_loans_outstanding)
+        bank.loans_outstanding -= actual_recovery
+        bank.investment_loans_outstanding -= actual_recovery
+        return actual_recovery
+    else
+        error("unknown credit segment: $segment")
+    end
 end
 
 """
@@ -356,6 +491,36 @@ function reset_period_accounting!(bank::CommercialBank)
     bank.new_loans_this_period = 0.0
     bank.loan_repayments_this_period = 0.0
     bank.bad_debt_this_period = 0.0
+    bank.wc_new_loans_this_period = 0.0
+    bank.wc_repayments_this_period = 0.0
+    bank.wc_writeoffs_this_period = 0.0
+    bank.inv_new_loans_this_period = 0.0
+    bank.inv_repayments_this_period = 0.0
+    bank.inv_writeoffs_this_period = 0.0
+end
+
+"""
+    reconcile_credit_segments!(bank::CommercialBank, firms::Vector{Firm}) -> NamedTuple
+
+Recompute working-capital and investment credit stocks from firm ledgers and
+reconcile segment totals to aggregate bank loans.
+"""
+function reconcile_credit_segments!(bank::CommercialBank, firms::Vector{Firm})
+    wc_stock = sum(max(0.0, f.loan_balance) for f in firms if f.is_active; init=0.0)
+    inv_stock = sum(max(0.0, f.investment_loan) for f in firms if f.is_active; init=0.0)
+    segment_total = wc_stock + inv_stock
+    residual_before_sync = bank.loans_outstanding - segment_total
+
+    bank.working_capital_loans_outstanding = wc_stock
+    bank.investment_loans_outstanding = inv_stock
+    bank.loans_outstanding = segment_total
+
+    return (
+        working_capital_loans = wc_stock,
+        investment_loans = inv_stock,
+        segment_total = segment_total,
+        residual_before_sync = residual_before_sync,
+    )
 end
 
 #==============================================================================#
@@ -368,13 +533,18 @@ end
 Get summary statistics for the commercial bank.
 """
 function bank_statistics(bank::CommercialBank)
+    cap = lending_capacity_decomposition(bank)
     return (
         deposits = bank.deposits,
         loans_outstanding = bank.loans_outstanding,
+        working_capital_loans_outstanding = bank.working_capital_loans_outstanding,
+        investment_loans_outstanding = bank.investment_loans_outstanding,
         reserves = bank.reserves,
         capital = bank.capital,
         capital_ratio = capital_ratio(bank),
-        lending_capacity = lending_capacity(bank),
+        lending_capacity = cap.lending_capacity,
+        lending_capacity_reserve_room = cap.reserve_room,
+        lending_capacity_capital_room = cap.capital_room,
         excess_reserves = excess_reserves(bank),
         loan_to_deposit_ratio = bank.deposits > 0 ? bank.loans_outstanding / bank.deposits : 0.0,
         total_bad_debt = bank.total_bad_debt,

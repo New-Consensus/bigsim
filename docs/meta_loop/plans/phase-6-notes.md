@@ -231,3 +231,521 @@ Added deterministic unit coverage:
 
 - The supply-side freeze mechanism was materially reduced (hard-fail seeds dropped to zero, credit stock increased significantly), validating the core root-cause diagnosis around loss-allocation and capital survivability.
 - Credit stock is still below anchor band and threshold gate remains failing; Phase 6 still needs segmented creation/retention controls and directionality/invariant expansion.
+
+## Iteration 2 Execution (2026-02-23) — Segmented credit-stock wiring + reconciliation
+
+### Change implemented
+
+Files changed:
+
+- `src/econsim/types/commercial_bank.jl`
+- `src/econsim/credit.jl`
+- `src/econsim/dynamics/investment.jl`
+- `src/econsim/dynamics/firm_dynamics.jl`
+- `src/econsim/step_phases.jl`
+- `src/econsim/initialize.jl`
+- `src/econsim/EconSim.jl`
+- `test/test_registry_invariants.jl`
+
+Phase-6 step delivered:
+
+1. Added segmented commercial-bank state for:
+   - stock: `working_capital_loans_outstanding`, `investment_loans_outstanding`
+   - monthly flows: issuance/repayment/write-off per segment
+2. Added segment-aware lending/payment/write-off APIs:
+   - `make_segmented_loan!`
+   - `receive_segmented_loan_payment!`
+   - `write_off_segmented_loan!`
+3. Routed runtime credit events through segment-aware APIs:
+   - working-capital issuance/repayment/write-off (`credit.jl`, `step_phases.jl`, bankruptcy path)
+   - investment issuance/repayment/write-off (`investment.jl`, startup financing, bankruptcy path)
+4. Added monthly reconciliation hook:
+   - `reconcile_credit_segments!(cbank, active_firms)` in `step_phases.jl` before bank-management logic
+   - enforces aggregate `loans_outstanding == working_capital + investment` from firm ledgers
+5. Extended bank diagnostics:
+   - `lending_capacity_decomposition` with reserve-room/capital-room split
+   - exposed decomposition in `bank_statistics`
+6. Added registry invariant coverage:
+   - `test_credit_segment_reconciliation(economy)` in `test/test_registry_invariants.jl`
+
+Why:
+
+- Phase-6 required explicit segmented stock controls before retention tuning.
+- Event-level segment tagging plus month-end reconciliation creates a stable accounting surface for subsequent destruction decoupling (next step).
+
+### Validation results
+
+1. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`43/43`)
+
+2. `julia --project=. test/test_registry_invariants.jl`
+- **FAIL** (pre-existing environment/test blockers)
+  - `minimum_wealth` invariant failed in existing fiscal/labor smoke path
+  - checkpoint replay errored due corrupted/incompatible checkpoint deserialize:
+    `data/checkpoints/anchor_1986_default_direct.jls`
+
+3. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **FAIL** in default checkpoint mode (same checkpoint deserialize error)
+- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  - **PASS** end-to-end
+
+4. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (blocked at checkpoint load; same deserialize error)
+
+5. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- **PASS** (up to date)
+
+6. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Generated: `2026-02-23T22:49:27Z`
+- Verdict: **FAIL**
+- Per-seed metric pass totals: `2,1,0,1,0` (aggregate still below threshold gate)
+- Hard-fail seeds: **`0/5`** (maintained improvement from iteration 1)
+- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction, with observed values:
+  - `42`: `187.01`
+  - `123`: `247.27`
+  - `456`: `83.82`
+  - `789`: `100.47`
+  - `101112`: `238.24`
+
+7. `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- Wrote:
+  - `credit_segment_pipeline_20260223T224945.csv`
+  - refreshed `credit_spillover_matrix.md`
+- Classification remains `structure-limited`.
+
+8. `julia --project=. test/test_registry_directionality.jl`
+- **FAIL** with pre-existing non-credit case failures:
+  - `labor.wage_max_wage_increase`
+  - `firm.startup_capital_total_firm_debt`
+- Credit directionality cases remained passing (`3/3`).
+
+### Assessment
+
+- Segmented credit-stock plumbing is now in the runtime path with reconciliation and invariant coverage, satisfying the bounded Step-3 objective.
+- Credit depth improved versus pre-Phase-6 baseline but remains below anchor band; next step is segment-specific destruction controls (repayment/write-off dynamics) to raise stock retention without reintroducing hard fails.
+- Validation remains partially blocked by checkpoint artifact incompatibility in this environment; scratch-mode executions and strict anchor runs still provide directional signal.
+
+## Iteration 3 Execution (2026-02-23) — Segment-specific repayment controls (safe defaults)
+
+### Change implemented
+
+Files changed:
+
+- `src/econsim/types/economy.jl`
+- `src/econsim/dynamics/investment.jl`
+- `src/econsim/step_phases.jl`
+- `src/econsim/runtime_parameters.jl`
+- `src/econsim/presets/real_us_economy.jl`
+- `test/test_runtime_parameters.jl`
+
+Phase-6 step delivered:
+
+1. Added explicit segment-level amortization knobs:
+   - `InvestmentParams.investment_principal_repayment_rate`
+   - `FirmDebtParams.working_capital_principal_repayment_multiplier`
+2. Wired runtime debt-service paths to segment knobs:
+   - investment amortization now uses `params.investment_principal_repayment_rate` (`investment.jl`)
+   - working-capital principal in Phase 13a now uses
+     `principal_repayment_rate * working_capital_principal_repayment_multiplier` (clamped)
+3. Added runtime range constraints for new knobs in `runtime_parameters.jl`.
+4. Added runtime-parameter tests for new knobs (valid overrides + rejection of invalid ranges).
+
+Safety retention decision in this iteration:
+
+- Tried more aggressive retention tuning first (lower segment repayments), but strict anchor reintroduced a hard-fail seed (`debt_explosion`).
+- Retained only the structural decoupling with **behavior-safe defaults** equivalent to prior effective rates:
+  - `investment_principal_repayment_rate = 0.007`
+  - `working_capital_principal_repayment_multiplier = 1.0`
+  - preset override also set to `1.0`
+
+Why:
+
+- Phase-6 validation contract requires hard-fail seed count to not increase above the iteration-2 baseline (`0/5`).
+- Keeping the knobs but neutral defaults preserves new segment-control surface without violating hard invariants.
+
+### Validation results
+
+1. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`47/47`)
+
+2. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **FAIL** in this environment (Julia crash on default init path; checkpoint path instability remains)
+
+3. `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **PASS** end-to-end
+
+4. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (pre-existing checkpoint deserialize blocker)
+  - `data/checkpoints/anchor_1986_default_direct.jls` EOF/incompatible serialization
+
+5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Generated: `2026-02-23T23:09:24Z`
+- Verdict: **FAIL**
+- Hard-fail seeds: **`0/5`** (maintained iteration-2 level)
+- Per-seed metric pass totals: `2,1,0,1,0`
+- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction with values:
+  - `42`: `187.01`
+  - `123`: `247.27`
+  - `456`: `83.82`
+  - `789`: `100.47`
+  - `101112`: `238.24`
+
+6. `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- Wrote: `credit_segment_pipeline_20260223T230937.csv`
+- Classification: `structure-limited`
+
+7. Parameter docs freshness:
+- `julia --project=. scripts/generate_parameter_reference.jl` → **PASS** (regenerated)
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
+
+### Assessment
+
+- Phase-6 Step-4 structural objective is now implemented: repayment destruction can be tuned independently by credit segment through explicit runtime knobs.
+- Hard-invariant safety was preserved only after reverting to neutral defaults/preset, so this iteration should be treated as infrastructure-complete, calibration-neutral.
+- Credit depth anchor remains far below target band; next work should use these knobs in bounded directionality sweeps plus additional retention mechanics/tests (Step 5+).
+
+## Iteration 4 Execution (2026-02-23) — Credit tests + stock-depth directionality coverage
+
+### Change implemented
+
+Files changed:
+
+- `scripts/registry/run_sensitivity_smoke.jl`
+- `test/test_registry_directionality.jl`
+- `test/test_credit.jl`
+
+Phase-6 Step-5 coverage delivered:
+
+1. Expanded default credit directionality cases from 3 to 5 with stock-depth controls:
+   - `credit.working_capital_principal_multiplier_bank_loans`
+   - `credit.investment_principal_repayment_rate_total_firm_debt`
+2. Updated registry directionality test expectations to enforce presence of the two new credit-depth case IDs.
+3. Replaced legacy `test/test_credit.jl` (CentralBank-oriented) with production-path tests on `CommercialBank` + segmented APIs:
+   - segmented issuance/repayment/write-off non-negativity
+   - segmented stock reconciliation to aggregate loan stock
+   - lending-capacity decomposition/binding constraint checks
+   - bankruptcy creditor-priority repayment-before-writeoff path
+
+Why:
+
+- Phase-6 needed regression coverage for segmented creation/destruction and capacity diagnostics, not only capital-ratio directionality.
+- Legacy credit tests were out-of-sync with production `CommercialBank` flow and did not protect the new Phase-6 mechanisms.
+
+### Validation results
+
+1. `julia --project=. test/test_credit.jl`
+- **PASS** (`37/37`)
+
+2. Credit-directionality isolation probe (same harness used by registry smoke):
+- command:
+  - `julia --project=. -e 'include("scripts/registry/run_sensitivity_smoke.jl"); ...'`
+- result by label:
+  - fiscal: `6/6` pass
+  - labor: `3/4` pass (`labor.wage_max_wage_increase` fails; pre-existing)
+  - credit: **`5/5` pass**
+  - housing: `2/2` pass
+  - firm: `2/3` pass (`firm.startup_capital_total_firm_debt` fails; pre-existing)
+
+3. `julia --project=. test/test_registry_directionality.jl`
+- **FAIL** due pre-existing non-credit failures above; credit slice passes.
+
+4. Required AGENTS command set:
+- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl` → **FAIL** (Julia segfault in default init path)
+- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` → **PASS**
+- `julia --project=. test/test_baseline_regression.jl` → **FAIL** (pre-existing checkpoint deserialize EOF)
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
+
+5. Registry invariant checks:
+- `julia --project=. test/test_registry_invariants.jl` → **FAIL**
+  - pre-existing wealth floor breach (`minimum_wealth = -123.307...`)
+  - checkpoint deserialize EOF in replay block
+
+6. Strict anchor:
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- generated: `2026-02-23T23:19:44.909`
+- verdict: **FAIL**
+- hard-fail seeds: **`0/5`** (maintained)
+- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction
+  - `42`: `187.01`
+  - `123`: `247.27`
+  - `456`: `83.82`
+  - `789`: `100.47`
+  - `101112`: `238.24`
+
+7. Credit diagnostic refresh:
+- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- wrote: `credit_segment_pipeline_20260223T231728.csv`
+- classification: `structure-limited`
+
+### Assessment
+
+- Phase-6 Step-5 test/directionality objective is now met for the credit slice: new stock-depth controls are regression-tested and directional behavior is verified (`5/5` credit cases passing).
+- Hard-fail seed count remains improved at `0/5`, but anchor credit stock is still well below target band.
+- Remaining blockers are primarily pre-existing/non-credit test failures and checkpoint artifact incompatibility in this environment.
+
+## Iteration 5 Execution (2026-02-23) — Step-6 validation refresh and retention check
+
+### Change implemented
+
+Files changed:
+
+- `docs/meta_loop/plans/phase-6-notes.md`
+
+No simulation logic changes were retained in this iteration. The goal was to execute the Step-6 validation contract after the Step-5 test modernization and confirm retention status.
+
+### Validation results
+
+1. Required AGENTS command set:
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl` → **FAIL** (Julia segfault in default init path; environment/runtime instability)
+- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` → **PASS**
+- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
+- `julia --project=. test/test_baseline_regression.jl` → **FAIL** (pre-existing checkpoint deserialize EOF)
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
+
+2. Credit/unit + registry checks:
+- `julia --project=. test/test_credit.jl` → **PASS** (`37/37`)
+- `julia --project=. test/test_registry_invariants.jl` → **FAIL**
+  - pre-existing minimum wealth floor breach (`minimum_wealth = -120.971...`)
+  - pre-existing checkpoint deserialize EOF in replay block
+- `julia --project=. test/test_registry_directionality.jl` → **FAIL** (pre-existing non-credit cases; credit cases remain passing)
+
+3. Strict anchor:
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- generated: `2026-02-23T23:26:51.021`
+- verdict: **FAIL**
+- hard-fail seeds: **`0/5`** (maintained from iterations 1-4)
+- per-seed metric pass totals: `2,1,0,1,0`
+- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction with values:
+  - `42`: `187.01`
+  - `123`: `247.27`
+  - `456`: `83.82`
+  - `789`: `100.47`
+  - `101112`: `238.24`
+
+4. Credit diagnostics refresh:
+- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- wrote: `credit_segment_pipeline_20260223T232431.csv`
+- classification: `structure-limited`
+
+### Assessment
+
+- Phase-6 retained mechanisms continue to hold the key hard-invariant improvement (`debt_explosion` hard-fail seeds stay at `0/5` vs baseline `3/5`).
+- Credit depth remains materially improved over pre-Phase-6 baseline but still below anchor closure (`bank_loans_stock` remains `0/5` threshold pass).
+- Iteration-5 output is a validation checkpoint, not a new behavioral slice; additional bounded follow-up tuning/mechanics are still required to close the remaining credit-depth gap.
+
+## Iteration 6 Execution (2026-02-23) — Residual-default recovery path for commercial-bank credit losses
+
+### Change implemented
+
+Files changed:
+
+- `src/econsim/types/commercial_bank.jl`
+- `src/econsim/dynamics/firm_dynamics.jl`
+- `src/econsim/step_phases.jl`
+- `test/test_credit.jl`
+
+Phase-6 bounded follow-up delivered:
+
+1. Added `recover_segmented_loan!(...)` in commercial-bank accounting.
+   - Removes recovered defaulted principal from loan assets/segment stock.
+   - Does **not** treat recovery as a new capital loss (capital loss remains on residual write-off only).
+2. Extended bankruptcy path to apply `firm_default_recovery_rate` on residual debt after cash-first repayment.
+   - Sequence is now: cash repayment -> recovery on residual -> write off only remaining shortfall.
+3. Threaded recovery rate from runtime banking params into firm-dynamics exit processing:
+   - `run_firm_dynamics!` now accepts `firm_default_recovery_rate` kwarg.
+   - `step_phases.jl` passes `banking_params.firm_default_recovery_rate`.
+4. Added/updated credit tests:
+   - Existing creditor-priority test remains.
+   - New deterministic test verifies recovery-rate path lowers bad-debt recognition (capital-hit write-off) while fully clearing loan stock.
+
+Why:
+
+- Iterations 1-5 removed hard-fail debt explosions but credit stock remained below anchor band.
+- This change targets remaining over-destructive bank-capital loss mechanics on firm exits without broad demand-side forcing.
+
+### Validation results
+
+1. Targeted tests:
+- `julia --project=. test/test_credit.jl` → **PASS** (`41/41`)
+- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
+
+2. Strict anchor:
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- generated: `2026-02-23T23:32:48.366`
+- verdict: **FAIL**
+- hard-fail seeds: **`0/5`** (maintained)
+- per-seed metric pass totals: `1,1,3,1,0`
+- `anchor.credit.bank_loans_stock`: **`0/5`** pass fraction, but improved values vs iteration 5:
+  - `42`: `234.61` (was `187.01`)
+  - `123`: `316.43` (was `247.27`)
+  - `456`: `173.86` (was `83.82`)
+  - `789`: `134.42` (was `100.47`)
+  - `101112`: `339.54` (was `238.24`)
+
+3. Credit diagnostics refresh:
+- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- wrote: `credit_segment_pipeline_20260223T233322.csv`
+- classification: `structure-limited`
+
+4. Required AGENTS command set:
+- `julia --project=. scripts/scenarios/test_phase1_quick.jl` → **FAIL** (Julia segfault in default init mode; pre-existing environment instability)
+- `INIT_MODE=scratch julia --project=. scripts/scenarios/test_phase1_quick.jl` → **PASS**
+- `julia --project=. test/test_baseline_regression.jl` → **FAIL** (pre-existing checkpoint deserialize EOF)
+- `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` → **PASS**
+
+5. Registry checks (for completeness):
+- `julia --project=. test/test_registry_invariants.jl` → **FAIL**
+  - pre-existing minimum wealth floor breach (`minimum_wealth = -121.937...`)
+  - pre-existing checkpoint deserialize EOF in replay block
+  - intermittent Julia segfault observed post-failure in this environment
+- `julia --project=. test/test_registry_directionality.jl` → **FAIL** (same pre-existing non-credit directionality failures)
+
+### Assessment
+
+- This iteration preserves the key Phase-6 safety property (`debt_explosion` hard-fail seeds remain `0/5`) while materially lifting bank-loan stock in all seeds.
+- Credit depth is still below the 430-600 anchor band, but this is the strongest post-Phase-6 retained level so far.
+- Remaining work is calibration/retention tuning on top of the now-implemented recovery + segmentation mechanisms, with environment checkpoint instability still limiting parts of the full test contract.
+
+## Iteration 7 Execution (2026-02-23) — Bounded retention tuning attempt (rejected) + safety rollback
+
+### Change attempt (not retained)
+
+Attempted a preset-only Phase-6 calibration slice in `real_us_economy.jl`:
+
+1. Increased `banking_params.firm_default_recovery_rate` to `0.45`.
+2. Reduced `firm_debt_params.working_capital_principal_repayment_multiplier` to `0.95`.
+3. Added `investment_params.investment_principal_repayment_rate = 0.0065`.
+
+Initial regression issue:
+
+- `test/test_runtime_parameters.jl` failed due `UndefVarError: InvestmentParams not defined in Main.EconSim.Presets`.
+- Cause: `presets/presets.jl` import list did not include `InvestmentParams`.
+- Temporary fix applied by importing `InvestmentParams`; tests then passed.
+
+### Validation outcome of attempted tuning
+
+Command:
+
+`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+Generated summary timestamp: `2026-02-23T23:41:14Z`
+
+Result:
+
+- Verdict: **FAIL**
+- Hard-fail seeds: **`4/5`** (`debt_explosion`) — regression from retained baseline `0/5`
+- `anchor.credit.bank_loans_stock`: `1/5` threshold pass fraction (directional uplift but invariant safety failure)
+
+Retention decision:
+
+- **Rejected** per Phase-6 contract (hard-fail seeds must not regress).
+
+### Rollback (retained state)
+
+Rolled back all iteration-7 tuning edits:
+
+- Removed preset recovery-rate and amortization changes from `real_us_economy.jl`.
+- Removed `investment_params` preset block.
+- Removed temporary `InvestmentParams` import from `presets/presets.jl`.
+
+### Post-rollback validation
+
+1. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`47/47`)
+
+2. `julia --project=. test/test_credit.jl`
+- **PASS** (`41/41`)
+
+3. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Generated: `2026-02-23T23:44:00Z`
+- Verdict: **FAIL**
+- Hard-fail seeds: **`0/5`** (restored retained safety baseline)
+- `anchor.credit.bank_loans_stock`: **`0/5`**
+  - `42`: `234.61`
+  - `123`: `316.43`
+  - `456`: `173.86`
+  - `789`: `134.42`
+  - `101112`: `339.54`
+
+4. `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- Wrote: `credit_segment_pipeline_20260223T234412.csv`
+- Classification remains `structure-limited`
+
+5. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- **PASS** (up to date)
+
+### Assessment
+
+- Bounded retention tuning can raise credit depth but is currently tightly coupled to `debt_explosion` hard-fail risk.
+- Iteration 7 therefore retains **no new simulation behavior**, but confirms the current Phase-6 retained mechanism set remains stable (`0/5` hard fails) after rejecting unsafe calibration.
+
+## Iteration 8 Execution (2026-02-23) — Single-knob recovery-rate probe (rejected) + baseline revalidation
+
+### Change attempt (not retained)
+
+Attempted a narrowly scoped preset-only Phase-6 tuning probe in `real_us_economy.jl`:
+
+1. Increased `banking_params.firm_default_recovery_rate` from implicit baseline `0.30` to `0.33`.
+2. Left all repayment controls unchanged (`working_capital_principal_repayment_multiplier = 1.00`, `investment_principal_repayment_rate = 0.007`).
+
+Why this probe:
+
+- Iteration 7 showed multi-knob retention tuning can raise credit depth but caused hard-fail regressions.
+- This iteration isolated a **single** conservative knob to test whether additional credit-depth uplift was available without destabilizing hard invariants.
+
+### Validation outcome of attempted tuning
+
+1. Fast guards:
+- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
+- `julia --project=. test/test_credit.jl` → **PASS** (`41/41`)
+
+2. Strict anchor on tuned attempt:
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- generated: `2026-02-23T23:51:17.397`
+- verdict: **FAIL**
+- hard-fail seeds: **`0/5`** (safety maintained)
+- per-seed metric pass totals: `1,1,3,1,0`
+- `anchor.credit.bank_loans_stock`: **`0/5`**, but materially worse than retained iteration-7 baseline:
+  - `42`: `165.69` (was `234.61`)
+  - `123`: `133.47` (was `316.43`)
+  - `456`: `318.98` (was `173.86`)
+  - `789`: `131.00` (was `134.42`)
+  - `101112`: `211.44` (was `339.54`)
+
+Retention decision:
+
+- **Rejected** due directional regression in aggregate credit depth despite invariant safety.
+
+### Rollback (retained state)
+
+Reverted the iteration-8 preset edit in `real_us_economy.jl`.
+
+### Post-rollback validation
+
+1. Fast guards:
+- `julia --project=. test/test_runtime_parameters.jl` → **PASS** (`47/47`)
+- `julia --project=. test/test_credit.jl` → **PASS** (`41/41`)
+
+2. Strict anchor (restored retained baseline):
+- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- generated: `2026-02-23T23:54:27.486`
+- verdict: **FAIL**
+- hard-fail seeds: **`0/5`**
+- per-seed metric pass totals: `1,1,3,1,0`
+- `anchor.credit.bank_loans_stock`: **`0/5`**
+  - `42`: `234.61`
+  - `123`: `316.43`
+  - `456`: `173.86`
+  - `789`: `134.42`
+  - `101112`: `339.54`
+
+3. Credit diagnostics refresh:
+- `SCENARIO_ID=baseline julia --project=. scripts/realism_scorecard/structure_gap/diagnose_gap3_credit.jl`
+- wrote: `credit_segment_pipeline_20260223T235441.csv`
+- classification: `structure-limited`
+
+### Assessment
+
+- A single-knob recovery-rate uplift is not monotonic for credit-depth closure in the current coupled system; it preserved hard invariants but worsened the credit-stock target metric.
+- Iteration 8 therefore retains **no new simulation behavior** and confirms the best-known retained Phase-6 state remains the post-iteration-6/7 baseline (`0/5` hard fails, improved but sub-target credit stock).

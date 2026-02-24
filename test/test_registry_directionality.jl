@@ -1,4 +1,4 @@
-# Directional sensitivity smoke tests for fiscal + labor registry slices.
+# Directional sensitivity smoke tests for registry slices.
 # Run with: julia --project=. test/test_registry_directionality.jl
 
 using Test
@@ -10,7 +10,7 @@ using .RegistrySensitivitySmoke
     @test RegistrySensitivitySmoke.DEFAULT_SEEDS == [42, 123, 456]
     @test length(RegistrySensitivitySmoke.DEFAULT_FISCAL_CASES) >= 4
     @test length(RegistrySensitivitySmoke.DEFAULT_LABOR_CASES) >= 4
-    @test length(RegistrySensitivitySmoke.DEFAULT_CREDIT_CASES) >= 3
+    @test length(RegistrySensitivitySmoke.DEFAULT_CREDIT_CASES) >= 5
     @test length(RegistrySensitivitySmoke.DEFAULT_HOUSING_CASES) >= 2
     @test length(RegistrySensitivitySmoke.DEFAULT_FIRM_CASES) >= 3
 
@@ -49,6 +49,10 @@ using .RegistrySensitivitySmoke
             "firm.startup_cash_total_firm_cash",
             report
         )
+        if label == "credit"
+            @test occursin("credit.working_capital_principal_multiplier_bank_loans", report)
+            @test occursin("credit.investment_principal_repayment_rate_total_firm_debt", report)
+        end
 
         for evaluation in result.evaluations
             @test evaluation.passed

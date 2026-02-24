@@ -178,7 +178,7 @@ function execute_investment!(
     # Request investment loan from commercial bank
     if financing.external > 0
         # Bank creates loan (increases bank assets & money supply)
-        actual_loan = make_loan!(cbank, financing.external)
+        actual_loan = make_segmented_loan!(cbank, financing.external, :investment)
         
         if actual_loan > 0
             f.investment_loan += actual_loan
@@ -226,7 +226,7 @@ Process monthly payments on investment loans.
 
 Investment loans have:
 - Monthly interest payments
-- Gradual principal amortization (1% of balance per month ≈ 12%/year, ~8-year maturity)
+- Gradual principal amortization (segment-specific parameter)
 """
 function process_investment_loan_payments!(
     cbank::CommercialBank, 
@@ -234,7 +234,7 @@ function process_investment_loan_payments!(
     params::InvestmentParams
 )
     monthly_rate = params.investment_loan_rate / 12
-    amortization_rate = 0.007  # 0.7% of principal per month ≈ 8.4%/year ≈ 12-year maturity
+    amortization_rate = clamp(params.investment_principal_repayment_rate, 0.0, 1.0)
     
     total_interest = 0.0
     total_principal = 0.0
@@ -254,14 +254,14 @@ function process_investment_loan_payments!(
             f.investment_loan -= principal_due
             
             # Bank receives payment
-            receive_loan_payment!(cbank, principal_due, interest_due)
+            receive_segmented_loan_payment!(cbank, principal_due, interest_due, :investment)
             
             total_interest += interest_due
             total_principal += principal_due
         elseif f.cash >= interest_due
             # Interest only (cash constrained)
             f.cash -= interest_due
-            receive_loan_payment!(cbank, 0.0, interest_due)
+            receive_segmented_loan_payment!(cbank, 0.0, interest_due, :investment)
             total_interest += interest_due
         else
             # Can't even pay interest - distressed

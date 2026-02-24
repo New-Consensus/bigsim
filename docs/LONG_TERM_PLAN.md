@@ -19,7 +19,7 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 | 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
 | 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Not Started |
 | 5 | Price-Output Transmission Stabilization | Resolve deflation and output under-scaling with stable nominal-demand transmission. | Very High | Partial - Closed With Known Residual (inflation/GDP 0/5, structure-limited) |
-| 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Not Started |
+| 6 | Credit Depth Structure Repair | Fix chronic credit-stock under-scaling with structurally plausible demand/supply channels. | Very High | Partial - Closed With Known Residual (credit stock 134-340B vs 430-600B target) |
 | 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Not Started |
 | 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Not Started |
 | 9 | Anchor Calibration Pass (Post-Structure) | Recalibrate 1986 anchors after structural repairs under strict seed policy. | High | Not Started |
@@ -124,7 +124,9 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Risks**: Fixes that only bypass checkpoint paths can mask state-compatibility defects; acceptance requires full command-level recovery, not scratch-only fallback.
 
-**Status**: Not Started
+**Status**: Partial - Closed With Known Residual (credit stock 134-340B vs 430-600B target)
+
+**Phase Learning (Closeout)**: Credit depth improved ~4x through structural supply-side repair (creditor priority, recovery path, segmented accounting), but residual gap (134-340B vs 430-600B target) is downstream of firm-population under-scaling and demand/output coupling, not addressable through credit-mechanism tuning alone. Parameter probes on recovery/repayment rates showed non-monotonic or debt-explosion-coupled responses, confirming structure-limited classification.
 
 ## Phase 5: Price-Output Transmission Stabilization
 

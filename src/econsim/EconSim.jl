@@ -147,11 +147,12 @@ export firm_net_worth, is_bankrupt
 
 # Export commercial bank functions
 export total_assets, total_liabilities, bank_equity, capital_ratio
-export required_reserves, excess_reserves, lending_capacity
-export accept_deposit!, withdraw_deposit!, make_loan!
-export receive_loan_payment!, write_off_loan!
+export required_reserves, excess_reserves, lending_capacity, lending_capacity_decomposition
+export accept_deposit!, withdraw_deposit!, make_loan!, make_segmented_loan!
+export receive_loan_payment!, receive_segmented_loan_payment!
+export write_off_loan!, write_off_segmented_loan!
 export pay_deposit_interest!, calculate_period_profit!
-export reset_period_accounting!, bank_statistics
+export reset_period_accounting!, reconcile_credit_segments!, bank_statistics
 
 # Export banking sector functions (Phase 10)
 export create_banks, initialize_banking_sector!

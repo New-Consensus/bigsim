@@ -428,6 +428,8 @@ Parameters for firm investment decisions.
 - `capital_productivity::Float64`: Output per unit of capital
 - `max_leverage::Float64`: Max debt/equity for investment loans
 - `internal_finance_rate::Float64`: Fraction of investment from retained earnings
+- `investment_loan_rate::Float64`: Annual rate on investment borrowing
+- `investment_principal_repayment_rate::Float64`: Monthly principal amortization on investment debt
 - `dividend_rate::Float64`: Fraction of profits paid as dividends
 """
 @kwdef struct InvestmentParams
@@ -440,6 +442,7 @@ Parameters for firm investment decisions.
     max_leverage::Float64 = 1.5             # Max debt/equity ratio (US avg ~1.0-2.0 for leveraged firms)
     internal_finance_rate::Float64 = 0.08   # 8% from retained earnings (firms prefer external, matching pecking order in practice)
     investment_loan_rate::Float64 = 0.05    # 5% annual on investment loans
+    investment_principal_repayment_rate::Float64 = 0.007  # 0.7%/month principal amortization (~8.4%/year, long-lived capex financing)
     dividend_rate::Float64 = 0.40           # 40% of profits as dividends (S&P 500 typical; recirculates profit to demand)
     capital_cost_base::Float64 = 2075.0     # Base cost of 1 unit of capital at productivity=1.0 (= base_wage, set during init)
 end
@@ -537,6 +540,9 @@ Parameters for firm debt and insolvency dynamics (Phase 8).
 ## Debt Service
 - `principal_repayment_rate::Float64`: Monthly principal repayment as fraction of debt (default: 0.01)
   At 1%/month, debt is fully repaid in ~8 years (with interest, longer).
+- `working_capital_principal_repayment_multiplier::Float64`: Segment multiplier for
+  working-capital principal amortization (default: 0.8). This allows shorter-horizon
+  revolving credit paydown to be tuned separately from investment debt amortization.
 - `base_interest_rate::Float64`: Base annual interest rate for new borrowing (default: 0.05)
   Individual firms may pay spreads above this based on risk.
 
@@ -560,7 +566,8 @@ This creates financial fragility: leveraged firms are first to fail in downturns
     max_debt_to_revenue::Float64 = 3.0        # Max debt = 3x annual revenue
 
     # Debt service
-    principal_repayment_rate::Float64 = 0.01  # 1%/month principal paydown (~12%/year)
+    principal_repayment_rate::Float64 = 0.01  # Baseline 1%/month principal paydown before segment multiplier
+    working_capital_principal_repayment_multiplier::Float64 = 1.0  # Effective WC paydown = base × multiplier (default keeps existing behavior)
     base_interest_rate::Float64 = 0.05        # 5% annual base rate
     distress_cash_retention::Float64 = 0.80   # Keep this fraction of cash during partial debt payment
 

@@ -203,6 +203,30 @@ stock_market:
             explicit_overrides = Dict("economy" => Dict("base_markup" => NaN)),
         )
 
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "investment" => Dict("investment_principal_repayment_rate" => 1.2),
+            ),
+        )
+
+        @test_throws ArgumentError resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "firm_debt" => Dict("working_capital_principal_repayment_multiplier" => -0.1),
+            ),
+        )
+
+        segmented_credit = resolve_runtime_parameter_set(
+            use_parameters_file = false,
+            explicit_overrides = Dict(
+                "investment" => Dict("investment_principal_repayment_rate" => 0.004),
+                "firm_debt" => Dict("working_capital_principal_repayment_multiplier" => 0.70),
+            ),
+        )
+        @test segmented_credit.step_kwargs.investment_params.investment_principal_repayment_rate == 0.004
+        @test segmented_credit.step_kwargs.firm_debt_params.working_capital_principal_repayment_multiplier == 0.70
+
         nested = resolve_runtime_parameter_set(
             use_parameters_file = false,
             explicit_overrides = Dict(

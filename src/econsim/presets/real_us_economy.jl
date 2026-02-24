@@ -140,9 +140,10 @@ function real_us_economy_params()
         firm_debt_params = FirmDebtParams(
             max_debt_to_revenue = 4.0,       # Higher base limit
             principal_repayment_rate = 0.008, # Slower paydown
+            working_capital_principal_repayment_multiplier = 1.00, # Keep baseline WC amortization; segment knob remains tunable for Phase 6 sweeps
             insolvency_months = 4            # More tolerance for distress
         ),
-        
+
         # Labor force participation (Phase 13)
         labor_force_params = LaborForceParams(),
         
