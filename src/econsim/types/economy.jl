@@ -318,11 +318,11 @@ Parameters controlling wage dynamics and labor market adjustment.
     base_wage::Float64 = 2075.0    # 1986 median monthly household income (matches EconomyParams)
     min_wage::Float64 = 559.45    # 1986 federal minimum wage ($3.35/hr × 167 hrs/mo)
     wage_adjustment_speed::Float64 = 0.02   # Moderate adjustment (reduced from 0.03 to prevent wage-price spiral at scale)
-    max_wage_increase::Float64 = 0.003      # Max 0.3% monthly = ~3.6% annual cap (sustainable with ~2% inflation + 1.5% productivity)
-    max_wage_decrease::Float64 = 0.005      # Max 0.5% monthly decline (asymmetric: wages stickier upward, cut faster when needed)
+    max_wage_increase::Float64 = 0.007      # Max 0.7% monthly = ~8.4% annual cap (captures 2021-2023 peak wage growth: BLS AHE 5.1%, ECI 6.1%, Atlanta Fed 6.7%, low-wage 7.5%)
+    max_wage_decrease::Float64 = 0.001      # Max 0.1% monthly decline (~1.2% annual); reflects rare actual wage cuts (2.5% of workers annually per Schmitt-Grohé & Uribe)
     downward_stickiness::Float64 = 0.5      # Downward rigidity (realistic)
-    reservation_premium::Float64 = 1.05
-    reservation_decay_rate::Float64 = 0.02
+    reservation_premium::Float64 = 1.10    # 10% above reference wage (anchors to prior wage per Krueger & Mueller 2016)
+    reservation_decay_rate::Float64 = 0.005  # 0.5% per month (~6%/year) — aligns with empirical 2.5-7% annual decline
 
     # COLA (cost-of-living adjustment) parameters
     target_cola_monthly::Float64 = 0.003         # 3.6%/year institutional wage floor (anchors inflation near 2%)
