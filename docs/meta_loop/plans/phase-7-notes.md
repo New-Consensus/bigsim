@@ -46,7 +46,7 @@ Command:
 
 Result:
 
-- Generated timestamp: `2026-02-24T00:03:56Z`
+- Generated timestamp: `2026-02-24T00:09:56Z`
 - Verdict: `FAIL`
 - Threshold metrics passing: `1/12`
 - Hard-fail seeds: `0/5`
@@ -98,3 +98,31 @@ This supports a structural redesign approach instead of additional scalar tuning
 ## Step-1 conclusion
 
 Phase 7 should prioritize composition-aware entry/exit structure (cohort/sector survival and replacement accounting), with explicit reconciliation and directionality/invariant expansion. This aligns with the long-term-plan dependency chain and with Phase 6 closeout learning that firm under-scaling is now the highest-leverage downstream blocker.
+
+## Iteration 1 Step-1 implementation (diagnostics only, no behavior change)
+
+Implemented observational scaffolding for monthly firm-composition churn:
+
+1. Added `FirmCompositionDiagnostics` state on `Economy` with:
+   - entry attempts / successful entries / exits by sector
+   - active composition before/after dynamics by sector
+   - age-bucket counts (0-12, 13-60, 61+) before/after/exits
+   - age-bucket survival and post-step active-share contribution
+2. Extended `run_firm_dynamics!` to populate this state each month.
+3. Extended `StepMetrics`/`collect_metrics` to expose diagnostics in history rows.
+4. Added `test/test_step.jl` consistency checks for diagnostics accounting.
+
+Behavioral policy/rules were not altered in this step: entry/exit decision logic remains unchanged.
+
+### Post-change strict anchor sanity check
+
+Command:
+
+`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+Result (`2026-02-24T00:21:25Z`):
+
+- Verdict: `FAIL` (unchanged)
+- Threshold metrics passing: `1/12` (unchanged)
+- Hard-fail seeds: `0/5` (unchanged; hard floor preserved)
+- `anchor.firm.establishment_count_proxy`: `0/5` pass fraction (unchanged, as expected for diagnostics-only step)

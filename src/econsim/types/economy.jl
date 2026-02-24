@@ -633,6 +633,80 @@ Parameters for housing sector dynamics.
     max_rent_decrease::Float64 = 0.005       # Max 2% rent decrease per month
 end
 
+"""
+    FirmCompositionDiagnostics
+
+Step-level diagnostics for Phase 7 firm-population composition churn.
+
+This is intentionally observational-only in Step 1. It records where entries
+and exits are occurring (sector and age cohorts) so Phase 7 can target
+composition gaps with explicit evidence instead of scalar tuning guesses.
+"""
+@kwdef mutable struct FirmCompositionDiagnostics
+    # Aggregate churn
+    active_firms_before::Int = 0
+    active_firms_after::Int = 0
+    firms_entered_total::Int = 0
+    firms_exited_total::Int = 0
+    net_firm_change::Int = 0
+    entry_attempts_total::Int = 0
+
+    # Sector entry attempts (creation attempts, not gate checks)
+    entry_attempts_private::Int = 0
+    entry_attempts_contractor::Int = 0
+    entry_attempts_nonprofit::Int = 0
+    entry_attempts_government::Int = 0
+    entry_attempts_religious::Int = 0
+    entry_attempts_self_employed::Int = 0
+
+    # Sector successful entries
+    entries_private::Int = 0
+    entries_contractor::Int = 0
+    entries_nonprofit::Int = 0
+    entries_government::Int = 0
+    entries_religious::Int = 0
+    entries_self_employed::Int = 0
+
+    # Sector exits
+    exits_private::Int = 0
+    exits_contractor::Int = 0
+    exits_nonprofit::Int = 0
+    exits_government::Int = 0
+    exits_religious::Int = 0
+    exits_self_employed::Int = 0
+
+    # Active composition by sector (before/after dynamics this month)
+    active_before_private::Int = 0
+    active_before_contractor::Int = 0
+    active_before_nonprofit::Int = 0
+    active_before_government::Int = 0
+    active_before_religious::Int = 0
+    active_before_self_employed::Int = 0
+    active_after_private::Int = 0
+    active_after_contractor::Int = 0
+    active_after_nonprofit::Int = 0
+    active_after_government::Int = 0
+    active_after_religious::Int = 0
+    active_after_self_employed::Int = 0
+
+    # Age-bucket composition and survival (months since firm creation)
+    age_bucket_before_0_12::Int = 0
+    age_bucket_before_13_60::Int = 0
+    age_bucket_before_61_plus::Int = 0
+    age_bucket_after_0_12::Int = 0
+    age_bucket_after_13_60::Int = 0
+    age_bucket_after_61_plus::Int = 0
+    age_bucket_exits_0_12::Int = 0
+    age_bucket_exits_13_60::Int = 0
+    age_bucket_exits_61_plus::Int = 0
+    age_bucket_survival_0_12::Float64 = 1.0
+    age_bucket_survival_13_60::Float64 = 1.0
+    age_bucket_survival_61_plus::Float64 = 1.0
+    age_bucket_share_after_0_12::Float64 = 0.0
+    age_bucket_share_after_13_60::Float64 = 0.0
+    age_bucket_share_after_61_plus::Float64 = 0.0
+end
+
 #==============================================================================#
 # Economy Container
 #==============================================================================#
@@ -682,6 +756,7 @@ the deflation death spiral that would otherwise occur.
     federal_reserve::FederalReserve = FederalReserve()  # Phase 11: Fed & Crisis Mechanics
     stimulus_state::StimulusState = StimulusState()     # Phase 12: Fiscal Stimulus
     govt_spending_flow::GovtSpendingFlow = GovtSpendingFlow()
+    firm_composition_diagnostics::FirmCompositionDiagnostics = FirmCompositionDiagnostics()
     baseline_avg_price::Float64 = 1.0   # Set during initialization; reference for demand price elasticity
     step::Int = 0
     

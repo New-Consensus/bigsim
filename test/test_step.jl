@@ -290,6 +290,39 @@ using .EconSim
         @test metrics.unemployment_rate >= 0
         @test metrics.unemployment_rate <= 1
     end
+
+    @testset "firm composition diagnostics are internally consistent" begin
+        rng = Random.MersenneTwister(42)
+        params = EconomyParams(n_households = 150, n_firms = 15)
+        economy = initialize_economy(params, rng)
+
+        # Diagnostics are runtime-populated by firm_dynamics; defaults should be zero.
+        baseline_metrics = collect_metrics(economy)
+        @test baseline_metrics.firm_churn_entries_total == 0
+        @test baseline_metrics.firm_churn_exits_total == 0
+        @test baseline_metrics.firm_churn_entry_attempts_total == 0
+
+        metrics = step!(economy, params; rng = rng)
+        active_is_active = count(f -> f.is_active, economy.firms)
+
+        @test metrics.firm_churn_active_after == active_is_active
+        @test metrics.firm_churn_net_change == metrics.firm_churn_entries_total - metrics.firm_churn_exits_total
+        @test metrics.firm_churn_entry_attempts_total >= metrics.firm_churn_entries_total
+
+        @test 0.0 <= metrics.firm_churn_age_survival_0_12 <= 1.0
+        @test 0.0 <= metrics.firm_churn_age_survival_13_60 <= 1.0
+        @test 0.0 <= metrics.firm_churn_age_survival_61_plus <= 1.0
+
+        if metrics.firm_churn_active_after > 0
+            @test isapprox(
+                metrics.firm_churn_age_share_after_0_12 +
+                metrics.firm_churn_age_share_after_13_60 +
+                metrics.firm_churn_age_share_after_61_plus,
+                1.0;
+                atol = 1e-9
+            )
+        end
+    end
     
     @testset "step increments economy.step" begin
         rng = Random.MersenneTwister(42)

@@ -3,6 +3,74 @@
 
 using Random
 
+@inline function _firm_age_bucket(age::Int)::Symbol
+    if age <= 12
+        return :bucket_0_12
+    elseif age <= 60
+        return :bucket_13_60
+    end
+    return :bucket_61_plus
+end
+
+function _count_firms_by_sector(firms::Vector{Firm}; active_only::Bool = false)
+    private = 0
+    contractor = 0
+    nonprofit = 0
+    government = 0
+    religious = 0
+    self_employed = 0
+    for f in firms
+        if active_only && !f.is_active
+            continue
+        end
+        if f.sector == :private
+            private += 1
+        elseif f.sector == :contractor
+            contractor += 1
+        elseif f.sector == :nonprofit
+            nonprofit += 1
+        elseif f.sector == :government
+            government += 1
+        elseif f.sector == :religious
+            religious += 1
+        elseif f.sector == :self_employed
+            self_employed += 1
+        end
+    end
+    return (
+        private = private,
+        contractor = contractor,
+        nonprofit = nonprofit,
+        government = government,
+        religious = religious,
+        self_employed = self_employed,
+    )
+end
+
+function _count_firms_by_age_bucket(firms::Vector{Firm}; active_only::Bool = false)
+    bucket_0_12 = 0
+    bucket_13_60 = 0
+    bucket_61_plus = 0
+    for f in firms
+        if active_only && !f.is_active
+            continue
+        end
+        bucket = _firm_age_bucket(f.age)
+        if bucket == :bucket_0_12
+            bucket_0_12 += 1
+        elseif bucket == :bucket_13_60
+            bucket_13_60 += 1
+        else
+            bucket_61_plus += 1
+        end
+    end
+    return (
+        bucket_0_12 = bucket_0_12,
+        bucket_13_60 = bucket_13_60,
+        bucket_61_plus = bucket_61_plus,
+    )
+end
+
 #==============================================================================#
 # Firm Exit (Bankruptcy)
 #==============================================================================#
@@ -285,7 +353,7 @@ end
 
 Process all firm bankruptcies this period.
 
-Returns the number of firms that exited.
+Returns exit totals with sector and age-bucket decomposition for diagnostics.
 """
 function process_firm_exits!(
     firms::Vector{Firm},
@@ -346,7 +414,13 @@ function process_firm_exits!(
         )
     end
     
-    return length(bankrupt_firms)
+    exits_by_sector = _count_firms_by_sector(bankrupt_firms)
+    exits_by_age_bucket = _count_firms_by_age_bucket(bankrupt_firms)
+    return (
+        n_exits = length(bankrupt_firms),
+        exits_by_sector = exits_by_sector,
+        exits_by_age_bucket = exits_by_age_bucket,
+    )
 end
 
 #==============================================================================#
@@ -600,7 +674,7 @@ end
 
 Process potential firm entry this period.
 
-Returns (new_firms_created, emergency_spending_used).
+Returns creation counts plus composition diagnostics for entry attempts/successes.
 """
 function process_firm_entry!(
     firms::Vector{Firm},
@@ -643,12 +717,41 @@ function process_firm_entry!(
         crowding_factor = max(0.0, 1.0 - excess_ratio^2)
         max_new_firms = max(0, round(Int, max_new_firms * crowding_factor))
         if max_new_firms == 0
-            return (new_firms = 0, emergency_spending = 0.0)
+            return (
+                new_firms = 0,
+                emergency_spending = 0.0,
+                entry_attempts_total = 0,
+                entry_attempts_private = 0,
+                entry_attempts_contractor = 0,
+                entry_attempts_nonprofit = 0,
+                entry_attempts_government = 0,
+                entry_attempts_religious = 0,
+                entry_attempts_self_employed = 0,
+                entries_private = 0,
+                entries_contractor = 0,
+                entries_nonprofit = 0,
+                entries_government = 0,
+                entries_religious = 0,
+                entries_self_employed = 0,
+            )
         end
     end
     
     new_firms_created = 0
     emergency_spending = 0.0
+    entry_attempts_total = 0
+    entry_attempts_private = 0
+    entry_attempts_contractor = 0
+    entry_attempts_nonprofit = 0
+    entry_attempts_government = 0
+    entry_attempts_religious = 0
+    entry_attempts_self_employed = 0
+    entries_private = 0
+    entries_contractor = 0
+    entries_nonprofit = 0
+    entries_government = 0
+    entries_religious = 0
+    entries_self_employed = 0
     
     # === Phase 5: Sector-aware firm entry ===
     # Only :private and :self_employed enter through normal dynamics
@@ -679,6 +782,13 @@ function process_firm_entry!(
                 if rand(rng) < 0.10  # 10% chance of contractor entry
                     entry_sector = :contractor
                 end
+
+                entry_attempts_total += 1
+                if entry_sector == :private
+                    entry_attempts_private += 1
+                elseif entry_sector == :contractor
+                    entry_attempts_contractor += 1
+                end
                 
                 new_firm = create_new_firm(
                     firms, cbank, params, econ_params;
@@ -687,6 +797,11 @@ function process_firm_entry!(
                 )
                 push!(firms, new_firm)
                 new_firms_created += 1
+                if entry_sector == :private
+                    entries_private += 1
+                elseif entry_sector == :contractor
+                    entries_contractor += 1
+                end
                 
                 if financing_type == :emergency
                     emergency_spending += params.startup_cash * 2.0
@@ -714,6 +829,8 @@ function process_firm_entry!(
         n_new_se = min(n_new_se, max_self_employed - active_self_employed)  # Don't exceed cap
         
         for _ in 1:n_new_se
+            entry_attempts_total += 1
+            entry_attempts_self_employed += 1
             if rand(rng) < 0.60  # 60% success rate for self-employment
                 se_firm = create_new_firm(
                     firms, cbank, params, econ_params;
@@ -722,11 +839,28 @@ function process_firm_entry!(
                 )
                 push!(firms, se_firm)
                 new_firms_created += 1
+                entries_self_employed += 1
             end
         end
     end
     
-    return (new_firms = new_firms_created, emergency_spending = emergency_spending)
+    return (
+        new_firms = new_firms_created,
+        emergency_spending = emergency_spending,
+        entry_attempts_total = entry_attempts_total,
+        entry_attempts_private = entry_attempts_private,
+        entry_attempts_contractor = entry_attempts_contractor,
+        entry_attempts_nonprofit = entry_attempts_nonprofit,
+        entry_attempts_government = entry_attempts_government,
+        entry_attempts_religious = entry_attempts_religious,
+        entry_attempts_self_employed = entry_attempts_self_employed,
+        entries_private = entries_private,
+        entries_contractor = entries_contractor,
+        entries_nonprofit = entries_nonprofit,
+        entries_government = entries_government,
+        entries_religious = entries_religious,
+        entries_self_employed = entries_self_employed,
+    )
 end
 
 #==============================================================================#
@@ -764,8 +898,12 @@ function run_firm_dynamics!(
     central_bank = economy.bank
     govt = economy.government
     
+    active_before_sector = _count_firms_by_sector(firms; active_only = true)
+    active_before_age = _count_firms_by_age_bucket(firms; active_only = true)
+    active_before_total = count(f -> f.is_active, firms)
+
     # Step 1: Process exits
-    n_exits = process_firm_exits!(
+    exit_result = process_firm_exits!(
         firms,
         households,
         cbank,
@@ -775,6 +913,7 @@ function run_firm_dynamics!(
         firm_default_recovery_rate = firm_default_recovery_rate,
         rng = rng,
     )
+    n_exits = exit_result.n_exits
     
     # Step 2: Process entries
     # Calculate debt ratio for emergency lending decisions
@@ -807,6 +946,75 @@ function run_firm_dynamics!(
     
     # Calculate final statistics
     final_active_count = count(f -> f.is_active, firms)
+    active_after_sector = _count_firms_by_sector(firms; active_only = true)
+    active_after_age = _count_firms_by_age_bucket(firms; active_only = true)
+
+    # Phase 7 Step 1 diagnostics only: capture composition churn with no behavior change.
+    exits_by_sector = exit_result.exits_by_sector
+    exits_by_age = exit_result.exits_by_age_bucket
+    diag = economy.firm_composition_diagnostics
+    diag.active_firms_before = active_before_total
+    diag.active_firms_after = final_active_count
+    diag.firms_entered_total = n_entries
+    diag.firms_exited_total = n_exits
+    diag.net_firm_change = n_entries - n_exits
+    diag.entry_attempts_total = entry_result.entry_attempts_total
+
+    diag.entry_attempts_private = entry_result.entry_attempts_private
+    diag.entry_attempts_contractor = entry_result.entry_attempts_contractor
+    diag.entry_attempts_nonprofit = entry_result.entry_attempts_nonprofit
+    diag.entry_attempts_government = entry_result.entry_attempts_government
+    diag.entry_attempts_religious = entry_result.entry_attempts_religious
+    diag.entry_attempts_self_employed = entry_result.entry_attempts_self_employed
+
+    diag.entries_private = entry_result.entries_private
+    diag.entries_contractor = entry_result.entries_contractor
+    diag.entries_nonprofit = entry_result.entries_nonprofit
+    diag.entries_government = entry_result.entries_government
+    diag.entries_religious = entry_result.entries_religious
+    diag.entries_self_employed = entry_result.entries_self_employed
+
+    diag.exits_private = exits_by_sector.private
+    diag.exits_contractor = exits_by_sector.contractor
+    diag.exits_nonprofit = exits_by_sector.nonprofit
+    diag.exits_government = exits_by_sector.government
+    diag.exits_religious = exits_by_sector.religious
+    diag.exits_self_employed = exits_by_sector.self_employed
+
+    diag.active_before_private = active_before_sector.private
+    diag.active_before_contractor = active_before_sector.contractor
+    diag.active_before_nonprofit = active_before_sector.nonprofit
+    diag.active_before_government = active_before_sector.government
+    diag.active_before_religious = active_before_sector.religious
+    diag.active_before_self_employed = active_before_sector.self_employed
+    diag.active_after_private = active_after_sector.private
+    diag.active_after_contractor = active_after_sector.contractor
+    diag.active_after_nonprofit = active_after_sector.nonprofit
+    diag.active_after_government = active_after_sector.government
+    diag.active_after_religious = active_after_sector.religious
+    diag.active_after_self_employed = active_after_sector.self_employed
+
+    diag.age_bucket_before_0_12 = active_before_age.bucket_0_12
+    diag.age_bucket_before_13_60 = active_before_age.bucket_13_60
+    diag.age_bucket_before_61_plus = active_before_age.bucket_61_plus
+    diag.age_bucket_after_0_12 = active_after_age.bucket_0_12
+    diag.age_bucket_after_13_60 = active_after_age.bucket_13_60
+    diag.age_bucket_after_61_plus = active_after_age.bucket_61_plus
+    diag.age_bucket_exits_0_12 = exits_by_age.bucket_0_12
+    diag.age_bucket_exits_13_60 = exits_by_age.bucket_13_60
+    diag.age_bucket_exits_61_plus = exits_by_age.bucket_61_plus
+
+    before_0_12 = max(diag.age_bucket_before_0_12, 0)
+    before_13_60 = max(diag.age_bucket_before_13_60, 0)
+    before_61_plus = max(diag.age_bucket_before_61_plus, 0)
+    diag.age_bucket_survival_0_12 = before_0_12 > 0 ? clamp((before_0_12 - diag.age_bucket_exits_0_12) / before_0_12, 0.0, 1.0) : 1.0
+    diag.age_bucket_survival_13_60 = before_13_60 > 0 ? clamp((before_13_60 - diag.age_bucket_exits_13_60) / before_13_60, 0.0, 1.0) : 1.0
+    diag.age_bucket_survival_61_plus = before_61_plus > 0 ? clamp((before_61_plus - diag.age_bucket_exits_61_plus) / before_61_plus, 0.0, 1.0) : 1.0
+
+    denom_after = max(final_active_count, 1)
+    diag.age_bucket_share_after_0_12 = diag.age_bucket_after_0_12 / denom_after
+    diag.age_bucket_share_after_13_60 = diag.age_bucket_after_13_60 / denom_after
+    diag.age_bucket_share_after_61_plus = diag.age_bucket_after_61_plus / denom_after
     
     return (
         firms_exited = n_exits,
