@@ -1,6 +1,6 @@
 # CrashLab Parameter Reference
 
-> **Generated**: 2026-02-23 20:27:50
+> **Generated**: 2026-02-24 00:00:30
 > **Source of truth**: Julia defaults in `src/econsim/types/*.jl`
 > **Generator**: `scripts/generate_parameter_reference.jl`
 

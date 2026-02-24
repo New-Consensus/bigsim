@@ -1,0 +1,1880 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c8ddc-0f94-7920-955e-e86f1edd4702
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\nContinue your current work on Phase 9. Pick up where you left off — review your plan and notes, then proceed to the next step.
+
+## Iteration Context\n\n- Phase: 9
+- Inner iteration: 4 of 8
+- Outer iteration: 20
+
+## Your Phase Plan
+
+# Phase 9: Anchor Calibration Pass (Post-Structure) — Implementation Plan
+
+## Current State Analysis
+
+- Fresh strict anchor baseline is `FAIL` with `0/12` threshold-passing anchor metrics and `0/5` hard-fail seeds.
+- Strong universal misses remain: deflation, labor mismatch (U3/LFPR), GDP under/over-scaling by seed, homeownership overshoot, and firm-count overshoot.
+- Seed `789` appears as a separate regime in the latest anchor artifact (near-zero U3, high LFPR, high GDP, low debt/GDP), but reproducibility diagnostics show same-seed outcomes can drift unless global RNG is explicitly reset.
+- Root-cause candidate is confirmed in simulator code: `src/econsim/dynamics/firm_dynamics.jl` uses `rand()` (global RNG) inside `create_new_firm`, bypassing simulation-threaded RNG.
+- Therefore, Phase 9 must treat deterministic seed behavior as a prerequisite for trustworthy multi-seed calibration retention.
+
+## Approach
+
+1. Stabilize reproducibility first:
+- Remove RNG leakage so `(params, seed)` implies deterministic outcomes independent of ambient global RNG state.
+
+2. Re-baseline after determinism fix:
+- Re-run strict anchor gate and compare seed spread before/after.
+- Reclassify seed `789` divergence as structural only if it persists under deterministic runs.
+
+3. Perform bounded, multi-seed-safe calibration passes:
+- Tune only inputs/policies/rules (no macro forcing).
+- Prioritize high-signal misses shared by majority seeds.
+- Protect wage stability (closest metric) and avoid introducing hard-fail regressions.
+
+4. Retain changes only with strict evidence:
+- After each retained change, re-run full anchor gate + required validation command set.
+- Keep changes that improve majority-seed directionality without creating new hard fails.
+
+## Steps
+
+1. Determinism guardrail fix
+- Replace global RNG calls in simulation hot paths with passed `rng`.
+- Add a regression test proving same-seed reproducibility across repeated runs without global reseeding.
+- Expected outcome: identical anchor-observed values for repeated same-seed runs.
+
+2. Re-run baseline and quantify seed dispersion
+- Run `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`.
+- Compare seed-level anchor vectors and variance against pre-fix baseline.
+- Expected outcome: seed batch remains deterministic; seed `789` status is reproducible.
+
+3. Calibration pass A: labor + participation corridor
+- Apply minimal bounded updates to labor-force transition parameters and/or hiring throughput controls that reduce U3 overshoot in 4/5 seeds without pushing seed `789` deeper into ultra-low U3.
+- Expected outcome: improved `anchor.labor.unemployment_u3` and `anchor.labor.participation` pass fractions.
+
+4. Calibration pass B: nominal-demand/price stabilization
+- Apply minimal bounded updates in pricing/demand-pressure controls to reduce chronic deflation while preserving wage stability.
+- Expected outcome: inflation moves toward anchor band without new hard-fail conditions.
+
+5. Calibration pass C: GDP/debt denominator balance
+- Tune levers that lift nominal/real GDP in under-scaled seeds while avoiding debt/GDP collapse in outlier seeds.
+- Expected outcome: narrower cross-seed GDP spread and improved debt/GDP pass fraction.
+
+6. Calibration pass D: housing + firm-count overshoot controls
+- Tune bounded housing and firm-dynamics levers to reduce universal overshoot on homeownership and establishment count.
+- Expected outcome: improved directionality on `anchor.housing.homeownership_rate` and `anchor.firm.establishment_count_proxy`.
+
+7. Final validation and retention package
+- Run required command set plus strict anchor gate after each retained change set:
+  1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  2. `julia --project=. test/test_runtime_parameters.jl`
+  3. `julia --project=. test/test_baseline_regression.jl`
+  4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Expected outcome: best retained configuration improves majority-seed anchor fit with no hard-invariant violations.
+
+## Risk Assessment
+
+- Determinism-fix risk: changing RNG plumbing could alter baseline trajectory levels.
+- Coupled dynamics risk: labor/price/GDP/debt levers can improve one domain while regressing others.
+- Overfitting risk: tuning to reduce one outlier can worsen majority seeds.
+- Throughput risk: full-scale strict runs are expensive; retention decisions require disciplined batching.
+
+## Validation Criteria
+
+- Reproducibility criterion:
+  - repeated `(params, seed)` runs produce identical anchor-window metrics without calling `Random.seed!` externally.
+
+- Anchor-gate criteria:
+  - strict evaluator runs cleanly (`strict_errors = 0`), hard-fail seeds remain `0/5`, and pass fractions improve versus current baseline.
+
+- Invariant criteria:
+  - hard invariants 9-12 remain pass (no money/labor/goods/flow-of-funds regressions).
+
+- Retention criteria:
+  - retained changes improve majority seeds and do not create new hard-fail conditions or severe regressions in wages.
+
+## Estimated Iterations
+
+- Expected inner-loop iterations for Phase 9: `5-8`
+- Iteration 1 target: determinism fix + re-baseline.
+
+
+## Your Phase Notes
+
+# Phase 9 Notes — Anchor Calibration Pass (Post-Structure)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 1
+
+## Step 1 Evidence (No simulation logic changes)
+
+### Mandatory context reviewed
+
+1. `AGENTS.md`
+2. `docs/LONG_TERM_PLAN.md` (Phase 9 goal/scope/success criteria)
+3. `CLAUDE.md`
+4. `docs/realism_scorecard/data/seed_batch_policy.yaml`
+5. `docs/realism_scorecard/data/anchor_metrics.yaml`
+6. `scripts/realism_scorecard/evaluate_anchor_gate.jl`
+7. `config/parameters.yaml`
+8. `src/econsim/types/economy.jl` (major calibration parameter surfaces)
+9. `src/econsim/initialize.jl` (initial condition/randomized composition)
+10. `src/econsim/step.jl` and `src/econsim/step_phases.jl` (labor/fiscal/goods/credit interactions)
+11. `src/econsim/markets/labor_market.jl` and `src/econsim/markets/job_search.jl`
+12. `src/econsim/dynamics/firm_dynamics.jl`
+13. `test/test_baseline_regression.jl`
+14. `test/test_runtime_parameters.jl`
+15. `test/test_scorecard_snapshot_contract.jl`
+16. `test/test_registry_directionality.jl`
+17. `docs/meta_loop/plans/phase-8-notes.md` (latest cross-seed context)
+
+### Fresh baseline anchor gate (strict)
+
+Command:
+
+`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+Result (`generated_at=2026-02-24T03:37:27.276`):
+
+- Verdict: `FAIL`
+- Threshold metrics passing: `0/12`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Hard-fail seeds: `0/5`
+- Strict errors: `0`
+
+Metric pass fractions:
+
+- `anchor.credit.bank_loans_stock`: `1/5` (0.20)
+- `anchor.housing.price_to_income_proxy`: `1/5` (0.20)
+- All other anchor metrics: `0/5`
+
+### Seed 789 divergence check against this baseline artifact
+
+From `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json` (same run above):
+
+- `seed=789` shows outlier 1986 anchor values:
+  - `anchor.labor.unemployment_u3 = 0.4255%`
+  - `anchor.labor.participation = 79.7233%`
+  - `anchor.output.real_gdp_level = 17112.2630`
+  - `anchor.output.nominal_gdp_level = 8251.6981`
+  - `anchor.fiscal.debt_to_gdp = 0.1067`
+- Other seeds cluster in a different regime:
+  - U3 roughly `8.25..12.22%`
+  - LFPR roughly `60.05..61.30%`
+  - Nominal GDP roughly `3340..3621`
+  - Debt/GDP roughly `0.701..1.004`
+
+### Priority diagnosis: seed-divergence mechanism
+
+I ran controlled reproducibility probes with identical `runtime.params` and same `seed` value.
+
+Observed:
+
+- With only `seed=...` passed into `run_simulation_with_economy`, repeated runs for same seed are not stable.
+- With both `Random.seed!(seed)` and `seed=...`, repeated runs are stable and exactly reproducible.
+
+Concrete evidence:
+
+- `seed=789`
+  - no global reseed: `u3_1986 = 11.193`, then `10.611` (different)
+  - with `Random.seed!(789)`: `u3_1986 = 0.425`, then `0.425` (identical)
+- `seed=42`
+  - no global reseed: `u3_1986 = 7.977`, then `10.050` (different)
+  - with `Random.seed!(42)`: `u3_1986 = 11.801`, then `11.801` (identical)
+
+Code-path cause identified:
+
+- `src/econsim/dynamics/firm_dynamics.jl` contains a global RNG draw in `create_new_firm`:
+  - `productivity = avg_productivity * (0.9 + 0.2 * rand())`
+- This bypasses the threaded simulation RNG and makes seed outcomes depend on ambient global RNG state.
+
+Implication for Phase 9:
+
+- The seed-789 outlier is not purely a structural economic bifurcation signal.
+- A material component is reproducibility drift from RNG hygiene: cross-seed variance is currently confounded by global RNG leakage.
+- Calibration tuning before fixing this would be low-confidence and may retain settings optimized to RNG artifacts.
+
+### Calibration-lever surface inventory (high relevance)
+
+Primary levers found in `src/econsim/types/economy.jl` + `config/parameters.yaml`:
+
+1. Labor state dynamics:
+- `LaborForceParams`: discouraged/caregiver transitions + feasibility feedback bands
+
+2. Wage and price transmission:
+- `WageParams`: adjustment speeds/COLA controls
+- `PricingParams`: target markup, markup adjustment/reversion, weak-demand damping
+
+3. Firm population/churn:
+- `FirmDynamicsParams`: `entry_rate`, `exit_loss_months`, entry credit thresholds, composition-aware relief
+
+4. Credit depth:
+- `CreditParams` and `FirmDebtParams`
+
+5. Fiscal-labor coupling:
+- `FiscalLaborStabilizerParams` and transfer parameters (`TransferParams`)
+
+6. Housing calibration:
+- `HousingMarketParams` and active YAML override (`housing_market.base_appreciation: 0.0495`)
+
+Current YAML overrides in `config/parameters.yaml`:
+
+- labor force:
+  - `employed_to_caregiver: 0.0002`
+  - `caregiver_to_unemployed: 0.03`
+- transfer:
+  - `eitc_max_benefit_rate: 0.13`
+  - `snap_max_benefit: 0.065`
+  - `snap_recession_multiplier: 0.10`
+  - `medicaid_consumption_boost: 0.04`
+- housing:
+  - `housing_market.base_appreciation: 0.0495`
+
+### Related test coverage status (read)
+
+- `test/test_runtime_parameters.jl`: merge precedence + override validation for parameter surfaces.
+- `test/test_baseline_regression.jl`: Year-1 anchor closeness and Year-40 stability checks.
+- `test/test_registry_directionality.jl`: directional-sensitivity contracts for fiscal/labor/credit/housing/firm slices.
+- `test/test_scorecard_snapshot_contract.jl`: hard-invariant surface contract presence.
+
+### Step 1 conclusion
+
+Phase 9 should begin with deterministic-seed hygiene repair (RNG leak closure) before any anchor tuning retention decisions.
+Without this, the multi-seed retention discipline is weakened because observed differences can arise from global RNG state contamination rather than parameter/rule changes.
+
+## Iteration 1 Implementation and Validation
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 1
+
+### 1) Determinism fix retained (pre-calibration prerequisite)
+
+Implemented RNG-plumbing fix in firm entry path:
+
+- File: `src/econsim/dynamics/firm_dynamics.jl`
+- Change:
+  - `create_new_firm(...; rng::AbstractRNG = Random.default_rng())`
+  - replaced global `rand()` with `rand(rng)` for new-firm productivity draw
+  - threaded `rng` through `create_new_firm` call sites in `process_firm_entry!`
+
+Rationale:
+
+- Removes ambient global RNG dependence from seeded simulation trajectories.
+- Ensures multi-seed calibration comparisons are attributable to model/settings, not hidden RNG state.
+
+### 2) Added regression coverage
+
+- New file: `test/test_seed_reproducibility.jl`
+- Test behavior:
+  - Builds runtime with forced entry activity (`firm_dynamics.entry_rate/min_entry_credit/min_unemployment_for_entry` overrides)
+  - Runs same `(params, seed)` twice without global reseed and asserts identical signatures across labor + firm-stock fields
+  - Verifies different seed gives different signature
+
+Result:
+
+- `julia --project=. test/test_seed_reproducibility.jl` → **PASS** (`2/2`)
+
+### 3) Required validation command outcomes (post-change)
+
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **PASS (execution)**
+- Year-40 still macro-misaligned (high unemployment, debt instability), consistent with current Phase 9 work state.
+
+2. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`47/47`)
+
+3. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (known low-U3 stability miss remains):
+  - `final.unemployment_rate_u3 = 0.010999 < 0.02`
+  - `trailing_avg_unemp_u3 = 0.011559 < 0.02`
+
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- **PASS** (`Parameter reference is up to date`)
+
+5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- **PASS (execution) / FAIL (gate verdict)**
+- Generated: `2026-02-24T03:52:07.565`
+- Verdict: `FAIL`
+- Threshold metrics passing: `0/12`
+- Hard-fail seeds: `1/5` (`seed 42`, `debt_explosion`)
+- Strict errors: `0`
+
+### 4) Seed-789 investigation status after determinism fix
+
+Post-fix strict anchor run no longer shows `seed 789` as the extreme low-U3/high-LFPR outlier seen in pre-fix artifact.
+Current per-seed U3/LFPR/debt values are now:
+
+- `42`: U3 `13.754`, LFPR `64.712`, debt/GDP `0.919` (hard-fail debt_explosion)
+- `123`: U3 `1.887`, LFPR `76.627`, debt/GDP `0.176`
+- `456`: U3 `2.305`, LFPR `68.511`, debt/GDP `0.439`
+- `789`: U3 `7.458`, LFPR `60.935`, debt/GDP `0.611`
+- `101112`: U3 `13.001`, LFPR `52.152`, debt/GDP `1.209`
+
+Interpretation:
+
+- The original seed-789 trajectory anomaly was materially confounded by RNG leakage.
+- After fixing RNG hygiene, cross-seed variance remains high, but the dominant outlier identity and shape changed.
+- Next retained work should be calibration only after this deterministic baseline is accepted as the new reference.
+
+## Iteration 2 Calibration Attempts (No Retained Calibration Change)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 2
+
+### Attempt A (reverted): labor-force feasibility corridor overrides in YAML
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `labor_force.feasible_u3_ceiling: 0.09`
+- `labor_force.feasible_lfpr_floor: 0.58`
+- `labor_force.feasible_lfpr_ceiling: 0.73`
+- `labor_force.feasibility_feedback_gain: 10.0`
+- `labor_force.caregiver_to_unemployed: 0.026` (from `0.03`)
+
+Strict anchor result (`generated_at=2026-02-24T03:56:34.625`):
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (moved to `seed=123`, `debt_explosion`)
+- Critical pass fractions regressed:
+  - `anchor.labor.unemployment_u3`: `0/5` (was `1/5`)
+  - `anchor.labor.participation`: `0/5` (was `1/5`)
+- Labor values shifted to an unstable mixed regime (both low and high U3 misses persisted, participation still failed universally).
+
+Decision: **Reverted** these YAML changes immediately (not retained).
+
+### Attempt B (reverted): labor-market throughput + separation corridor code tweak
+
+Edited `src/econsim/markets/labor_market.jl` temporarily to:
+
+- Increase high-unemployment hiring cap throughput.
+- Tighten very-low-unemployment hiring caps.
+- Make natural separation mildly state-dependent (`u3<5%` raise churn, `u3>9%` lower churn).
+
+Strict anchor result (`generated_at=2026-02-24T04:00:12`):
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+- Critical pass fractions regressed to:
+  - `anchor.labor.unemployment_u3`: `0/5`
+  - `anchor.labor.participation`: `0/5`
+- Per-seed U3 moved broadly upward (`~9.7%..15.4%`), overshooting all seeds.
+
+Decision: **Reverted** all labor_market edits (not retained).
+
+### Re-baseline confirmation after reverts
+
+Re-ran strict anchor on reverted code (`generated_at=2026-02-24T04:03:00Z`):
+
+- Returned to deterministic baseline shape from Iteration 1:
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+  - Per-seed U3/LFPR restored:
+    - `42`: U3 `13.7541`, LFPR `64.7121` (hard fail)
+    - `123`: U3 `1.8872`, LFPR `76.6267`
+    - `456`: U3 `2.3054`, LFPR `68.5108`
+    - `789`: U3 `7.4576`, LFPR `60.9350`
+    - `101112`: U3 `13.0015`, LFPR `52.1525`
+
+### Iteration 2 conclusion
+
+- Iteration objective (Calibration Pass A progression) executed with two bounded experiments.
+- Neither experiment met retention criteria (majority-seed improvement without new hard-fail regressions).
+- No new calibration logic retained in simulator code from Iteration 2.
+
+## Iteration 3 Calibration Attempt (Pass B: Nominal-Demand/Price Stabilization)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 3
+
+### Attempt C (reverted): weak-demand markdown damping via pricing YAML overrides
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `pricing.price_adjustment_speed_down: 0.18` (from `0.25`)
+- `pricing.weak_demand_markup_downshift_floor: 0.35` (from `0.55`)
+- `pricing.weak_demand_price_cut_floor: 0.30` (from `0.50`)
+
+Rationale:
+
+- Reduce chronic deflation by damping markdown and downward repricing pathways under weak demand.
+- Keep intervention bounded to parameter overrides only (no structural code changes).
+
+Strict anchor result after attempt (`verdict=FAIL`, artifact overwritten during run):
+
+- Hard-fail seeds improved short-run (`0/5`, previously `1/5`), but critical labor metrics collapsed:
+  - `anchor.labor.unemployment_u3`: `0/5` (from `1/5`)
+  - `anchor.labor.participation`: `0/5` (from `1/5`)
+  - `anchor.fiscal.debt_to_gdp`: `0/5` (from `1/5`)
+- Inflation remained out of band (`anchor.prices.inflation_yoy: 0/5`) despite less severe deflation.
+- Seed-level behavior shifted into an unrealistic near-full-employment regime for 4/5 seeds:
+  - `42`: U3 `1.0646`, LFPR `76.9771`, inflation `-1.9705`, debt/GDP `0.1146`
+  - `123`: U3 `0.1984`, LFPR `80.0046`, inflation `-2.8040`, debt/GDP `0.1735`
+  - `456`: U3 `0.0250`, LFPR `80.0050`, inflation `-1.8713`, debt/GDP `0.2306`
+  - `789`: U3 `0.0000`, LFPR `80.0046`, inflation `-1.5428`, debt/GDP `0.1473`
+  - `101112`: U3 `6.2195`, LFPR `60.2363`, inflation `-3.2299`, debt/GDP `0.5657`
+
+Decision: **Reverted** all pricing overrides (not retained).
+
+### Re-baseline confirmation after revert
+
+Re-ran strict anchor immediately after revert (current artifact):
+
+- Returned to deterministic baseline shape from Iteration 1/2:
+  - Verdict: `FAIL`
+  - Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+  - `anchor.prices.inflation_yoy`: `0/5`
+- Per-seed U3/LFPR/debt restored exactly:
+  - `42`: `13.7541`, `64.7121`, `0.9185` (hard fail)
+  - `123`: `1.8872`, `76.6267`, `0.1762`
+  - `456`: `2.3054`, `68.5108`, `0.4394`
+  - `789`: `7.4576`, `60.9350`, `0.6106`
+  - `101112`: `13.0015`, `52.1525`, `1.2089`
+
+### Iteration 3 conclusion
+
+- One bounded Pass-B pricing experiment was executed and rejected.
+- No calibration parameter change was retained.
+- Deterministic baseline remains stable and reproducible; next step should target a narrower nominal-demand lever with explicit labor-guard constraints.
+
+### Attempt D (reverted): wage COLA uplift with tighter margin gate
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `wage.target_cola_monthly: 0.0036` (from `0.0030`)
+- `wage.cola_margin_threshold: 0.12` (from `0.10`)
+
+Rationale:
+
+- Alternative Pass-B lever: increase institutional nominal wage floor modestly while tightening profitability gate, aiming to lift inflation without direct demand-force or pricing-floor changes.
+
+Strict anchor result after attempt (`verdict=FAIL`, artifact overwritten during run):
+
+- Hard-fail seeds: `0/5` (improved from baseline `1/5`)
+- But critical labor metrics regressed:
+  - `anchor.labor.unemployment_u3`: `0/5` (from `1/5`)
+  - `anchor.labor.participation`: `0/5` (from `1/5`)
+  - `anchor.fiscal.debt_to_gdp`: `1/5` (unchanged)
+- Inflation remained out of range (`anchor.prices.inflation_yoy: 0/5`) and stayed deflationary.
+- Seed-level regime became unstable/mixed and non-retainable:
+  - `42`: inflation `-4.3345`, U3 `9.7316`, LFPR `53.7383`, debt/GDP `1.4492`
+  - `123`: inflation `-2.9320`, U3 `3.2804`, LFPR `73.8042`, debt/GDP `0.2479`
+  - `456`: inflation `-3.8691`, U3 `5.9171`, LFPR `59.0412`, debt/GDP `0.4799`
+  - `789`: inflation `-4.4480`, U3 `10.5374`, LFPR `60.3187`, debt/GDP `0.8798`
+  - `101112`: inflation `-3.4869`, U3 `1.5242`, LFPR `75.0029`, debt/GDP `0.1522`
+
+Decision: **Reverted** all COLA overrides (not retained).
+
+### Final re-baseline confirmation after Iteration 3 reverts
+
+Re-ran strict anchor after removing all Iteration 3 temporary YAML overrides.
+Current artifact matches deterministic baseline exactly:
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+- Critical pass fractions:
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Inflation pass fraction remains `0/5`
+- Per-seed U3/LFPR/debt restored to baseline values:
+  - `42`: `13.7541`, `64.7121`, `0.9185` (hard fail)
+  - `123`: `1.8872`, `76.6267`, `0.1762`
+  - `456`: `2.3054`, `68.5108`, `0.4394`
+  - `789`: `7.4576`, `60.9350`, `0.6106`
+  - `101112`: `13.0015`, `52.1525`, `1.2089`
+
+### Iteration 3 final status
+
+- Executed two bounded Pass-B experiments (pricing damping, then COLA uplift).
+- Both failed retention criteria due to critical labor-regime regressions.
+- No calibration parameter changes retained in simulator/runtime config.
+
+
+mcp startup: no servers
+
+thinking
+**Preparing for iteration 4 work**
+codex
+Continuing Phase 9 from the existing plan and notes. I’ll first verify current repo state and baseline artifacts, then run the next bounded calibration step with strict anchor validation and retain only if it improves majority-seed directionality without hard-invariant regressions.
+exec
+/bin/zsh -lc 'rg -n "pricing:|wage:|labor_force:|firm_dynamics:|housing_market:" config/parameters.yaml' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "ls -1 docs/meta_loop/plans | rg 'phase-9-(plan|notes)\\.md'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-sim succeeded in 50ms:
+phase-9-notes.md
+phase-9-plan.md
+ succeeded in 50ms:
+12:labor_force:
+22:housing_market:
+ succeeded in 53ms:
+ M docs/meta_loop/logs/inner-019-001.log.stderr
+ M docs/meta_loop/state/current-state.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/dynamics/firm_dynamics.jl
+?? docs/meta_loop/logs/inner-019-002.log.stderr
+?? docs/meta_loop/logs/inner-020-001.log.stderr
+?? docs/meta_loop/logs/inner-020-002.log.stderr
+?? docs/meta_loop/logs/inner-020-003.log.stderr
+?? docs/meta_loop/logs/inner-020-004.log.stderr
+?? docs/meta_loop/logs/outer-020.log.stderr
+?? docs/meta_loop/plans/phase-9-notes.md
+?? docs/meta_loop/plans/phase-9-plan.md
+?? docs/meta_loop/state/cycle-report-019.md
+?? docs/meta_loop/state/openclaw-notify-019.json
+?? test/test_seed_reproducibility.jl
+
+thinking
+**Inspecting parameter and plan files**
+exec
+/bin/zsh -lc "sed -n '1,260p' src/econsim/dynamics/firm_dynamics.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,220p' config/parameters.yaml" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' test/test_seed_reproducibility.jl" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# Optional runtime parameter overrides for baseline calibration runs.
+#
+# Merge order:
+#   struct defaults -> preset (if used) -> config/parameters.yaml -> explicit script/API kwargs
+#
+# Example:
+# economy:
+#   base_markup: 0.30
+# stock_market:
+#   speculation_momentum: 0.25
+
+labor_force:
+  employed_to_caregiver: 0.0002
+  caregiver_to_unemployed: 0.03
+
+transfer:
+  eitc_max_benefit_rate: 0.13
+  snap_max_benefit: 0.065
+  snap_recession_multiplier: 0.10
+  medicaid_consumption_boost: 0.04
+ succeeded in 52ms:
+# Firm Dynamics for economic simulation
+# Implements firm entry, exit, and bankruptcy
+
+using Random
+
+@inline function _firm_age_bucket(age::Int)::Symbol
+    if age <= 12
+        return :bucket_0_12
+    elseif age <= 60
+        return :bucket_13_60
+    end
+    return :bucket_61_plus
+end
+
+function _count_firms_by_sector(firms::Vector{Firm}; active_only::Bool = false)
+    private = 0
+    contractor = 0
+    nonprofit = 0
+    government = 0
+    religious = 0
+ succeeded in 52ms:
+# Reproducibility regression tests for seeded simulation paths.
+# Run with: julia --project=. test/test_seed_reproducibility.jl
+
+using Test
+
+include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
+using .EconSim
+
+function build_repro_runtime()
+    resolve_runtime_parameter_set(
+        preset = active_baseline_preset(),
+        parameters_path = default_parameters_yaml_path(),
+        explicit_overrides = Dict(
+            "economy" => Dict(
+                "n_households" => 1000,
+                "n_firms" => 46,
+            ),
+            # Force entry activity so create_new_firm randomness is exercised.
+            "firm_dynamics" => Dict(
+                "entry_rate" => 0.20,
+
+thinking
+**Planning calibration and baseline run**
+codex
+I verified the working tree and confirmed the determinism fix/test are present and parameter overrides are back to baseline. Next I’m re-running the strict anchor gate to establish the exact iteration-4 starting point before trying the next bounded calibration lever.
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-sim
+thinking
+**Monitoring long-running session**
+
+thinking
+**Noticing polling delay**
+codex
+Strict anchor is running now; I have the seed batch started and will capture the fresh summary once it finishes, then move directly into a single bounded calibration experiment for this iteration.
+codex
+I’m waiting for the full seed sweep to complete; once done I’ll extract per-metric pass fractions and hard-fail seeds so we can measure any step-4 delta precisely.
+
+thinking
+**Refining polling duration and retries**
+codex
+The run is still in progress across seeds; after this baseline I’ll target a GDP/debt denominator lever rather than labor or broad pricing so we avoid repeating last iteration’s labor-regime collapse.
+codex
+Seed 789 has completed and the run is moving to the final seed. After completion I’ll parse the JSON artifact directly so we have exact metric fractions and per-seed values for comparison.
+
+thinking
+**Confirming poll completion**
+ succeeded in 2m 09s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Considering jq for JSON parsing**
+exec
+/bin/zsh -lc "jq -r '.metric_results[] | \"\\(.metric_id),\\(.passed_count)/\\(.total_count)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq '{verdict: .verdict, threshold_metrics_passing: .threshold_metrics_passing, total_threshold_metrics: .total_threshold_metrics, hard_fail_seed_count: .hard_fail_seed_count, total_seeds: .total_seeds, strict_errors: .strict_errors}' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, .status, (.hard_fail_reasons|join(\";\")), (.metrics[\"anchor.output.nominal_gdp_level\"].actual), (.metrics[\"anchor.fiscal.debt_to_gdp\"].actual), (.metrics[\"anchor.prices.inflation_yoy\"].actual), (.metrics[\"anchor.labor.unemployment_u3\"].actual), (.metrics[\"anchor.labor.participation\"].actual)] | @csv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim exited 5 in 52ms:
+jq: error (at docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json:0): Cannot iterate over null (null)
+ succeeded in 52ms:
+{
+  "verdict": {
+    "hard_fail_ok": false,
+    "hard_fail_seed_count": 1,
+    "critical_metric_failures": 3,
+    "noncritical_metric_failures": 9,
+    "verdict": "FAIL",
+    "strict_ok": true,
+    "critical_ok": false,
+    "noncritical_ok": false,
+    "strict_error_count": 0
+  },
+  "threshold_metrics_passing": null,
+  "total_threshold_metrics": null,
+  "hard_fail_seed_count": null,
+  "total_seeds": null,
+  "strict_errors": []
+}
+ exited 5 in 53ms:
+jq: error (at docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json:0): Cannot iterate over null (null)
+
+thinking
+**Inspecting JSON top-level keys**
+exec
+/bin/zsh -lc "jq 'keys' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+[
+  "config",
+  "generated_at",
+  "metric_summary",
+  "policy",
+  "schema_version",
+  "seed_results",
+  "strict_errors",
+  "verdict"
+]
+
+thinking
+**Inspecting metric summary sample**
+codex
+The strict run finished with the same overall failure shape; I’m now extracting exact metric and seed values from the artifact (schema changed slightly) before applying the next targeted calibration tweak.
+exec
+/bin/zsh -lc "jq -r '.metric_summary[] | \"\\(.metric_id),\\(.pass_count)/\\(.seed_count),critical=\\(.critical)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq '.metric_summary | keys' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, .status, (.hard_fail_reasons|join(\";\")), (.metrics[\"anchor.output.nominal_gdp_level\"].actual), (.metrics[\"anchor.fiscal.debt_to_gdp\"].actual), (.metrics[\"anchor.prices.inflation_yoy\"].actual), (.metrics[\"anchor.labor.unemployment_u3\"].actual), (.metrics[\"anchor.labor.participation\"].actual)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+null,0/5,critical=false
+null,2/5,critical=false
+null,1/5,critical=true
+null,0/5,critical=false
+null,2/5,critical=false
+null,1/5,critical=false
+null,1/5,critical=true
+null,1/5,critical=true
+null,0/5,critical=false
+null,0/5,critical=false
+null,0/5,critical=false
+null,0/5,critical=false
+ succeeded in 51ms:
+[
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+]
+ exited 5 in 53ms:
+jq: error (at docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json:0): Cannot iterate over null (null)
+
+thinking
+**Inspecting metric summary structure**
+exec
+/bin/zsh -lc "jq '.metric_summary[0]' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq '.seed_results[0] | keys' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq '.seed_results[0]' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+[
+  "end_date",
+  "hard_fail_ids",
+  "hard_fail_triggered",
+  "hard_invariant_ids",
+  "hard_invariant_results",
+  "hard_invariant_triggered",
+  "metrics",
+  "n_steps",
+  "seed",
+  "start_date",
+  "summary"
+]
+ succeeded in 53ms:
+{
+  "label": "Bank loan stock proxy (1986 annual mean)",
+  "seed_count": 5,
+  "pass_fraction": 0.0,
+  "pass_count": 0,
+  "id": "anchor.credit.bank_loans_stock",
+  "evaluated_seed_count": 5,
+  "threshold_passed": false,
+  "critical": false,
+  "severity": "P1",
+  "error_count": 0,
+  "required_pass_fraction": 0.6,
+  "fail_count": 5
+}
+ succeeded in 51ms:
+{
+  "metrics": [
+    {
+      "label": "U-3 unemployment rate (1986 annual average)",
+      "acceptable_min": 6.3,
+      "simulator_metric": "history.unemployment_rate_u3",
+      "deviation_from_band": 6.054064871032675,
+      "status": "ok",
+      "id": "anchor.labor.unemployment_u3",
+      "pass": false,
+      "source_id": "src.fred.unrate",
+      "target_value": 7.0,
+      "acceptable_max": 7.7,
+      "severity": "P0",
+      "units": "percent",
+      "observed_value": 13.754064871032675
+    },
+    {
+      "label": "U-6-like underutilization (1986 reconstructed)",
+      "acceptable_min": 10.5,
+
+thinking
+**Creating jq queries for metrics parsing**
+exec
+/bin/zsh -lc "jq -r '.metric_summary[] | \"\\(.id),\\(.pass_count)/\\(.seed_count),critical=\\(.critical),threshold=\\(.threshold_passed)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [(.seed|tostring), (if .hard_fail_triggered then \"hard_fail\" else \"ok\" end), (.hard_fail_ids|join(\";\")), ((.metrics[]|select(.id==\"anchor.output.nominal_gdp_level\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.prices.inflation_yoy\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.labor.unemployment_u3\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.labor.participation\")|.observed_value)|tostring)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq '.verdict' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+42	hard_fail	debt_explosion	3549.9924976814436	0.9185163768639125	-3.7826669722685007	13.754064871032675	64.71208333333334
+123	ok		6417.790539174394	0.17618147492205707	-4.273955441851721	1.8871712370953828	76.62666666666665
+456	ok		5899.149300940781	0.4394011600891963	-4.523595827496852	2.305432926511844	68.51083333333332
+789	ok		3684.2015607941066	0.6106316410788588	-2.5055947654505952	7.457600842061758	60.934999999999995
+101112	ok		2576.3014583363324	1.2089314540863727	-5.588041063437985	13.001475695619142	52.152499999999996
+ succeeded in 53ms:
+anchor.credit.bank_loans_stock,0/5,critical=false,threshold=false
+anchor.firm.establishment_count_proxy,2/5,critical=false,threshold=false
+anchor.fiscal.debt_to_gdp,1/5,critical=true,threshold=false
+anchor.housing.homeownership_rate,0/5,critical=false,threshold=false
+anchor.housing.price_to_income_proxy,2/5,critical=false,threshold=false
+anchor.labor.nominal_hourly_wage,1/5,critical=false,threshold=false
+anchor.labor.participation,1/5,critical=true,threshold=false
+anchor.labor.unemployment_u3,1/5,critical=true,threshold=false
+anchor.labor.unemployment_u6_like,0/5,critical=false,threshold=false
+anchor.output.nominal_gdp_level,0/5,critical=false,threshold=false
+anchor.output.real_gdp_level,0/5,critical=false,threshold=false
+anchor.prices.inflation_yoy,0/5,critical=false,threshold=false
+ succeeded in 53ms:
+{
+  "hard_fail_ok": false,
+  "hard_fail_seed_count": 1,
+  "critical_metric_failures": 3,
+  "noncritical_metric_failures": 9,
+  "verdict": "FAIL",
+  "strict_ok": true,
+  "critical_ok": false,
+  "noncritical_ok": false,
+  "strict_error_count": 0
+}
+
+thinking
+**Assessing calibration levers**
+codex
+Baseline is confirmed unchanged: `0/12` threshold metrics and one hard-fail seed (`42`, debt explosion). I’m now inspecting the firm-dynamics and housing levers for a bounded pass that can improve overshoot metrics and potentially reduce debt stress without destabilizing labor further.
+exec
+/bin/zsh -lc 'rg -n "@kwdef struct FirmDynamicsParams|entry_rate|max_firms|exit_loss_months|min_entry_credit|entry_replacement_weight|contractor" src/econsim/types/economy.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "@kwdef struct HousingMarketParams|base_appreciation|homeownership|construction|mortgage|investor|listing" src/econsim/types/economy.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "firm_dynamics|housing_market|establishment_count_proxy|homeownership_rate|price_to_income_proxy" test/test_registry_directionality.jl test/test_baseline_regression.jl docs/realism_scorecard/data/anchor_metrics.yaml' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+56:    contractor_layoff_dampening::Float64 = 0.70 # Govt contractors fire at this fraction of max rate
+64:Parameters for multi-sector economy (private, contractor, nonprofit, government, religious, self_employed).
+69:    contractor_employment_share::Float64 = 0.058  # ~55/950
+78:    govt_contracts_share::Float64 = 0.20        # 20% → contractor firms
+83:    contractor_wage_mult::Float64 = 1.0
+91:    contractor_hiring_speed::Float64 = 1.0
+98:    contractor_firing_speed::Float64 = 1.0
+104:    private_entry_rate::Float64 = 0.10        # 10%/year
+106:    contractor_entry_rate::Float64 = 0.05
+107:    contractor_exit_rate::Float64 = 0.03
+108:    nonprofit_entry_rate::Float64 = 0.03
+143:    contracts::Float64 = 0.0         # → contractor firms (revenue)
+507:- `exit_loss_months::Float64`: Months of losses before exit (default: 6)
+508:- `min_entry_credit::Float64`: Minimum available credit for new firm (default: 5000.0)
+512:- `max_firms::Int`: Maximum number of firms allowed (default: 200)
+513:- `entry_rate::Float64`: Max firms to create per period as % of current (default: 0.02)
+515:@kwdef struct FirmDynamicsParams
+517:    exit_loss_months::Int = 24              # Exit after 24 months of losses (prevents bankruptcy cascades)
+518:    min_entry_credit::Float64 = 100000.0     # 1986 SBA loan threshold (~$100k credit needed to start)
+522:    max_firms::Int = 0                      # Population cap (0 = auto: 1.5× n_firms parameter)
+ succeeded in 52ms:
+637:- `construction_rate::Float64`: New units per month as fraction (default: 0.002)
+644:    construction_rate::Float64 = 0.002      # 0.2% new units per month
+773:Banks hold mortgage and firm loans, and can become insolvent from bad debt.
+ succeeded in 53ms:
+docs/realism_scorecard/data/anchor_metrics.yaml:241:  - id: anchor.firm.establishment_count_proxy
+docs/realism_scorecard/data/anchor_metrics.yaml:263:        - param.firm_dynamics.entry_rate
+docs/realism_scorecard/data/anchor_metrics.yaml:264:        - param.firm_dynamics.exit_loss_months
+docs/realism_scorecard/data/anchor_metrics.yaml:271:  - id: anchor.housing.homeownership_rate
+docs/realism_scorecard/data/anchor_metrics.yaml:282:    simulator_metric: history.homeownership_rate
+docs/realism_scorecard/data/anchor_metrics.yaml:290:        - param.housing_market.homeownership_rate
+docs/realism_scorecard/data/anchor_metrics.yaml:291:        - param.housing_market.base_price_to_income
+docs/realism_scorecard/data/anchor_metrics.yaml:298:  - id: anchor.housing.price_to_income_proxy
+docs/realism_scorecard/data/anchor_metrics.yaml:323:        - param.housing_market.base_price_to_income
+docs/realism_scorecard/data/anchor_metrics.yaml:324:        - param.housing_market.price_to_income_bubble
+test/test_baseline_regression.jl:70:        "homeownership_rate" => Float64(m.homeownership_rate),
+test/test_registry_directionality.jl:80:            "firm_dynamics.entry_rate" => 0.03,
+test/test_registry_directionality.jl:81:            "firm_dynamics.exit_loss_months" => 2,
+test/test_registry_directionality.jl:87:            "firm_dynamics.entry_rate" => 0.12,
+test/test_registry_directionality.jl:88:            "firm_dynamics.exit_loss_months" => 2,
+
+thinking
+**Identifying key default fields**
+exec
+/bin/zsh -lc "sed -n '220,340p' docs/realism_scorecard/data/anchor_metrics.yaml" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '620,700p' src/econsim/types/economy.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '500,580p' src/econsim/types/economy.jl" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+    
+    # Firm wage adjustment (TUNED DOWN to avoid wage-price spiral)
+    wage_posting_adjustment::Float64 = 0.005 # Max 0.5% change per period (~6%/year max)
+    target_turnover::Float64 = 0.02          # 2% monthly turnover is "normal"
+    turnover_ema_alpha::Float64 = 0.3        # Smoothing factor for turnover rate
+    raise_existing_wages::Bool = true        # Raise wages for current employees
+    existing_wage_catch_up::Float64 = 0.3    # Existing wages move 30% toward posted per month
+end
+
+"""
+    HousingParams
+
+Parameters for housing sector dynamics.
+
+# Fields
+- `rent_to_income_target::Float64`: Target rent as fraction of income (default: 0.30)
+- `vacancy_target::Float64`: Target vacancy rate (default: 0.05)
+- `construction_rate::Float64`: New units per month as fraction (default: 0.002)
+- `operating_cost_rate::Float64`: Landlord operating costs as fraction of rent (default: 0.30)
+- `landlord_share::Float64`: Fraction of households who are landlords (default: 0.30)
+ succeeded in 52ms:
+"""
+    FirmDynamicsParams
+
+Parameters for firm entry and exit dynamics.
+
+# Fields
+- `entry_profit_threshold::Float64`: Industry profit rate to attract entry (default: 0.08)
+- `exit_loss_months::Float64`: Months of losses before exit (default: 6)
+- `min_entry_credit::Float64`: Minimum available credit for new firm (default: 5000.0)
+- `startup_capital::Float64`: Initial capital for new firm (default: 500.0)
+- `startup_cash::Float64`: Initial cash for new firm (default: 1000.0)
+- `min_unemployment_for_entry::Float64`: Unemployment needed for labor (default: 0.03)
+- `max_firms::Int`: Maximum number of firms allowed (default: 200)
+- `entry_rate::Float64`: Max firms to create per period as % of current (default: 0.02)
+"""
+@kwdef struct FirmDynamicsParams
+    entry_profit_threshold::Float64 = 0.05  # 5% avg profit rate attracts entry (must be genuinely profitable)
+    exit_loss_months::Int = 24              # Exit after 24 months of losses (prevents bankruptcy cascades)
+    min_entry_credit::Float64 = 100000.0     # 1986 SBA loan threshold (~$100k credit needed to start)
+    startup_capital::Float64 = 30000.0      # 1986 small business startup cost (~$30k)
+ succeeded in 52ms:
+      end: "1986-12-31"
+    target_value: 8.9242
+    acceptable_min: 8.0
+    acceptable_max: 9.8
+    units: current_usd_per_hour
+    simulator_metric: history.avg_wage
+    confidence: medium
+    severity: P1
+    registry_links:
+      rule_ids:
+        - rule.backbone.wage_labor_phase
+        - rule.labor.wage_pressure_from_slack
+      param_ids:
+        - param.wage.wage_adjustment_speed
+        - param.wage.target_cola_monthly
+      invariant_ids:
+        - inv.labor.wage.avg_wage_floor
+      evidence_ids:
+        - ev.labor.2024.wage_growth_anchors
+    notes: "Average hourly earnings proxy for nominal wage level alignment."
+
+thinking
+**Locating housing market params**
+exec
+/bin/zsh -lc 'rg -n "@kwdef struct HousingMarketParams|homeownership_rate|base_price_to_income|price_to_income_bubble|base_appreciation" src/econsim/types/economy.jl' in /Users/evan/repos/beforeit-sim exited 1 in 52ms:
+
+
+thinking
+**Inspecting housing type definitions**
+codex
+I’ve identified firm-entry levers and confirmed anchor metric linkages; now I’m checking where `housing_market` parameters are defined so we can pick a clean, YAML-only bounded change for Pass D.
+exec
+/bin/zsh -lc 'rg -n "struct HousingMarketParams|base_price_to_income|price_to_income_bubble|homeownership_rate|base_appreciation" src/econsim -g"*.jl"' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' src/econsim/types/housing_market.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,320p' src/econsim/housing_market.jl" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+src/econsim/initialize.jl:907:    housing_market.homeownership_rate = length(homeowners) / params.n_households
+src/econsim/initialize.jl:917:    @info "Initialized housing market: $(round(housing_market.homeownership_rate * 100, digits=1))% ownership, avg LTV=$(round(housing_market.avg_ltv * 100, digits=1))%"
+src/econsim/presets/archived/neolib_utopia.jl:46:            base_appreciation = 0.04,        # 4% annual (matches inflation + productivity)
+src/econsim/presets/real_us_economy.jl:69:            base_appreciation = 0.05,        # 5% base (slightly above historical)
+src/econsim/presets/real_us_economy.jl:73:            price_to_income_bubble = 4.0,    # Lower P/I threshold
+src/econsim/metrics.jl:218:    homeownership_rate::Float64 = 0.65    # Fraction owning homes
+src/econsim/metrics.jl:640:    homeownership_rate = hm.homeownership_rate
+src/econsim/metrics.jl:936:        homeownership_rate = homeownership_rate,
+src/econsim/step_phases.jl:1896:housing_market.homeownership_rate = _n_homeowners / length(households)
+src/econsim/types/housing_market.jl:12:- `base_appreciation::Float64`: Normal annual appreciation rate (default: 0.04 = 4%)
+src/econsim/types/housing_market.jl:16:- `homeownership_rate::Float64`: Target fraction of households owning homes (default: 0.65)
+src/econsim/types/housing_market.jl:24:- `price_to_income_bubble::Float64`: P/I ratio indicating bubble (default: 5.0)
+src/econsim/types/housing_market.jl:48:@kwdef struct HousingMarketParams
+src/econsim/types/housing_market.jl:52:    base_appreciation::Float64 = 0.045       # 4.5%/year normal appreciation
+src/econsim/types/housing_market.jl:56:    homeownership_rate::Float64 = 0.65       # 65% target ownership rate
+src/econsim/types/housing_market.jl:66:    price_to_income_bubble::Float64 = 5.5    # Price/income ratio indicating bubble (was 5.0)
+src/econsim/types/housing_market.jl:94:    base_price_to_income::Float64 = 3.0      # Home price as multiple of annual income (US median ~3.2)
+src/econsim/types/housing_market.jl:177:    homeownership_rate::Float64 = 0.65       # Current ownership rate
+src/econsim/types/housing_market.jl:285:        if market.price_to_income > params.price_to_income_bubble
+src/econsim/types/housing_market.jl:286:            pi_excess = (market.price_to_income - params.price_to_income_bubble) / params.price_to_income_bubble
+ exited 1 in 52ms:
+sed: src/econsim/housing_market.jl: No such file or directory
+ succeeded in 52ms:
+# Housing Market for economic simulation
+# Phase 7: Home prices with leverage amplification
+
+using Random: AbstractRNG, rand, randn
+
+"""
+    HousingMarketParams
+
+Parameters for housing market dynamics and bubble/crash mechanics.
+
+# Valuation & Appreciation
+- `base_appreciation::Float64`: Normal annual appreciation rate (default: 0.04 = 4%)
+- `appreciation_volatility::Float64`: Monthly std dev of price changes (default: 0.005)
+
+# Homeownership
+- `homeownership_rate::Float64`: Target fraction of households owning homes (default: 0.65)
+- `initial_ltv_mean::Float64`: Mean initial LTV for new owners (default: 0.80)
+- `initial_ltv_std::Float64`: Std dev of initial LTV (default: 0.10)
+- `ltv_seasoning_rate::Float64`: Monthly LTV reduction from payments (default: 0.002)
+
+
+thinking
+**Planning parameter experiment on firm and housing dynamics**
+codex
+I’m running one bounded Pass-D experiment focused on overshoot controls only: modestly lower firm entry/faster firm exit plus a lower homeownership target/purchase flow in `config/parameters.yaml`. I’ll keep it only if it improves housing/firm directionality without regressing critical labor/debt outcomes.
+file update
+M /Users/evan/repos/beforeit-sim/config/parameters.yaml
+@@ -23 +23,7 @@
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+apply_patch(auto_approved=true) exited 0 in 28ms:
+Success. Updated the following files:
+M /Users/evan/repos/beforeit-sim/config/parameters.yaml
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+
+thinking
+**Running strict anchor**
+codex
+The bounded override is in place; running strict anchor now to measure seed-level impact against the baseline before deciding retain vs revert.
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+
+thinking
+**Updating poll results**
+codex
+This run is progressing; I’ll capture full metric fractions and per-seed U3/LFPR/debt/GDP deltas immediately after completion to decide retention objectively.
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+codex
+Seed sweep is still running; no conclusions yet. After it finishes I’ll compare against baseline and revert immediately if critical pass fractions regress.
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+codex
+Run is on seed 789 now. Once seed 101112 completes, I’ll generate a direct baseline-vs-attempt diff table for the key anchors before deciding retention.
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+ succeeded in 2m 03s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Planning metric parsing and comparison**
+exec
+/bin/zsh -lc "jq '.verdict' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.metric_summary[] | \"\\(.id),\\(.pass_count)/\\(.seed_count),critical=\\(.critical),threshold=\\(.threshold_passed)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [(.seed|tostring), (if .hard_fail_triggered then \"hard_fail\" else \"ok\" end), (.hard_fail_ids|join(\";\")), ((.metrics[]|select(.id==\"anchor.firm.establishment_count_proxy\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.housing.homeownership_rate\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.housing.price_to_income_proxy\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.output.nominal_gdp_level\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.labor.unemployment_u3\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.labor.participation\")|.observed_value)|tostring)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+{
+  "hard_fail_ok": true,
+  "hard_fail_seed_count": 0,
+  "critical_metric_failures": 3,
+  "noncritical_metric_failures": 9,
+  "verdict": "FAIL",
+  "strict_ok": true,
+  "critical_ok": false,
+  "noncritical_ok": false,
+  "strict_error_count": 0
+}
+ succeeded in 52ms:
+anchor.credit.bank_loans_stock,0/5,critical=false,threshold=false
+anchor.firm.establishment_count_proxy,2/5,critical=false,threshold=false
+anchor.fiscal.debt_to_gdp,1/5,critical=true,threshold=false
+anchor.housing.homeownership_rate,0/5,critical=false,threshold=false
+anchor.housing.price_to_income_proxy,2/5,critical=false,threshold=false
+anchor.labor.nominal_hourly_wage,1/5,critical=false,threshold=false
+anchor.labor.participation,0/5,critical=true,threshold=false
+anchor.labor.unemployment_u3,0/5,critical=true,threshold=false
+anchor.labor.unemployment_u6_like,0/5,critical=false,threshold=false
+anchor.output.nominal_gdp_level,0/5,critical=false,threshold=false
+anchor.output.real_gdp_level,0/5,critical=false,threshold=false
+anchor.prices.inflation_yoy,0/5,critical=false,threshold=false
+ succeeded in 52ms:
+42	ok		5420.999924025001	70.58041666666666	6.485075101024633	5931.310314191182	0.1909455766258079	2.1620771181774656	71.68583333333332
+123	ok		6657.684292075	70.95916666666669	5.713656275273703	3429.2727028984027	0.7986164476524511	9.787427044208606	59.874583333333334
+456	ok		6338.507663104167	69.74666666666666	5.580103289134944	3160.2066444561465	1.1680487431104798	14.233106157789898	59.337500000000006
+789	ok		4361.413560137501	69.865	3.375377215290966	5550.120077165219	0.4626839571150958	2.488571910302984	70.93583333333335
+101112	ok		6458.574106604167	69.91458333333333	3.199940920864112	3863.906694700421	0.37574943978655334	6.0073320140558275	74.70083333333332
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..b9fbe35e8c988bb3314a8dc69a9b7a2917b005aa
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,9 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++  homeownership_rate: 0.61
++  home_purchase_rate: 0.006
++
++firm_dynamics:
++  entry_rate: 0.012
++  exit_loss_months: 18
+
+
+thinking
+**Reverting changes to baseline**
+codex
+The experiment produced a non-retainable regime shift (`u3` and participation collapsed to `0/5` passes), so I’m reverting the YAML overrides now and then re-running strict anchor to confirm baseline restoration.
+file update
+M /Users/evan/repos/beforeit-sim/config/parameters.yaml
+@@ -23,7 +23 @@
+   base_appreciation: 0.0495
+-  homeownership_rate: 0.61
+-  home_purchase_rate: 0.006
+-
+-firm_dynamics:
+-  entry_rate: 0.012
+-  exit_loss_months: 18
+apply_patch(auto_approved=true) exited 0 in 36ms:
+Success. Updated the following files:
+M /Users/evan/repos/beforeit-sim/config/parameters.yaml
+
+thinking
+**Confirming baseline restoration**
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-sim
+thinking
+**Monitoring event loop progress**
+
+thinking
+**Continuing polling process**
+codex
+Reversion run is underway; I’m verifying the artifact returns exactly to the deterministic baseline before updating phase notes for iteration 4.
+codex
+Revalidation is progressing normally across the same seed batch. I’ll confirm exact baseline restoration from JSON fields, not just top-level verdict.
+ succeeded in 2m 09s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Parsing confirmation with baseline**
+exec
+/bin/zsh -lc "jq '.verdict' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.metric_summary[] | \"\\(.id),\\(.pass_count)/\\(.seed_count)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [(.seed|tostring), (if .hard_fail_triggered then \"hard_fail\" else \"ok\" end), (.hard_fail_ids|join(\";\")), ((.metrics[]|select(.id==\"anchor.labor.unemployment_u3\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.labor.participation\")|.observed_value)|tostring), ((.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value)|tostring)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+{
+  "hard_fail_ok": false,
+  "hard_fail_seed_count": 1,
+  "critical_metric_failures": 3,
+  "noncritical_metric_failures": 9,
+  "verdict": "FAIL",
+  "strict_ok": true,
+  "critical_ok": false,
+  "noncritical_ok": false,
+  "strict_error_count": 0
+}
+ succeeded in 52ms:
+anchor.credit.bank_loans_stock,0/5
+anchor.firm.establishment_count_proxy,2/5
+anchor.fiscal.debt_to_gdp,1/5
+anchor.housing.homeownership_rate,0/5
+anchor.housing.price_to_income_proxy,2/5
+anchor.labor.nominal_hourly_wage,1/5
+anchor.labor.participation,1/5
+anchor.labor.unemployment_u3,1/5
+anchor.labor.unemployment_u6_like,0/5
+anchor.output.nominal_gdp_level,0/5
+anchor.output.real_gdp_level,0/5
+anchor.prices.inflation_yoy,0/5
+ succeeded in 52ms:
+42	hard_fail	debt_explosion	13.754064871032675	64.71208333333334	0.9185163768639125
+123	ok		1.8871712370953828	76.62666666666665	0.17618147492205707
+456	ok		2.305432926511844	68.51083333333332	0.4394011600891963
+789	ok		7.457600842061758	60.934999999999995	0.6106316410788588
+101112	ok		13.001475695619142	52.152499999999996	1.2089314540863727
+
+thinking
+**Preparing notes update**
+exec
+/bin/zsh -lc 'tail -n 120 docs/meta_loop/plans/phase-9-notes.md' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+    - `789`: U3 `7.4576`, LFPR `60.9350`
+    - `101112`: U3 `13.0015`, LFPR `52.1525`
+
+### Iteration 2 conclusion
+
+- Iteration objective (Calibration Pass A progression) executed with two bounded experiments.
+- Neither experiment met retention criteria (majority-seed improvement without new hard-fail regressions).
+- No new calibration logic retained in simulator code from Iteration 2.
+
+## Iteration 3 Calibration Attempt (Pass B: Nominal-Demand/Price Stabilization)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 3
+
+### Attempt C (reverted): weak-demand markdown damping via pricing YAML overrides
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `pricing.price_adjustment_speed_down: 0.18` (from `0.25`)
+
+thinking
+**Appending iteration4 section**
+codex
+I’m documenting iteration-4 results in `phase-9-notes.md` now, including the attempted override set, failure mode, and baseline restoration evidence.
+exec
+/bin/zsh -lc "cat >> docs/meta_loop/plans/phase-9-notes.md <<'EOF'
+
+## Iteration 4 Calibration Attempt (Pass D: Housing + Firm Overshoot Controls)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 4
+
+### Iteration 4 starting baseline confirmation (strict)
+
+Re-ran strict anchor before any new edit.
+
+- Verdict: "'`FAIL`
+- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+- Critical pass fractions:
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Noncritical pass fractions (selected):
+  - `anchor.firm.establishment_count_proxy`: `2/5`
+  - `anchor.housing.homeownership_rate`: `0/5`
+  - `anchor.housing.price_to_income_proxy`: `2/5`
+  - `anchor.prices.inflation_yoy`: `0/5`
+
+Per-seed baseline snapshot (U3, LFPR, debt/GDP, nominal GDP):
+
+- `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925` (hard fail)
+- `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`
+- `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`
+- `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`
+- `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`
+
+### Attempt E (reverted): bounded housing+firm overshoot dampers via YAML
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `housing_market.homeownership_rate: 0.61` (from default/preset 0.65)
+- `housing_market.home_purchase_rate: 0.006` (from default 0.008)
+- `firm_dynamics.entry_rate: 0.012` (from default 0.015)
+- `firm_dynamics.exit_loss_months: 18` (from default 24)
+
+Rationale:
+
+- Target Phase 9 Pass D directionality directly (homeownership and establishment-stock overshoot) with bounded scalar changes.
+- Secondary goal: see whether lower net firm expansion reduces debt-explosion incidence without touching labor/pricing code paths.
+
+Strict anchor result after attempt (`verdict=FAIL`, artifact overwritten during run):
+
+- Hard-fail seeds improved mechanically: `0/5` (from `1/5`)
+- But critical labor metrics regressed to zero pass fraction:
+  - `anchor.labor.unemployment_u3`: `0/5` (from `1/5`)
+  - `anchor.labor.participation`: `0/5` (from `1/5`)
+  - `anchor.fiscal.debt_to_gdp`: remained `1/5`
+- Overshoot target metrics did not reach threshold pass:
+  - `anchor.firm.establishment_count_proxy`: `2/5` (unchanged)
+  - `anchor.housing.homeownership_rate`: `0/5` (unchanged)
+  - `anchor.housing.price_to_income_proxy`: `2/5` (unchanged)
+
+Seed-level behavior showed a non-retainable regime shift (labor corridor flip):
+
+- `42`: U3 `2.1621`, LFPR `71.6858`, debt/GDP `0.1909`, nominal GDP `5931.3103`
+- `123`: U3 `9.7874`, LFPR `59.8746`, debt/GDP `0.7986`, nominal GDP `3429.2727`
+- `456`: U3 `14.2331`, LFPR `59.3375`, debt/GDP `1.1680`, nominal GDP `3160.2066`
+- `789`: U3 `2.4886`, LFPR `70.9358`, debt/GDP `0.4627`, nominal GDP `5550.1201`
+- `101112`: U3 `6.0073`, LFPR `74.7008`, debt/GDP `0.3757`, nominal GDP `3863.9067`
+
+Decision: **Reverted** all Attempt E YAML overrides (not retained).
+
+### Re-baseline confirmation after revert
+
+Re-ran strict anchor after removing Attempt E overrides.
+
+- Restored exactly to deterministic baseline shape:
+  - Verdict: `FAIL`
+  - Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Per-seed U3/LFPR/debt restored to baseline values:
+  - `42`: `13.7541`, `64.7121`, `0.9185` (hard fail)
+  - `123`: `1.8872`, `76.6267`, `0.1762`
+  - `456`: `2.3054`, `68.5108`, `0.4394`
+  - `789`: `7.4576`, `60.9350`, `0.6106`
+  - `101112`: `13.0015`, `52.1525`, `1.2089`
+
+### Iteration 4 conclusion
+
+- Executed one bounded Pass-D experiment and rejected it.
+- No calibration parameter or logic change retained.
+- Empirical pattern remains: broad scalar dampers continue to induce labor-regime bifurcation across seeds; next iteration should isolate a single denominator-oriented lever (GDP/debt balance) with explicit labor guardrails.
+EOF' in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+
+
+thinking
+**Considering git status check**
+codex
+Iteration notes are updated. I’ll do a final state check to confirm only notes/artifacts/logs changed and that no temporary calibration override remains in `config/parameters.yaml`.
+exec
+/bin/zsh -lc "sed -n '1,80p' config/parameters.yaml" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'tail -n 80 docs/meta_loop/plans/phase-9-notes.md' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# Optional runtime parameter overrides for baseline calibration runs.
+#
+# Merge order:
+#   struct defaults -> preset (if used) -> config/parameters.yaml -> explicit script/API kwargs
+#
+# Example:
+# economy:
+#   base_markup: 0.30
+# stock_market:
+#   speculation_momentum: 0.25
+
+labor_force:
+  employed_to_caregiver: 0.0002
+  caregiver_to_unemployed: 0.03
+
+transfer:
+  eitc_max_benefit_rate: 0.13
+  snap_max_benefit: 0.065
+  snap_recession_multiplier: 0.10
+  medicaid_consumption_boost: 0.04
+ succeeded in 52ms:
+Re-ran strict anchor before any new edit.
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+- Critical pass fractions:
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Noncritical pass fractions (selected):
+  - `anchor.firm.establishment_count_proxy`: `2/5`
+  - `anchor.housing.homeownership_rate`: `0/5`
+  - `anchor.housing.price_to_income_proxy`: `2/5`
+  - `anchor.prices.inflation_yoy`: `0/5`
+
+Per-seed baseline snapshot (U3, LFPR, debt/GDP, nominal GDP):
+
+- `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925` (hard fail)
+- `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`
+- `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`
+- `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`
+ succeeded in 51ms:
+ M docs/meta_loop/logs/inner-019-001.log.stderr
+ M docs/meta_loop/state/current-state.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/dynamics/firm_dynamics.jl
+?? docs/meta_loop/logs/inner-019-002.log.stderr
+?? docs/meta_loop/logs/inner-020-001.log.stderr
+?? docs/meta_loop/logs/inner-020-002.log.stderr
+?? docs/meta_loop/logs/inner-020-003.log.stderr
+?? docs/meta_loop/logs/inner-020-004.log.stderr
+?? docs/meta_loop/logs/outer-020.log.stderr
+?? docs/meta_loop/plans/phase-9-notes.md
+?? docs/meta_loop/plans/phase-9-plan.md
+?? docs/meta_loop/state/cycle-report-019.md
+?? docs/meta_loop/state/openclaw-notify-019.json
+?? test/test_seed_reproducibility.jl
+
+thinking
+**Composing final status report**
+codex
+Iteration 4 is complete and documented in [phase-9-notes.md](/Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-9-notes.md). I ran a bounded Pass-D calibration attempt using temporary `config/parameters.yaml` overrides (housing + firm overshoot dampers), evaluated with strict anchor gate, and reverted because it regressed critical labor metrics (`u3` and participation fell from `1/5` to `0/5`) while not improving housing/firm pass fractions. I then re-ran strict anchor after revert and confirmed exact restoration to the deterministic baseline shape (`0/12` threshold metrics, `1/5` hard-fail seeds on `debt_explosion` for seed `42`).
+
+---
+INNER_STATUS: PHASE_PARTIAL
+PHASE: 9
+PHASE_NAME: Anchor Calibration Pass (Post-Structure)
+ITERATION: 4
+FILES_CHANGED: docs/meta_loop/plans/phase-9-notes.md, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ANCHOR_GATE_BEFORE: 0/12 at start of this iteration
+ANCHOR_GATE_AFTER: 0/12 at end of this iteration
+HARD_INVARIANTS: FAIL — seed 42 still triggers `debt_explosion` in strict baseline
+SELF_REVIEW: PASS — scope stayed within Phase 9; no non-deterministic or non-bounded changes retained
+SUMMARY: |
+  Executed one bounded Pass-D experiment (homeownership/purchase-rate reduction plus lower firm entry/faster exit) via temporary YAML overrides and validated with strict anchor gate.
+  The experiment was not retained because it caused a labor-regime bifurcation: critical labor metrics regressed to 0/5 despite hard-fail seeds dropping to 0/5 during the attempt.
+  Target overshoot metrics (establishment count, homeownership, housing price-to-income) did not improve in pass fraction.
+  Reverted all temporary overrides and re-ran strict gate; baseline metrics and per-seed values restored exactly.
+REMAINING: |
+  Continue Phase 9 with a narrower Pass-C denominator-oriented calibration lever (GDP/debt balance) using single-lever perturbations and explicit labor guardrails.
+  Then run required validation set on any retained candidate and keep only changes that improve majority-seed directionality without new hard-fail behavior.
+tokens used
+191,942

@@ -1,0 +1,2965 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c8db6-eb8d-7880-9e6b-aa0b4dea9f4f
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\n  Execute Phase 9: Anchor Calibration Pass (Post-Structure) from the long-term plan.
+  
+  **IMPORTANT — Plan first, then execute.** No Phase 9 plan exists yet. Write a
+  detailed implementation plan to `docs/meta_loop/plans/phase-9-plan.md` before
+  making any code or parameter changes.
+  
+  **Priority investigation before any tuning**: Seed 789 exhibits a fundamentally
+  different trajectory from the other 4 seeds (near-zero unemployment at 0.4%,
+  participation at 80%, GDP at 2x target, debt/GDP at 0.11). This divergence
+  must be diagnosed and understood before any calibration tuning begins. Is it a
+  sensitivity to initial conditions? A bifurcation in a feedback loop? A lucky/unlucky
+  draw in firm composition or labor matching? The answer will determine whether
+  Phase 9 calibration can be done with a single parameter set or whether structural
+  changes are needed to reduce cross-seed variance first.
+  
+  **Calibration strategy guidance**:
+  - The strongest universal signals are: chronic deflation (all 5 seeds), high
+    unemployment/low participation (4/5 seeds), GDP under-scaling (4/5 seeds),
+    homeownership overshoot (5/5 seeds), and firm over-count (5/5 seeds).
+  - Wages are the closest metric to passing — don't destabilize them.
+  - Credit stock passed on 1/5 seeds (seed 42) — understand what made that seed
+    succeed and whether it generalizes.
+  - Follow the CLAUDE.md principle: only tune inputs/policies/rules, never
+    brute-force macro outcomes.
+  - Respect multi-seed retention discipline: changes must improve the majority
+    of seeds without creating new hard-fail conditions.
+  
+  Start by reading the current parameter surfaces, understanding the calibration
+  levers available, and investigating the seed 789 divergence. Then write the plan.
+  After the plan is written, execute it step by step with full anchor-gate validation
+  after each retained change.
+
+## Iteration Context\n\n- Phase: 9
+- Inner iteration: 1 of 8
+- Outer iteration: 20
+
+mcp startup: no servers
+
+thinking
+**Planning phased execution and inspections**
+codex
+I’ll start with Step 1 only: read `AGENTS.md`, `docs/LONG_TERM_PLAN.md`, locate Phase 9 success criteria, inspect calibration-related code/tests, and run the current anchor-gate baseline with no simulator changes. Then I’ll write notes to `docs/meta_loop/plans/phase-9-notes.md` and draft `docs/meta_loop/plans/phase-9-plan.md` before any tuning edits.
+exec
+/bin/zsh -lc "sed -n '1,260p' AGENTS.md; echo '---'; sed -n '1,260p' docs/LONG_TERM_PLAN.md 2>/dev/null; echo '---'; sed -n '261,520p' docs/LONG_TERM_PLAN.md 2>/dev/null" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'pwd; ls -la; rg --files docs | head -n 200; rg -n "Phase 9|Anchor Calibration|anchor|success criteria|seed 789|multi-seed|retention" docs AGENTS.md CLAUDE.md 2>/dev/null' in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+# AGENTS.md — BeforeIT Economic Simulator
+
+## Project Overview
+
+Agent-Based Model (ABM) economic simulator in Julia. Simulates ~10,000 households, ~1,000 firms, banking, government, housing, and labor markets at monthly time steps.
+
+Current repo includes both:
+- Julia simulation backend
+- Next.js dashboard (`dashboard/`)
+
+## Setup & Running
+
+```bash
+export PATH="/home/zack/.juliaup/bin:$PATH"
+cd /home/zack/repos/beforeit-sim
+
+# Run the main 40-year simulation test
+julia --project=. scripts/scenarios/test_phase1_quick.jl
+
+# If dependencies need updating
+exec
+/bin/zsh -lc 'ls -la docs/meta_loop/plans 2>/dev/null; rg -n "anchor gate|gate|seed|phase-9|Phase 9|calibration" docs/meta_loop -S 2>/dev/null; rg -n "anchor gate|Anchor|money conservation|flow-of-funds|labor conservation|goods market" scripts test src/econsim -S' in /Users/evan/repos/beforeit-sim succeeded in 87ms:
+docs/realism_scorecard/artifacts/structure_gap/gap3_evidence_refresh_20260223T013853Z.md:11:- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+docs/realism_scorecard/artifacts/structure_gap/gap3_evidence_refresh_20260223T013853Z.md:25:- `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+docs/realism_scorecard/artifacts/structure_gap/gap3_evidence_refresh_20260223T013853Z.md:26:- `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv`
+docs/realism_scorecard/artifacts/structure_gap/gap3_evidence_refresh_20260223T013853Z.md:27:- `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+docs/realism_scorecard/artifacts/structure_gap/gap3_evidence_refresh_20260223T013853Z.md:33:- Strict anchor gate refresh remained `FAIL` with `5/5` hard-fail seeds, `3` critical threshold misses, and `8` non-critical threshold misses.
+docs/realism_scorecard/artifacts/structure_gap/gap3_evidence_refresh_20260223T013853Z.md:44:3. No diagnostic-only bounded probe produced a feasible closure path without preserving global anchor failure state.
+docs/realism_scorecard/artifacts/structure_gap/gap1_evidence_refresh_20260223T001350Z.md:10:- `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+docs/realism_scorecard/artifacts/structure_gap/gap1_evidence_refresh_20260223T001350Z.md:25:- `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json`
+docs/realism_scorecard/artifacts/structure_gap/gap1_evidence_refresh_20260223T001350Z.md:26:- `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md`
+docs/realism_scorecard/artifacts/structure_gap/gap1_evidence_refresh_20260223T001350Z.md:34:- Strict anchor-gate refresh remained `FAIL` with `5/5` hard-fail seeds.
+ succeeded in 52ms:
+Total output lines: 4980
+
+total 648
+drwxr-xr-x  23 evan  staff    736 Feb 23 21:01 .
+drwxr-xr-x  12 evan  staff    384 Feb 23 08:58 ..
+-rw-r--r--   1 evan  staff  22252 Feb 22 22:36 phase-1-notes.md
+-rw-r--r--   1 evan  staff   4795 Feb 22 20:13 phase-1-plan.md
+-rw-r--r--   1 evan  staff  25311 Feb 22 23:31 phase-2-notes.md
+-rw-r--r--   1 evan  staff   5212 Feb 22 22:40 phase-2-plan.md
+-rw-r--r--   1 evan  staff  35279 Feb 23 11:57 phase-3-notes.md
+-rw-r--r--   1 evan  staff   6254 Feb 23 09:04 phase-3-plan.md
+-rw-r--r--   1 evan  staff  28226 Feb 23 14:08 phase-4-notes.md
+-rw-r--r--   1 evan  staff   5643 Feb 23 12:03 phase-4-plan.md
+-rw-r--r--   1 evan  staff   6050 Feb 23 16:15 phase-4.5-notes.md
+-rw-r--r--   1 evan  staff   3132 Feb 23 14:14 phase-4.5-plan.md
+-rw-r--r--   1 evan  staff  30609 Feb 23 16:08 phase-5-notes.md
+-rw-r--r--   1 evan  staff   7471 Feb 23 14:33 phase-5-plan.md
+-rw-r--r--   1 evan  staff  32616 Feb 23 17:57 phase-6-notes.md
+-rw-r--r--   1 evan  staff   6612 Feb 23 16:34 phase-6-plan.md
+-rw-r--r--   1 evan  staff  23773 Feb 23 20:11 phase-7-notes.md
+
+thinking
+**Planning baseline run and code inspection**
+codex
+I’ve confirmed the long-term plan context and Phase 9 entry criteria. Next I’m narrowing onto calibration levers, seed policy, and the anchor-evaluation pipeline so the Phase 9 notes capture a concrete diagnosis path for seed `789` before any parameter tuning.
+exec
+/bin/zsh -lc "sed -n '1,260p' scripts/realism_scorecard/evaluate_anchor_gate.jl; echo '---'; sed -n '261,620p' scripts/realism_scorecard/evaluate_anchor_gate.jl; echo '---'; sed -n '621,1020p' scripts/realism_scorecard/evaluate_anchor_gate.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' CLAUDE.md; echo '---'; sed -n '1,260p' docs/meta_loop/plans/phase-8-notes.md; echo '---'; sed -n '1,260p' docs/ANCHOR_CALIBRATION_PASS_PLAN.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/realism_scorecard/data/seed_batch_policy.yaml; echo '---'; sed -n '1,260p' docs/realism_scorecard/data/anchor_metrics.yaml; echo '---'; sed -n '1,260p' config/parameters.yaml; echo '---'; rg -n \"fiscal_labor_stabilizer|transfer_params|pricing_params|firm_dynamics|housing|credit|seed\" src/econsim/types/economy.jl src/econsim/step_phases.jl config -S" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+# claude.md — BeforeIT Economic Simulator
+
+## Project Overview
+
+Agent-Based Model (ABM) economic simulator in Julia. Simulates ~10,000 households, ~1,000 firms, banking, government, housing, and labor markets at monthly time steps.
+
+## Setup & Running
+
+```bash
+export PATH="/home/zack/.juliaup/bin:$PATH"
+cd /home/zack/repos/beforeit-sim
+
+# Run the main 40-year simulation test
+julia --project=. scripts/scenarios/test_phase1_quick.jl
+
+# If dependencies need updating
+julia --project=. -e 'using Pkg; Pkg.instantiate()'
+```
+
+## Codebase Layout
+ succeeded in 53ms:
+#!/usr/bin/env julia
+"""
+Evaluate anchor realism gate against simulation outputs across a seed batch.
+
+Usage:
+  julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl
+  julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict
+  julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --tier calibration --output-dir PATH
+"""
+
+module AnchorGateEvaluator
+
+using Dates
+using JSON3
+using Printf
+using Random
+using Statistics
+using YAML
+
+const ROOT_DIR = normpath(joinpath(@__DIR__, "..", ".."))
+ succeeded in 52ms:
+version: 1
+policy_name: historical_realism_seed_batch_policy
+created_at: "2026-02-21"
+notes: >
+  Active first-pass seed-batch policy for Phase 1 contract execution. Thresholds
+  are intentionally conservative and should only be tightened after evidence from
+  repeated calibration batches.
+
+tiers:
+  - id: smoke
+    description: Fast confidence check on reduced scale.
+    households: 1000
+    firms: auto
+    years: 40
+    warmup_months: 240
+    seeds: [42]
+    pass_fraction_min: 1.0
+    max_noncritical_outliers: 0
+    critical_metric_failures_allowed: 0
+    verdict:
+
+thinking
+**Running baseline anchor tests**
+codex
+I’ve identified the exact anchor harness and seed policy inputs. Next I’m running a fresh strict anchor gate baseline now (no code changes), then I’ll extract per-seed metrics to diagnose why seed `789` diverges before drafting notes and the Phase 9 plan.
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-sim
+thinking
+**Planning poll session**
+
+thinking
+**Planning periodic polling**
+codex
+The strict run is in progress and currently evaluating seeds; baseline artifacts will be refreshed on completion. I’ll extract the exact pass counts, hard invariants, and the seed-789 metric deltas immediately after it finishes.
+
+thinking
+**Polling operation continuing**
+
+thinking
+**Planning next poll update**
+codex
+Seed batch has progressed through `42/123/456`; no errors so far. I’m waiting for `789` and `101112` to finish so I can capture the divergence profile from the newly generated JSON artifacts.
+
+thinking
+**Confirming task completion**
+codex
+The final seed is running now. Once it exits, I’ll parse `anchor_gate_results.json` directly for metric-level cross-seed variance and write the findings into the Phase 9 notes file before drafting the implementation plan.
+ succeeded in 2m 07s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Inspecting seed data and tests**
+codex
+The baseline strict gate completed and remains `FAIL`; I’m now extracting exact per-seed metric values (especially seed `789` vs the other four seeds), then I’ll map those outcomes to concrete parameter levers and related tests for the Step 1 notes.
+exec
+/bin/zsh -lc "jq -r '
+  .seed_results[] as "'$s |
+  [
+    "seed="+($s.seed|tostring),
+    ($s.metrics[] | select(.id=="anchor.labor.unemployment_u3") | "u3="+(.observed_value|tostring)),
+    ($s.metrics[] | select(.id=="anchor.labor.participation") | "part="+(.observed_value|tostring)),
+    ($s.metrics[] | select(.id=="anchor.output.real_gdp_level") | "realgdp="+(.observed_value|tostring)),
+    ($s.metrics[] | select(.id=="anchor.output.nominal_gdp_level") | "nomgdp="+(.observed_value|tostring)),
+    ($s.metrics[] | select(.id=="anchor.fiscal.debt_to_gdp") | "debt="+(.observed_value|tostring)),
+    ($s.metrics[] | select(.id=="anchor.housing.homeownership_rate") | "homeown="+(.observed_value|tostring)),
+    ($s.metrics[] | select(.id=="anchor.firm.establishment_count_proxy") | "firms="+(.observed_value|tostring)),
+    ($s.metrics[] | select(.id=="anchor.credit.bank_loans_stock") | "loans="+(.observed_value|tostring)),
+    ($s.metrics[] | select(.id=="anchor.prices.inflation_yoy") | "infl="+(.observed_value|tostring))
+  ] | @tsv
+'"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq '.verdict, (.metric_summary[] | {id,pass_fraction,required_pass_fraction,threshold_passed,severity,critical})' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json | sed -n '1,260p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md; echo '---'; rg -n \"789|debt_to_gdp|unemployment|participation|real_gdp|nominal_gdp|homeownership|establishment|bank_loans|inflation\" docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json -n" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+{
+  "hard_fail_ok": true,
+  "hard_fail_seed_count": 0,
+  "critical_metric_failures": 3,
+  "noncritical_metric_failures": 9,
+  "verdict": "FAIL",
+  "strict_ok": true,
+  "critical_ok": false,
+  "noncritical_ok": false,
+  "strict_error_count": 0
+}
+{
+  "id": "anchor.credit.bank_loans_stock",
+  "pass_fraction": 0.2,
+  "required_pass_fraction": 0.6,
+  "threshold_passed": false,
+  "severity": "P1",
+  "critical": false
+}
+{
+ succeeded in 52ms:
+seed=42	u3=11.800584285909215	part=61.203333333333326	realgdp=7113.5644237017505	nomgdp=3413.307862847528	debt=0.9621208997731582	homeown=73.735	firms=7097.927918241668	loans=433.0381828747415	infl=-4.68107337998924
+seed=123	u3=12.222475394895744	part=60.052083333333336	realgdp=6994.069012594405	nomgdp=3340.239534389266	debt=1.0042141215065425	homeown=73.37666666666665	firms=7424.108423083334	loans=406.3380299328901	infl=-4.88125404548991
+seed=456	u3=9.002027960194168	part=61.30416666666667	realgdp=7466.545246938748	nomgdp=3611.596736695903	debt=0.7461895890464388	homeown=73.65958333333333	firms=7144.953941945833	loans=351.79415573211577	infl=-3.994580665750966
+seed=789	u3=0.4254863513852483	part=79.72333333333333	realgdp=17112.263014223983	nomgdp=8251.698140604372	debt=0.10672491717852599	homeown=73.43291666666666	firms=7708.265672699999	loans=173.57703172502593	infl=-4.12773630511928
+seed=101112	u3=8.254861972690714	part=60.85666666666666	realgdp=7412.701953707611	nomgdp=3621.3950431696667	debt=0.7014653112682634	homeown=73.63208333333334	firms=6750.735785787499	loans=350.4467194721558	infl=-3.163737794321825
+ succeeded in 52ms:
+# Anchor Gate Summary
+
+Generated: 2026-02-24T03:37:27Z
+
+## Configuration
+- Tier: `calibration`
+- Scale: `20000` households, `920` firms
+- Seeds: `42, 123, 456, 789, 101112`
+- Horizon: `40` years (`480` months), warmup `240` months
+- Reference year: `1986` (lookback years: `1`)
+- Strict mode: `true`
+
+## Verdict
+- Gate verdict: **FAIL**
+- Hard-fail seeds: `0`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Strict errors: `0`
+
+## Per-Seed Results
+
+thinking
+**Planning code inspection for seed issues**
+exec
+/bin/zsh -lc "rg -n \"run_simulation_with_economy|seed|Random.seed|rand\\(|firm entry|entry_rate|exit_loss_months|participation|discouraged|unemployment|debt_to_gdp|base_appreciation|demand_price_elasticity|target_markup|bank_loans|min_entry_credit\" src/econsim/initialize.jl src/econsim/step.jl src/econsim/step_phases.jl src/econsim/dynamics/firm_dynamics.jl src/econsim/markets/job_search.jl src/econsim/markets/labor_market.jl src/econsim/credit.jl src/econsim/types/economy.jl -S" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' src/econsim/initialize.jl; echo '---'; sed -n '561,980p' src/econsim/initialize.jl; echo '---'; sed -n '1,260p' src/econsim/step.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' src/econsim/types/economy.jl; echo '---'; sed -n '261,560p' src/econsim/types/economy.jl; echo '---'; sed -n '561,940p' src/econsim/types/economy.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' test/test_baseline_regression.jl; echo '---'; sed -n '1,260p' test/test_runtime_parameters.jl; echo '---'; sed -n '1,260p' test/test_scorecard_snapshot_contract.jl; echo '---'; sed -n '1,260p' test/test_registry_directionality.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,260p' src/econsim/dynamics/firm_dynamics.jl; echo '---'; sed -n '261,620p' src/econsim/dynamics/firm_dynamics.jl; echo '---'; sed -n '1,260p' src/econsim/markets/job_search.jl; echo '---'; sed -n '1,260p' src/econsim/markets/labor_market.jl" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# 40-year baseline regression checks with checkpoint-start default.
+#
+# Verifies:
+# 1) Year-1 remains close to the 1986 anchor contract after starting from the
+#    baseline direct checkpoint.
+# 2) Year-40 remains macro-stable (no collapse).
+
+using Test
+using Statistics
+using Random
+
+include(joinpath(@__DIR__, "..", "src", "econsim", "EconSim.jl"))
+using .EconSim
+
+const BASELINE_N_HOUSEHOLDS = 20_000
+const BASELINE_N_FIRMS = 920
+const BASELINE_STEPS = 480
+const YEAR1_STEP = 12
+const BASELINE_SEED = 42
+
+ succeeded in 53ms:
+src/econsim/types/economy.jl:23:Parameters for labor force participation dynamics (Phase 13).
+src/econsim/types/economy.jl:24:Controls transitions between employed, unemployed, caregiver, and discouraged statuses.
+src/econsim/types/economy.jl:29:These enable reporting U-3 (official unemployment) vs U-6 (broad unemployment)
+src/econsim/types/economy.jl:30:and labor force participation rate (LFPR).
+src/econsim/types/economy.jl:34:    init_discouraged_rate::Float64 = 0.03      # 3% start as discouraged
+src/econsim/types/economy.jl:36:    caregiver_to_unemployed::Float64 = 0.012   # Legacy name; implemented as caregiver->employed participation re-entry
+src/econsim/types/economy.jl:37:    unemployed_to_discouraged_base::Float64 = 0.04   # 4% monthly base rate (any unemployed person can become discouraged)
+src/econsim/types/economy.jl:38:    unemployed_to_discouraged_6mo::Float64 = 0.05   # 5% monthly after 6mo unemployed
+src/econsim/types/economy.jl:39:    unemployed_to_discouraged_12mo::Float64 = 0.10  # 10% monthly after 12mo
+src/econsim/types/economy.jl:40:    discouraged_to_unemployed_base::Float64 = 0.01   # 1% monthly in normal times (slow re-entry)
+src/econsim/types/economy.jl:41:    discouraged_to_unemployed_boom::Float64 = 0.03   # 3% monthly when unemp < 4% (jobs plentiful)
+src/econsim/types/economy.jl:42:    discouraged_to_unemployed_random::Float64 = 0.005 # 0.5% monthly (rare spontaneous re-entry)
+src/econsim/types/economy.jl:104:    private_entry_rate::Float64 = 0.10        # 10%/year
+src/econsim/types/economy.jl:106:    contractor_entry_rate::Float64 = 0.05
+src/econsim/types/economy.jl:108:    nonprofit_entry_rate::Float64 = 0.03
+src/econsim/types/economy.jl:130:    contract_stimulus_cap::Float64 = 1.3       # Max contract multiplier during high unemployment
+src/econsim/types/economy.jl:199:    snap_recession_multiplier::Float64 = 0.15    # +15% spending per 1pp unemployment above baseline
+src/econsim/types/economy.jl:200:    snap_baseline_unemployment::Float64 = 0.05   # Baseline unemployment for recession calc
+src/econsim/types/economy.jl:230:    debt_revenue_max_surtax::Float64 = 0.60   # Slightly stronger emergency cap (+60%) to improve debt control in high-ratio seeds
+src/econsim/types/economy.jl:255:    # while retaining unemployment relief taper to avoid forcing austerity in deep slack.
+ succeeded in 54ms:
+Total output lines: 942
+
+# Initialization functions for starting economy in equilibrium
+
+using Random
+using Distributions
+using CSV
+using DataFrames
+
+#==============================================================================#
+# Sector-Aware Firm Generation
+#==============================================================================#
+
+"""
+    generate_sector_firms(params::EconomyParams, rng::AbstractRNG)
+
+Generate a list of (sector::Symbol, target_employees::Int) tuples describing
+the firm composition when multi-sector mode is enabled.
+"""
+function generate_sector_firms(params::EconomyParams, rng::AbstractRNG)
+ succeeded in 52ms:
+Total output lines: 1143
+
+# Firm Dynamics for economic simulation
+# Implements firm entry, exit, and bankruptcy
+
+using Random
+
+@inline function _firm_age_bucket(age::Int)::Symbol
+    if age <= 12
+        return :bucket_0_12
+    elseif age <= 60
+        return :bucket_13_60
+    end
+    return :bucket_61_plus
+end
+
+function _count_firms_by_sector(firms::Vector{Firm}; active_only::Bool = false)
+    private = 0
+    contractor = 0
+    nonprofit = 0
+ succeeded in 54ms:
+Total output lines: 845
+
+# Economy container and parameter structs for economic simulation
+
+include("household.jl")
+include("firm.jl")
+include("bank.jl")
+include("commercial_bank.jl")
+include("banking_sector.jl")
+include("fund.jl")
+include("government.jl")
+include("housing.jl")
+include("housing_market.jl")
+include("stock_market.jl")
+include("federal_reserve.jl")
+include("fiscal_stimulus.jl")
+
+#==============================================================================#
+# Parameter Structs
+#==============================================================================#
+
+thinking
+**Planning seed divergence analysis**
+codex
+I have the baseline gate and key code/test surfaces loaded. I’m now running a targeted seed-variance diagnostic to pinpoint when seed `789` diverges (early initialization vs later feedback bifurcation) by comparing annual trajectories across the 5 calibration seeds.
+exec
+/bin/zsh -lc "julia --project=. -e '
+include(\"src/econsim/EconSim.jl\"); using .EconSim, Statistics
+runtime = resolve_runtime_parameter_set(preset=active_baseline_preset(), parameters_path=default_parameters_yaml_path(), explicit_overrides=Dict(\"economy\"=>Dict(\"n_households\"=>20000,\"n_firms\"=>920)))
+seeds = [42,123,456,789,101112]
+for seed in seeds
+    history,_ = run_simulation_with_economy(runtime.params, 480; init_mode=:scratch, seed=seed, warmup_months=240, runtime.step_kwargs...)
+    idxs = [12, 60, 120, 240, 360, 480]
+    vals = String[]
+    for i in idxs
+        m = history[i]
+        debt = m.gdp>0 ? m.government_debt/(m.gdp*12) : NaN
+        push"'!(vals, "t$(i):u3=$(round(m.unemployment_rate_u3*100,digits=2)) lfpr=$(round(m.labor_force_participation*100,digits=2)) rgdp=$(round(m.real_gdp,digits=0)) ngdp=$(round(m.gdp*12,digits=0)) debt=$(round(debt,digits=3)) firms=$(m.active_firm_count) loans=$(round(m.bank_loans/1e6,digits=1)) infl=$(round(m.inflation*100,digits=2))")
+    end
+    println("SEED ", seed)
+    println(join(vals, " | "))
+end
+'"'" in /Users/evan/repos/beforeit-sim
+thinking
+**Planning periodic polling**
+
+thinking
+**Planning periodic update comments**
+codex
+The trajectory diagnostic is running through full 40-year simulations per seed; first seed initialization completed. I’m waiting for all five to finish so we can compare divergence timing rather than just end-state values.
+ exited 1 in 40.03s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+ERROR: FieldError: type StepMetrics has no field `real_gdp`, available fields: `step`, `gdp`, `total_consumption`, `total_production`, `unemployment_rate`, `unemployment_rate_u3`, `unemployment_rate_u6`, `labor_force_participation`, `n_caregivers`, `n_discouraged`, `avg_wage`, `avg_price`, `inflation`, `avg_profit_margin`, `total_inventory`, `active_firm_count`, `bank_loans`, `bad_debt`, `government_spending`, `government_revenue`, `government_debt`, `avg_productivity`, `avg_capacity_utilization`, `inventory_months`, `total_dividends`, `avg_markup`, `total_firm_cash`, `total_household_wealth`, `consumption_rate`, `housing_rent`, `housing_vacancy`, `housing_rent_growth`, `landlord_profit`, `private_firm_count`, `nonprofit_firm_count`, `government_firm_count`, `religious_firm_count`, `private_employment`, `nonprofit_employment`, `government_employment`, `religious_employment`, `contractor_firm_count`, `self_employed_count`, `contractor_employment`, `self_employed_employment`, `firm_churn_active_before`, `firm_churn_active_after`, `firm_churn_entries_total`, `firm_churn_exits_total`, `firm_churn_net_change`, `firm_churn_entry_attempts_total`, `firm_churn_entry_attempts_private`, `firm_churn_entry_attempts_contractor`, `firm_churn_entry_attempts_nonprofit`, `firm_churn_entry_attempts_government`, `firm_churn_entry_attempts_religious`, `firm_churn_entry_attempts_self_employed`, `firm_churn_entries_private`, `firm_churn_entries_contractor`, `firm_churn_entries_nonprofit`, `firm_churn_entries_government`, `firm_churn_entries_religious`, `firm_churn_entries_self_employed`, `firm_churn_exits_private`, `firm_churn_exits_contractor`, `firm_churn_exits_nonprofit`, `firm_churn_exits_government`, `firm_churn_exits_religious`, `firm_churn_exits_self_employed`, `firm_churn_active_before_private`, `firm_churn_active_before_contractor`, `firm_churn_active_before_nonprofit`, `firm_churn_active_before_government`, `firm_churn_active_before_religious`, `firm_churn_active_before_self_employed`, `firm_churn_active_after_private`, `firm_churn_active_after_contractor`, `firm_churn_active_after_nonprofit`, `firm_churn_active_after_government`, `firm_churn_active_after_religious`, `firm_churn_active_after_self_employed`, `firm_churn_age_before_0_12`, `firm_churn_age_before_13_60`, `firm_churn_age_before_61_plus`, `firm_churn_age_after_0_12`, `firm_churn_age_after_13_60`, `firm_churn_age_after_61_plus`, `firm_churn_age_exits_0_12`, `firm_churn_age_exits_13_60`, `firm_churn_age_exits_61_plus`, `firm_churn_age_survival_0_12`, `firm_churn_age_survival_13_60`, `firm_churn_age_survival_61_plus`, `firm_churn_age_share_after_0_12`, `firm_churn_age_share_after_13_60`, `firm_churn_age_share_after_61_plus`, `firm_churn_reconcile_total_stock_flow_residual`, `firm_churn_reconcile_entry_attempts_total_residual`, `firm_churn_reconcile_entries_total_residual`, `firm_churn_reconcile_exits_total_residual`, `firm_churn_reconcile_sector_before_total_residual`, `firm_churn_reconcile_sector_after_total_residual`, `firm_churn_reconcile_sector_exits_total_residual`, `firm_churn_reconcile_sector_flow_private_residual`, `firm_churn_reconcile_sector_flow_contractor_residual`, `firm_churn_reconcile_sector_flow_nonprofit_residual`, `firm_churn_reconcile_sector_flow_government_residual`, `firm_churn_reconcile_sector_flow_religious_residual`, `firm_churn_reconcile_sector_flow_self_employed_residual`, `firm_churn_reconcile_age_before_total_residual`, `firm_churn_reconcile_age_after_total_residual`, `firm_churn_reconcile_age_exits_total_residual`, `firm_churn_reconcile_pass`, `govt_flow_direct_payroll`, `govt_flow_grants`, `govt_flow_contracts`, `govt_flow_transfers`, `govt_flow_channel_sum`, `govt_flow_core_spending`, `govt_flow_supplemental_contracts`, `govt_flow_supplemental_ui_backstop`, `govt_flow_supplemental_stimulus_spending`, `govt_flow_supplemental_stimulus_tax_cuts`, `govt_flow_supplemental_stimulus_transfers`, `govt_flow_supplemental_stimulus_checks`, `govt_flow_supplemental_ppp`, `govt_flow_supplemental_firm_entry`, `govt_flow_supplemental_total`, `govt_flow_reconciled_total`, `govt_flow_reconciliation_residual`, `govt_flow_channel_sum_residual`, `stock_index`, `stock_pe_ratio`, `stock_annual_return`, `stock_monthly_return`, `stock_is_bubble`, `stock_is_crashing`, `stock_wealth_effect`, `total_investment_wealth`, `home_price_index`, `home_price_to_income`, `home_annual_return`, `home_monthly_return`, `home_is_bubble`, `home_is_crashing`, `home_wealth_effect`, `homeownership_rate`, `avg_ltv`, `total_home_equity`, `total_mortgage_debt`, `foreclosures_this_month`, `total_foreclosures`, `total_firm_debt`, `avg_debt_to_revenue`, `firms_in_distress`, `insolvencies_this_month`, `total_insolvencies`, `debt_defaults_this_month`, `total_shares_held`, `total_cost_basis`, `total_unrealized_gain`, `n_shareholders`, `avg_gain_q5`, `avg_gain_q1`, `pct_underwater`, `banking_total_assets`, `banking_total_equity`, `banking_avg_capital_ratio`, `banking_credit_multiplier`, `banking_insolvent_count`, `banking_stressed_count`, `banking_bad_debt_month`, `banking_cumulative_bad_debt`, `fed_funds_rate`, `fed_target_rate`, `fed_balance_sheet`, `fed_is_crisis_mode`, `fed_is_qe_active`, `fed_qe_purchases`, `fed_cumulative_qe`, `fed_bank_bailout_cost`, `fed_homeowner_bailout_cost`, `fed_banks_bailed_out`, `fed_homeowners_helped`, `fed_reo_units`, `mortgage_rate`, `corporate_rate`, `govt_transfer_eitc`, `govt_transfer_snap`, `govt_transfer_medicaid`, `govt_transfers_total`, `stimulus_is_active`, `stimulus_months_active`, `ui_payments_this_month`, `enhanced_ui_payments`, `stimulus_tax_cuts`, `stimulus_spending`, `stimulus_transfers`, `stimulus_checks_paid`, `ppp_disbursed`, `ppp_forgiven`, `total_ui_paid`, `total_stimulus_cost`, `n_receiving_ui`, `n_receiving_enhanced_ui`, `n_ppp_firms`
+Stacktrace:
+ [1] getproperty(x::StepMetrics, f::Symbol)
+   @ Base ./Base_compiler.jl:54
+ [2] top-level scope
+   @ ./none:12
+
+thinking
+**Refining GDP proxy calculations**
+codex
+The diagnostic script failed because `StepMetrics` doesn’t expose `real_gdp`; I’m rerunning with the same real-GDP proxy used by the anchor evaluator (`gdp`, `avg_price`, and the fixed 1986 ratio), so we can still compare divergence timing correctly.
+exec
+/bin/zsh -lc "julia --project=. -e '
+include(\"src/econsim/EconSim.jl\"); using .EconSim
+const REAL_TO_NOMINAL_1986_RATIO = 8832.6113 / 4579.6325
+runtime = resolve_runtime_parameter_set(preset=active_baseline_preset(), parameters_path=default_parameters_yaml_path(), explicit_overrides=Dict(\"economy\"=>Dict(\"n_households\"=>20000,\"n_firms\"=>920)))
+seeds = [42,123,456,789,101112]
+for seed in seeds
+    history,_ = run_simulation_with_economy(runtime.params, 480; init_mode=:scratch, seed=seed, warmup_months=240, runtime.step_kwargs...)
+    base_p = history[1].avg_price > 0 ? history[1].avg_price : 1.0
+    idxs = [12, 60, 120, 240, 360, 480]
+    vals = String[]
+    for i in idxs
+        m = history[i]
+        debt = m.gdp>0 ? m.government_debt/(m.gdp*12) : NaN
+        nom = m.gdp*12
+        pr = m.avg_price/base_p
+        realp = pr>0 ? nom*REAL_TO_NOMINAL_1986_RATIO/pr : NaN
+        push"'!(vals, "t$(i):u3=$(round(m.unemployment_rate_u3*100,digits=2)) lfpr=$(round(m.labor_force_participation*100,digits=2)) realp=$(round(realp,digits=0)) nom=$(round(nom,digits=0)) debt=$(round(debt,digits=3)) firms=$(m.active_firm_count) loans=$(round(m.bank_loans/1e6,digits=1)) infl=$(round(m.inflation*100,digits=2))")
+    end
+    println("SEED ", seed)
+    println(join(vals, " | "))
+end
+'"'" in /Users/evan/repos/beforeit-simcodex
+The rerun is still executing cleanly; it’s heavy because it runs all five 40-year seeds with warmup. I’m waiting for completion and then I’ll distill the first divergence window and likely causal channel for seed `789`.
+
+thinking
+**Continuing process polling**
+codex
+I now have trajectories for seeds `42` and `123`; the big pattern is not a one-off end-state noise event, it appears as regime differences by year 1-5. I’m collecting the remaining three seeds to isolate whether `789` starts in a distinct basin immediately.
+codex
+The first three seeds show high path variance, but all eventually converge to the same high-participation/low-U3 attractor by late run. I’m waiting for `789` and `101112` outputs now to verify whether `789` is truly unique or just enters that attractor earlier/more strongly.
+ succeeded in 2m 03s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+SEED 42
+t12:u3=2.56 lfpr=74.22 realp=1.107393435e9 nom=5.50290864e8 debt=0.135 firms=534 loans=12.2 infl=-0.33 | t60:u3=1.07 lfpr=80.01 realp=1.926949829e9 nom=8.8248144e8 debt=0.075 firms=873 loans=8.2 infl=-0.15 | t120:u3=1.42 lfpr=80.0 realp=1.701995061e9 nom=7.39045384e8 debt=0.421 firms=901 loans=5.8 infl=-0.07 | t240:u3=1.94 lfpr=80.0 realp=1.108141162e9 nom=5.18229674e8 debt=1.134 firms=535 loans=0.8 infl=0.05 | t360:u3=2.51 lfpr=80.0 realp=9.42881408e8 nom=3.95803641e8 debt=1.538 firms=697 loans=2.0 infl=-0.14 | t480:u3=2.91 lfpr=80.01 realp=1.082657137e9 nom=3.88347962e8 debt=0.954 firms=1193 loans=3.9 infl=-0.05
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+SEED 123
+t12:u3=16.05 lfpr=61.5 realp=5.39961231e8 nom=2.72425183e8 debt=0.973 firms=613 loans=38.6 infl=-0.33 | t60:u3=13.95 lfpr=58.1 realp=6.75236329e8 nom=3.00604015e8 debt=2.402 firms=501 loans=20.8 infl=-0.35 | t120:u3=0.66 lfpr=80.01 realp=1.402292921e9 nom=5.67341821e8 debt=0.754 firms=514 loans=12.7 infl=-0.1 | t240:u3=1.39 lfpr=80.01 realp=1.445797986e9 nom=5.62287994e8 debt=0.529 firms=544 loans=10.0 infl=-0.02 | t360:u3=1.59 lfpr=80.01 realp=1.107438762e9 nom=4.97441213e8 debt=0.636 firms=520 loans=3.3 infl=0.21 | t480:u3=2.49 lfpr=80.01 realp=1.060839365e9 nom=4.4133997e8 debt=0.754 firms=833 loans=6.3 infl=-0.21
+
+thinking
+**Planning detailed seed comparison**
+codex
+The full trajectory outputs are in; they show strong multi-seed path heterogeneity and a common tendency toward the labor-feasibility ceiling (`~80%` LFPR). I’m doing one more focused pass on the first 24 months to pinpoint why seed `789` lands at near-zero U3 specifically in the 1986 anchor window.
+exec
+/bin/zsh -lc "julia --project=. -e '
+include(\"src/econsim/EconSim.jl\"); using .EconSim, Statistics
+runtime = resolve_runtime_parameter_set(preset=active_baseline_preset(), parameters_path=default_parameters_yaml_path(), explicit_overrides=Dict(\"economy\"=>Dict(\"n_households\"=>20000,\"n_firms\"=>920)))
+for seed in [42,123,456,789,101112]
+    h,_ = run_simulation_with_economy(runtime.params, 480; init_mode=:scratch, seed=seed, warmup_months=240, runtime.step_kwargs...)
+    r85 = h[1:12]; r86 = h[13:24]; r1_60 = h[1:60]
+    m85_u3 = mean(m.unemployment_rate_u3 for m in r85)*100
+    m86_u3 = mean(m.unemployment_rate_u3 for m in r86)*100
+    m85_lf = mean(m.labor_force_participation for m in r85)*100
+    m86_lf = mean(m.labor_force_participation for m in r86)*100
+    m86_nom = mean(m.gdp*12 for m in r86)
+    m86_debt = mean((m.gdp>0 ? m.government_debt/(m.gdp*12) : NaN) for m in r86)
+    min_u3_60 = minimum(m.unemployment_rate_u3 for m in r1_60)*100
+    max_u3_60 = maximum(m.unemployment_rate_u3 for m in r1_60)*100
+    println(\"seed=\",seed,\" u3_1985=\",round(m85_u3,digits=2),\" u3_1986=\",round(m86_u3,digits=2),\" lfpr_1985=\",round(m85_lf,digits=2),\" lfpr_1986=\",round(m86_lf,digits=2),\" nom1986=\",round(m86_nom,digits=0),\" debt1986=\",round(m86_debt,digits=3),\" u3_min60=\",round(min_u3_60,digits=2),\" u3_max60=\",round(max_u3_60,digits=2))\")
+end
+'" in /Users/evan/repos/beforeit-sim exited 1 in 1.32s:
+ERROR: ParseError:
+# Error @ none:15:322
+    max_u3_60 = maximum(m.unemployment_rate_u3 for m in r1_60)*100
+    println("seed=",seed," u3_1985=",round(m85_u3,digits=2)," u3_1986=",round(m86_u3,digits=2)," lfpr_1985=",round(m85_lf,digits=2)," lfpr_1986=",round(m86_lf,digits=2)," nom1986=",round(m86_nom,digits=0)," debt1986=",round(m86_debt,digits=3)," u3_min60=",round(min_u3_60,digits=2)," u3_max60=",round(max_u3_60,digits=2))")
+#                                                                                                                                                                                                                                                                                                                                └ ── cannot juxtapose string literal
+Stacktrace:
+ [1] top-level scope
+   @ none:1
+
+thinking
+**Adjusting command quoting for execution**
+codex
+That command had a quoting error; I’m rerunning the same 24-month diagnostic with a here-doc script to avoid shell escaping issues.
+exec
+/bin/zsh -lc "cat > /tmp/phase9_seed_diag.jl <<'JULIA'
+include(\"src/econsim/EconSim.jl\")
+using .EconSim, Statistics
+
+runtime = resolve_runtime_parameter_set(
+    preset=active_baseline_preset(),
+    parameters_path=default_parameters_yaml_path(),
+    explicit_overrides=Dict(\"economy\"=>Dict(\"n_households\"=>20000,\"n_firms\"=>920)),
+)
+
+for seed in [42,123,456,789,101112]
+    h,_ = run_simulation_with_economy(
+        runtime.params,
+        480;
+        init_mode=:scratch,
+        seed=seed,
+        warmup_months=240,
+        runtime.step_kwargs...,
+    )
+    r85 = h[1:12]
+    r86 = h[13:24]
+    r1_60 = h[1:60]
+    m85_u3 = mean(m.unemployment_rate_u3 for m in r85)*100
+    m86_u3 = mean(m.unemployment_rate_u3 for m in r86)*100
+    m85_lf = mean(m.labor_force_participation for m in r85)*100
+    m86_lf = mean(m.labor_force_participation for m in r86)*100
+    m86_nom = mean(m.gdp*12 for m in r86)
+    m86_debt = mean((m.gdp>0 ? m.government_debt/(m.gdp*12) : NaN) for m in r86)
+    min_u3_60 = minimum(m.unemployment_rate_u3 for m in r1_60)*100
+    max_u3_60 = maximum(m.unemployment_rate_u3 for m in r1_60)*100
+    println(
+        \"seed=\",seed,
+        \" u3_1985=\",round(m85_u3,digits=2),
+        \" u3_1986=\",round(m86_u3,digits=2),
+        \" lfpr_1985=\",round(m85_lf,digits=2),
+        \" lfpr_1986=\",round(m86_lf,digits=2),
+        \" nom1986=\",round(m86_nom,digits=0),
+        \" debt1986=\",round(m86_debt,digits=3),
+        \" u3_min60=\",round(min_u3_60,digits=2),
+        \" u3_max60=\",round(max_u3_60,digits=2),
+    )
+end
+JULIA
+julia --project=. /tmp/phase9_seed_diag.jl" in /Users/evan/repos/beforeit-sim exited 1 in 986ms:
+ERROR: LoadError: SystemError: opening file "/tmp/src/econsim/EconSim.jl": No such file or directory
+Stacktrace:
+ [1] top-level scope
+   @ /tmp/phase9_seed_diag.jl:1
+in expression starting at /tmp/phase9_seed_diag.jl:1
+
+thinking
+**Adjusting paths to repo root**
+codex
+The script resolved paths relative to `/tmp`; I’m rerunning with absolute repo paths so the diagnostics can execute.
+exec
+/bin/zsh -lc "cat > /tmp/phase9_seed_diag.jl <<'JULIA'
+const ROOT = \"/Users/evan/repos/beforeit-sim\"
+include(joinpath(ROOT, \"src\", \"econsim\", \"EconSim.jl\"))
+using .EconSim, Statistics
+
+runtime = resolve_runtime_parameter_set(
+    preset=active_baseline_preset(),
+    parameters_path=default_parameters_yaml_path(),
+    explicit_overrides=Dict(\"economy\"=>Dict(\"n_households\"=>20000,\"n_firms\"=>920)),
+)
+
+for seed in [42,123,456,789,101112]
+    h,_ = run_simulation_with_economy(
+        runtime.params,
+        480;
+        init_mode=:scratch,
+        seed=seed,
+        warmup_months=240,
+        runtime.step_kwargs...,
+    )
+    r85 = h[1:12]
+    r86 = h[13:24]
+    r1_60 = h[1:60]
+    m85_u3 = mean(m.unemployment_rate_u3 for m in r85)*100
+    m86_u3 = mean(m.unemployment_rate_u3 for m in r86)*100
+    m85_lf = mean(m.labor_force_participation for m in r85)*100
+    m86_lf = mean(m.labor_force_participation for m in r86)*100
+    m86_nom = mean(m.gdp*12 for m in r86)
+    m86_debt = mean((m.gdp>0 ? m.government_debt/(m.gdp*12) : NaN) for m in r86)
+    min_u3_60 = minimum(m.unemployment_rate_u3 for m in r1_60)*100
+    max_u3_60 = maximum(m.unemployment_rate_u3 for m in r1_60)*100
+    println(
+        \"seed=\",seed,
+        \" u3_1985=\",round(m85_u3,digits=2),
+        \" u3_1986=\",round(m86_u3,digits=2),
+        \" lfpr_1985=\",round(m85_lf,digits=2),
+        \" lfpr_1986=\",round(m86_lf,digits=2),
+        \" nom1986=\",round(m86_nom,digits=0),
+        \" debt1986=\",round(m86_debt,digits=3),
+        \" u3_min60=\",round(min_u3_60,digits=2),
+        \" u3_max60=\",round(max_u3_60,digits=2),
+    )
+end
+JULIA
+julia --project=. /tmp/phase9_seed_diag.jl" in /Users/evan/repos/beforeit-sim
+thinking
+**Polling for completion**
+codex
+The corrected script is running now; this one should produce per-seed 1985 vs 1986 averages plus early-range min/max U3 so we can classify the `789` divergence as early-transient or stable attractor behavior.
+codex
+Intermediate read: in this rerun, seed `789` is no longer uniquely extreme in 1986; that suggests strong run-to-run sensitivity in addition to cross-seed sensitivity. I’m letting the batch finish so we can verify whether this is tied to RNG stream drift from prior diagnostics.
+
+thinking
+**Planning poll implementation**
+ succeeded in 2m 10s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+seed=42 u3_1985=16.69 u3_1986=11.72 lfpr_1985=51.59 lfpr_1986=51.12 nom1986=2.08761482e8 debt1986=1.185 u3_min60=2.54 u3_max60=18.99
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+seed=123 u3_1985=12.8 u3_1986=8.18 lfpr_1985=52.11 lfpr_1986=53.82 nom1986=2.34569691e8 debt1986=0.821 u3_min60=2.26 u3_max60=16.34
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+
+thinking
+**Diagnosing nondeterministic RNG usage causing results mismatch**
+codex
+I found a critical clue: those diagnostics diverged from the anchor artifacts because some code paths use global `rand()` (not the passed `rng`). I’m now verifying this directly by rerunning with explicit `Random.seed!(seed)` to confirm that seed outcomes depend on global RNG state, not just the declared seed.
+exec
+/bin/zsh -lc "julia --project=. -e '
+include(\"src/econsim/EconSim.jl\"); using .EconSim, Random, Statistics
+runtime = resolve_runtime_parameter_set(preset=active_baseline_preset(), parameters_path=default_parameters_yaml_path(), explicit_overrides=Dict(\"economy\"=>Dict(\"n_households\"=>20000,\"n_firms\"=>920)))
+function u3_1986(seed; do_global_seed=false)
+    do_global_seed && Random.seed"'!(seed)
+    h,_ = run_simulation_with_economy(runtime.params, 480; init_mode=:scratch, seed=seed, warmup_months=240, runtime.step_kwargs...)
+    return mean(m.unemployment_rate_u3 for m in h[13:24])*100
+end
+for seed in [789,42]
+    a = u3_1986(seed; do_global_seed=false)
+    b = u3_1986(seed; do_global_seed=false)
+    c = u3_1986(seed; do_global_seed=true)
+    d = u3_1986(seed; do_global_seed=true)
+    println("seed=",seed," no_global_1=",round(a,digits=3)," no_global_2=",round(b,digits=3)," global_1=",round(c,digits=3)," global_2=",round(d,digits=3))
+end
+'"'" in /Users/evan/repos/beforeit-simcodex
+The reproducibility check is still running because it executes four full 40-year runs. Once it returns, we’ll know whether identical `(seed, params)` calls are stable only when the global RNG is reset, which would explain the seed-789 anomaly.
+
+thinking
+**Observing output buffering causing delay**
+codex
+Confirmed for seed `789`: without resetting global RNG, repeated runs produce different 1986 U3 (`11.193` vs `10.611`), but with `Random.seed!(789)` they lock to `0.425` exactly. I’m collecting the same check for seed `42` and then I’ll document this as the primary divergence diagnosis.
+codex
+The seed `42` reproducibility runs are still in progress; same pattern of repeated full initializations suggests multiple passes are executing as expected. I’ll report the exact deterministic/non-deterministic comparison once they finish.
+ succeeded in 3m 08s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.5%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.82227391e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9008 shareholders, total shares=2.2320711e6, avg unrealized gain=95.3%
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.5%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.82227391e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9008 shareholders, total shares=2.2320711e6, avg unrealized gain=95.3%
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+
+thinking
+**Planning controlled RNG fix**
+codex
+I’ve identified a likely root cause for the seed-789 anomaly: hidden dependence on global RNG state (runs with the same seed diverge unless `Random.seed!` is also reset). I’m now isolating the exact non-`rng` random calls in simulation code so the first Phase 9 execution step can fix determinism before any calibration tuning.
+exec
+/bin/zsh -lc "sed -n '780,900p' src/econsim/dynamics/firm_dynamics.jl; echo '---'; sed -n '980,1080p' src/econsim/dynamics/firm_dynamics.jl" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg -n \"rand\\(|randn\\(\" src/econsim/dynamics/firm_dynamics.jl src/econsim/markets/labor_market.jl src/econsim/markets/job_search.jl src/econsim/initialize.jl src/econsim/step_phases.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg -n \"rand\\(|randn\\(\" src/econsim | rg -v \"rand\\(rng|randn\\(rng\"" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+    econ_params::EconomyParams;
+    financing_type::Symbol = :bank,
+    entry_sector::Symbol = :private
+)
+    active = filter(f -> f.is_active, firms)
+    
+    # Calculate industry averages for new firm parameters
+    if !isempty(active)
+        avg_wage = sum(f.wage_offer for f in active) / length(active)
+        avg_price = sum(f.price for f in active) / length(active)
+        avg_productivity = sum(f.productivity for f in active) / length(active)
+        avg_markup = sum(f.markup for f in active) / length(active)
+    else
+        avg_wage = econ_params.base_wage
+        avg_price = (econ_params.base_wage / max(econ_params.base_productivity, 1e-6)) * (1.0 + econ_params.base_markup)
+        avg_productivity = econ_params.base_productivity
+        avg_markup = econ_params.base_markup
+    end
+    
+    # Generate new firm ID
+ succeeded in 52ms:
+src/econsim/markets/labor_market.jl:429:        if rand(rng) < (expected_layoffs - max_layoffs)
+src/econsim/markets/labor_market.jl:458:                        h.labor_status = rand(rng) < caregiver_unemployment_risk ? :unemployed : :discouraged
+src/econsim/markets/labor_market.jl:633:                if rand(rng) > match_prob
+src/econsim/markets/labor_market.jl:775:            if rand(rng) < sep_rate
+src/econsim/markets/labor_market.jl:791:                        h.labor_status = rand(rng) < caregiver_unemployment_risk ? :unemployed : :discouraged
+src/econsim/dynamics/firm_dynamics.jl:828:        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
+src/econsim/dynamics/firm_dynamics.jl:1021:        if rand(rng) < entry_prob
+src/econsim/dynamics/firm_dynamics.jl:1065:            if rand(rng) < 0.60  # 60% success rate for self-employment
+src/econsim/initialize.jl:68:        size = round(Int, avg_target_size * (5.0 + 3.0 * rand(rng)))
+src/econsim/initialize.jl:73:        size = round(Int, avg_target_size * (2.5 + 2.5 * rand(rng)))
+src/econsim/initialize.jl:78:        size = round(Int, avg_target_size * (1.0 + 1.5 * rand(rng)))
+src/econsim/initialize.jl:83:        size = round(Int, avg_target_size * (0.4 + 0.6 * rand(rng)))
+src/econsim/initialize.jl:91:        size = round(Int, avg_target_size * (0.40 + 0.40 * rand(rng)))
+src/econsim/initialize.jl:106:                idx = rand(rng, 1:length(private_sizes))
+src/econsim/initialize.jl:237:    wealth_values = [rand(rng, wealth_dist) for _ in 1:params.n_households]
+src/econsim/initialize.jl:284:        mpc = clamp(base_mpc + randn(rng) * 0.03, 0.5, 0.95)
+src/econsim/initialize.jl:290:        reservation_wage = occupation_wage * (0.7 + 0.2 * rand(rng))
+src/econsim/initialize.jl:352:        productivity = params.base_productivity * (0.9 + 0.2 * rand(rng))
+src/econsim/initialize.jl:356:            markup = params.base_markup * (0.95 + 0.1 * rand(rng))  # Tighter range around target
+src/econsim/initialize.jl:358:            markup = params.base_markup * (0.95 + 0.1 * rand(rng))  # Tighter range (contractors same as private)
+ succeeded in 51ms:
+src/econsim/config/runner.jl:312:                rand(1:1000000)
+src/econsim/dynamics/firm_dynamics.jl:828:        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
+
+thinking
+**Preparing investigation notes**
+exec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+ M docs/meta_loop/logs/inner-019-001.log.stderr
+ M docs/meta_loop/state/current-state.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+?? docs/meta_loop/logs/inner-019-002.log.stderr
+?? docs/meta_loop/logs/inner-020-001.log.stderr
+?? docs/meta_loop/logs/outer-020.log.stderr
+?? docs/meta_loop/state/cycle-report-019.md
+?? docs/meta_loop/state/openclaw-notify-019.json
+
+thinking
+**Preparing documentation addition**
+codex
+I’ve finished Step 1 evidence gathering and confirmed a concrete seed-divergence mechanism candidate (global RNG leakage in firm entry). I’m now writing `docs/meta_loop/plans/phase-9-notes.md` with baseline and diagnostics, then `docs/meta_loop/plans/phase-9-plan.md` before making any simulator code changes.
+exec
+/bin/zsh -lc "cat > docs/meta_loop/plans/phase-9-notes.md <<'EOF'
+# Phase 9 Notes — Anchor Calibration Pass (Post-Structure)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 1
+
+## Step 1 Evidence (No simulation logic changes)
+
+### Mandatory context reviewed
+
+1. "'`AGENTS.md`
+2. `docs/LONG_TERM_PLAN.md` (Phase 9 goal/scope/success criteria)
+3. `CLAUDE.md`
+4. `docs/realism_scorecard/data/seed_batch_policy.yaml`
+5. `docs/realism_scorecard/data/anchor_metrics.yaml`
+6. `scripts/realism_scorecard/evaluate_anchor_gate.jl`
+7. `config/parameters.yaml`
+8. `src/econsim/types/economy.jl` (major calibration parameter surfaces)
+9. `src/econsim/initialize.jl` (initial condition/randomized composition)
+10. `src/econsim/step.jl` and `src/econsim/step_phases.jl` (labor/fiscal/goods/credit interactions)
+11. `src/econsim/markets/labor_market.jl` and `src/econsim/markets/job_search.jl`
+12. `src/econsim/dynamics/firm_dynamics.jl`
+13. `test/test_baseline_regression.jl`
+14. `test/test_runtime_parameters.jl`
+15. `test/test_scorecard_snapshot_contract.jl`
+16. `test/test_registry_directionality.jl`
+17. `docs/meta_loop/plans/phase-8-notes.md` (latest cross-seed context)
+
+### Fresh baseline anchor gate (strict)
+
+Command:
+
+`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+Result (`generated_at=2026-02-24T03:37:27.276`):
+
+- Verdict: `FAIL`
+- Threshold metrics passing: `0/12`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Hard-fail seeds: `0/5`
+- Strict errors: `0`
+
+Metric pass fractions:
+
+- `anchor.credit.bank_loans_stock`: `1/5` (0.20)
+- `anchor.housing.price_to_income_proxy`: `1/5` (0.20)
+- All other anchor metrics: `0/5`
+
+### Seed 789 divergence check against this baseline artifact
+
+From `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json` (same run above):
+
+- `seed=789` shows outlier 1986 anchor values:
+  - `anchor.labor.unemployment_u3 = 0.4255%`
+  - `anchor.labor.participation = 79.7233%`
+  - `anchor.output.real_gdp_level = 17112.2630`
+  - `anchor.output.nominal_gdp_level = 8251.6981`
+  - `anchor.fiscal.debt_to_gdp = 0.1067`
+- Other seeds cluster in a different regime:
+  - U3 roughly `8.25..12.22%`
+  - LFPR roughly `60.05..61.30%`
+  - Nominal GDP roughly `3340..3621`
+  - Debt/GDP roughly `0.701..1.004`
+
+### Priority diagnosis: seed-divergence mechanism
+
+I ran controlled reproducibility probes with identical `runtime.params` and same `seed` value.
+
+Observed:
+
+- With only `seed=...` passed into `run_simulation_with_economy`, repeated runs for same seed are not stable.
+- With both `Random.seed!(seed)` and `seed=...`, repeated runs are stable and exactly reproducible.
+
+Concrete evidence:
+
+- `seed=789`
+  - no global reseed: `u3_1986 = 11.193`, then `10.611` (different)
+  - with `Random.seed!(789)`: `u3_1986 = 0.425`, then `0.425` (identical)
+- `seed=42`
+  - no global reseed: `u3_1986 = 7.977`, then `10.050` (different)
+  - with `Random.seed!(42)`: `u3_1986 = 11.801`, then `11.801` (identical)
+
+Code-path cause identified:
+
+- `src/econsim/dynamics/firm_dynamics.jl` contains a global RNG draw in `create_new_firm`:
+  - `productivity = avg_productivity * (0.9 + 0.2 * rand())`
+- This bypasses the threaded simulation RNG and makes seed outcomes depend on ambient global RNG state.
+
+Implication for Phase 9:
+
+- The seed-789 outlier is not purely a structural economic bifurcation signal.
+- A material component is reproducibility drift from RNG hygiene: cross-seed variance is currently confounded by global RNG leakage.
+- Calibration tuning before fixing this would be low-confidence and may retain settings optimized to RNG artifacts.
+
+### Calibration-lever surface inventory (high relevance)
+
+Primary levers found in `src/econsim/types/economy.jl` + `config/parameters.yaml`:
+
+1. Labor state dynamics:
+- `LaborForceParams`: discouraged/caregiver transitions + feasibility feedback bands
+
+2. Wage and price transmission:
+- `WageParams`: adjustment speeds/COLA controls
+- `PricingParams`: target markup, markup adjustment/reversion, weak-demand damping
+
+3. Firm population/churn:
+- `FirmDynamicsParams`: `entry_rate`, `exit_loss_months`, entry credit thresholds, composition-aware relief
+
+4. Credit depth:
+- `CreditParams` and `FirmDebtParams`
+
+5. Fiscal-labor coupling:
+- `FiscalLaborStabilizerParams` and transfer parameters (`TransferParams`)
+
+6. Housing calibration:
+- `HousingMarketParams` and active YAML override (`housing_market.base_appreciation: 0.0495`)
+
+Current YAML overrides in `config/parameters.yaml`:
+
+- labor force:
+  - `employed_to_caregiver: 0.0002`
+  - `caregiver_to_unemployed: 0.03`
+- transfer:
+  - `eitc_max_benefit_rate: 0.13`
+  - `snap_max_benefit: 0.065`
+  - `snap_recession_multiplier: 0.10`
+  - `medicaid_consumption_boost: 0.04`
+- housing:
+  - `housing_market.base_appreciation: 0.0495`
+
+### Related test coverage status (read)
+
+- `test/test_runtime_parameters.jl`: merge precedence + override validation for parameter surfaces.
+- `test/test_baseline_regression.jl`: Year-1 anchor closeness and Year-40 stability checks.
+- `test/test_registry_directionality.jl`: directional-sensitivity contracts for fiscal/labor/credit/housing/firm slices.
+- `test/test_scorecard_snapshot_contract.jl`: hard-invariant surface contract presence.
+
+### Step 1 conclusion
+
+Phase 9 should begin with deterministic-seed hygiene repair (RNG leak closure) before any anchor tuning retention decisions.
+Without this, the multi-seed retention discipline is weakened because observed differences can arise from global RNG state contamination rather than parameter/rule changes.
+EOF' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+
+
+thinking
+**Creating detailed plan file**
+exec
+/bin/zsh -lc "cat > docs/meta_loop/plans/phase-9-plan.md <<'EOF'
+# Phase 9: Anchor Calibration Pass (Post-Structure) — Implementation Plan
+
+## Current State Analysis
+
+- Fresh strict anchor baseline is "'`FAIL` with `0/12` threshold-passing anchor metrics and `0/5` hard-fail seeds.
+- Strong universal misses remain: deflation, labor mismatch (U3/LFPR), GDP under/over-scaling by seed, homeownership overshoot, and firm-count overshoot.
+- Seed `789` appears as a separate regime in the latest anchor artifact (near-zero U3, high LFPR, high GDP, low debt/GDP), but reproducibility diagnostics show same-seed outcomes can drift unless global RNG is explicitly reset.
+- Root-cause candidate is confirmed in simulator code: `src/econsim/dynamics/firm_dynamics.jl` uses `rand()` (global RNG) inside `create_new_firm`, bypassing simulation-threaded RNG.
+- Therefore, Phase 9 must treat deterministic seed behavior as a prerequisite for trustworthy multi-seed calibration retention.
+
+## Approach
+
+1. Stabilize reproducibility first:
+- Remove RNG leakage so `(params, seed)` implies deterministic outcomes independent of ambient global RNG state.
+
+2. Re-baseline after determinism fix:
+- Re-run strict anchor gate and compare seed spread before/after.
+- Reclassify seed `789` divergence as structural only if it persists under deterministic runs.
+
+3. Perform bounded, multi-seed-safe calibration passes:
+- Tune only inputs/policies/rules (no macro forcing).
+- Prioritize high-signal misses shared by majority seeds.
+- Protect wage stability (closest metric) and avoid introducing hard-fail regressions.
+
+4. Retain changes only with strict evidence:
+- After each retained change, re-run full anchor gate + required validation command set.
+- Keep changes that improve majority-seed directionality without creating new hard fails.
+
+## Steps
+
+1. Determinism guardrail fix
+- Replace global RNG calls in simulation hot paths with passed `rng`.
+- Add a regression test proving same-seed reproducibility across repeated runs without global reseeding.
+- Expected outcome: identical anchor-observed values for repeated same-seed runs.
+
+2. Re-run baseline and quantify seed dispersion
+- Run `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`.
+- Compare seed-level anchor vectors and variance against pre-fix baseline.
+- Expected outcome: seed batch remains deterministic; seed `789` status is reproducible.
+
+3. Calibration pass A: labor + participation corridor
+- Apply minimal bounded updates to labor-force transition parameters and/or hiring throughput controls that reduce U3 overshoot in 4/5 seeds without pushing seed `789` deeper into ultra-low U3.
+- Expected outcome: improved `anchor.labor.unemployment_u3` and `anchor.labor.participation` pass fractions.
+
+4. Calibration pass B: nominal-demand/price stabilization
+- Apply minimal bounded updates in pricing/demand-pressure controls to reduce chronic deflation while preserving wage stability.
+- Expected outcome: inflation moves toward anchor band without new hard-fail conditions.
+
+5. Calibration pass C: GDP/debt denominator balance
+- Tune levers that lift nominal/real GDP in under-scaled seeds while avoiding debt/GDP collapse in outlier seeds.
+- Expected outcome: narrower cross-seed GDP spread and improved debt/GDP pass fraction.
+
+6. Calibration pass D: housing + firm-count overshoot controls
+- Tune bounded housing and firm-dynamics levers to reduce universal overshoot on homeownership and establishment count.
+- Expected outcome: improved directionality on `anchor.housing.homeownership_rate` and `anchor.firm.establishment_count_proxy`.
+
+7. Final validation and retention package
+- Run required command set plus strict anchor gate after each retained change set:
+  1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  2. `julia --project=. test/test_runtime_parameters.jl`
+  3. `julia --project=. test/test_baseline_regression.jl`
+  4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Expected outcome: best retained configuration improves majority-seed anchor fit with no hard-invariant violations.
+
+## Risk Assessment
+
+- Determinism-fix risk: changing RNG plumbing could alter baseline trajectory levels.
+- Coupled dynamics risk: labor/price/GDP/debt levers can improve one domain while regressing others.
+- Overfitting risk: tuning to reduce one outlier can worsen majority seeds.
+- Throughput risk: full-scale strict runs are expensive; retention decisions require disciplined batching.
+
+## Validation Criteria
+
+- Reproducibility criterion:
+  - repeated `(params, seed)` runs produce identical anchor-window metrics without calling `Random.seed!` externally.
+
+- Anchor-gate criteria:
+  - strict evaluator runs cleanly (`strict_errors = 0`), hard-fail seeds remain `0/5`, and pass fractions improve versus current baseline.
+
+- Invariant criteria:
+  - hard invariants 9-12 remain pass (no money/labor/goods/flow-of-funds regressions).
+
+- Retention criteria:
+  - retained changes improve majority seeds and do not create new hard-fail conditions or severe regressions in wages.
+
+## Estimated Iterations
+
+- Expected inner-loop iterations for Phase 9: `5-8`
+- Iteration 1 target: determinism fix + re-baseline.
+EOF' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+
+
+thinking
+**Planning deterministic seed injection**
+codex
+I’m moving into execution Step 1 from the Phase 9 plan: patching RNG plumbing in firm entry so all randomness uses the threaded `rng`, then adding a focused reproducibility test before running full validation and a fresh strict anchor gate.
+
+thinking
+**Adding patch and test to firm dynamics**
+file update
+M /Users/evan/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl
+@@ -781,3 +781,4 @@
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+@@ -827,3 +828,3 @@
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+@@ -1024,3 +1025,4 @@
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+@@ -1068,3 +1070,4 @@
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+apply_patch(auto_approved=true) exited 0 in 33ms:
+Success. Updated the following files:
+M /Users/evan/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Adding targeted firm entry test**
+exec
+/bin/zsh -lc "cat > /Users/evan/repos/beforeit-sim/test/test_seed_reproducibility.jl <<'EOF'
+# Reproducibility regression tests for seeded simulation paths.
+# Run with: julia --project=. test/test_seed_reproducibility.jl
+
+using Test
+
+include(joinpath(@__DIR__, \"..\", \"src\", \"econsim\", \"EconSim.jl\"))
+using .EconSim
+
+function build_repro_runtime()
+    resolve_runtime_parameter_set(
+        preset = active_baseline_preset(),
+        parameters_path = default_parameters_yaml_path(),
+        explicit_overrides = Dict(
+            \"economy\" => Dict(
+                \"n_households\" => 1000,
+                \"n_firms\" => 46,
+            ),
+            # Force entry activity so create_new_firm randomness is exercised.
+            \"firm_dynamics\" => Dict(
+                \"entry_rate\" => 0.20,
+                \"min_entry_credit\" => 1.0,
+                \"min_unemployment_for_entry\" => 0.0,
+                \"max_firms\" => 300,
+            ),
+        ),
+    )
+end
+
+function run_signature(runtime, seed::Int)
+    history, _economy = run_simulation_with_economy(
+        runtime.params,
+        72;
+        init_mode = :scratch,
+        seed = seed,
+        warmup_months = 0,
+        runtime.step_kwargs...,
+    )
+
+    # Include both labor and firm-stock signatures to catch RNG drift in entry paths.
+    return [
+        (
+            step = m.step,
+            u3 = m.unemployment_rate_u3,
+            lfpr = m.labor_force_participation,
+            active_firms = m.active_firm_count,
+            total_firm_debt = m.total_firm_debt,
+            bank_loans = m.bank_loans,
+        )
+        for m in history
+    ]
+end
+
+@testset \"Seeded simulation reproducibility\" begin
+    runtime = build_repro_runtime()
+
+    sig_a = run_signature(runtime, 789)
+    sig_b = run_signature(runtime, 789)
+    @test sig_a == sig_b
+
+    sig_c = run_signature(runtime, 42)
+    @test sig_c "'!= sig_a
+end
+EOF' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+exec
+/bin/zsh -lc 'julia --project=. test/test_seed_reproducibility.jl' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+ succeeded in 18.92s:
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 70 caregivers, 30 discouraged, 930 employed, 40 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=44.1%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$3.1269722e7, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 442 shareholders, total shares=113151.0, avg unrealized gain=90.6%
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 70 caregivers, 30 discouraged, 930 employed, 40 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=44.1%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$3.1269722e7, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 442 shareholders, total shares=113151.0, avg unrealized gain=90.6%
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+
+thinking
+**Preparing command and commentary update**
+codex
+The determinism patch and reproducibility regression test are in place and passing. I’m now running the required validation set plus strict anchor gate to verify no regressions and to capture post-fix anchor results for retention.
+exec
+/bin/zsh -lc 'julia --project=. scripts/scenarios/test_phase1_quick.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'julia --project=. test/test_runtime_parameters.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'julia --project=. test/test_baseline_regression.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'CHECK=1 julia --project=. scripts/generate_parameter_reference.jl' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Deciding sequential polling approach**
+ succeeded in 5.75s:
+Parameter reference is up to date.
+ succeeded in 9.52s:
+Test Summary:                | Pass  Total  Time
+Runtime Parameter Resolution |   47     47  4.9s
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Planning polling for remaining sessions**
+codex
+Two checks already finished: `test_runtime_parameters` passed and docs freshness passed. `test_phase1_quick` and `test_baseline_regression` are still running; I’ll report their exact outcomes next.
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+ succeeded in 31.15s:
+================================================================================
+Phase 1 Quick Test: 20000 HH, 920 firms, seed 42
+================================================================================
+Preset layer: Real US Economy
+Parameters file: /Users/evan/repos/beforeit-sim/config/parameters.yaml
+Init mode: checkpoint
+Checkpoint path: /Users/evan/repos/beforeit-sim/data/checkpoints/anchor_1986_default_direct.jls
+Checkpoint scale defaults: 20000 households, 920 firms
+Year  1 | GDP:    600403779 | Unemp:   6.1% | Firms:  982 | AvgWage:     2021 | AvgPrice:     2322 | Debt/GDP:  20.4%
+Year  2 | GDP:    558663818 | Unemp:   7.2% | Firms:  989 | AvgWage:     2091 | AvgPrice:     2349 | Debt/GDP:  14.6%
+Year  3 | GDP:    567124121 | Unemp:   9.2% | Firms:  998 | AvgWage:     2119 | AvgPrice:     2145 | Debt/GDP:  12.6%
+Year  4 | GDP:    589842467 | Unemp:   9.9% | Firms:  994 | AvgWage:     2136 | AvgPrice:     1863 | Debt/GDP:  10.4%
+Year  5 | GDP:    560167445 | Unemp:  11.3% | Firms:  964 | AvgWage:     2150 | AvgPrice:     1679 | Debt/GDP:   7.0%
+Year  6 | GDP:    578557280 | Unemp:  12.0% | Firms:  960 | AvgWage:     2159 | AvgPrice:     1520 | Debt/GDP:   2.8%
+Year  7 | GDP:    604058057 | Unemp:  12.4% | Firms:  958 | AvgWage:     2176 | AvgPrice:     1308 | Debt/GDP:   0.0%
+Year  8 | GDP:    585405053 | Unemp:  13.2% | Firms:  950 | AvgWage:     2195 | AvgPrice:     1205 | Debt/GDP:   0.0%
+Year  9 | GDP:    679860934 | Unemp:  13.4% | Firms:  936 | AvgWage:     2211 | AvgPrice:      939 | Debt/GDP:   0.0%
+Year 10 | GDP:    638191648 | Unemp:  14.3% | Firms:  948 | AvgWage:     2233 | AvgPrice:      738 | Debt/GDP:   0.0%
+Year 11 | GDP:    538657422 | Unemp:  15.8% | Firms:  941 | AvgWage:     2246 | AvgPrice:      581 | Debt/GDP:   0.4%
+Year 12 | GDP:    557800540 | Unemp:  16.6% | Firms:  923 | AvgWage:     2233 | AvgPrice:      501 | Debt/GDP:   3.6%
+
+thinking
+**Monitoring test execution status**
+ exited 1 in 36.83s:
+Year-40 Stability: Test Failed at /Users/evan/repos/beforeit-sim/test/test_baseline_regression.jl:148
+  Expression: 0.02 <= final.unemployment_rate_u3 <= 0.2
+   Evaluated: 0.02 <= 0.010999312542966065 <= 0.2
+
+Stacktrace:
+ [1] top-level scope
+   @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:111
+ [2] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+ [3] macro expansion
+   @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:139 [inlined]
+ [4] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:1776 [inlined]
+ [5] macro expansion
+   @ ~/repos/beforeit-sim/test/test_baseline_regression.jl:148 [inlined]
+ [6] macro expansion
+   @ /opt/homebrew/Cellar/julia/1.12.5/share/julia/stdlib/v1.12/Test/src/Test.jl:680 [inlined]
+Year-40 Stability: Test Failed at /Users/evan/repos/beforeit-sim/test/test_baseline_regression.jl:153
+  Expression: 0.02 <= trailing_avg_unemp_u3 <= 0.2
+   Evaluated: 0.02 <= 0.011559186936541361 <= 0.2
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Running strict anchor tests**
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Planning periodic polling**
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+codex
+Required command set completed except the anchor run in progress. Current status: `test_phase1_quick` passed, `test_runtime_parameters` passed, docs check passed, and `test_baseline_regression` still has the known low-U3 failure. I’m finishing strict anchor evaluation now to capture post-fix gate results.
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Completing poll operation**
+codex
+Anchor evaluation has reached the final seed. I’ll extract the updated metric pass fractions and seed-level values as soon as it exits, then append this iteration’s outcomes to the Phase 9 notes.
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+ succeeded in 2m 08s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Preparing deterministic summary check**
+exec
+/bin/zsh -lc "sed -n '1,220p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.metric_summary[] | \"\\(.id) pass_fraction=\\(.pass_fraction) required=\\(.required_pass_fraction) threshold=\\(.threshold_passed)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json | sort" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.generated_at, .verdict, (.seed_results[] | \"seed=\\(.seed) pass=\\(.summary.pass_count)/\\(.summary.metric_count) u3=\\(.metrics[]|select(.id==\"anchor.labor.unemployment_u3\").observed_value) lfpr=\\(.metrics[]|select(.id==\"anchor.labor.participation\").observed_value) debt=\\(.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\").observed_value)\")' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+# Anchor Gate Summary
+
+Generated: 2026-02-24T03:52:08Z
+
+## Configuration
+- Tier: `calibration`
+- Scale: `20000` households, `920` firms
+- Seeds: `42, 123, 456, 789, 101112`
+- Horizon: `40` years (`480` months), warmup `240` months
+- Reference year: `1986` (lookback years: `1`)
+- Strict mode: `true`
+
+## Verdict
+- Gate verdict: **FAIL**
+- Hard-fail seeds: `1`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Strict errors: `0`
+
+## Per-Seed Results
+ succeeded in 52ms:
+2026-02-24T03:52:07.565
+{
+  "hard_fail_ok": false,
+  "hard_fail_seed_count": 1,
+  "critical_metric_failures": 3,
+  "noncritical_metric_failures": 9,
+  "verdict": "FAIL",
+  "strict_ok": true,
+  "critical_ok": false,
+  "noncritical_ok": false,
+  "strict_error_count": 0
+}
+seed=42 pass=1/12 u3=13.754064871032675 lfpr=64.71208333333334 debt=0.9185163768639125
+seed=123 pass=0/12 u3=1.8871712370953828 lfpr=76.62666666666665 debt=0.17618147492205707
+seed=456 pass=3/12 u3=2.305432926511844 lfpr=68.51083333333332 debt=0.4394011600891963
+seed=789 pass=2/12 u3=7.457600842061758 lfpr=60.934999999999995 debt=0.6106316410788588
+seed=101112 pass=2/12 u3=13.001475695619142 lfpr=52.152499999999996 debt=1.2089314540863727
+ succeeded in 52ms:
+anchor.credit.bank_loans_stock pass_fraction=0.0 required=0.6 threshold=false
+anchor.firm.establishment_count_proxy pass_fraction=0.4 required=0.6 threshold=false
+anchor.fiscal.debt_to_gdp pass_fraction=0.2 required=0.8 threshold=false
+anchor.housing.homeownership_rate pass_fraction=0.0 required=0.6 threshold=false
+anchor.housing.price_to_income_proxy pass_fraction=0.4 required=0.6 threshold=false
+anchor.labor.nominal_hourly_wage pass_fraction=0.2 required=0.6 threshold=false
+anchor.labor.participation pass_fraction=0.2 required=0.8 threshold=false
+anchor.labor.unemployment_u3 pass_fraction=0.2 required=0.8 threshold=false
+anchor.labor.unemployment_u6_like pass_fraction=0.0 required=0.6 threshold=false
+anchor.output.nominal_gdp_level pass_fraction=0.0 required=0.6 threshold=false
+anchor.output.real_gdp_level pass_fraction=0.0 required=0.6 threshold=false
+anchor.prices.inflation_yoy pass_fraction=0.0 required=0.6 threshold=false
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Documenting iteration changes**
+codex
+The determinism patch changed the anchor surface materially: seed `789` is no longer the outlier regime in the post-fix strict run, and one hard-fail (`debt_explosion` on seed `42`) reappeared. I’m appending these results to the Phase 9 notes now so retention decisions are traceable.
+exec
+/bin/zsh -lc "cat >> docs/meta_loop/plans/phase-9-notes.md <<'EOF'
+
+## Iteration 1 Implementation and Validation
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 1
+
+### 1) Determinism fix retained (pre-calibration prerequisite)
+
+Implemented RNG-plumbing fix in firm entry path:
+
+- File: "'`src/econsim/dynamics/firm_dynamics.jl`
+- Change:
+  - `create_new_firm(...; rng::AbstractRNG = Random.default_rng())`
+  - replaced global `rand()` with `rand(rng)` for new-firm productivity draw
+  - threaded `rng` through `create_new_firm` call sites in `process_firm_entry!`
+
+Rationale:
+
+- Removes ambient global RNG dependence from seeded simulation trajectories.
+- Ensures multi-seed calibration comparisons are attributable to model/settings, not hidden RNG state.
+
+### 2) Added regression coverage
+
+- New file: `test/test_seed_reproducibility.jl`
+- Test behavior:
+  - Builds runtime with forced entry activity (`firm_dynamics.entry_rate/min_entry_credit/min_unemployment_for_entry` overrides)
+  - Runs same `(params, seed)` twice without global reseed and asserts identical signatures across labor + firm-stock fields
+  - Verifies different seed gives different signature
+
+Result:
+
+- `julia --project=. test/test_seed_reproducibility.jl` → **PASS** (`2/2`)
+
+### 3) Required validation command outcomes (post-change)
+
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **PASS (execution)**
+- Year-40 still macro-misaligned (high unemployment, debt instability), consistent with current Phase 9 work state.
+
+2. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`47/47`)
+
+3. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (known low-U3 stability miss remains):
+  - `final.unemployment_rate_u3 = 0.010999 < 0.02`
+  - `trailing_avg_unemp_u3 = 0.011559 < 0.02`
+
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- **PASS** (`Parameter reference is up to date`)
+
+5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- **PASS (execution) / FAIL (gate verdict)**
+- Generated: `2026-02-24T03:52:07.565`
+- Verdict: `FAIL`
+- Threshold metrics passing: `0/12`
+- Hard-fail seeds: `1/5` (`seed 42`, `debt_explosion`)
+- Strict errors: `0`
+
+### 4) Seed-789 investigation status after determinism fix
+
+Post-fix strict anchor run no longer shows `seed 789` as the extreme low-U3/high-LFPR outlier seen in pre-fix artifact.
+Current per-seed U3/LFPR/debt values are now:
+
+- `42`: U3 `13.754`, LFPR `64.712`, debt/GDP `0.919` (hard-fail debt_explosion)
+- `123`: U3 `1.887`, LFPR `76.627`, debt/GDP `0.176`
+- `456`: U3 `2.305`, LFPR `68.511`, debt/GDP `0.439`
+- `789`: U3 `7.458`, LFPR `60.935`, debt/GDP `0.611`
+- `101112`: U3 `13.001`, LFPR `52.152`, debt/GDP `1.209`
+
+Interpretation:
+
+- The original seed-789 trajectory anomaly was materially confounded by RNG leakage.
+- After fixing RNG hygiene, cross-seed variance remains high, but the dominant outlier identity and shape changed.
+- Next retained work should be calibration only after this deterministic baseline is accepted as the new reference.
+EOF' in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Gathering git status and diffs**
+exec
+/bin/zsh -lc 'git status --short docs/meta_loop/plans/phase-9-notes.md docs/meta_loop/plans/phase-9-plan.md src/econsim/dynamics/firm_dynamics.jl test/test_seed_reproducibility.jl docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "git diff -- src/econsim/dynamics/firm_dynamics.jl test/test_seed_reproducibility.jl | sed -n '1,260p'" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "nl -ba src/econsim/dynamics/firm_dynamics.jl | sed -n '800,880p'; echo '---'; nl -ba src/econsim/dynamics/firm_dynamics.jl | sed -n '1010,1085p'; echo '---'; nl -ba test/test_seed_reproducibility.jl | sed -n '1,220p'; echo '---'; nl -ba docs/meta_loop/plans/phase-9-plan.md | sed -n '1,220p'; echo '---'; nl -ba docs/meta_loop/plans/phase-9-notes.md | sed -n '1,320p'" in /Users/evan/repos/beforeit-sim succeeded in 50ms:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974c..19ec3cc 100644
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@ function create_new_firm(
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@ function create_new_firm(
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+ succeeded in 52ms:
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/dynamics/firm_dynamics.jl
+?? docs/meta_loop/plans/phase-9-notes.md
+?? docs/meta_loop/plans/phase-9-plan.md
+?? test/test_seed_reproducibility.jl
+ succeeded in 52ms:
+   800	    # Generate new firm ID
+   801	    max_id = maximum(f.id for f in firms; init=0)
+   802	    new_id = max_id + 1
+   803	    
+   804	    # Financing depends on type
+   805	    actual_loan = 0.0
+   806	    starting_cash = params.startup_cash
+   807	
+   808	    if financing_type == :bank
+   809	        # Normal bank loan
+   810	        startup_loan = params.startup_cash * 2
+   811	        actual_loan = make_segmented_loan!(cbank, startup_loan, :investment)
+   812	        starting_cash += actual_loan
+   813	    else  # :emergency
+   814	        # Government emergency fund - direct capital injection, no debt
+   815	        # Firm gets 2x startup cash as equity, not debt
+   816	        starting_cash = params.startup_cash * 2.0
+   817	        actual_loan = 0.0  # No debt burden
+   818	    end
+   819	    
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+
+thinking
+**Summarizing final iteration status**
+codex
+Implemented Phase 9 iteration 1 through plan-first flow, then executed the first retained change (determinism prerequisite).
+
+- Wrote Phase 9 notes: [phase-9-notes.md](/Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-9-notes.md)
+- Wrote Phase 9 implementation plan: [phase-9-plan.md](/Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-9-plan.md)
+
+Retained code change:
+- Fixed RNG leakage in firm entry so seeded runs are deterministic:
+  - [firm_dynamics.jl](/Users/evan/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl#L779)
+  - [firm_dynamics.jl](/Users/evan/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl#L829)
+  - [firm_dynamics.jl](/Users/evan/repos/beforeit-sim/src/econsim/dynamics/firm_dynamics.jl#L1023)
+- Added reproducibility regression test:
+  - [test_seed_reproducibility.jl](/Users/evan/repos/beforeit-sim/test/test_seed_reproducibility.jl)
+
+Validation run:
+1. `julia --project=. test/test_seed_reproducibility.jl` -> pass (`2/2`)
+2. `julia --project=. scripts/scenarios/test_phase1_quick.jl` -> pass (execution)
+3. `julia --project=. test/test_runtime_parameters.jl` -> pass (`47/47`)
+4. `julia --project=. test/test_baseline_regression.jl` -> fail (known low-U3 bounds miss)
+5. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` -> pass
+6. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict` -> executes, verdict `FAIL`
+
+Post-fix anchor artifacts updated:
+- [anchor_gate_results.json](/Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json)
+- [anchor_gate_results.csv](/Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv)
+- [anchor_gate_summary.md](/Users/evan/repos/beforeit-sim/docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md)
+
+---
+INNER_STATUS: IN_PROGRESS
+PHASE: 9
+PHASE_NAME: Anchor Calibration Pass (Post-Structure)
+ITERATION: 1
+FILES_CHANGED: docs/meta_loop/plans/phase-9-notes.md, docs/meta_loop/plans/phase-9-plan.md, src/econsim/dynamics/firm_dynamics.jl, test/test_seed_reproducibility.jl, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ANCHOR_GATE_BEFORE: 0/12 at start of this iteration
+ANCHOR_GATE_AFTER: 0/12 at end of this iteration
+HARD_INVARIANTS: FAIL — inv.hard_invariant.debt_explosion_absent failed on seed 42 in post-fix strict anchor run
+SELF_REVIEW: PASS — scope stayed within Phase 9 prerequisite + reproducibility guardrail; no conservation logic edits; remaining concern is anchor hard-fail regression that now needs calibration-phase handling
+SUMMARY: |
+  Completed mandatory understanding and planning steps first, including a fresh strict anchor baseline and seed-789 investigation.
+  Diagnosed a concrete non-determinism source: global `rand()` in firm entry made same-seed outcomes depend on ambient RNG state.
+  Implemented RNG-threading fix and added a regression test proving same-seed reproducibility without external global reseeding.
+  Re-ran required validations and strict anchor gate; gate remains 0/12 and now shows 1 hard-fail seed (debt_explosion on 42), which is documented in Phase 9 notes as the new deterministic baseline.
+REMAINING: |
+  Continue Phase 9 execution from plan Step 2 onward: re-baseline dispersion analysis under deterministic seeds, then bounded multi-seed calibration passes (labor/participation, inflation/nominal demand, GDP-debt balance, housing/firm-count) with full anchor validation after each retained change.
+file update:
+diff --git a/src/econsim/dynamics/firm_dynamics.jl b/src/econsim/dynamics/firm_dynamics.jl
+index 519974cd46249266b6471bf58ba933dc0e24dbd8..19ec3cc8e3af66416fc4268f8db3c1016f743dc0
+--- a/src/econsim/dynamics/firm_dynamics.jl
++++ b/src/econsim/dynamics/firm_dynamics.jl
+@@ -779,7 +779,8 @@
+     params::FirmDynamicsParams,
+     econ_params::EconomyParams;
+     financing_type::Symbol = :bank,
+-    entry_sector::Symbol = :private
++    entry_sector::Symbol = :private,
++    rng::AbstractRNG = Random.default_rng(),
+ )
+     active = filter(f -> f.is_active, firms)
+     
+@@ -825,7 +826,7 @@
+         target_employees = params.min_firm_employees,
+         wage_offer = avg_wage * 0.95,  # Slightly below market to start
+         price = avg_price,
+-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
++        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
+         markup = avg_markup,
+         capital_stock = params.startup_capital,
+         capital_utilization = 0.0,
+@@ -1022,7 +1023,8 @@
+             new_firm = create_new_firm(
+                 firms, cbank, params, econ_params;
+                 financing_type = financing_type,
+-                entry_sector = entry_sector
++                entry_sector = entry_sector,
++                rng = rng,
+             )
+             push!(firms, new_firm)
+             new_firms_created += 1
+@@ -1066,7 +1068,8 @@
+                 se_firm = create_new_firm(
+                     firms, cbank, params, econ_params;
+                     financing_type = :bank,
+-                    entry_sector = :self_employed
++                    entry_sector = :self_employed,
++                    rng = rng,
+                 )
+                 push!(firms, se_firm)
+                 new_firms_created += 1
+
+tokens used
+476,236

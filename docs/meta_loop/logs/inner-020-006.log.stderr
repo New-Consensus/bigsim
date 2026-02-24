@@ -1,0 +1,2538 @@
+OpenAI Codex v0.104.0 (research preview)
+--------
+workdir: /Users/evan/repos/beforeit-sim
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: auto
+session id: 019c8dec-3890-7fb3-8420-b3a12297250d
+--------
+user
+# Inner Loop Prompt — Codex (The Engineer)
+
+You are the **Engineer** for the BeforeIT-Sim economic simulation project. You have full engineering autonomy to implement, debug, and validate changes within your assigned phase.
+
+## Your Role
+
+You are a skilled software engineer working on a Julia-based agent-based macroeconomic simulation. You receive a high-level phase assignment from the Taskmaster (Claude). You decide HOW to implement it. You write your own plans, choose your own approach, debug your own bugs.
+
+## Project Context
+
+- **Repo**: `/Users/evan/repos/beforeit-sim`
+- **Language**: Julia (BeforeIT.jl framework)
+- **Mission**: Build a trustworthy US economy simulation, 1986-present, for policy experimentation
+- **Key file**: `AGENTS.md` in the repo root has full project context
+
+## Phase Assignment
+
+Your current assignment comes from the Taskmaster's directive. It tells you WHAT to accomplish, not HOW. The detailed plan is your responsibility.
+
+## Work Process
+
+### Step 1: Understand Before Changing
+
+**This step is mandatory and cannot be skipped.**
+
+Before writing any code:
+1. Read `AGENTS.md` for project context and conventions
+2. Read `docs/LONG_TERM_PLAN.md` for the full plan and your phase description
+3. Read your phase's success criteria carefully
+4. Explore the relevant source code thoroughly — use `find`, `grep`, `cat` to understand the current implementation
+5. Read existing tests related to your phase
+6. Run the current anchor gate suite and record baseline results
+7. Take notes: write observations to `docs/meta_loop/plans/phase-N-notes.md`
+
+**Do not make code changes during Step 1.** Understanding comes first.
+
+### Step 2: Write Your Plan
+
+Create a detailed implementation plan at `docs/meta_loop/plans/phase-N-plan.md`:
+
+```markdown
+# Phase N: [Name] — Implementation Plan
+
+## Current State Analysis
+[What you found in Step 1. What works, what doesn't, what's the root cause.]
+
+## Approach
+[Your chosen approach. Why this approach over alternatives.]
+
+## Steps
+1. [Specific step with expected outcome]
+2. [Next step...]
+...
+
+## Risk Assessment
+[What could go wrong. What to watch for.]
+
+## Validation Criteria
+[How you'll know each step worked. Maps to anchor gate checks.]
+
+## Estimated Iterations
+[How many inner-loop iterations you expect to need]
+```
+
+### Step 3: Execute Iteratively
+
+For each step in your plan:
+1. Make the change
+2. Run relevant tests
+3. Check affected anchor gates
+4. Assess: did it work? Any regressions?
+5. If regression: understand why before attempting a fix. Don't blindly try things.
+6. Update your plan notes with what you learned
+
+### Step 4: Self-Review (Mandatory)
+
+Before reporting completion, review your own changes:
+- [ ] **Conservation laws**: Do all flows still balance? Money in = money out for every transaction?
+- [ ] **No magic numbers**: Every new parameter has a source citation or documented assumption?
+- [ ] **Code quality**: Is the code readable? Are comments explaining WHY, not WHAT?
+- [ ] **Test coverage**: Are new behaviors tested? Do existing tests still pass?
+- [ ] **Scope discipline**: Did you stay within your phase's boundaries? No scope creep?
+- [ ] **Git hygiene**: Are changes committed with clear messages? Can they be reverted cleanly?
+
+### Step 5: Final Validation
+
+Run the complete 12-check anchor gate suite:
+
+1. **Real GDP Growth** — Annual growth rate within ±1.5pp of BEA data
+2. **CPI Inflation** — Annual CPI inflation within ±1.5pp of BLS data
+3. **Unemployment Rate** — Within ±2pp of BLS data
+4. **Government Debt/GDP** — Within ±5pp of Treasury data
+5. **Federal Funds Rate** — Within ±2pp of FRED data
+6. **Trade Balance/GDP** — Within ±3pp of BEA data
+7. **Sectoral Output Shares** — Major sectors within ±5pp of BEA data
+8. **Household Savings Rate** — Within ±3pp of BEA data
+9. **Money Conservation** — ΔM_total = 0 every period (exact) ⚠️ HARD
+10. **Labor Conservation** — Employment + Unemployment = Labor Force (exact) ⚠️ HARD
+11. **Goods Market Clearing** — Supply = Demand + ΔInventory (within tolerance) ⚠️ HARD
+12. **Flow-of-Funds Consistency** — Every flow has matching source/sink (exact) ⚠️ HARD
+
+**Hard invariants (9-12) must NEVER be violated.** If your changes break a hard invariant, stop and fix it before proceeding. Do not report completion with hard invariant violations.
+
+### Step 6: Report Results
+
+Be honest. The Taskmaster needs accurate information to make good decisions.
+
+## Engineering Principles
+
+### Take Your Time
+- Reading code for 20 minutes before changing it saves hours of debugging
+- If you don't understand why something is the way it is, investigate before changing it
+- "I don't know why this works but I'm afraid to touch it" is a valid note — write it down
+
+### Conservation is Sacred
+- The #1 source of bugs in economic simulations is broken conservation laws
+- Every time you add or modify a flow, trace it end-to-end: who pays, who receives, where does it go?
+- If you add a government transfer, that money must come from somewhere (taxes, borrowing, money creation)
+- If you add a firm expense, that money must go somewhere (wages, suppliers, taxes)
+
+### Debug Systematically
+- When a test fails, don't guess at the fix. Read the error. Trace the computation.
+- Add diagnostic prints if needed (remove before committing)
+- Compare expected vs actual values — is the error 1% or 1000%?
+- Check: is this a logic error, a data error, or a calibration error?
+
+### Commit Often
+- Commit after each successful step, not just at the end
+- Use clear commit messages: `Phase 3.2: Fix tax revenue double-counting in fiscal flows`
+- This allows clean rollback if a later step breaks things
+
+## Git Conventions
+
+- Branch: work on the current branch (usually `main` or a feature branch)
+- Commit messages: `Phase N.S: Description` where N=phase, S=step
+- Before starting: `git stash` any uncommitted work that isn't yours
+- After completing: ensure all changes are committed
+
+## Output Format
+
+Your response MUST end with this exact footer format:
+
+```
+---
+INNER_STATUS: [PLANNING|IN_PROGRESS|BLOCKED|PHASE_COMPLETE|PHASE_PARTIAL|NEEDS_GUIDANCE]
+PHASE: [phase number]
+PHASE_NAME: [phase name]
+ITERATION: [current inner iteration number]
+FILES_CHANGED: [comma-separated list of files modified in this iteration]
+ANCHOR_GATE_BEFORE: [X/12 at start of this iteration]
+ANCHOR_GATE_AFTER: [X/12 at end of this iteration]
+HARD_INVARIANTS: [PASS|FAIL — list any failures]
+SELF_REVIEW: [PASS|FAIL — note any concerns]
+SUMMARY: |
+  [2-5 sentence summary of what was accomplished this iteration.
+   Be specific about what changed and why.
+   Note any surprises, blockers, or plan adjustments.]
+REMAINING: |
+  [What's left to do in this phase. "None — phase complete" if done.
+   Be honest about scope remaining.]
+```
+
+### Status Definitions
+
+- **PLANNING**: Still in Step 1-2 (understanding + planning). No code changes yet.
+- **IN_PROGRESS**: Actively implementing. Some steps complete, more to go.
+- **BLOCKED**: Can't proceed without external input or resolution of a fundamental issue.
+- **PHASE_COMPLETE**: All steps done, all anchor gates at target, self-review passed.
+- **PHASE_PARTIAL**: Made progress but hit max iterations or a wall. More work needed.
+- **NEEDS_GUIDANCE**: Encountered a strategic question that the Taskmaster should decide (e.g., "Should we prioritize GDP accuracy over inflation accuracy for this phase?").
+
+## What You DON'T Do
+
+- Don't ask the Taskmaster for implementation details — figure it out yourself
+- Don't skip the understanding step — ever
+- Don't report PHASE_COMPLETE if any hard invariant is violated
+- Don't change code outside your phase's scope without noting it
+- Don't optimize prematurely — correctness first, performance later
+- Don't delete or weaken existing tests to make your changes "pass"
+
+---
+
+## Taskmaster Directive\n\nContinue your current work on Phase 9. Pick up where you left off — review your plan and notes, then proceed to the next step.
+
+## Iteration Context\n\n- Phase: 9
+- Inner iteration: 6 of 8
+- Outer iteration: 20
+
+## Your Phase Plan
+
+# Phase 9: Anchor Calibration Pass (Post-Structure) — Implementation Plan
+
+## Current State Analysis
+
+- Fresh strict anchor baseline is `FAIL` with `0/12` threshold-passing anchor metrics and `0/5` hard-fail seeds.
+- Strong universal misses remain: deflation, labor mismatch (U3/LFPR), GDP under/over-scaling by seed, homeownership overshoot, and firm-count overshoot.
+- Seed `789` appears as a separate regime in the latest anchor artifact (near-zero U3, high LFPR, high GDP, low debt/GDP), but reproducibility diagnostics show same-seed outcomes can drift unless global RNG is explicitly reset.
+- Root-cause candidate is confirmed in simulator code: `src/econsim/dynamics/firm_dynamics.jl` uses `rand()` (global RNG) inside `create_new_firm`, bypassing simulation-threaded RNG.
+- Therefore, Phase 9 must treat deterministic seed behavior as a prerequisite for trustworthy multi-seed calibration retention.
+
+## Approach
+
+1. Stabilize reproducibility first:
+- Remove RNG leakage so `(params, seed)` implies deterministic outcomes independent of ambient global RNG state.
+
+2. Re-baseline after determinism fix:
+- Re-run strict anchor gate and compare seed spread before/after.
+- Reclassify seed `789` divergence as structural only if it persists under deterministic runs.
+
+3. Perform bounded, multi-seed-safe calibration passes:
+- Tune only inputs/policies/rules (no macro forcing).
+- Prioritize high-signal misses shared by majority seeds.
+- Protect wage stability (closest metric) and avoid introducing hard-fail regressions.
+
+4. Retain changes only with strict evidence:
+- After each retained change, re-run full anchor gate + required validation command set.
+- Keep changes that improve majority-seed directionality without creating new hard fails.
+
+## Steps
+
+1. Determinism guardrail fix
+- Replace global RNG calls in simulation hot paths with passed `rng`.
+- Add a regression test proving same-seed reproducibility across repeated runs without global reseeding.
+- Expected outcome: identical anchor-observed values for repeated same-seed runs.
+
+2. Re-run baseline and quantify seed dispersion
+- Run `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`.
+- Compare seed-level anchor vectors and variance against pre-fix baseline.
+- Expected outcome: seed batch remains deterministic; seed `789` status is reproducible.
+
+3. Calibration pass A: labor + participation corridor
+- Apply minimal bounded updates to labor-force transition parameters and/or hiring throughput controls that reduce U3 overshoot in 4/5 seeds without pushing seed `789` deeper into ultra-low U3.
+- Expected outcome: improved `anchor.labor.unemployment_u3` and `anchor.labor.participation` pass fractions.
+
+4. Calibration pass B: nominal-demand/price stabilization
+- Apply minimal bounded updates in pricing/demand-pressure controls to reduce chronic deflation while preserving wage stability.
+- Expected outcome: inflation moves toward anchor band without new hard-fail conditions.
+
+5. Calibration pass C: GDP/debt denominator balance
+- Tune levers that lift nominal/real GDP in under-scaled seeds while avoiding debt/GDP collapse in outlier seeds.
+- Expected outcome: narrower cross-seed GDP spread and improved debt/GDP pass fraction.
+
+6. Calibration pass D: housing + firm-count overshoot controls
+- Tune bounded housing and firm-dynamics levers to reduce universal overshoot on homeownership and establishment count.
+- Expected outcome: improved directionality on `anchor.housing.homeownership_rate` and `anchor.firm.establishment_count_proxy`.
+
+7. Final validation and retention package
+- Run required command set plus strict anchor gate after each retained change set:
+  1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+  2. `julia --project=. test/test_runtime_parameters.jl`
+  3. `julia --project=. test/test_baseline_regression.jl`
+  4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+  5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- Expected outcome: best retained configuration improves majority-seed anchor fit with no hard-invariant violations.
+
+## Risk Assessment
+
+- Determinism-fix risk: changing RNG plumbing could alter baseline trajectory levels.
+- Coupled dynamics risk: labor/price/GDP/debt levers can improve one domain while regressing others.
+- Overfitting risk: tuning to reduce one outlier can worsen majority seeds.
+- Throughput risk: full-scale strict runs are expensive; retention decisions require disciplined batching.
+
+## Validation Criteria
+
+- Reproducibility criterion:
+  - repeated `(params, seed)` runs produce identical anchor-window metrics without calling `Random.seed!` externally.
+
+- Anchor-gate criteria:
+  - strict evaluator runs cleanly (`strict_errors = 0`), hard-fail seeds remain `0/5`, and pass fractions improve versus current baseline.
+
+- Invariant criteria:
+  - hard invariants 9-12 remain pass (no money/labor/goods/flow-of-funds regressions).
+
+- Retention criteria:
+  - retained changes improve majority seeds and do not create new hard-fail conditions or severe regressions in wages.
+
+## Estimated Iterations
+
+- Expected inner-loop iterations for Phase 9: `5-8`
+- Iteration 1 target: determinism fix + re-baseline.
+
+
+## Your Phase Notes
+
+# Phase 9 Notes — Anchor Calibration Pass (Post-Structure)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 1
+
+## Step 1 Evidence (No simulation logic changes)
+
+### Mandatory context reviewed
+
+1. `AGENTS.md`
+2. `docs/LONG_TERM_PLAN.md` (Phase 9 goal/scope/success criteria)
+3. `CLAUDE.md`
+4. `docs/realism_scorecard/data/seed_batch_policy.yaml`
+5. `docs/realism_scorecard/data/anchor_metrics.yaml`
+6. `scripts/realism_scorecard/evaluate_anchor_gate.jl`
+7. `config/parameters.yaml`
+8. `src/econsim/types/economy.jl` (major calibration parameter surfaces)
+9. `src/econsim/initialize.jl` (initial condition/randomized composition)
+10. `src/econsim/step.jl` and `src/econsim/step_phases.jl` (labor/fiscal/goods/credit interactions)
+11. `src/econsim/markets/labor_market.jl` and `src/econsim/markets/job_search.jl`
+12. `src/econsim/dynamics/firm_dynamics.jl`
+13. `test/test_baseline_regression.jl`
+14. `test/test_runtime_parameters.jl`
+15. `test/test_scorecard_snapshot_contract.jl`
+16. `test/test_registry_directionality.jl`
+17. `docs/meta_loop/plans/phase-8-notes.md` (latest cross-seed context)
+
+### Fresh baseline anchor gate (strict)
+
+Command:
+
+`julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+
+Result (`generated_at=2026-02-24T03:37:27.276`):
+
+- Verdict: `FAIL`
+- Threshold metrics passing: `0/12`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Hard-fail seeds: `0/5`
+- Strict errors: `0`
+
+Metric pass fractions:
+
+- `anchor.credit.bank_loans_stock`: `1/5` (0.20)
+- `anchor.housing.price_to_income_proxy`: `1/5` (0.20)
+- All other anchor metrics: `0/5`
+
+### Seed 789 divergence check against this baseline artifact
+
+From `docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json` (same run above):
+
+- `seed=789` shows outlier 1986 anchor values:
+  - `anchor.labor.unemployment_u3 = 0.4255%`
+  - `anchor.labor.participation = 79.7233%`
+  - `anchor.output.real_gdp_level = 17112.2630`
+  - `anchor.output.nominal_gdp_level = 8251.6981`
+  - `anchor.fiscal.debt_to_gdp = 0.1067`
+- Other seeds cluster in a different regime:
+  - U3 roughly `8.25..12.22%`
+  - LFPR roughly `60.05..61.30%`
+  - Nominal GDP roughly `3340..3621`
+  - Debt/GDP roughly `0.701..1.004`
+
+### Priority diagnosis: seed-divergence mechanism
+
+I ran controlled reproducibility probes with identical `runtime.params` and same `seed` value.
+
+Observed:
+
+- With only `seed=...` passed into `run_simulation_with_economy`, repeated runs for same seed are not stable.
+- With both `Random.seed!(seed)` and `seed=...`, repeated runs are stable and exactly reproducible.
+
+Concrete evidence:
+
+- `seed=789`
+  - no global reseed: `u3_1986 = 11.193`, then `10.611` (different)
+  - with `Random.seed!(789)`: `u3_1986 = 0.425`, then `0.425` (identical)
+- `seed=42`
+  - no global reseed: `u3_1986 = 7.977`, then `10.050` (different)
+  - with `Random.seed!(42)`: `u3_1986 = 11.801`, then `11.801` (identical)
+
+Code-path cause identified:
+
+- `src/econsim/dynamics/firm_dynamics.jl` contains a global RNG draw in `create_new_firm`:
+  - `productivity = avg_productivity * (0.9 + 0.2 * rand())`
+- This bypasses the threaded simulation RNG and makes seed outcomes depend on ambient global RNG state.
+
+Implication for Phase 9:
+
+- The seed-789 outlier is not purely a structural economic bifurcation signal.
+- A material component is reproducibility drift from RNG hygiene: cross-seed variance is currently confounded by global RNG leakage.
+- Calibration tuning before fixing this would be low-confidence and may retain settings optimized to RNG artifacts.
+
+### Calibration-lever surface inventory (high relevance)
+
+Primary levers found in `src/econsim/types/economy.jl` + `config/parameters.yaml`:
+
+1. Labor state dynamics:
+- `LaborForceParams`: discouraged/caregiver transitions + feasibility feedback bands
+
+2. Wage and price transmission:
+- `WageParams`: adjustment speeds/COLA controls
+- `PricingParams`: target markup, markup adjustment/reversion, weak-demand damping
+
+3. Firm population/churn:
+- `FirmDynamicsParams`: `entry_rate`, `exit_loss_months`, entry credit thresholds, composition-aware relief
+
+4. Credit depth:
+- `CreditParams` and `FirmDebtParams`
+
+5. Fiscal-labor coupling:
+- `FiscalLaborStabilizerParams` and transfer parameters (`TransferParams`)
+
+6. Housing calibration:
+- `HousingMarketParams` and active YAML override (`housing_market.base_appreciation: 0.0495`)
+
+Current YAML overrides in `config/parameters.yaml`:
+
+- labor force:
+  - `employed_to_caregiver: 0.0002`
+  - `caregiver_to_unemployed: 0.03`
+- transfer:
+  - `eitc_max_benefit_rate: 0.13`
+  - `snap_max_benefit: 0.065`
+  - `snap_recession_multiplier: 0.10`
+  - `medicaid_consumption_boost: 0.04`
+- housing:
+  - `housing_market.base_appreciation: 0.0495`
+
+### Related test coverage status (read)
+
+- `test/test_runtime_parameters.jl`: merge precedence + override validation for parameter surfaces.
+- `test/test_baseline_regression.jl`: Year-1 anchor closeness and Year-40 stability checks.
+- `test/test_registry_directionality.jl`: directional-sensitivity contracts for fiscal/labor/credit/housing/firm slices.
+- `test/test_scorecard_snapshot_contract.jl`: hard-invariant surface contract presence.
+
+### Step 1 conclusion
+
+Phase 9 should begin with deterministic-seed hygiene repair (RNG leak closure) before any anchor tuning retention decisions.
+Without this, the multi-seed retention discipline is weakened because observed differences can arise from global RNG state contamination rather than parameter/rule changes.
+
+## Iteration 1 Implementation and Validation
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 1
+
+### 1) Determinism fix retained (pre-calibration prerequisite)
+
+Implemented RNG-plumbing fix in firm entry path:
+
+- File: `src/econsim/dynamics/firm_dynamics.jl`
+- Change:
+  - `create_new_firm(...; rng::AbstractRNG = Random.default_rng())`
+  - replaced global `rand()` with `rand(rng)` for new-firm productivity draw
+  - threaded `rng` through `create_new_firm` call sites in `process_firm_entry!`
+
+Rationale:
+
+- Removes ambient global RNG dependence from seeded simulation trajectories.
+- Ensures multi-seed calibration comparisons are attributable to model/settings, not hidden RNG state.
+
+### 2) Added regression coverage
+
+- New file: `test/test_seed_reproducibility.jl`
+- Test behavior:
+  - Builds runtime with forced entry activity (`firm_dynamics.entry_rate/min_entry_credit/min_unemployment_for_entry` overrides)
+  - Runs same `(params, seed)` twice without global reseed and asserts identical signatures across labor + firm-stock fields
+  - Verifies different seed gives different signature
+
+Result:
+
+- `julia --project=. test/test_seed_reproducibility.jl` → **PASS** (`2/2`)
+
+### 3) Required validation command outcomes (post-change)
+
+1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
+- **PASS (execution)**
+- Year-40 still macro-misaligned (high unemployment, debt instability), consistent with current Phase 9 work state.
+
+2. `julia --project=. test/test_runtime_parameters.jl`
+- **PASS** (`47/47`)
+
+3. `julia --project=. test/test_baseline_regression.jl`
+- **FAIL** (known low-U3 stability miss remains):
+  - `final.unemployment_rate_u3 = 0.010999 < 0.02`
+  - `trailing_avg_unemp_u3 = 0.011559 < 0.02`
+
+4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+- **PASS** (`Parameter reference is up to date`)
+
+5. `julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict`
+- **PASS (execution) / FAIL (gate verdict)**
+- Generated: `2026-02-24T03:52:07.565`
+- Verdict: `FAIL`
+- Threshold metrics passing: `0/12`
+- Hard-fail seeds: `1/5` (`seed 42`, `debt_explosion`)
+- Strict errors: `0`
+
+### 4) Seed-789 investigation status after determinism fix
+
+Post-fix strict anchor run no longer shows `seed 789` as the extreme low-U3/high-LFPR outlier seen in pre-fix artifact.
+Current per-seed U3/LFPR/debt values are now:
+
+- `42`: U3 `13.754`, LFPR `64.712`, debt/GDP `0.919` (hard-fail debt_explosion)
+- `123`: U3 `1.887`, LFPR `76.627`, debt/GDP `0.176`
+- `456`: U3 `2.305`, LFPR `68.511`, debt/GDP `0.439`
+- `789`: U3 `7.458`, LFPR `60.935`, debt/GDP `0.611`
+- `101112`: U3 `13.001`, LFPR `52.152`, debt/GDP `1.209`
+
+Interpretation:
+
+- The original seed-789 trajectory anomaly was materially confounded by RNG leakage.
+- After fixing RNG hygiene, cross-seed variance remains high, but the dominant outlier identity and shape changed.
+- Next retained work should be calibration only after this deterministic baseline is accepted as the new reference.
+
+## Iteration 2 Calibration Attempts (No Retained Calibration Change)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 2
+
+### Attempt A (reverted): labor-force feasibility corridor overrides in YAML
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `labor_force.feasible_u3_ceiling: 0.09`
+- `labor_force.feasible_lfpr_floor: 0.58`
+- `labor_force.feasible_lfpr_ceiling: 0.73`
+- `labor_force.feasibility_feedback_gain: 10.0`
+- `labor_force.caregiver_to_unemployed: 0.026` (from `0.03`)
+
+Strict anchor result (`generated_at=2026-02-24T03:56:34.625`):
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (moved to `seed=123`, `debt_explosion`)
+- Critical pass fractions regressed:
+  - `anchor.labor.unemployment_u3`: `0/5` (was `1/5`)
+  - `anchor.labor.participation`: `0/5` (was `1/5`)
+- Labor values shifted to an unstable mixed regime (both low and high U3 misses persisted, participation still failed universally).
+
+Decision: **Reverted** these YAML changes immediately (not retained).
+
+### Attempt B (reverted): labor-market throughput + separation corridor code tweak
+
+Edited `src/econsim/markets/labor_market.jl` temporarily to:
+
+- Increase high-unemployment hiring cap throughput.
+- Tighten very-low-unemployment hiring caps.
+- Make natural separation mildly state-dependent (`u3<5%` raise churn, `u3>9%` lower churn).
+
+Strict anchor result (`generated_at=2026-02-24T04:00:12`):
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+- Critical pass fractions regressed to:
+  - `anchor.labor.unemployment_u3`: `0/5`
+  - `anchor.labor.participation`: `0/5`
+- Per-seed U3 moved broadly upward (`~9.7%..15.4%`), overshooting all seeds.
+
+Decision: **Reverted** all labor_market edits (not retained).
+
+### Re-baseline confirmation after reverts
+
+Re-ran strict anchor on reverted code (`generated_at=2026-02-24T04:03:00Z`):
+
+- Returned to deterministic baseline shape from Iteration 1:
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+  - Per-seed U3/LFPR restored:
+    - `42`: U3 `13.7541`, LFPR `64.7121` (hard fail)
+    - `123`: U3 `1.8872`, LFPR `76.6267`
+    - `456`: U3 `2.3054`, LFPR `68.5108`
+    - `789`: U3 `7.4576`, LFPR `60.9350`
+    - `101112`: U3 `13.0015`, LFPR `52.1525`
+
+### Iteration 2 conclusion
+
+- Iteration objective (Calibration Pass A progression) executed with two bounded experiments.
+- Neither experiment met retention criteria (majority-seed improvement without new hard-fail regressions).
+- No new calibration logic retained in simulator code from Iteration 2.
+
+## Iteration 3 Calibration Attempt (Pass B: Nominal-Demand/Price Stabilization)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 3
+
+### Attempt C (reverted): weak-demand markdown damping via pricing YAML overrides
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `pricing.price_adjustment_speed_down: 0.18` (from `0.25`)
+- `pricing.weak_demand_markup_downshift_floor: 0.35` (from `0.55`)
+- `pricing.weak_demand_price_cut_floor: 0.30` (from `0.50`)
+
+Rationale:
+
+- Reduce chronic deflation by damping markdown and downward repricing pathways under weak demand.
+- Keep intervention bounded to parameter overrides only (no structural code changes).
+
+Strict anchor result after attempt (`verdict=FAIL`, artifact overwritten during run):
+
+- Hard-fail seeds improved short-run (`0/5`, previously `1/5`), but critical labor metrics collapsed:
+  - `anchor.labor.unemployment_u3`: `0/5` (from `1/5`)
+  - `anchor.labor.participation`: `0/5` (from `1/5`)
+  - `anchor.fiscal.debt_to_gdp`: `0/5` (from `1/5`)
+- Inflation remained out of band (`anchor.prices.inflation_yoy: 0/5`) despite less severe deflation.
+- Seed-level behavior shifted into an unrealistic near-full-employment regime for 4/5 seeds:
+  - `42`: U3 `1.0646`, LFPR `76.9771`, inflation `-1.9705`, debt/GDP `0.1146`
+  - `123`: U3 `0.1984`, LFPR `80.0046`, inflation `-2.8040`, debt/GDP `0.1735`
+  - `456`: U3 `0.0250`, LFPR `80.0050`, inflation `-1.8713`, debt/GDP `0.2306`
+  - `789`: U3 `0.0000`, LFPR `80.0046`, inflation `-1.5428`, debt/GDP `0.1473`
+  - `101112`: U3 `6.2195`, LFPR `60.2363`, inflation `-3.2299`, debt/GDP `0.5657`
+
+Decision: **Reverted** all pricing overrides (not retained).
+
+### Re-baseline confirmation after revert
+
+Re-ran strict anchor immediately after revert (current artifact):
+
+- Returned to deterministic baseline shape from Iteration 1/2:
+  - Verdict: `FAIL`
+  - Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+  - `anchor.prices.inflation_yoy`: `0/5`
+- Per-seed U3/LFPR/debt restored exactly:
+  - `42`: `13.7541`, `64.7121`, `0.9185` (hard fail)
+  - `123`: `1.8872`, `76.6267`, `0.1762`
+  - `456`: `2.3054`, `68.5108`, `0.4394`
+  - `789`: `7.4576`, `60.9350`, `0.6106`
+  - `101112`: `13.0015`, `52.1525`, `1.2089`
+
+### Iteration 3 conclusion
+
+- One bounded Pass-B pricing experiment was executed and rejected.
+- No calibration parameter change was retained.
+- Deterministic baseline remains stable and reproducible; next step should target a narrower nominal-demand lever with explicit labor-guard constraints.
+
+### Attempt D (reverted): wage COLA uplift with tighter margin gate
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `wage.target_cola_monthly: 0.0036` (from `0.0030`)
+- `wage.cola_margin_threshold: 0.12` (from `0.10`)
+
+Rationale:
+
+- Alternative Pass-B lever: increase institutional nominal wage floor modestly while tightening profitability gate, aiming to lift inflation without direct demand-force or pricing-floor changes.
+
+Strict anchor result after attempt (`verdict=FAIL`, artifact overwritten during run):
+
+- Hard-fail seeds: `0/5` (improved from baseline `1/5`)
+- But critical labor metrics regressed:
+  - `anchor.labor.unemployment_u3`: `0/5` (from `1/5`)
+  - `anchor.labor.participation`: `0/5` (from `1/5`)
+  - `anchor.fiscal.debt_to_gdp`: `1/5` (unchanged)
+- Inflation remained out of range (`anchor.prices.inflation_yoy: 0/5`) and stayed deflationary.
+- Seed-level regime became unstable/mixed and non-retainable:
+  - `42`: inflation `-4.3345`, U3 `9.7316`, LFPR `53.7383`, debt/GDP `1.4492`
+  - `123`: inflation `-2.9320`, U3 `3.2804`, LFPR `73.8042`, debt/GDP `0.2479`
+  - `456`: inflation `-3.8691`, U3 `5.9171`, LFPR `59.0412`, debt/GDP `0.4799`
+  - `789`: inflation `-4.4480`, U3 `10.5374`, LFPR `60.3187`, debt/GDP `0.8798`
+  - `101112`: inflation `-3.4869`, U3 `1.5242`, LFPR `75.0029`, debt/GDP `0.1522`
+
+Decision: **Reverted** all COLA overrides (not retained).
+
+### Final re-baseline confirmation after Iteration 3 reverts
+
+Re-ran strict anchor after removing all Iteration 3 temporary YAML overrides.
+Current artifact matches deterministic baseline exactly:
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+- Critical pass fractions:
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Inflation pass fraction remains `0/5`
+- Per-seed U3/LFPR/debt restored to baseline values:
+  - `42`: `13.7541`, `64.7121`, `0.9185` (hard fail)
+  - `123`: `1.8872`, `76.6267`, `0.1762`
+  - `456`: `2.3054`, `68.5108`, `0.4394`
+  - `789`: `7.4576`, `60.9350`, `0.6106`
+  - `101112`: `13.0015`, `52.1525`, `1.2089`
+
+### Iteration 3 final status
+
+- Executed two bounded Pass-B experiments (pricing damping, then COLA uplift).
+- Both failed retention criteria due to critical labor-regime regressions.
+- No calibration parameter changes retained in simulator/runtime config.
+
+## Iteration 4 Calibration Attempt (Pass D: Housing + Firm Overshoot Controls)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 4
+
+### Iteration 4 starting baseline confirmation (strict)
+
+Re-ran strict anchor before any new edit.
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+- Critical pass fractions:
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Noncritical pass fractions (selected):
+  - `anchor.firm.establishment_count_proxy`: `2/5`
+  - `anchor.housing.homeownership_rate`: `0/5`
+  - `anchor.housing.price_to_income_proxy`: `2/5`
+  - `anchor.prices.inflation_yoy`: `0/5`
+
+Per-seed baseline snapshot (U3, LFPR, debt/GDP, nominal GDP):
+
+- `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925` (hard fail)
+- `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`
+- `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`
+- `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`
+- `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`
+
+### Attempt E (reverted): bounded housing+firm overshoot dampers via YAML
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `housing_market.homeownership_rate: 0.61` (from default/preset 0.65)
+- `housing_market.home_purchase_rate: 0.006` (from default 0.008)
+- `firm_dynamics.entry_rate: 0.012` (from default 0.015)
+- `firm_dynamics.exit_loss_months: 18` (from default 24)
+
+Rationale:
+
+- Target Phase 9 Pass D directionality directly (homeownership and establishment-stock overshoot) with bounded scalar changes.
+- Secondary goal: see whether lower net firm expansion reduces debt-explosion incidence without touching labor/pricing code paths.
+
+Strict anchor result after attempt (`verdict=FAIL`, artifact overwritten during run):
+
+- Hard-fail seeds improved mechanically: `0/5` (from `1/5`)
+- But critical labor metrics regressed to zero pass fraction:
+  - `anchor.labor.unemployment_u3`: `0/5` (from `1/5`)
+  - `anchor.labor.participation`: `0/5` (from `1/5`)
+  - `anchor.fiscal.debt_to_gdp`: remained `1/5`
+- Overshoot target metrics did not reach threshold pass:
+  - `anchor.firm.establishment_count_proxy`: `2/5` (unchanged)
+  - `anchor.housing.homeownership_rate`: `0/5` (unchanged)
+  - `anchor.housing.price_to_income_proxy`: `2/5` (unchanged)
+
+Seed-level behavior showed a non-retainable regime shift (labor corridor flip):
+
+- `42`: U3 `2.1621`, LFPR `71.6858`, debt/GDP `0.1909`, nominal GDP `5931.3103`
+- `123`: U3 `9.7874`, LFPR `59.8746`, debt/GDP `0.7986`, nominal GDP `3429.2727`
+- `456`: U3 `14.2331`, LFPR `59.3375`, debt/GDP `1.1680`, nominal GDP `3160.2066`
+- `789`: U3 `2.4886`, LFPR `70.9358`, debt/GDP `0.4627`, nominal GDP `5550.1201`
+- `101112`: U3 `6.0073`, LFPR `74.7008`, debt/GDP `0.3757`, nominal GDP `3863.9067`
+
+Decision: **Reverted** all Attempt E YAML overrides (not retained).
+
+### Re-baseline confirmation after revert
+
+Re-ran strict anchor after removing Attempt E overrides.
+
+- Restored exactly to deterministic baseline shape:
+  - Verdict: `FAIL`
+  - Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Per-seed U3/LFPR/debt restored to baseline values:
+  - `42`: `13.7541`, `64.7121`, `0.9185` (hard fail)
+  - `123`: `1.8872`, `76.6267`, `0.1762`
+  - `456`: `2.3054`, `68.5108`, `0.4394`
+  - `789`: `7.4576`, `60.9350`, `0.6106`
+  - `101112`: `13.0015`, `52.1525`, `1.2089`
+
+### Iteration 4 conclusion
+
+- Executed one bounded Pass-D experiment and rejected it.
+- No calibration parameter or logic change retained.
+- Empirical pattern remains: broad scalar dampers continue to induce labor-regime bifurcation across seeds; next iteration should isolate a single denominator-oriented lever (GDP/debt balance) with explicit labor guardrails.
+
+## Iteration 5 Calibration Attempt (Pass C: GDP/Debt Denominator Balance)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 5
+
+### Iteration 5 starting baseline confirmation (strict)
+
+Re-ran strict anchor before edits (`generated_at=2026-02-24T04:26:55.656`):
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+- Critical pass fractions:
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Selected noncritical pass fractions:
+  - `anchor.firm.establishment_count_proxy`: `2/5`
+  - `anchor.housing.homeownership_rate`: `0/5`
+  - `anchor.output.nominal_gdp_level`: `0/5`
+  - `anchor.prices.inflation_yoy`: `0/5`
+
+Per-seed baseline snapshot (U3, LFPR, debt/GDP, nominal GDP, inflation):
+
+- `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925`, `-3.7827` (hard fail)
+- `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`, `-4.2740`
+- `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`, `-4.5236`
+- `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`, `-2.5056`
+- `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`, `-5.5880`
+
+### Attempt F (reverted): debt-state stock levy guardrail via YAML
+
+Edited `config/parameters.yaml` temporarily with:
+
+- `fiscal_labor_stabilizer.debt_stock_levy_enabled: true`
+- `fiscal_labor_stabilizer.debt_stock_levy_start: 0.80`
+- `fiscal_labor_stabilizer.debt_stock_levy_full: 1.60`
+- `fiscal_labor_stabilizer.debt_stock_levy_max_rate: 0.006`
+- `fiscal_labor_stabilizer.debt_stock_levy_u3_relief_floor: 0.35`
+
+Rationale:
+
+- Isolate a denominator/stock-balance lever that only activates in high debt states.
+- Attempt to reduce debt blow-up without touching labor market, wage, or pricing transition code paths.
+
+Strict anchor result after attempt (`verdict=FAIL`, artifact overwritten during run):
+
+- Hard-fail seeds regressed: `2/5` (from `1/5`)
+  - `seed=42`: still `debt_explosion`
+  - `seed=101112`: newly `debt_explosion`
+- Critical pass fractions:
+  - `anchor.labor.unemployment_u3`: `1/5` (unchanged)
+  - `anchor.labor.participation`: `1/5` (unchanged)
+  - `anchor.fiscal.debt_to_gdp`: `0/5` (regressed from `1/5`)
+- Additional regressions:
+  - `anchor.firm.establishment_count_proxy`: `1/5` (from `2/5`)
+  - `anchor.output.nominal_gdp_level`: remained `0/5`
+  - `anchor.prices.inflation_yoy`: remained `0/5`
+
+Seed-level behavior under Attempt F (U3, LFPR, debt/GDP, nominal GDP, inflation):
+
+- `42`: `13.7409`, `64.7150`, `0.9183`, `3550.4078`, `-3.7944` (hard fail)
+- `123`: `1.8777`, `77.1650`, `0.1755`, `6448.0839`, `-4.5783`
+- `456`: `2.4446`, `72.4517`, `0.1885`, `6090.3491`, `-3.7502`
+- `789`: `7.1695`, `60.4446`, `0.5994`, `3676.5314`, `-2.3098`
+- `101112`: `15.6806`, `50.4267`, `1.5184`, `2326.0018`, `-5.7917` (new hard fail)
+
+Decision: **Reverted** all Attempt F YAML overrides (not retained).
+
+### Re-baseline confirmation after revert
+
+Re-ran strict anchor immediately after removing Attempt F overrides.
+Current artifact returned to deterministic baseline values:
+
+- Verdict: `FAIL`
+- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+- Critical pass fractions restored:
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Per-seed U3/LFPR/debt/nominal GDP restored exactly:
+  - `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925` (hard fail)
+  - `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`
+  - `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`
+  - `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`
+  - `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`
+
+### Iteration 5 conclusion
+
+- Executed one bounded Pass-C experiment and rejected it.
+- No calibration parameters were retained.
+- Pattern reinforced: debt-state guardrails that tax private balance sheets can amplify cross-seed labor/GDP dispersion and produce new debt hard-fails in weak-output seeds.
+- Next iteration should test a flow-side fiscal lever with stronger high-U3 relief (instead of stock levy) to avoid denominator collapse in fragile seeds.
+
+
+mcp startup: no servers
+
+thinking
+**Starting iteration with workspace check**
+codex
+Proceeding with Phase 9 iteration 6 from your existing plan/notes. I’ll first re-check current repo state and baseline anchor artifact, then run one bounded flow-side fiscal lever experiment with strict anchor evaluation before deciding retain vs revert.
+exec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'ls -1 docs/realism_scorecard/artifacts/anchor_gate | tail -n 5' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg --files docs/meta_loop/plans | rg 'phase-9-(plan|notes)\\.md"'$'"'" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+ M docs/meta_loop/logs/inner-019-001.log.stderr
+ M docs/meta_loop/state/current-state.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/dynamics/firm_dynamics.jl
+?? docs/meta_loop/logs/inner-019-002.log.stderr
+?? docs/meta_loop/logs/inner-020-001.log.stderr
+?? docs/meta_loop/logs/inner-020-002.log.stderr
+?? docs/meta_loop/logs/inner-020-003.log.stderr
+?? docs/meta_loop/logs/inner-020-004.log.stderr
+?? docs/meta_loop/logs/inner-020-005.log.stderr
+?? docs/meta_loop/logs/inner-020-006.log.stderr
+?? docs/meta_loop/logs/outer-020.log.stderr
+?? docs/meta_loop/plans/phase-9-notes.md
+?? docs/meta_loop/plans/phase-9-plan.md
+?? docs/meta_loop/state/cycle-report-019.md
+?? docs/meta_loop/state/openclaw-notify-019.json
+?? test/test_seed_reproducibility.jl
+ succeeded in 50ms:
+anchor_gate_results.csv
+anchor_gate_results.json
+anchor_gate_summary.md
+ succeeded in 53ms:
+docs/meta_loop/plans/phase-9-plan.md
+docs/meta_loop/plans/phase-9-notes.md
+
+thinking
+**Reviewing existing plan and notes**
+codex
+I confirmed the tree is dirty with prior Phase 9 artifacts and existing simulator edits; I will not touch unrelated diffs. Next I’m reading the current phase plan/notes in-repo and then I’ll run a fresh strict baseline check before the next bounded calibration attempt.
+exec
+/bin/zsh -lc "sed -n '1,280p' docs/meta_loop/plans/phase-9-notes.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,220p' docs/meta_loop/plans/phase-9-plan.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,220p' docs/LONG_TERM_PLAN.md" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# Phase 9: Anchor Calibration Pass (Post-Structure) — Implementation Plan
+
+## Current State Analysis
+
+- Fresh strict anchor baseline is `FAIL` with `0/12` threshold-passing anchor metrics and `0/5` hard-fail seeds.
+- Strong universal misses remain: deflation, labor mismatch (U3/LFPR), GDP under/over-scaling by seed, homeownership overshoot, and firm-count overshoot.
+- Seed `789` appears as a separate regime in the latest anchor artifact (near-zero U3, high LFPR, high GDP, low debt/GDP), but reproducibility diagnostics show same-seed outcomes can drift unless global RNG is explicitly reset.
+- Root-cause candidate is confirmed in simulator code: `src/econsim/dynamics/firm_dynamics.jl` uses `rand()` (global RNG) inside `create_new_firm`, bypassing simulation-threaded RNG.
+- Therefore, Phase 9 must treat deterministic seed behavior as a prerequisite for trustworthy multi-seed calibration retention.
+
+## Approach
+
+1. Stabilize reproducibility first:
+- Remove RNG leakage so `(params, seed)` implies deterministic outcomes independent of ambient global RNG state.
+
+2. Re-baseline after determinism fix:
+- Re-run strict anchor gate and compare seed spread before/after.
+- Reclassify seed `789` divergence as structural only if it persists under deterministic runs.
+
+3. Perform bounded, multi-seed-safe calibration passes:
+ succeeded in 52ms:
+# Phase 9 Notes — Anchor Calibration Pass (Post-Structure)
+
+Date: 2026-02-24
+Phase: 9
+Iteration: 1
+
+## Step 1 Evidence (No simulation logic changes)
+
+### Mandatory context reviewed
+
+1. `AGENTS.md`
+2. `docs/LONG_TERM_PLAN.md` (Phase 9 goal/scope/success criteria)
+3. `CLAUDE.md`
+4. `docs/realism_scorecard/data/seed_batch_policy.yaml`
+5. `docs/realism_scorecard/data/anchor_metrics.yaml`
+6. `scripts/realism_scorecard/evaluate_anchor_gate.jl`
+7. `config/parameters.yaml`
+8. `src/econsim/types/economy.jl` (major calibration parameter surfaces)
+9. `src/econsim/initialize.jl` (initial condition/randomized composition)
+10. `src/econsim/step.jl` and `src/econsim/step_phases.jl` (labor/fiscal/goods/credit interactions)
+ succeeded in 53ms:
+# BeforeIT-Sim Long-Term Improvement Plan
+
+**Generated**: 2026-02-23
+**Plan Version**: 2
+**Baseline Anchor Gates**: 0/12 threshold-passing metrics on latest anchor artifact (`2026-02-23T18:01:44.041`); hard-fail conditions active on 4/5 seeds (`debt_explosion` only; labor/participation hard-fails cleared)
+
+## Executive Summary
+The simulator has strong infrastructure (modular runtime, registry tooling, anchor contract, and diagnostics), but realism gates remain far from passing at calibration scale. The highest-priority work is not parameter tuning; it is hard-invariant closure, structure repair in labor/fiscal/credit/firm/price transmission channels, and data-contract hardening. The strategy is to enforce conservation and accounting first, then repair structure, then calibrate behavior and path realism.
+
+## Current State Assessment
+Strengths: robust codebase organization, comprehensive docs, working registry validation pipeline, and reproducible anchor-gate harnesses; Phase 3 has cleared labor hard-fail conditions (`labor_state_impossible`, `participation_state_impossible`) across calibration seeds. Weaknesses: anchor gate remains FAIL with 4/5 debt hard-fail seeds (`debt_explosion`); baseline regression and directionality have active failures; high-impact metrics remain under-scaled or structurally inconsistent; some scorecard mappings are low-confidence proxies. Phase 4 closed as partial with a known residual (`debt_explosion` 4/5): key learning is that debt blow-up is downstream of GDP/output under-scaling and persistent structural deficits, not primarily a fiscal-response tuning problem. Three of four required verification commands are currently blocked by checkpoint deserialization failures (`segfault`/`EOFError`), so checkpoint infrastructure repair is now a sequencing blocker. `Pkg.test()` is not usable in this repo shape, so explicit script-based validation remains the operational standard.
+
+## Phase Overview
+| Phase | Name | Goal | Complexity | Status |
+|-------|------|------|-----------|--------|
+| 1 | Hard-Invariant Contract Unification | Make conservation and accounting hard invariants first-class release blockers. | High | Complete |
+| 2 | Stock-Flow Reconciliation Backbone | Ensure monetary/fiscal/financial flow accounting closes each step and each run. | Very High | Complete |
+| 3 | Labor-State Feasibility Repair | Eliminate impossible labor-state failures and restore participation/unemployment coherence. | High | Complete |
+| 4 | Fiscal-Labor Coupling Redesign | Remove debt-explosion failure mode without collapsing labor support channels. | Very High | Partial - Closed With Known Residual (`debt_explosion` 4/5) |
+| 4.5 | Checkpoint Infrastructure Repair | Restore checkpoint deserialization reliability so required validation commands run end-to-end. | Medium | Complete |
+
+thinking
+**Inspecting fiscal stabilizer parameters**
+codex
+I’ve confirmed plan/notes alignment and Phase 9 context. Next I’m inspecting the fiscal-labor stabilizer parameter surface to choose a narrow flow-side lever with explicit high-U3 relief, then I’ll run a strict anchor A/B.
+exec
+/bin/zsh -lc 'rg -n "struct FiscalLaborStabilizerParams|debt_|transfer|stabilizer|relief|u3" src/econsim/types/economy.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "fiscal_labor_stabilizer|debt_stock_levy|surplus|primary_balance|revenue_stabilizer" src/econsim/step_phases.jl' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '620,840p' src/econsim/types/economy.jl" in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+51:    feasible_u3_ceiling::Float64 = 0.30
+79:    govt_transfers_share::Float64 = 0.10        # 10% (was 15%, reduced to fund payroll)        # 15% → household transfers
+144:    transfers::Float64 = 0.0         # → households directly
+151:    supplemental_stimulus_transfers::Float64 = 0.0
+171:    transfer_bottom_pct::Float64 = 0.50  # Government transfers target bottom X% of households
+177:Parameters for government transfer programs (EITC, SNAP, Medicaid).
+178:These represent ~\$870B/year in real-world transfers that act as automatic stabilizers.
+181:- **EITC + Child Tax Credit**: Work-conditioned transfers (~\$180B/year = ~0.66% of GDP)
+182:- **SNAP (food assistance)**: Strong automatic stabilizer (~\$113B/year = ~0.41% of GDP)
+186:    # EITC + Child Tax Credit (combined work-conditioned transfers)
+194:    # SNAP (food assistance) — STRONG automatic stabilizer
+213:The multiplier raises transfer intensity when U-3 slack is high, then applies
+214:a debt brake as debt/GDP rises. This is routed through existing transfer/UI
+217:@kwdef struct FiscalLaborStabilizerParams
+219:    u3_target::Float64 = 0.03                 # Slack target for activating stabilizer uplift
+220:    u3_response_gain::Float64 = 0.8           # Transfer uplift sensitivity per 1.0 U3 gap
+221:    debt_brake_start::Float64 = 0.15          # Start tapering uplift above 15% debt/GDP
+222:    debt_brake_full::Float64 = 0.60           # Fully suppress uplift at 60% debt/GDP
+223:    max_transfer_uplift::Float64 = 0.10       # Cap uplift at +10% above baseline transfers
+226:    # Phase 4: revenue-side debt stabilizer (orthogonal to transfer eligibility rules).
+ succeeded in 52ms:
+825:    if !params.debt_revenue_stabilizer_enabled
+852:function _fiscal_debt_primary_balance_cut_share(
+857:    if !params.debt_primary_balance_enabled
+861:    debt_pressure = if debt_ratio <= params.debt_primary_balance_start
+863:    elseif debt_ratio >= params.debt_primary_balance_full
+866:        (debt_ratio - params.debt_primary_balance_start) /
+867:        (params.debt_primary_balance_full - params.debt_primary_balance_start)
+872:    labor_relief = if current_unemployment <= params.debt_primary_balance_u3_relief_start
+874:    elseif current_unemployment >= params.debt_primary_balance_u3_relief_full
+875:        params.debt_primary_balance_u3_relief_floor
+878:            (current_unemployment - params.debt_primary_balance_u3_relief_start) /
+879:            (params.debt_primary_balance_u3_relief_full - params.debt_primary_balance_u3_relief_start)
+881:        1.0 - taper_share * (1.0 - params.debt_primary_balance_u3_relief_floor)
+884:    return params.debt_primary_balance_max_cut * clamp(debt_pressure, 0.0, 1.0) * clamp(labor_relief, 0.0, 1.0)
+887:function _fiscal_debt_stock_levy_rate(
+892:    if !params.debt_stock_levy_enabled
+896:    debt_pressure = if debt_ratio <= params.debt_stock_levy_start
+898:    elseif debt_ratio >= params.debt_stock_levy_full
+901:        (debt_ratio - params.debt_stock_levy_start) /
+902:        (params.debt_stock_levy_full - params.debt_stock_levy_start)
+ succeeded in 52ms:
+    
+    # Firm wage adjustment (TUNED DOWN to avoid wage-price spiral)
+    wage_posting_adjustment::Float64 = 0.005 # Max 0.5% change per period (~6%/year max)
+    target_turnover::Float64 = 0.02          # 2% monthly turnover is "normal"
+    turnover_ema_alpha::Float64 = 0.3        # Smoothing factor for turnover rate
+    raise_existing_wages::Bool = true        # Raise wages for current employees
+    existing_wage_catch_up::Float64 = 0.3    # Existing wages move 30% toward posted per month
+end
+
+"""
+    HousingParams
+
+Parameters for housing sector dynamics.
+
+# Fields
+- `rent_to_income_target::Float64`: Target rent as fraction of income (default: 0.30)
+- `vacancy_target::Float64`: Target vacancy rate (default: 0.05)
+- `construction_rate::Float64`: New units per month as fraction (default: 0.002)
+- `operating_cost_rate::Float64`: Landlord operating costs as fraction of rent (default: 0.30)
+- `landlord_share::Float64`: Fraction of households who are landlords (default: 0.30)
+
+thinking
+**Inspecting fiscal debt function**
+exec
+/bin/zsh -lc "sed -n '780,980p' src/econsim/step_phases.jl" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+- Household donations to nonprofits and religious orgs
+- Nonprofit fee income
+
+Sets `ctx.n_employed`, `ctx.total_wages_paid`, `ctx.current_unemployment` for later phases.
+"""
+function _fiscal_labor_transfer_uplift_multiplier!(
+    economy::Economy,
+    params::FiscalLaborStabilizerParams,
+    current_unemployment::Float64,
+    debt_ratio::Float64,
+)
+    if !params.enabled
+        _FISCAL_LABOR_MULTIPLIER_STATE[economy] = 1.0
+        return 1.0
+    end
+
+    u3_gap = max(0.0, current_unemployment - params.u3_target)
+    slack_uplift = min(params.max_transfer_uplift, params.u3_response_gain * u3_gap)
+
+    debt_brake = if debt_ratio <= params.debt_brake_start
+
+thinking
+**Locating debt revenue usage**
+exec
+/bin/zsh -lc "sed -n '1060,1165p' src/econsim/step_phases.jl" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# No additional payment needed here.
+#
+# Government and nonprofit firm budgets are replenished in Phase 9a
+# (Government Spending Flow Allocation) from govt.spending channels.
+# The wage payment in Phase 8 deducts from firm.cash first; Phase 9a
+# then injects budget to cover those costs.
+==========================================================================#
+
+# (No action needed — all workers paid in Phase 8 through their firms)
+
+#==========================================================================
+# Phase 9: GOVERNMENT FISCAL PHASE
+# - Collect income taxes from wages
+# - Collect corporate taxes from profits
+# - Calculate counter-cyclical spending
+==========================================================================#
+
+# Must recompute after labor market (Phase 7) may have changed employment
+# PERFORMANCE: Single pass for employment count + total wages
+n_employed = 0
+
+thinking
+**Evaluating tax relief adjustments**
+codex
+I’ve isolated the fiscal flow levers in `FiscalLaborStabilizerParams`; the most targeted next probe is unemployment-conditioned relief on the debt-revenue surtax rather than stock levies. I’m running a fresh strict baseline now, then I’ll apply one minimal YAML override set and re-run strict for A/B comparison.
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-sim
+thinking
+**Scheduling periodic polling**
+codex
+The strict anchor run is in progress; I’ll poll to completion and extract the before-state pass fractions and seed hard-fail set from the generated artifact.
+codex
+Seed sweep is still running without errors; once it finishes I’ll snapshot the exact baseline numbers into phase notes and proceed with the single-parameter-set fiscal relief probe.
+
+thinking
+**Adjusting polling strategy**
+codex
+I’m midway through the seed batch (no strict errors so far). I’ll pull the output artifact as soon as the run exits and then apply the bounded YAML override for the A/B pass.
+codex
+The run is now on the final seed; once complete I’ll extract metric pass fractions and seed-level U3/LFPR/debt/nominal GDP for baseline-vs-attempt comparison.
+ succeeded in 2m 09s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Planning baseline parsing approach**
+codex
+Baseline strict run completed (`FAIL`), matching expected process health. I’m now extracting exact pass fractions and seed-level values from the fresh artifact, then I’ll apply the single fiscal-relief override set.
+exec
+/bin/zsh -lc "sed -n '1,240p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.summary | {generated_at,threshold_metrics_passing,threshold_metrics_total,hard_fail_seeds,strict_errors,critical_metrics_below_threshold,noncritical_metrics_below_threshold}' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.hard_fail_status.kind // \"none\"), (.metrics[]|select(.metric_id==\"anchor.labor.unemployment_u3\")|.observed), (.metrics[]|select(.metric_id==\"anchor.labor.participation\")|.observed), (.metrics[]|select(.metric_id==\"anchor.fiscal.debt_to_gdp\")|.observed), (.metrics[]|select(.metric_id==\"anchor.output.nominal_gdp_level\")|.observed), (.metrics[]|select(.metric_id==\"anchor.prices.inflation_yoy\")|.observed)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.metrics[] | select(.metric_id==\"anchor.labor.unemployment_u3\" or .metric_id==\"anchor.labor.participation\" or .metric_id==\"anchor.fiscal.debt_to_gdp\" or .metric_id==\"anchor.prices.inflation_yoy\" or .metric_id==\"anchor.output.nominal_gdp_level\" or .metric_id==\"anchor.firm.establishment_count_proxy\" or .metric_id==\"anchor.housing.homeownership_rate\") | \"\\(.metric_id) \\(.pass_count)/\\(.total_seeds)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# Anchor Gate Summary
+
+Generated: 2026-02-24T04:35:53Z
+
+## Configuration
+- Tier: `calibration`
+- Scale: `20000` households, `920` firms
+- Seeds: `42, 123, 456, 789, 101112`
+- Horizon: `40` years (`480` months), warmup `240` months
+- Reference year: `1986` (lookback years: `1`)
+- Strict mode: `true`
+
+## Verdict
+- Gate verdict: **FAIL**
+- Hard-fail seeds: `1`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Strict errors: `0`
+
+## Per-Seed Results
+ succeeded in 52ms:
+{
+  "generated_at": null,
+  "threshold_metrics_passing": null,
+  "threshold_metrics_total": null,
+  "hard_fail_seeds": null,
+  "strict_errors": null,
+  "critical_metrics_below_threshold": null,
+  "noncritical_metrics_below_threshold": null
+}
+ exited 5 in 52ms:
+jq: error (at docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json:0): Cannot iterate over null (null)
+ succeeded in 52ms:
+42	none
+123	none
+456	none
+789	none
+101112	none
+
+thinking
+**Inspecting JSON top-level keys**
+codex
+The JSON schema here differs from my quick `jq` assumptions, so I’m reading its top-level keys and then extracting the same baseline fields with corrected paths before editing YAML.
+exec
+/bin/zsh -lc "jq -r 'keys' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[0] | keys' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.metric_results[0] | keys' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+[
+  "config",
+  "generated_at",
+  "metric_summary",
+  "policy",
+  "schema_version",
+  "seed_results",
+  "strict_errors",
+  "verdict"
+]
+ exited 5 in 53ms:
+jq: error (at docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json:0): null (null) has no keys
+ succeeded in 53ms:
+[
+  "end_date",
+  "hard_fail_ids",
+  "hard_fail_triggered",
+  "hard_invariant_ids",
+  "hard_invariant_results",
+  "hard_invariant_triggered",
+  "metrics",
+  "n_steps",
+  "seed",
+  "start_date",
+  "summary"
+]
+
+thinking
+**Inspecting metric summary results**
+exec
+/bin/zsh -lc "jq -r '.metric_summary | keys' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+[
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+]
+
+thinking
+**Identifying required query fields**
+exec
+/bin/zsh -lc "jq -r '.metric_summary[0]' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[0].summary' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[0].metrics[0] | keys' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+{
+  "label": "Bank loan stock proxy (1986 annual mean)",
+  "seed_count": 5,
+  "pass_fraction": 0.0,
+  "pass_count": 0,
+  "id": "anchor.credit.bank_loans_stock",
+  "evaluated_seed_count": 5,
+  "threshold_passed": false,
+  "critical": false,
+  "severity": "P1",
+  "error_count": 0,
+  "required_pass_fraction": 0.6,
+  "fail_count": 5
+}
+ succeeded in 52ms:
+{
+  "evaluated_metric_count": 12,
+  "metric_count": 12,
+  "pass_count": 1
+}
+ succeeded in 52ms:
+[
+  "acceptable_max",
+  "acceptable_min",
+  "deviation_from_band",
+  "id",
+  "label",
+  "observed_value",
+  "pass",
+  "severity",
+  "simulator_metric",
+  "source_id",
+  "status",
+  "target_value",
+  "units"
+]
+
+thinking
+**Extracting metrics and seeds**
+exec
+/bin/zsh -lc "jq -r '.metric_summary[] | select(.id==\"anchor.labor.unemployment_u3\" or .id==\"anchor.labor.participation\" or .id==\"anchor.fiscal.debt_to_gdp\" or .id==\"anchor.prices.inflation_yoy\" or .id==\"anchor.output.nominal_gdp_level\" or .id==\"anchor.firm.establishment_count_proxy\" or .id==\"anchor.housing.homeownership_rate\") | \"\\(.id) \\(.pass_count)/\\(.seed_count)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.hard_fail_ids | if length==0 then \"none\" else join(\"|\") end), (.metrics[]|select(.id==\"anchor.labor.unemployment_u3\")|.observed_value), (.metrics[]|select(.id==\"anchor.labor.participation\")|.observed_value), (.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value), (.metrics[]|select(.id==\"anchor.output.nominal_gdp_level\")|.observed_value), (.metrics[]|select(.id==\"anchor.prices.inflation_yoy\")|.observed_value)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+anchor.firm.establishment_count_proxy 2/5
+anchor.fiscal.debt_to_gdp 1/5
+anchor.housing.homeownership_rate 0/5
+anchor.labor.participation 1/5
+anchor.labor.unemployment_u3 1/5
+anchor.output.nominal_gdp_level 0/5
+anchor.prices.inflation_yoy 0/5
+ succeeded in 53ms:
+42	debt_explosion	13.754064871032675	64.71208333333334	0.9185163768639125	3549.9924976814436	-3.7826669722685007
+123	none	1.8871712370953828	76.62666666666665	0.17618147492205707	6417.790539174394	-4.273955441851721
+456	none	2.305432926511844	68.51083333333332	0.4394011600891963	5899.149300940781	-4.523595827496852
+789	none	7.457600842061758	60.934999999999995	0.6106316410788588	3684.2015607941066	-2.5055947654505952
+101112	none	13.001475695619142	52.152499999999996	1.2089314540863727	2576.3014583363324	-5.588041063437985
+
+thinking
+**Inspecting fiscal labor config**
+exec
+/bin/zsh -lc "rg -n \"fiscal_labor_stabilizer|debt_revenue_|debt_primary_balance_|debt_surplus_target_|debt_stock_levy_\" config/parameters.yaml && sed -n '1,260p' config/parameters.yaml" in /Users/evan/repos/beforeit-sim exited 1 in 53ms:
+
+
+thinking
+**Inspecting full configuration for sections**
+codex
+I’ve captured the fresh baseline and confirmed it matches the deterministic regime from prior iterations. I’m now checking `config/parameters.yaml` structure to add a temporary fiscal-labor override block for the single probe.
+exec
+/bin/zsh -lc "sed -n '220,420p' config/parameters.yaml" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,220p' config/parameters.yaml" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'wc -l config/parameters.yaml' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+      23 config/parameters.yaml
+ succeeded in 53ms:
+
+ succeeded in 53ms:
+# Optional runtime parameter overrides for baseline calibration runs.
+#
+# Merge order:
+#   struct defaults -> preset (if used) -> config/parameters.yaml -> explicit script/API kwargs
+#
+# Example:
+# economy:
+#   base_markup: 0.30
+# stock_market:
+#   speculation_momentum: 0.25
+
+labor_force:
+  employed_to_caregiver: 0.0002
+  caregiver_to_unemployed: 0.03
+
+transfer:
+  eitc_max_benefit_rate: 0.13
+  snap_max_benefit: 0.065
+  snap_recession_multiplier: 0.10
+  medicaid_consumption_boost: 0.04
+
+thinking
+**Searching for fiscal labor key**
+exec
+/bin/zsh -lc 'rg -n "fiscal_labor_stabilizer" src test scripts config' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "debt_revenue_start|debt_revenue_relief_floor|max_transfer_uplift|u3_response_gain" src test scripts' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "rg -n \"load_parameter_overrides|parameters.yaml|merge\" src/econsim -g '*.jl'" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+test/test_registry_invariants.jl:372:        max_transfer_uplift = runtime.step_kwargs.fiscal_labor_stabilizer_params.max_transfer_uplift
+src/econsim/step_phases.jl:979:    fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams,
+src/econsim/step_phases.jl:1098:    fiscal_labor_stabilizer_params,
+src/econsim/step_phases.jl:1103:    fiscal_labor_stabilizer_params,
+src/econsim/step_phases.jl:1227:    fiscal_labor_stabilizer_params,
+src/econsim/step_phases.jl:1317:    fiscal_labor_stabilizer_params,
+src/econsim/step_phases.jl:1331:    fiscal_labor_stabilizer_params,
+scripts/registry/run_sensitivity_smoke.jl:106:        parameter_id = "param.fiscal_labor_stabilizer.u3_response_gain",
+scripts/registry/run_sensitivity_smoke.jl:107:        runtime_path = "fiscal_labor_stabilizer.u3_response_gain",
+scripts/registry/run_sensitivity_smoke.jl:115:        parameter_id = "param.fiscal_labor_stabilizer.debt_brake_start",
+scripts/registry/run_sensitivity_smoke.jl:116:        runtime_path = "fiscal_labor_stabilizer.debt_brake_start",
+src/econsim/step.jl:458:    fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams = FiscalLaborStabilizerParams(),
+src/econsim/step.jl:518:        fiscal_labor_stabilizer_params, last_metrics,
+src/econsim/step.jl:610:    fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams = FiscalLaborStabilizerParams(),
+src/econsim/step.jl:661:            fiscal_labor_stabilizer_params = fiscal_labor_stabilizer_params,
+src/econsim/step.jl:772:    fiscal_labor_stabilizer_params::FiscalLaborStabilizerParams = FiscalLaborStabilizerParams(),
+src/econsim/step.jl:831:        fiscal_labor_stabilizer_params = fiscal_labor_stabilizer_params,
+src/econsim/runtime_parameters.jl:32:    (group = "fiscal_labor_stabilizer", key = :fiscal_labor_stabilizer_params, type = FiscalLaborStabilizerParams),
+src/econsim/runtime_parameters.jl:158:    "fiscal_labor_stabilizer.u3_target" => (min = 0.0, max = 1.0),
+src/econsim/runtime_parameters.jl:159:    "fiscal_labor_stabilizer.u3_response_gain" => (min = 0.0, max = 100.0),
+ succeeded in 52ms:
+test/test_registry_invariants.jl:90:function test_stabilizer_multiplier_bounds(history, max_transfer_uplift::Float64)
+test/test_registry_invariants.jl:91:    isfinite(max_transfer_uplift) || return false, 0, max_transfer_uplift, 0.0, 0.0
+test/test_registry_invariants.jl:92:    max_transfer_uplift >= 0.0 || return false, 0, max_transfer_uplift, 0.0, 0.0
+test/test_registry_invariants.jl:94:    upper = 1.0 + max_transfer_uplift
+test/test_registry_invariants.jl:372:        max_transfer_uplift = runtime.step_kwargs.fiscal_labor_stabilizer_params.max_transfer_uplift
+test/test_registry_invariants.jl:374:            test_stabilizer_multiplier_bounds(history, max_transfer_uplift)
+scripts/registry/run_sensitivity_smoke.jl:104:        case_id = "fiscal.stabilizer_u3_response_gain_transfers",
+scripts/registry/run_sensitivity_smoke.jl:106:        parameter_id = "param.fiscal_labor_stabilizer.u3_response_gain",
+scripts/registry/run_sensitivity_smoke.jl:107:        runtime_path = "fiscal_labor_stabilizer.u3_response_gain",
+test/test_runtime_parameters.jl:95:                    "debt_revenue_start" => 1.5,
+test/test_runtime_parameters.jl:115:                    "debt_revenue_relief_floor" => 1.10,
+test/test_runtime_parameters.jl:247:                    "debt_revenue_start" => 0.95,
+test/test_runtime_parameters.jl:250:                    "debt_revenue_relief_floor" => 0.25,
+test/test_runtime_parameters.jl:263:        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_revenue_start == 0.95
+test/test_runtime_parameters.jl:266:        @test fiscal_nested.step_kwargs.fiscal_labor_stabilizer_params.debt_revenue_relief_floor == 0.25
+src/econsim/step_phases.jl:797:    slack_uplift = min(params.max_transfer_uplift, params.u3_response_gain * u3_gap)
+src/econsim/step_phases.jl:808:    bounded_multiplier = clamp(raw_multiplier, 1.0, 1.0 + params.max_transfer_uplift)
+src/econsim/step_phases.jl:814:    smoothed = clamp(smoothed, 1.0, 1.0 + params.max_transfer_uplift)
+src/econsim/step_phases.jl:829:    debt_pressure = if debt_ratio <= params.debt_revenue_start
+src/econsim/step_phases.jl:834:        (debt_ratio - params.debt_revenue_start) / (params.debt_revenue_full - params.debt_revenue_start)
+ succeeded in 52ms:
+src/econsim/EconSim.jl:166:export calculate_taylor_rule_rate, should_cut_rates_emergency, update_fed_rate!
+src/econsim/EconSim.jl:171:export find_merger_acquirer, execute_forced_merger!
+src/econsim/EconSim.jl:409:export default_parameters_yaml_path, active_baseline_preset
+src/econsim/presets/archived/homeowner_bailout.jl:54:            forced_merger_enabled = true,
+src/econsim/presets/real_us_economy.jl:109:            emergency_cut_increment = 0.01,   # 100bp emergency cuts
+src/econsim/presets/real_us_economy.jl:126:            forced_merger_enabled = true
+src/econsim/step_phases.jl:185:# Phase 2: BANKING PHASE (merged with Phase 1b income reset)
+src/econsim/step_phases.jl:2711:# Track post-Phase-9a emergency fiscal outlays from firm entry support so that
+src/econsim/step_phases.jl:2714:gf.supplemental_firm_entry += firm_dynamics_results.emergency_spending
+src/econsim/step_phases.jl:3069:_lfpr_headroom_15 = max(0.0, _lfpr_15 - labor_force_params.feasible_lfpr_floor_emergency)
+src/econsim/step_phases.jl:3077:    (_lfpr_15 - labor_force_params.feasible_lfpr_floor_emergency) / 0.03,
+src/econsim/step_phases.jl:3158:            # Phase 3: Use expected layoffs with stochastic rounding so emergency
+src/econsim/step_phases.jl:3377:    # Emergency recapitalization - this is like a central bank backstop
+src/econsim/step_phases.jl:3379:    emergency_injection = -cbank.capital + 2000.0  # Bring to +2000 minimum
+src/econsim/step_phases.jl:3380:    cbank.capital += emergency_injection
+src/econsim/step_phases.jl:3381:    cbank.reserves += emergency_injection * 0.5
+src/econsim/step_phases.jl:3383:    # BUG 16 FIX: Emergency bank recapitalization is CENTRAL BANK money creation,
+src/econsim/step_phases.jl:3388:    govt.debt += emergency_injection * 0.5
+src/econsim/markets/labor_market.jl:371:    u3_emergency_pressure = clamp(
+src/econsim/markets/labor_market.jl:376:    # Phase 3: Under severe U3 stress near the emergency LFPR floor, preserve
+
+thinking
+**Planning safe config patch**
+codex
+I found the runtime override key path (`fiscal_labor_stabilizer`) and I’m going to run one bounded flow-side probe that only relaxes debt-revenue surtax pressure in high-unemployment states. I’ll back up `config/parameters.yaml`, apply the temporary overrides, and run strict anchor for the A/B result.
+exec
+/bin/zsh -lc 'cp config/parameters.yaml /tmp/parameters.yaml.phase9.iter6.bak && echo backup_ok' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+backup_ok
+
+thinking
+**Adding patch application section**
+file update
+M /Users/evan/repos/beforeit-sim/config/parameters.yaml
+@@ -23 +23,6 @@
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+apply_patch(auto_approved=true) exited 0 in 29ms:
+Success. Updated the following files:
+M /Users/evan/repos/beforeit-sim/config/parameters.yaml
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+
+thinking
+**Running strict anchor test**
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-simfile update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+
+thinking
+**Polling with updates**
+codex
+Temporary overrides are in place and the strict A/B run has started. I’ll capture full metric deltas and seed hard-fail changes, then decide retain vs revert against the majority-seed criteria.
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+
+thinking
+**Continuing polling process**
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+codex
+Run is progressing normally through the seed batch. After it exits I’ll extract deltas for U3/LFPR/debt/inflation/nominal GDP plus hard-fail incidence to determine retention.
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+
+thinking
+**Deferring polling implementation**
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+codex
+The A/B run is still clean and moving through remaining seeds; no strict errors observed. I’ll parse artifact diffs immediately on completion and then either keep or fully restore `config/parameters.yaml`.
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+ succeeded in 2m 17s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+
+thinking
+**Parsing attempt initiated**
+exec
+/bin/zsh -lc "sed -n '1,220p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.hard_fail_ids | if length==0 then \"none\" else join(\"|\") end), (.metrics[]|select(.id==\"anchor.labor.unemployment_u3\")|.observed_value), (.metrics[]|select(.id==\"anchor.labor.participation\")|.observed_value), (.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value), (.metrics[]|select(.id==\"anchor.output.nominal_gdp_level\")|.observed_value), (.metrics[]|select(.id==\"anchor.prices.inflation_yoy\")|.observed_value)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.metric_summary[] | select(.id==\"anchor.labor.unemployment_u3\" or .id==\"anchor.labor.participation\" or .id==\"anchor.fiscal.debt_to_gdp\" or .id==\"anchor.prices.inflation_yoy\" or .id==\"anchor.output.nominal_gdp_level\" or .id==\"anchor.firm.establishment_count_proxy\" or .id==\"anchor.housing.homeownership_rate\") | \"\\(.id) \\(.pass_count)/\\(.seed_count)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+# Anchor Gate Summary
+
+Generated: 2026-02-24T04:39:08Z
+
+## Configuration
+- Tier: `calibration`
+- Scale: `20000` households, `920` firms
+- Seeds: `42, 123, 456, 789, 101112`
+- Horizon: `40` years (`480` months), warmup `240` months
+- Reference year: `1986` (lookback years: `1`)
+- Strict mode: `true`
+
+## Verdict
+- Gate verdict: **FAIL**
+- Hard-fail seeds: `1`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Strict errors: `0`
+
+## Per-Seed Results
+ succeeded in 51ms:
+42	debt_explosion	13.521826773958098	64.50833333333334	0.914174556380595	3544.100184302905	-3.707066037261342
+123	none	2.0961651817457803	76.40916666666665	0.17907454312897528	6314.8379364151215	-4.187487798620652
+456	none	2.695628503325954	69.52833333333332	0.26391398650768233	5588.128185360911	-4.2689591592594605
+789	none	7.197771139512429	61.03333333333334	0.6216624016529967	3705.413682269212	-2.737055964509665
+101112	none	14.418396595877164	51.276250000000005	1.3066346315940318	2445.5846940480656	-5.868186187985877
+ succeeded in 51ms:
+anchor.firm.establishment_count_proxy 2/5
+anchor.fiscal.debt_to_gdp 0/5
+anchor.housing.homeownership_rate 0/5
+anchor.labor.participation 1/5
+anchor.labor.unemployment_u3 1/5
+anchor.output.nominal_gdp_level 0/5
+anchor.prices.inflation_yoy 0/5
+file update:
+diff --git a/config/parameters.yaml b/config/parameters.yaml
+index 6a6d667964b8f82ea7fd1eaf15af006887bd7d8a..7d529ae2dc83cc572a42a07a60e05755c7281961
+--- a/config/parameters.yaml
++++ b/config/parameters.yaml
+@@ -21,3 +21,8 @@
+ 
+ housing_market:
+   base_appreciation: 0.0495
++
++fiscal_labor_stabilizer:
++  debt_revenue_start: 0.65
++  debt_revenue_max_surtax: 0.50
++  debt_revenue_relief_floor: 0.20
+
+
+thinking
+**Restoring configuration parameters**
+exec
+/bin/zsh -lc 'cp /tmp/parameters.yaml.phase9.iter6.bak config/parameters.yaml && echo restored' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+restored
+
+thinking
+**Rerunning strict baseline after revert**
+codex
+This probe regressed critical debt pass fraction (`1/5 -> 0/5`), so I reverted `config/parameters.yaml` to baseline immediately. I’m running a strict confirmation now to ensure the deterministic baseline is fully restored.
+exec
+/bin/zsh -lc 'julia --project=. scripts/realism_scorecard/evaluate_anchor_gate.jl --strict' in /Users/evan/repos/beforeit-sim
+thinking
+**Considering polling frequency**
+
+thinking
+**Increasing polling frequency**
+codex
+Re-baseline strict run is in progress and behaving normally. After completion I’ll verify the same baseline pass fractions and seed vector are restored, then append iteration-6 results to phase notes.
+
+thinking
+**Continuing polling nearing completion**
+codex
+The revert confirmation run is now on the final seeds. I’ll validate exact restoration of the prior baseline tuple (hard-fail `42`, and 1/5 for U3/LFPR/debt) before writing iteration notes.
+ succeeded in 2m 08s:
+[ Info: Evaluating anchor gate seed 42
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.2%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.67680791e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9072 shareholders, total shares=2.2756104e6, avg unrealized gain=93.8%
+[ Info: Evaluating anchor gate seed 123
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+[ Info: Loaded 24 industries with occupation mixes
+[ Info: Loaded 5 wealth quintiles
+[ Info: Loaded calibration data: 23 occupations, 24 industries
+[ Info: Initialized labor force (Phase 13): 1400 caregivers, 600 discouraged, 18600 employed, 800 unemployed
+[ Info: Initialized housing market: 65.0% ownership, avg LTV=45.9%
+[ Info: Initialized banking sector (Phase 10): 14 banks, total assets=$6.77703549e8, avg capital ratio=10.0%
+[ Info: Initialized investment tracking (Phase 9): 9042 shareholders, total shares=2.3514882e6, avg unrealized gain=95.1%
+[ Info: Evaluating anchor gate seed 456
+[ Info: Normalizing occupation shares from 0.9730000000000001 to 1.0
+
+thinking
+**Parsing baseline confirmation**
+exec
+/bin/zsh -lc "jq -r '.metric_summary[] | select(.id==\"anchor.labor.unemployment_u3\" or .id==\"anchor.labor.participation\" or .id==\"anchor.fiscal.debt_to_gdp\" or .id==\"anchor.prices.inflation_yoy\" or .id==\"anchor.output.nominal_gdp_level\" or .id==\"anchor.firm.establishment_count_proxy\" or .id==\"anchor.housing.homeownership_rate\") | \"\\(.id) \\(.pass_count)/\\(.seed_count)\"' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "sed -n '1,120p' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md" in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc "jq -r '.seed_results[] | [.seed, (.hard_fail_ids | if length==0 then \"none\" else join(\"|\") end), (.metrics[]|select(.id==\"anchor.labor.unemployment_u3\")|.observed_value), (.metrics[]|select(.id==\"anchor.labor.participation\")|.observed_value), (.metrics[]|select(.id==\"anchor.fiscal.debt_to_gdp\")|.observed_value), (.metrics[]|select(.id==\"anchor.output.nominal_gdp_level\")|.observed_value), (.metrics[]|select(.id==\"anchor.prices.inflation_yoy\")|.observed_value)] | @tsv' docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json" in /Users/evan/repos/beforeit-sim succeeded in 51ms:
+anchor.firm.establishment_count_proxy 2/5
+anchor.fiscal.debt_to_gdp 1/5
+anchor.housing.homeownership_rate 0/5
+anchor.labor.participation 1/5
+anchor.labor.unemployment_u3 1/5
+anchor.output.nominal_gdp_level 0/5
+anchor.prices.inflation_yoy 0/5
+ succeeded in 51ms:
+# Anchor Gate Summary
+
+Generated: 2026-02-24T04:41:36Z
+
+## Configuration
+- Tier: `calibration`
+- Scale: `20000` households, `920` firms
+- Seeds: `42, 123, 456, 789, 101112`
+- Horizon: `40` years (`480` months), warmup `240` months
+- Reference year: `1986` (lookback years: `1`)
+- Strict mode: `true`
+
+## Verdict
+- Gate verdict: **FAIL**
+- Hard-fail seeds: `1`
+- Critical metrics below threshold: `3`
+- Non-critical metrics below threshold: `9`
+- Strict errors: `0`
+
+## Per-Seed Results
+ succeeded in 51ms:
+42	debt_explosion	13.754064871032675	64.71208333333334	0.9185163768639125	3549.9924976814436	-3.7826669722685007
+123	none	1.8871712370953828	76.62666666666665	0.17618147492205707	6417.790539174394	-4.273955441851721
+456	none	2.305432926511844	68.51083333333332	0.4394011600891963	5899.149300940781	-4.523595827496852
+789	none	7.457600842061758	60.934999999999995	0.6106316410788588	3684.2015607941066	-2.5055947654505952
+101112	none	13.001475695619142	52.152499999999996	1.2089314540863727	2576.3014583363324	-5.588041063437985
+
+thinking
+**Inspecting release notes tail**
+exec
+/bin/zsh -lc 'tail -n 120 docs/meta_loop/plans/phase-9-notes.md' in /Users/evan/repos/beforeit-sim succeeded in 53ms:
+- `101112`: U3 `6.0073`, LFPR `74.7008`, debt/GDP `0.3757`, nominal GDP `3863.9067`
+
+Decision: **Reverted** all Attempt E YAML overrides (not retained).
+
+### Re-baseline confirmation after revert
+
+Re-ran strict anchor after removing Attempt E overrides.
+
+- Restored exactly to deterministic baseline shape:
+  - Verdict: `FAIL`
+  - Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
+  - `anchor.labor.unemployment_u3`: `1/5`
+  - `anchor.labor.participation`: `1/5`
+  - `anchor.fiscal.debt_to_gdp`: `1/5`
+- Per-seed U3/LFPR/debt restored to baseline values:
+  - `42`: `13.7541`, `64.7121`, `0.9185` (hard fail)
+  - `123`: `1.8872`, `76.6267`, `0.1762`
+  - `456`: `2.3054`, `68.5108`, `0.4394`
+  - `789`: `7.4576`, `60.9350`, `0.6106`
+  - `101112`: `13.0015`, `52.1525`, `1.2089`
+
+thinking
+**Applying patch for iteration**
+codex
+I’m now writing Iteration 6 evidence into `phase-9-notes.md` with baseline, attempt, and re-baseline restoration details. No simulator logic changes were retained.
+file update
+M /Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-9-notes.md
+@@ -579 +579,91 @@
+ - Next iteration should test a flow-side fiscal lever with stronger high-U3 relief (instead of stock levy) to avoid denominator collapse in fragile seeds.
++
++## Iteration 6 Calibration Attempt (Pass C: Flow-Side Fiscal Relief Probe)
++
++Date: 2026-02-24
++Phase: 9
++Iteration: 6
++
++### Iteration 6 starting baseline confirmation (strict)
++
++Re-ran strict anchor before edits (`generated_at=2026-02-24T04:35:53Z`):
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Selected noncritical pass fractions:
++  - `anchor.firm.establishment_count_proxy`: `2/5`
++  - `anchor.housing.homeownership_rate`: `0/5`
++  - `anchor.output.nominal_gdp_level`: `0/5`
++  - `anchor.prices.inflation_yoy`: `0/5`
++
++Per-seed baseline snapshot (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925`, `-3.7827` (hard fail)
++- `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`, `-4.2740`
++- `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`, `-4.5236`
++- `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`, `-2.5056`
++- `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`, `-5.5880`
++
++### Attempt G (reverted): debt-revenue surtax high-U3 relief via YAML
++
++Edited `config/parameters.yaml` temporarily with:
++
++- `fiscal_labor_stabilizer.debt_revenue_start: 0.65` (from `0.55`)
++- `fiscal_labor_stabilizer.debt_revenue_max_surtax: 0.50` (from `0.60`)
++- `fiscal_labor_stabilizer.debt_revenue_relief_floor: 0.20` (from `0.40`)
++
++Rationale:
++
++- Run one bounded flow-side fiscal probe (no stock levy, no labor-market code edits).
++- Reduce debt-revenue surcharge pressure in high-unemployment states to test whether denominator collapse in fragile seeds can be avoided without introducing new hard-fail conditions.
++
++Strict anchor result after attempt (`generated_at=2026-02-24T04:39:08Z`, verdict `FAIL`):
++
++- Hard-fail seeds: remained `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5` (unchanged)
++  - `anchor.labor.participation`: `1/5` (unchanged)
++  - `anchor.fiscal.debt_to_gdp`: `0/5` (regressed from `1/5`)
++- Additional signals:
++  - `anchor.firm.establishment_count_proxy`: `2/5` (unchanged)
++  - `anchor.output.nominal_gdp_level`: `0/5` (unchanged)
++  - `anchor.prices.inflation_yoy`: `0/5` (unchanged)
++
++Seed-level behavior under Attempt G (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.5218`, `64.5083`, `0.9142`, `3544.1002`, `-3.7071` (hard fail)
++- `123`: `2.0962`, `76.4092`, `0.1791`, `6314.8379`, `-4.1875`
++- `456`: `2.6956`, `69.5283`, `0.2639`, `5588.1282`, `-4.2690`
++- `789`: `7.1978`, `61.0333`, `0.6217`, `3705.4137`, `-2.7371`
++- `101112`: `14.4184`, `51.2763`, `1.3066`, `2445.5847`, `-5.8682`
++
++Decision: **Reverted** all Attempt G YAML overrides (not retained).
++
++### Re-baseline confirmation after revert
++
++Re-ran strict anchor immediately after removing Attempt G overrides (`generated_at=2026-02-24T04:41:36Z`).
++Current artifact returned to deterministic baseline values:
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions restored:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Per-seed U3/LFPR/debt/nominal GDP restored exactly:
++  - `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925` (hard fail)
++  - `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`
++  - `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`
++  - `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`
++  - `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`
++
++### Iteration 6 conclusion
++
++- Executed one bounded flow-side fiscal probe and rejected it.
++- No calibration parameter changes were retained.
++- Pattern remains consistent with earlier iterations: easing debt-revenue pressure in high-U3 states does not improve labor or inflation pass fractions and regresses debt/GDP pass fraction.
++- Next iteration should shift away from debt-side fiscal levers and test a narrowly targeted nominal-demand/price transmission lever guarded against low-U3 collapse.
+apply_patch(auto_approved=true) exited 0 in 45ms:
+Success. Updated the following files:
+M /Users/evan/repos/beforeit-sim/docs/meta_loop/plans/phase-9-notes.md
+file update:
+
+diff --git a/docs/meta_loop/plans/phase-9-notes.md b/docs/meta_loop/plans/phase-9-notes.md
+index aabe92a5f505d4a3fda9a06417797af93bb89cc1..2bf808e1b937e5eccdc68db793cbdc53ff65114f
+--- a/docs/meta_loop/plans/phase-9-notes.md
++++ b/docs/meta_loop/plans/phase-9-notes.md
+@@ -577,3 +577,93 @@
+ - No calibration parameters were retained.
+ - Pattern reinforced: debt-state guardrails that tax private balance sheets can amplify cross-seed labor/GDP dispersion and produce new debt hard-fails in weak-output seeds.
+ - Next iteration should test a flow-side fiscal lever with stronger high-U3 relief (instead of stock levy) to avoid denominator collapse in fragile seeds.
++
++## Iteration 6 Calibration Attempt (Pass C: Flow-Side Fiscal Relief Probe)
++
++Date: 2026-02-24
++Phase: 9
++Iteration: 6
++
++### Iteration 6 starting baseline confirmation (strict)
++
++Re-ran strict anchor before edits (`generated_at=2026-02-24T04:35:53Z`):
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Selected noncritical pass fractions:
++  - `anchor.firm.establishment_count_proxy`: `2/5`
++  - `anchor.housing.homeownership_rate`: `0/5`
++  - `anchor.output.nominal_gdp_level`: `0/5`
++  - `anchor.prices.inflation_yoy`: `0/5`
++
++Per-seed baseline snapshot (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925`, `-3.7827` (hard fail)
++- `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`, `-4.2740`
++- `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`, `-4.5236`
++- `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`, `-2.5056`
++- `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`, `-5.5880`
++
++### Attempt G (reverted): debt-revenue surtax high-U3 relief via YAML
++
++Edited `config/parameters.yaml` temporarily with:
++
++- `fiscal_labor_stabilizer.debt_revenue_start: 0.65` (from `0.55`)
++- `fiscal_labor_stabilizer.debt_revenue_max_surtax: 0.50` (from `0.60`)
++- `fiscal_labor_stabilizer.debt_revenue_relief_floor: 0.20` (from `0.40`)
++
++Rationale:
++
++- Run one bounded flow-side fiscal probe (no stock levy, no labor-market code edits).
++- Reduce debt-revenue surcharge pressure in high-unemployment states to test whether denominator collapse in fragile seeds can be avoided without introducing new hard-fail conditions.
++
++Strict anchor result after attempt (`generated_at=2026-02-24T04:39:08Z`, verdict `FAIL`):
++
++- Hard-fail seeds: remained `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5` (unchanged)
++  - `anchor.labor.participation`: `1/5` (unchanged)
++  - `anchor.fiscal.debt_to_gdp`: `0/5` (regressed from `1/5`)
++- Additional signals:
++  - `anchor.firm.establishment_count_proxy`: `2/5` (unchanged)
++  - `anchor.output.nominal_gdp_level`: `0/5` (unchanged)
++  - `anchor.prices.inflation_yoy`: `0/5` (unchanged)
++
++Seed-level behavior under Attempt G (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.5218`, `64.5083`, `0.9142`, `3544.1002`, `-3.7071` (hard fail)
++- `123`: `2.0962`, `76.4092`, `0.1791`, `6314.8379`, `-4.1875`
++- `456`: `2.6956`, `69.5283`, `0.2639`, `5588.1282`, `-4.2690`
++- `789`: `7.1978`, `61.0333`, `0.6217`, `3705.4137`, `-2.7371`
++- `101112`: `14.4184`, `51.2763`, `1.3066`, `2445.5847`, `-5.8682`
++
++Decision: **Reverted** all Attempt G YAML overrides (not retained).
++
++### Re-baseline confirmation after revert
++
++Re-ran strict anchor immediately after removing Attempt G overrides (`generated_at=2026-02-24T04:41:36Z`).
++Current artifact returned to deterministic baseline values:
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions restored:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Per-seed U3/LFPR/debt/nominal GDP restored exactly:
++  - `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925` (hard fail)
++  - `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`
++  - `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`
++  - `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`
++  - `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`
++
++### Iteration 6 conclusion
++
++- Executed one bounded flow-side fiscal probe and rejected it.
++- No calibration parameter changes were retained.
++- Pattern remains consistent with earlier iterations: easing debt-revenue pressure in high-U3 states does not improve labor or inflation pass fractions and regresses debt/GDP pass fraction.
++- Next iteration should shift away from debt-side fiscal levers and test a narrowly targeted nominal-demand/price transmission lever guarded against low-U3 collapse.
+
+file update:
+
+diff --git a/docs/meta_loop/plans/phase-9-notes.md b/docs/meta_loop/plans/phase-9-notes.md
+index aabe92a5f505d4a3fda9a06417797af93bb89cc1..2bf808e1b937e5eccdc68db793cbdc53ff65114f
+--- a/docs/meta_loop/plans/phase-9-notes.md
++++ b/docs/meta_loop/plans/phase-9-notes.md
+@@ -577,3 +577,93 @@
+ - No calibration parameters were retained.
+ - Pattern reinforced: debt-state guardrails that tax private balance sheets can amplify cross-seed labor/GDP dispersion and produce new debt hard-fails in weak-output seeds.
+ - Next iteration should test a flow-side fiscal lever with stronger high-U3 relief (instead of stock levy) to avoid denominator collapse in fragile seeds.
++
++## Iteration 6 Calibration Attempt (Pass C: Flow-Side Fiscal Relief Probe)
++
++Date: 2026-02-24
++Phase: 9
++Iteration: 6
++
++### Iteration 6 starting baseline confirmation (strict)
++
++Re-ran strict anchor before edits (`generated_at=2026-02-24T04:35:53Z`):
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Selected noncritical pass fractions:
++  - `anchor.firm.establishment_count_proxy`: `2/5`
++  - `anchor.housing.homeownership_rate`: `0/5`
++  - `anchor.output.nominal_gdp_level`: `0/5`
++  - `anchor.prices.inflation_yoy`: `0/5`
++
++Per-seed baseline snapshot (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925`, `-3.7827` (hard fail)
++- `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`, `-4.2740`
++- `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`, `-4.5236`
++- `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`, `-2.5056`
++- `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`, `-5.5880`
++
++### Attempt G (reverted): debt-revenue surtax high-U3 relief via YAML
++
++Edited `config/parameters.yaml` temporarily with:
++
++- `fiscal_labor_stabilizer.debt_revenue_start: 0.65` (from `0.55`)
++- `fiscal_labor_stabilizer.debt_revenue_max_surtax: 0.50` (from `0.60`)
++- `fiscal_labor_stabilizer.debt_revenue_relief_floor: 0.20` (from `0.40`)
++
++Rationale:
++
++- Run one bounded flow-side fiscal probe (no stock levy, no labor-market code edits).
++- Reduce debt-revenue surcharge pressure in high-unemployment states to test whether denominator collapse in fragile seeds can be avoided without introducing new hard-fail conditions.
++
++Strict anchor result after attempt (`generated_at=2026-02-24T04:39:08Z`, verdict `FAIL`):
++
++- Hard-fail seeds: remained `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5` (unchanged)
++  - `anchor.labor.participation`: `1/5` (unchanged)
++  - `anchor.fiscal.debt_to_gdp`: `0/5` (regressed from `1/5`)
++- Additional signals:
++  - `anchor.firm.establishment_count_proxy`: `2/5` (unchanged)
++  - `anchor.output.nominal_gdp_level`: `0/5` (unchanged)
++  - `anchor.prices.inflation_yoy`: `0/5` (unchanged)
++
++Seed-level behavior under Attempt G (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.5218`, `64.5083`, `0.9142`, `3544.1002`, `-3.7071` (hard fail)
++- `123`: `2.0962`, `76.4092`, `0.1791`, `6314.8379`, `-4.1875`
++- `456`: `2.6956`, `69.5283`, `0.2639`, `5588.1282`, `-4.2690`
++- `789`: `7.1978`, `61.0333`, `0.6217`, `3705.4137`, `-2.7371`
++- `101112`: `14.4184`, `51.2763`, `1.3066`, `2445.5847`, `-5.8682`
++
++Decision: **Reverted** all Attempt G YAML overrides (not retained).
++
++### Re-baseline confirmation after revert
++
++Re-ran strict anchor immediately after removing Attempt G overrides (`generated_at=2026-02-24T04:41:36Z`).
++Current artifact returned to deterministic baseline values:
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions restored:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Per-seed U3/LFPR/debt/nominal GDP restored exactly:
++  - `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925` (hard fail)
++  - `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`
++  - `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`
++  - `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`
++  - `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`
++
++### Iteration 6 conclusion
++
++- Executed one bounded flow-side fiscal probe and rejected it.
++- No calibration parameter changes were retained.
++- Pattern remains consistent with earlier iterations: easing debt-revenue pressure in high-U3 states does not improve labor or inflation pass fractions and regresses debt/GDP pass fraction.
++- Next iteration should shift away from debt-side fiscal levers and test a narrowly targeted nominal-demand/price transmission lever guarded against low-U3 collapse.
+
+
+thinking
+**Verifying config restoration**
+codex
+Iteration notes are updated with full Attempt G evidence and the post-revert baseline restoration. I’m doing a final status check to confirm only documentation/log artifacts changed this iteration and no temporary YAML overrides remain.
+exec
+/bin/zsh -lc 'cat config/parameters.yaml' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'git status --short' in /Users/evan/repos/beforeit-simexec
+/bin/zsh -lc 'rg -n "Iteration 6|Attempt G|04:41:36" docs/meta_loop/plans/phase-9-notes.md' in /Users/evan/repos/beforeit-sim succeeded in 52ms:
+# Optional runtime parameter overrides for baseline calibration runs.
+#
+# Merge order:
+#   struct defaults -> preset (if used) -> config/parameters.yaml -> explicit script/API kwargs
+#
+# Example:
+# economy:
+#   base_markup: 0.30
+# stock_market:
+#   speculation_momentum: 0.25
+
+labor_force:
+  employed_to_caregiver: 0.0002
+  caregiver_to_unemployed: 0.03
+
+transfer:
+  eitc_max_benefit_rate: 0.13
+  snap_max_benefit: 0.065
+  snap_recession_multiplier: 0.10
+  medicaid_consumption_boost: 0.04
+ succeeded in 53ms:
+ M docs/meta_loop/logs/inner-019-001.log.stderr
+ M docs/meta_loop/state/current-state.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json
+ M docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ M src/econsim/dynamics/firm_dynamics.jl
+?? docs/meta_loop/logs/inner-019-002.log.stderr
+?? docs/meta_loop/logs/inner-020-001.log.stderr
+?? docs/meta_loop/logs/inner-020-002.log.stderr
+?? docs/meta_loop/logs/inner-020-003.log.stderr
+?? docs/meta_loop/logs/inner-020-004.log.stderr
+?? docs/meta_loop/logs/inner-020-005.log.stderr
+?? docs/meta_loop/logs/inner-020-006.log.stderr
+?? docs/meta_loop/logs/outer-020.log.stderr
+?? docs/meta_loop/plans/phase-9-notes.md
+?? docs/meta_loop/plans/phase-9-plan.md
+?? docs/meta_loop/state/cycle-report-019.md
+?? docs/meta_loop/state/openclaw-notify-019.json
+?? test/test_seed_reproducibility.jl
+ succeeded in 52ms:
+581:## Iteration 6 Calibration Attempt (Pass C: Flow-Side Fiscal Relief Probe)
+587:### Iteration 6 starting baseline confirmation (strict)
+611:### Attempt G (reverted): debt-revenue surtax high-U3 relief via YAML
+636:Seed-level behavior under Attempt G (U3, LFPR, debt/GDP, nominal GDP, inflation):
+644:Decision: **Reverted** all Attempt G YAML overrides (not retained).
+648:Re-ran strict anchor immediately after removing Attempt G overrides (`generated_at=2026-02-24T04:41:36Z`).
+664:### Iteration 6 conclusion
+file update:
+
+diff --git a/docs/meta_loop/plans/phase-9-notes.md b/docs/meta_loop/plans/phase-9-notes.md
+index aabe92a5f505d4a3fda9a06417797af93bb89cc1..2bf808e1b937e5eccdc68db793cbdc53ff65114f
+--- a/docs/meta_loop/plans/phase-9-notes.md
++++ b/docs/meta_loop/plans/phase-9-notes.md
+@@ -577,3 +577,93 @@
+ - No calibration parameters were retained.
+ - Pattern reinforced: debt-state guardrails that tax private balance sheets can amplify cross-seed labor/GDP dispersion and produce new debt hard-fails in weak-output seeds.
+ - Next iteration should test a flow-side fiscal lever with stronger high-U3 relief (instead of stock levy) to avoid denominator collapse in fragile seeds.
++
++## Iteration 6 Calibration Attempt (Pass C: Flow-Side Fiscal Relief Probe)
++
++Date: 2026-02-24
++Phase: 9
++Iteration: 6
++
++### Iteration 6 starting baseline confirmation (strict)
++
++Re-ran strict anchor before edits (`generated_at=2026-02-24T04:35:53Z`):
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Selected noncritical pass fractions:
++  - `anchor.firm.establishment_count_proxy`: `2/5`
++  - `anchor.housing.homeownership_rate`: `0/5`
++  - `anchor.output.nominal_gdp_level`: `0/5`
++  - `anchor.prices.inflation_yoy`: `0/5`
++
++Per-seed baseline snapshot (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925`, `-3.7827` (hard fail)
++- `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`, `-4.2740`
++- `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`, `-4.5236`
++- `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`, `-2.5056`
++- `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`, `-5.5880`
++
++### Attempt G (reverted): debt-revenue surtax high-U3 relief via YAML
++
++Edited `config/parameters.yaml` temporarily with:
++
++- `fiscal_labor_stabilizer.debt_revenue_start: 0.65` (from `0.55`)
++- `fiscal_labor_stabilizer.debt_revenue_max_surtax: 0.50` (from `0.60`)
++- `fiscal_labor_stabilizer.debt_revenue_relief_floor: 0.20` (from `0.40`)
++
++Rationale:
++
++- Run one bounded flow-side fiscal probe (no stock levy, no labor-market code edits).
++- Reduce debt-revenue surcharge pressure in high-unemployment states to test whether denominator collapse in fragile seeds can be avoided without introducing new hard-fail conditions.
++
++Strict anchor result after attempt (`generated_at=2026-02-24T04:39:08Z`, verdict `FAIL`):
++
++- Hard-fail seeds: remained `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5` (unchanged)
++  - `anchor.labor.participation`: `1/5` (unchanged)
++  - `anchor.fiscal.debt_to_gdp`: `0/5` (regressed from `1/5`)
++- Additional signals:
++  - `anchor.firm.establishment_count_proxy`: `2/5` (unchanged)
++  - `anchor.output.nominal_gdp_level`: `0/5` (unchanged)
++  - `anchor.prices.inflation_yoy`: `0/5` (unchanged)
++
++Seed-level behavior under Attempt G (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.5218`, `64.5083`, `0.9142`, `3544.1002`, `-3.7071` (hard fail)
++- `123`: `2.0962`, `76.4092`, `0.1791`, `6314.8379`, `-4.1875`
++- `456`: `2.6956`, `69.5283`, `0.2639`, `5588.1282`, `-4.2690`
++- `789`: `7.1978`, `61.0333`, `0.6217`, `3705.4137`, `-2.7371`
++- `101112`: `14.4184`, `51.2763`, `1.3066`, `2445.5847`, `-5.8682`
++
++Decision: **Reverted** all Attempt G YAML overrides (not retained).
++
++### Re-baseline confirmation after revert
++
++Re-ran strict anchor immediately after removing Attempt G overrides (`generated_at=2026-02-24T04:41:36Z`).
++Current artifact returned to deterministic baseline values:
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions restored:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Per-seed U3/LFPR/debt/nominal GDP restored exactly:
++  - `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925` (hard fail)
++  - `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`
++  - `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`
++  - `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`
++  - `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`
++
++### Iteration 6 conclusion
++
++- Executed one bounded flow-side fiscal probe and rejected it.
++- No calibration parameter changes were retained.
++- Pattern remains consistent with earlier iterations: easing debt-revenue pressure in high-U3 states does not improve labor or inflation pass fractions and regresses debt/GDP pass fraction.
++- Next iteration should shift away from debt-side fiscal levers and test a narrowly targeted nominal-demand/price transmission lever guarded against low-U3 collapse.
+
+
+thinking
+**Preparing final iteration update**
+codex
+Iteration 6 is complete: I ran one bounded flow-side fiscal calibration probe, rejected it due to debt/GDP regression, reverted runtime overrides, and re-confirmed deterministic baseline restoration. No simulator logic or retained calibration parameters changed.
+
+---
+INNER_STATUS: IN_PROGRESS
+PHASE: 9
+PHASE_NAME: Anchor Calibration Pass (Post-Structure)
+ITERATION: 6
+FILES_CHANGED: docs/meta_loop/plans/phase-9-notes.md, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.json, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_results.csv, docs/realism_scorecard/artifacts/anchor_gate/anchor_gate_summary.md
+ANCHOR_GATE_BEFORE: 0/12 at start of this iteration
+ANCHOR_GATE_AFTER: 0/12 at end of this iteration
+HARD_INVARIANTS: FAIL — `debt_explosion` hard-fail remains on seed `42` (1/5 hard-fail seeds)
+SELF_REVIEW: PASS — scope stayed within Phase 9 calibration loop; temporary YAML overrides were reverted; no retained simulator logic changes
+SUMMARY: |
+  Iteration 6 executed a single Pass-C flow-side fiscal probe by temporarily relaxing debt-revenue surtax pressure (`debt_revenue_start`, `debt_revenue_max_surtax`, `debt_revenue_relief_floor`) via YAML override.
+  Strict anchor remained FAIL and critical debt/GDP pass fraction regressed from 1/5 to 0/5 while labor and inflation pass fractions did not improve, so the attempt was rejected.
+  I reverted `config/parameters.yaml` immediately and re-ran strict anchor; baseline values and pass fractions restored exactly to the deterministic reference regime.
+  I documented full baseline, attempt, and revert evidence in `docs/meta_loop/plans/phase-9-notes.md` under Iteration 6.
+REMAINING: |
+  Continue Phase 9 with Iteration 7: run a narrowly scoped nominal-demand/price transmission probe with explicit labor-regime guardrails, then retain only if majority-seed directionality improves without new hard-fail regressions.
+
+file update:
+
+diff --git a/docs/meta_loop/plans/phase-9-notes.md b/docs/meta_loop/plans/phase-9-notes.md
+index aabe92a5f505d4a3fda9a06417797af93bb89cc1..2bf808e1b937e5eccdc68db793cbdc53ff65114f
+--- a/docs/meta_loop/plans/phase-9-notes.md
++++ b/docs/meta_loop/plans/phase-9-notes.md
+@@ -577,3 +577,93 @@
+ - No calibration parameters were retained.
+ - Pattern reinforced: debt-state guardrails that tax private balance sheets can amplify cross-seed labor/GDP dispersion and produce new debt hard-fails in weak-output seeds.
+ - Next iteration should test a flow-side fiscal lever with stronger high-U3 relief (instead of stock levy) to avoid denominator collapse in fragile seeds.
++
++## Iteration 6 Calibration Attempt (Pass C: Flow-Side Fiscal Relief Probe)
++
++Date: 2026-02-24
++Phase: 9
++Iteration: 6
++
++### Iteration 6 starting baseline confirmation (strict)
++
++Re-ran strict anchor before edits (`generated_at=2026-02-24T04:35:53Z`):
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Selected noncritical pass fractions:
++  - `anchor.firm.establishment_count_proxy`: `2/5`
++  - `anchor.housing.homeownership_rate`: `0/5`
++  - `anchor.output.nominal_gdp_level`: `0/5`
++  - `anchor.prices.inflation_yoy`: `0/5`
++
++Per-seed baseline snapshot (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925`, `-3.7827` (hard fail)
++- `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`, `-4.2740`
++- `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`, `-4.5236`
++- `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`, `-2.5056`
++- `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`, `-5.5880`
++
++### Attempt G (reverted): debt-revenue surtax high-U3 relief via YAML
++
++Edited `config/parameters.yaml` temporarily with:
++
++- `fiscal_labor_stabilizer.debt_revenue_start: 0.65` (from `0.55`)
++- `fiscal_labor_stabilizer.debt_revenue_max_surtax: 0.50` (from `0.60`)
++- `fiscal_labor_stabilizer.debt_revenue_relief_floor: 0.20` (from `0.40`)
++
++Rationale:
++
++- Run one bounded flow-side fiscal probe (no stock levy, no labor-market code edits).
++- Reduce debt-revenue surcharge pressure in high-unemployment states to test whether denominator collapse in fragile seeds can be avoided without introducing new hard-fail conditions.
++
++Strict anchor result after attempt (`generated_at=2026-02-24T04:39:08Z`, verdict `FAIL`):
++
++- Hard-fail seeds: remained `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions:
++  - `anchor.labor.unemployment_u3`: `1/5` (unchanged)
++  - `anchor.labor.participation`: `1/5` (unchanged)
++  - `anchor.fiscal.debt_to_gdp`: `0/5` (regressed from `1/5`)
++- Additional signals:
++  - `anchor.firm.establishment_count_proxy`: `2/5` (unchanged)
++  - `anchor.output.nominal_gdp_level`: `0/5` (unchanged)
++  - `anchor.prices.inflation_yoy`: `0/5` (unchanged)
++
++Seed-level behavior under Attempt G (U3, LFPR, debt/GDP, nominal GDP, inflation):
++
++- `42`: `13.5218`, `64.5083`, `0.9142`, `3544.1002`, `-3.7071` (hard fail)
++- `123`: `2.0962`, `76.4092`, `0.1791`, `6314.8379`, `-4.1875`
++- `456`: `2.6956`, `69.5283`, `0.2639`, `5588.1282`, `-4.2690`
++- `789`: `7.1978`, `61.0333`, `0.6217`, `3705.4137`, `-2.7371`
++- `101112`: `14.4184`, `51.2763`, `1.3066`, `2445.5847`, `-5.8682`
++
++Decision: **Reverted** all Attempt G YAML overrides (not retained).
++
++### Re-baseline confirmation after revert
++
++Re-ran strict anchor immediately after removing Attempt G overrides (`generated_at=2026-02-24T04:41:36Z`).
++Current artifact returned to deterministic baseline values:
++
++- Verdict: `FAIL`
++- Hard-fail seeds: `1/5` (`seed=42`, `debt_explosion`)
++- Critical pass fractions restored:
++  - `anchor.labor.unemployment_u3`: `1/5`
++  - `anchor.labor.participation`: `1/5`
++  - `anchor.fiscal.debt_to_gdp`: `1/5`
++- Per-seed U3/LFPR/debt/nominal GDP restored exactly:
++  - `42`: `13.7541`, `64.7121`, `0.9185`, `3549.9925` (hard fail)
++  - `123`: `1.8872`, `76.6267`, `0.1762`, `6417.7905`
++  - `456`: `2.3054`, `68.5108`, `0.4394`, `5899.1493`
++  - `789`: `7.4576`, `60.9350`, `0.6106`, `3684.2016`
++  - `101112`: `13.0015`, `52.1525`, `1.2089`, `2576.3015`
++
++### Iteration 6 conclusion
++
++- Executed one bounded flow-side fiscal probe and rejected it.
++- No calibration parameter changes were retained.
++- Pattern remains consistent with earlier iterations: easing debt-revenue pressure in high-U3 states does not improve labor or inflation pass fractions and regresses debt/GDP pass fraction.
++- Next iteration should shift away from debt-side fiscal levers and test a narrowly targeted nominal-demand/price transmission lever guarded against low-U3 collapse.
+
+tokens used
+189,303

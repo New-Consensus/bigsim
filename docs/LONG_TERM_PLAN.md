@@ -23,7 +23,8 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 | 7 | Firm Population Dynamics Repair | Correct establishment-count under-scaling via composition-aware churn dynamics. | Very High | Partial - Closed With Known Residual (firm-count gap remains structure-limited) |
 | 7.5 | Debt Stabilization Revisit (Post-Output Repair) | Revisit debt/GDP stabilization via existing fiscal channels before new mechanisms. | Medium | Partial - Closed With Known Residual (debt/GDP heterogeneity is denominator-driven, not resolvable via fiscal-channel-only tuning) |
 | 8 | Data Pipeline and Proxy Hardening | Raise data confidence and reduce reliance on low-confidence realism proxies. | Medium | Complete |
-| 9 | Anchor Calibration Pass (Post-Structure) | Recalibrate 1986 anchors after structural repairs under strict seed policy. | High | Not Started |
+| 9 | Cross-Seed Regime Convergence | Diagnose and reduce seed bifurcation and universal mechanism biases before renewed calibration. | Very High | Not Started |
+| 9.5 | Anchor Calibration Pass (Post-Convergence) | Re-attempt 1986 anchor calibration after Phase 9 convergence work reduces cross-seed dispersion. | High | Not Started |
 | 10 | Path Realism Calibration Pass | Fit 1986-present trajectory statistics (not just anchor year levels). | High | Not Started |
 | 11 | Promotion-Grade Reliability and Meta-Loop Hardening | Make autonomous loop decisions and promotions gate-enforced and drift-resistant. | Medium | Not Started |
 
@@ -248,11 +249,32 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Status**: Not Started
 
-## Phase 9: Anchor Calibration Pass (Post-Structure)
+## Phase 9: Cross-Seed Regime Convergence
 
-**Goal**: Achieve a passing 1986 anchor gate under calibration-tier seed policy after structural and data-quality repairs.
+**Goal**: Diagnose and repair structural tipping-point dynamics that create cross-seed labor/fiscal/output regime bifurcation and universal mechanism biases.
 
-**Why Now**: Calibration should only occur after invariant closure, structural repair, and metric-quality improvements.
+**Why Now**: The prior calibration pass was exhaustively attempted and closed with no retainable parameter-only improvements. Calibration is currently blocked by structural dispersion and universal misses, not by missing parameter probes.
+
+**Success Criteria**:
+- [ ] Bifurcation drivers are explicitly diagnosed with reproducible seed-class evidence (tight-labor vs slack-labor regimes).
+- [ ] Universal deflation bias is reduced through mechanism-level changes (not scalar tuning only).
+- [ ] Universal homeownership overshoot is reduced through mechanism-level housing adjustments.
+- [ ] Cross-seed dispersion narrows enough that calibration pass/fail movement becomes stable and interpretable.
+- [ ] Anchor gate impact: improved cross-seed consistency on critical labor/fiscal domains without hard-invariant regressions.
+
+**Estimated Complexity**: Very High
+
+**Key Areas**: labor market transitions and matching throughput, pricing/nominal-demand transmission, housing ownership transition mechanics, seed-policy diagnostics/artifacts
+
+**Risks**: Structural edits can improve one seed class while destabilizing another unless diagnostics are treated as first-class gates.
+
+**Status**: Not Started
+
+## Phase 9.5: Anchor Calibration Pass (Post-Convergence)
+
+**Goal**: Re-attempt 1986 anchor calibration once Phase 9 convergence work has reduced seed bifurcation and universal mechanism bias.
+
+**Why Now**: Calibration retention must be postponed until convergence work restores a meaningful, low-dispersion response surface.
 
 **Success Criteria**:
 - [ ] Critical anchor thresholds meet required pass fractions for calibration tier.
@@ -263,9 +285,15 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 
 **Key Areas**: runtime parameter surfaces, anchor evaluator, scorecard artifacts, retained baseline configs
 
-**Risks**: Local improvements can regress other domains without careful multi-seed retention discipline.
+**Risks**: Premature retuning before convergence closure can reintroduce compensating regressions and false retention decisions.
 
 **Status**: Not Started
+
+**Phase Learning (Former Phase 9 Closeout, 2026-02-24)**:
+- Closed as **Partial - Closed With Known Residual** after eight bounded calibration iterations with zero retainable parameter-only improvements.
+- Cross-seed regime bifurcation remained large (U3 roughly `1.9%..13.8%`; nominal GDP roughly `$2.6T..$6.4T` scale-equivalent spread).
+- Universal mechanism biases persisted across seeds (deflation roughly `-2.5%..-5.6%`; homeownership overshoot roughly `+8..+10pp`).
+- Conclusion: parameter-only calibration is blocked until structural convergence is addressed first.
 
 ## Phase 10: Path Realism Calibration Pass
 
@@ -317,12 +345,13 @@ Strengths: robust codebase organization, comprehensive docs, working registry va
 - Phase 7.5 depends on Phase 5 and should be evaluated before Phase 9 retention decisions.
 - Phase 8 can run in parallel after Phase 1, but must complete before Phase 9 sign-off.
 - Phase 9 depends on Phases 1-8 and Phase 7.5.
-- Phase 10 depends on Phase 9.
+- Phase 9.5 depends on Phase 9.
+- Phase 10 depends on Phase 9.5.
 - Phase 11 depends on Phase 10.
 
 ## Execution Order Update
-- Next execution priority is **Phase 9 (Anchor Calibration Pass)**.
-- Sequencing after that remains unchanged: **Phase 10 -> Phase 11**.
+- Next execution priority is **Phase 9 (Cross-Seed Regime Convergence)**.
+- Sequencing after that is **Phase 9.5 -> Phase 10 -> Phase 11**.
 
 ## Risk Register
 1. Structural coupling risk

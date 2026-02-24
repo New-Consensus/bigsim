@@ -254,7 +254,7 @@ function identify_bankrupt_firms(
 )
     bankrupt = Firm[]
     exit_relief = _sector_exit_relief_factors(firms, params, econ_params)
-    
+
     for f in firms
         # Already inactive
         !f.is_active && continue
@@ -374,7 +374,7 @@ function identify_bankrupt_firms(
             end
         end
     end
-    
+
     return bankrupt
 end
 
@@ -779,7 +779,8 @@ function create_new_firm(
     params::FirmDynamicsParams,
     econ_params::EconomyParams;
     financing_type::Symbol = :bank,
-    entry_sector::Symbol = :private
+    entry_sector::Symbol = :private,
+    rng::AbstractRNG = Random.default_rng(),
 )
     active = filter(f -> f.is_active, firms)
     
@@ -825,7 +826,7 @@ function create_new_firm(
         target_employees = params.min_firm_employees,
         wage_offer = avg_wage * 0.95,  # Slightly below market to start
         price = avg_price,
-        productivity = avg_productivity * (0.9 + 0.2 * rand()),  # Some variation
+        productivity = avg_productivity * (0.9 + 0.2 * rand(rng)),  # Some variation
         markup = avg_markup,
         capital_stock = params.startup_capital,
         capital_utilization = 0.0,
@@ -942,7 +943,7 @@ function process_firm_entry!(
             )
         end
     end
-    
+
     new_firms_created = 0
     emergency_spending = 0.0
     entry_attempts_total = 0
@@ -1022,7 +1023,8 @@ function process_firm_entry!(
             new_firm = create_new_firm(
                 firms, cbank, params, econ_params;
                 financing_type = financing_type,
-                entry_sector = entry_sector
+                entry_sector = entry_sector,
+                rng = rng,
             )
             push!(firms, new_firm)
             new_firms_created += 1
@@ -1066,7 +1068,8 @@ function process_firm_entry!(
                 se_firm = create_new_firm(
                     firms, cbank, params, econ_params;
                     financing_type = :bank,
-                    entry_sector = :self_employed
+                    entry_sector = :self_employed,
+                    rng = rng,
                 )
                 push!(firms, se_firm)
                 new_firms_created += 1
@@ -1152,7 +1155,7 @@ function run_firm_dynamics!(
     govt_debt_ratio = govt.debt / max(govt.potential_gdp, 1.0)
     unemployment_rate = count(h -> !h.employed, households) / max(length(households), 1)
     active_count = count(f -> f.is_active, firms)
-    
+
     # Allow entry in more conditions - entrepreneurship should always be possible
     should_allow_entry = true
     
