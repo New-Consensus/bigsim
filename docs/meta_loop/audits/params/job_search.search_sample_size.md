@@ -3,6 +3,9 @@
 ## Current Value
 **3** (integer) — Workers sample 3 firms when searching for a job and compare wage offers.
 
+## Plain English
+This parameter controls how many job opportunities a worker considers before making a decision. Think of it like apartment hunting — a worker with sample_size = 3 will tour 3 different "buildings" (firms) before deciding where to take a, most workers job. In reality receive far fewer offers — about one offer every 3-4 months according to academic research. The model uses 3 as a "reduced-form" parameter, meaning it's not meant to be literally realistic (workers don't actually get 3 offers per month) but rather to make the overall job market behave correctly. With a sample size of 3, workers can compare and pick the best offer, which creates wage dispersion and drives the wage negotiation dynamics that power the model's labor market. Keeping this at 3 is a modeling choice to generate realistic matching outcomes rather than literal offer rates.
+
 ## Real-World Evidence
 
 ### Direct Evidence on Offers Received

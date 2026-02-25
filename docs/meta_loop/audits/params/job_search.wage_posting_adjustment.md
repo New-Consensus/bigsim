@@ -5,6 +5,9 @@
 - **Annualized cap:** ~6% per year
 - **Description:** Maximum amount a firm can adjust its posted wage offer in a single month
 
+## Plain English
+This parameter puts a speed limit on how fast firms can change the wages they offer new hires. At 0.5% per month (capped at 6% annually), it's designed to prevent unrealistic wage-price spirals where wages and prices feed on each other. Interestingly, the evidence suggests this cap barely matters in practice — academic research shows firms typically change their posted wages only every 15-18 months, not monthly. During normal times, wage growth runs 2-4% per year, well below the 6% cap. Even during the 2021-2022 inflation spike, Indeed data showed posted wages growing at 9% annually, but that happened gradually over months, not because firms were adjusting 6% every month. So while the cap was designed as a safeguard, real-world wage rigidity actually keeps adjustments far slower than this limit would ever allow.
+
 ## Real-World Evidence
 
 ### Evidence Type 1: Indeed Wage Tracker (Posted Wages)

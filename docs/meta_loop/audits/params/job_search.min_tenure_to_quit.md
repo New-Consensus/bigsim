@@ -3,6 +3,9 @@
 ## Current Value
 **3 months** (Int)
 
+## Plain English
+This parameter acts like a mandatory waiting period before workers can quit their jobs. In the real world, there's no such legal barrier — American workers can quit anytime under "at-will employment" (49 states). The 3-month wait in the model effectively blocks 20-40% of real-world early job quits from happening. Research shows 20-40% of new hires quit within their first 90 days, and 70% of workers decide whether they like their job within the first month. A 3-month minimum tenure creates a fictional labor market where people can't move to better opportunities early in their tenure — which contradicts how actual job markets work, especially for young workers and career-changers who frequently job-hop early in their careers.
+
 ## Description
 Minimum number of months a worker must be at their current job before they're allowed to quit for a better offer.
 

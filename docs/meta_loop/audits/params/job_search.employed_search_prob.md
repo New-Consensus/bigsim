@@ -3,6 +3,9 @@
 ## Current Value
 0.10 (10% of employed workers search each month)
 
+## Plain English
+This parameter controls how often employed workers secretly look for a better job. Think of it as the "window shopping" rate — at 10%, about 1 in 10 workers are always browsing for better opportunities. The reason this matters: job switching is the main way workers negotiate higher wages. If too few people search, wage growth stalls and the labor market becomes stagnant. The current value of 10% was originally set to generate higher turnover in the simulation, but research shows only about 4.3% of employed workers actually search at any given time (Federal Reserve analysis of Census data). Younger workers search more (nearly 7% of 16-24 year-olds), while workers over 45 search much less (about 2.3%). The gap between searchers (4.3%) and actual quits (~2%) suggests roughly half of searchers eventually follow through with a job change.
+
 ## Real-World Evidence
 
 ### Key Finding: ~4.3% of Employed Workers Search Monthly

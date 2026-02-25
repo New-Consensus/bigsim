@@ -20,14 +20,58 @@ include("fiscal_stimulus.jl")
 """
     LaborForceParams
 
-Parameters for labor force participation dynamics (Phase 13).
-Controls transitions between employed, unemployed, caregiver, and discouraged statuses.
+Parameters controlling who counts as employed, unemployed, or out of the labor force —
+and how people move between these statuses.
 
-Caregivers are stay-at-home parents/eldercare providers (~7% of working-age).
-Discouraged workers have given up job search (~3-5% of working-age).
+**Why this matters:** The official unemployment rate (U-3) only counts people actively
+looking for work. But the broader picture (U-6) includes discouraged workers who gave up
+searching and "marginally attached" workers. These parameters let the model capture both
+the headline unemployment number and the full labor market health.
 
-These enable reporting U-3 (official unemployment) vs U-6 (broad unemployment)
-and labor force participation rate (LFPR).
+**Initial conditions:**
+
+**init_caregiver_rate** sets what fraction of workers start as caregivers (stay-at-home
+parents or eldercare providers). At 7%, this matches the roughly 7% of working-age Americans
+who aren't working due to caregiving duties.
+
+**init_discouraged_rate** is the starting fraction who gave up job hunting. At 0.25%, this
+represents a healthy labor market — discouraged workers spike to 3-5% during recessions.
+
+**Transitions from employment:**
+
+**employed_to_caregiver** is how employed workers leave the labor force for caregiving.
+At 0.5% monthly (~6% annually), this matches survey data on caregivers who quit work.
+
+**Transitions from caregiving:**
+
+**caregiver_to_unemployed** is how quickly caregivers re-enter the workforce. At 2.5%
+monthly, most caregivers return within a few years — matching the average 4-5 year
+caregiving spell before returning to work.
+
+**Discouraged worker dynamics:**
+
+The model has multiple paths into and out of discouraged status:
+- **unemployed_to_discouraged_base** (2.5% monthly): baseline rate for anyone unemployed
+- **unpowered_to_discouraged_6mo** (4%): higher rate after 6 months unemployed
+- **unemployed_to_discouraged_12mo** (8%): much higher after a year — long-term unemployment
+  creates "scarring" where workers stop believing they'll find work
+
+**Getting people back into the labor force:**
+- **discouraged_to_unemployed_base** (1.5%): normal re-entry rate — discouraged workers
+  are more job-ready than average NILF since they recently searched
+- **discouraged_to_unemployed_boom** (5%): when jobs are plentiful (unemployment < 4%),
+  strong economic signals pull people back quickly
+- **discouraged_to_unemployed_random** (0.5%): rare spontaneous re-entry when life
+  circumstances change (child starts school, caregiver situation resolves)
+
+**Feasibility guardrails:**
+
+These parameters prevent the model from drifting into impossible labor force ranges over
+long simulation horizons:
+- **feasible_lfpr_floor/ceiling**: Labor force participation rate stays between 45-80%
+- **feasible_u3_ceiling**: Unemployment capped at 30% (during severe crises)
+- **feasibility_feedback_gain**: How strongly the model dampens transitions when approaching
+  these bounds
 """
 @kwdef struct LaborForceParams
     init_caregiver_rate::Float64 = 0.07        # 7% start as caregivers
@@ -220,11 +264,57 @@ end
 """
     FiscalLaborStabilizerParams
 
-Phase 6 scaffold parameters for a bounded fiscal-labor coupling mechanism.
+Parameters controlling automatic fiscal stimulus that kicks in during recessions —
+the government's built-in economic shock absorbers.
 
-The multiplier raises transfer intensity when U-3 slack is high, then applies
-a debt brake as debt/GDP rises. This is routed through existing transfer/UI
-pipelines without creating new untracked spending channels.
+**Why this matters:** When unemployment rises, the government automatically spends more
+on unemployment benefits, food stamps, and other safety-net programs. This "automatic
+stabilizer" effect cushions downturns without requiring explicit Congressional action.
+These parameters model that behavior.
+
+**The basic stabilizer (transfer uplift):**
+
+**u3_target** is the unemployment rate the model considers "normal." At 4.5%, this matches
+the modern NAIRU (Non-Accelerating Inflation Rate of Unemployment). When unemployment
+rises above this, the stabilizer kicks in.
+
+**u3_response_gain** controls how strongly the government reacts to each percentage point
+of unemployment. At 0.8, a 1% increase in unemployment above target triggers roughly 0.8%
+more transfer spending — a moderate response that stabilizes without being excessive.
+
+**debt_brake_start/debt_brake_full** prevent unlimited spending. At 80% debt/GDP, stimulus
+starts tapering; at 150%, it's fully suppressed. This prevents the model from simulating
+endless deficit spending with no consequences.
+
+**max_transfer_uplift** caps the total stimulus at 10% above baseline — reasonable
+for a model where additional spending stays modest relative to the economy.
+
+**smoothing_months** uses a 6-month rolling average to prevent the stabilizer from
+bouncing wildly with monthly unemployment fluctuations.
+
+**Revenue-side debt control (surtax):**
+
+When debt gets too high, the model phases in a surcharge on taxpayers:
+
+**debt_revenue_start** (55%) and **debt_revenue_full** (125%) trigger a progressive
+surtax as debt rises. At maximum, this adds 60% to tax liability — a strong incentive
+to bring debt under control.
+
+**debt_revenue_relief_u3_start/full/floor** relax this surtax during severe recessions —
+above 7% unemployment, the surtax starts declining; above 11%, it hits a floor at 40%
+of maximum. This prevents a debt spiral from forcing harmful austerity during crises.
+
+**Primary balance guardrail:**
+
+**debt_primary_balance_start** (100%) and **debt_primary_balance_full** (180%) gradually
+cut government spending as debt rises. At maximum, this can cut spending by 35% —
+strong enough to matter but not catastrophic.
+
+Similar to the revenue stabilizer, this spending cut is relaxed during high unemployment
+(above 7%) to avoid deepening recessions.
+
+**The big picture:** These parameters create a government that helps during downturns but
+has guardrails against infinite deficits — roughly modeling how real fiscal policy works.
 """
 @kwdef struct FiscalLaborStabilizerParams
     enabled::Bool = true
@@ -638,21 +728,54 @@ end
 """
     JobSearchParams
 
-Parameters for agent-based job search and wage posting.
+Parameters controlling how workers search for jobs and how firms set wages.
 
-# Worker Search Behavior
-- `employed_search_prob::Float64`: Probability employed worker searches (default: 0.1 = 10%/month)
-- `unemployed_search_prob::Float64`: Probability unemployed worker searches (default: 1.0 = always)
-- `search_sample_size::Int`: Number of firms sampled per search (default: 3)
-- `quit_threshold::Float64`: Quit if offer > current wage × (1 + threshold) (default: 0.10)
-- `min_tenure_to_quit::Int`: Months before worker can quit (default: 3)
+**Worker Search Behavior:**
 
-# Firm Wage Adjustment
-- `wage_posting_adjustment::Float64`: Max posted wage change per period (default: 0.02)
-- `target_turnover::Float64`: "Normal" monthly turnover rate (default: 0.02)
-- `turnover_ema_alpha::Float64`: Smoothing for turnover rate (default: 0.3)
-- `raise_existing_wages::Bool`: Whether to raise wages for existing employees (default: true)
-- `existing_wage_catch_up::Float64`: How fast existing wages catch up to posted (default: 0.5)
+**employed_search_prob** controls how often employed workers quietly look for better opportunities.
+At 5% (0.05), about 1 in 20 workers are actively job hunting at any given time. This is
+realistic — Federal Reserve analysis of Census data shows roughly 4.3% of employed workers
+search monthly, though younger workers search more (7% of 16-24 year-olds) while older
+workers search much less (2.3% of 45+). This parameter directly affects wage growth through
+job switching, which is how most workers negotiate meaningful raises.
+
+**unemployed_search_prob** is how aggressively unemployed workers look for work. At 92%, most
+unemployed people are actively searching — matching the fact that not everyone does formal
+job search (some rely on informal networks, take time off, or give up temporarily).
+
+**search_sample_size** is how many job offers a worker considers before deciding. Set to 3,
+this is a modeling choice to generate realistic matching outcomes. In reality, workers receive
+far fewer offers (about one every 3-4 months), but 3 represents the "effective" comparison
+opportunities that drive wage dispersion in the model.
+
+**quit_threshold** is the minimum pay bump needed to make someone leave their current job.
+At 8%, a worker earning \$50,000 would need a \$54,000 offer to quit. Research shows typical
+switchers see 5-10% gains in tight markets, 0-3% in normal times. The 8% level captures
+worker risk aversion — switching has costs (interviews, uncertainty, learning new roles).
+
+**min_tenure_to_quit** is the waiting period before workers can quit. At 1 month, it allows
+most early quits to occur — research shows 20-40% of new hires quit within 90 days. This
+near-zero threshold reflects at-will employment (49 US states allow quitting anytime).
+
+**Firm Wage Adjustment:**
+
+**wage_posting_adjustment** caps how fast firms can change their job offer wages. At 0.5%
+per month (6% annually), this is mostly non-binding — academic research shows firms typically
+change posted wages only every 15-18 months due to inherent wage rigidity.
+
+**target_turnover** is the "normal" quit rate the model aims for, about 2% monthly matching
+BLS JOLTS data. This anchors the labor market around realistic churn levels.
+
+**turnover_ema_alpha** smooths the measured turnover rate to prevent overreaction to noise.
+At 0.15, it's a gentle rolling average that keeps the labor market from swinging wildly.
+
+**raise_existing_wages** determines whether firms boost pay for current employees when they
+raise starting wages. Set to false (disabled) — in reality, "wage compression" means new hires
+often get paid more than existing workers, and firms rarely give raises to match.
+
+**existing_wage_catch_up** controls how fast existing wages drift toward new posting levels.
+At 3% per month, it takes about 2 years for legacy wages to fully converge — realistic for
+annual review cycles and inertia in pay structures.
 """
 @kwdef struct JobSearchParams
     # Worker search behavior

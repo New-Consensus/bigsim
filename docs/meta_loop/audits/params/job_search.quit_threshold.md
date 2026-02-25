@@ -5,6 +5,9 @@
 **Type:** Float64  
 **Location:** `job_search.jl` line 269: `threshold = current_wage * (1.0 + params.quit_threshold)`
 
+## Plain English
+This parameter sets the bar for how much better a new job offer must be before someone decides to quit their current job. At 10%, a worker making $50,000 would need an offer above $55,000 to leave. This "quit threshold" exists because switching jobs isn't free — there's risk of landing in a worse situation, interview time costs, possible relocation, and the stress of learning a new role. Research from the Atlanta Fed shows job switchers typically see 8-10% wage gains in tight labor markets (2021-2022) but only 0.5-3% in normal times. The 10% threshold is on the high side, meaning workers are pickier about when to switch — which reduces turnover but also slows wage growth through job changes. It's a reasonable choice for modeling risk-averse workers, though 8% might better match normal-market behavior.
+
 ## Description
 An employed worker will quit their current job if they find an offer paying more than current_wage × (1 + 0.10), i.e., 10% more than current wage.
 
