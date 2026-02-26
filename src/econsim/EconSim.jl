@@ -113,6 +113,8 @@ export initialize_stock_market!
 export update_stock_market!
 export scale_investment_wealth!
 export stock_market_statistics
+export get_buyback_rate
+export get_investment_tax_rate
 
 # Phase 9: Investment tracking functions
 export get_share_price

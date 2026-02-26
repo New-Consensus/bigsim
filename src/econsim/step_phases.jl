@@ -2643,10 +2643,11 @@ current_earnings = max(current_earnings, 1.0)  # Floor to prevent division issue
 
 # Update stock market (returns wealth effect)
 stock_wealth_effect = update_stock_market!(
-    stock_market, 
-    current_earnings, 
-    stock_market_params, 
-    rng
+    stock_market,
+    current_earnings,
+    stock_market_params,
+    rng;
+    sim_step = economy.step
 )
 
 # Phase 9: Update unrealized gains based on share holdings

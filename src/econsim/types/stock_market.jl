@@ -145,9 +145,60 @@ P/E naturally mean-reverts to base_pe (~17) but can deviate during bubbles.
     
     # Tracking
     total_dividends_paid::Float64 = 0.0  # Dividends this period
-    
+    total_buybacks_this_period::Float64 = 0.0  # Buyback dollar value this period
+    cumulative_buybacks::Float64 = 0.0         # Running total of all buybacks
+
     # Phase 14: Momentum state for speculation dynamics
     momentum_state::Float64 = 0.0        # Current momentum (-1 to 1, 0 = neutral)
+end
+
+# ============================================================
+# Time-Varying Buyback Rate Schedule
+# ============================================================
+
+# Historical US stock buyback evolution (annual rate as fraction of market cap).
+# SEC Rule 10b-18 (1982) created a safe harbor for buybacks, but they remained
+# modest until the late 1990s. Buybacks exploded post-2004 as companies shifted
+# from dividends to repurchases for tax efficiency.
+#
+# Sources:
+#   - S&P Global: S&P 500 buyback quarterly reports
+#   - Lazonick (2014): "Profits Without Prosperity" — buyback history
+#   - Fed Flow of Funds: Corporate equity retirement data
+#   - Grullon & Michaely (2002): "Dividends, Share Repurchases, and the Substitution Hypothesis"
+#
+# The rate represents annual share count reduction / market cap shrinkage.
+# In the model, this shrinks initial_market_cap (the denominator), making
+# the same earnings support a higher index.
+const BUYBACK_RATE_SCHEDULE = [
+    # (year, annual_rate) — rate applies from this year until the next entry
+    (1986, 0.005),   # Pre-Rule 10b-18 era: buybacks rare, ~0.5%/yr
+    (1995, 0.015),   # Early adoption: buybacks growing, ~1.5%/yr
+    (2000, 0.025),   # Dot-com era: tax efficiency drives adoption, ~2.5%/yr
+    (2005, 0.035),   # Bush tax cuts + profit recovery, ~3.5%/yr
+    (2010, 0.045),   # Post-GFC: QE era, record buybacks, ~4.5%/yr
+    (2018, 0.050),   # Tax Cuts and Jobs Act: repatriation fuels buybacks, ~5.0%/yr
+]
+
+"""
+    get_buyback_rate(sim_step::Int) -> Float64
+
+Return the annual buyback rate (fraction of market cap) for the given
+simulation step. Buybacks were negligible before the mid-1990s and grew
+dramatically after 2005. Step function based on historical data.
+"""
+function get_buyback_rate(sim_step::Int)
+    sim_year = 1986 + (sim_step - 1) ÷ 12
+
+    rate = BUYBACK_RATE_SCHEDULE[1][2]  # fallback to earliest
+    for (year, r) in BUYBACK_RATE_SCHEDULE
+        if sim_year >= year
+            rate = r
+        else
+            break
+        end
+    end
+    return rate
 end
 
 """
@@ -193,7 +244,8 @@ function update_stock_market!(
     market::StockMarket,
     current_earnings::Float64,
     params::StockMarketParams,
-    rng::AbstractRNG
+    rng::AbstractRNG;
+    sim_step::Union{Int, Nothing} = nothing
 )
     # --- 1. Smooth earnings (prevent noise from driving prices) ---
     if market.total_earnings <= 0
@@ -352,22 +404,38 @@ function update_stock_market!(
         # Buyback / reinvestment effect: firms use retained earnings to buy back
         # shares and reinvest in growth, reducing the effective share count over time.
         # This means the same level of aggregate earnings supports a HIGHER index.
-        # base_return (10%/yr) captures total expected equity return; earnings growth
-        # (~2-3%/yr from revenue growth) is already in the fundamental formula below.
-        # The remaining ~5%/yr comes from buybacks/reinvestment, modeled by shrinking
-        # initial_market_cap (the denominator). This compounds naturally across steps.
-        buyback_rate = params.base_return * 0.5 / 12  # ~5%/yr monthly buyback effect
-        market.initial_market_cap *= (1 - buyback_rate)
+        # Earnings growth (~2-3%/yr from revenue growth) is already in the fundamental
+        # formula below. The buyback rate determines how much ADDITIONAL index growth
+        # comes from share repurchases and reinvestment.
+        #
+        # Time-varying: buybacks were negligible pre-1995, grew steadily, and exploded
+        # post-2010 as companies shifted from dividends to repurchases.
+        if sim_step !== nothing
+            annual_buyback_rate = get_buyback_rate(sim_step)
+        else
+            # Fallback: use the old flat rate (~5%/yr) for backward compatibility
+            annual_buyback_rate = params.base_return * 0.5
+        end
+        monthly_buyback_rate = annual_buyback_rate / 12
+
+        # Track the dollar value of buybacks before shrinking the denominator
+        buyback_value = market.total_market_cap * monthly_buyback_rate
+        market.total_buybacks_this_period = buyback_value
+        market.cumulative_buybacks += buyback_value
+
+        market.initial_market_cap *= (1 - monthly_buyback_rate)
         market.initial_market_cap = max(market.initial_market_cap, 1.0)  # Floor
-        
+
         # Index reflects market cap changes (earnings growth + P/E changes)
         # The shrinking initial_market_cap makes the index grow over time
         # even when earnings are flat (buyback effect)
         market.price_index = (new_market_cap / market.initial_market_cap) * 100.0
-        
+
         # Add small random volatility (2% monthly std dev)
         volatility_shock = randn(rng) * 0.02
         market.price_index *= (1 + volatility_shock)
+    else
+        market.total_buybacks_this_period = 0.0
     end
     
     # Floor: index can't go below 30
@@ -446,7 +514,10 @@ function stock_market_statistics(market::StockMarket)
         bubble_months = market.bubble_months,
         months_since_crash = market.months_since_crash,
         wealth_effect = market.wealth_effect,
-        total_market_cap = market.total_market_cap
+        total_market_cap = market.total_market_cap,
+        total_dividends = market.total_dividends_paid,
+        total_buybacks = market.total_buybacks_this_period,
+        cumulative_buybacks = market.cumulative_buybacks
     )
 end
 

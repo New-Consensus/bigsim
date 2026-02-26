@@ -625,10 +625,13 @@ parameters:
       initial_market_cap denominator) and the rest from earnings growth.
 
     description: >
-      The expected annual nominal total return on equities. Used to
-      calibrate the buyback/reinvestment effect that makes the index grow
-      even when earnings are flat. base_return × 0.5 = annual buyback
-      rate applied monthly to initial_market_cap.
+      The expected annual nominal total return on equities. Previously used
+      to derive a flat buyback rate (base_return × 0.5 / 12 monthly).
+      As of DEP-01, the buyback rate is time-varying via get_buyback_rate()
+      (BUYBACK_RATE_SCHEDULE), so base_return is now used only as a fallback
+      when sim_step is not provided. The actual buyback rate ranges from
+      0.5%/yr (1986) to 5.0%/yr (2018+), reflecting the historical evolution
+      of share repurchase programs.
 
     impact: >
       If too high (>0.15): index grows too fast, overshooting historical
