@@ -1,0 +1,855 @@
+# StockMarketParams — Parameter Metadata
+# ========================================
+# Full metadata for stock market dynamics and bubble/crash mechanics.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Created: 2026-02-26 (DEP-01: Stock Market & Financial Wealth Effects)
+
+struct: StockMarketParams
+source_file: src/econsim/types/stock_market.jl
+runtime_key: stock_market_params
+description: >
+  Parameters controlling stock market dynamics, bubble/crash mechanics,
+  wealth effects on consumption, and speculation/momentum dynamics.
+  The stock market is the primary channel through which asset price changes
+  affect household wealth and consumer spending. Getting these right is
+  critical for modeling wealth inequality, financial crises, and the
+  distributional effects of monetary policy.
+
+parameters:
+
+  # ============================================================
+  # VALUATION
+  # ============================================================
+
+  base_pe:
+    type: Float64
+    default: 17.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 17.0
+    value_note: >
+      The long-run average P/E ratio of the S&P 500. Shiller CAPE averaged
+      ~16.8 from 1871-2020. The simple trailing P/E averaged ~15-17 over the
+      same period. We use 17.0 as the equilibrium anchor — the P/E ratio
+      mean-reverts toward this level over time. This captures the fundamental
+      idea that stock prices track earnings with a relatively stable multiple
+      in the long run, despite short-term deviations during bubbles and panics.
+
+    description: >
+      The historical average P/E ratio that the stock market mean-reverts
+      toward. This is the equilibrium valuation: when P/E is above base_pe,
+      the market is "expensive"; when below, it's "cheap." The Shiller CAPE
+      (cyclically adjusted P/E) uses 10-year average earnings to smooth
+      cycles; our model uses an EMA-smoothed earnings figure for similar
+      stability.
+
+    impact: >
+      If too high: the market is permanently "expensive" — wealth effects
+      are too large, dividend yields too low, and bubbles harder to detect.
+      If too low: the market starts undervalued and generates unrealistically
+      high returns as P/E normalizes upward.
+
+    sensitivity: >
+      Moderate sensitivity. Changing from 17 to 15 reduces equilibrium
+      market cap by ~12%, which reduces wealth effects and dividend flows.
+      Changing to 20 increases market cap ~18% and makes bubble detection
+      (pe_bubble_threshold) less likely to trigger.
+
+    sources:
+      - "Shiller, R. (2000). Irrational Exuberance. Princeton University Press. CAPE data at http://www.econ.yale.edu/~shiller/data.htm"
+      - "Siegel, J. (2014). Stocks for the Long Run, 5th ed. McGraw-Hill. Chapter 7: P/E ratios."
+      - "FRED series CAPE — Shiller Cyclically Adjusted P/E Ratio"
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_household.dividend
+      - flow.household_to_market.investment
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+    audit_note: >
+      Well-established empirical value. Shiller CAPE 1986-2025 averaged
+      higher (~25) due to secular re-rating, but 17 represents the longer-run
+      equilibrium that the model should mean-revert toward.
+
+  earnings_smoothing:
+    type: Float64
+    default: 0.20
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.20
+    calibration_note: >
+      EMA alpha of 0.20 means new earnings data gets 20% weight, prior
+      smoothed value gets 80%. This creates an effective smoothing window of
+      ~5 periods (months). This prevents month-to-month noise in firm profits
+      from whipsawing the stock market index. Real stock analysts use 12-month
+      trailing earnings or 10-year CAPE averages — our 5-month EMA is a
+      reasonable middle ground for a monthly simulation.
+
+    description: >
+      Controls how quickly the stock market's "earnings" estimate responds to
+      changes in actual corporate profitability. Higher values make the market
+      more responsive to recent earnings; lower values make it more stable.
+
+    impact: >
+      If too high (>0.5): market overreacts to monthly earnings noise,
+      creating artificial volatility unrelated to fundamentals.
+      If too low (<0.05): market barely responds to actual earnings changes,
+      making it disconnected from the real economy.
+
+    sources: []
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  # ============================================================
+  # BUBBLE DETECTION
+  # ============================================================
+
+  pe_bubble_threshold:
+    type: Float64
+    default: 25.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 25.0
+    value_note: >
+      P/E ratio above which the market enters "bubble territory." Based on
+      historical bubble peaks: 1929 (~30), 2000 dot-com (~45), 2007 (~28),
+      2021 (~38). A threshold of 25 flags meaningful overvaluation — about
+      47% above the long-run average of 17 — without triggering on normal
+      bull markets. The real 2000 bubble saw P/E exceed 40; using 25 as the
+      entry threshold gives the bubble time to build before crash risk rises.
+
+    description: >
+      The P/E ratio above which the stock market is considered to be in
+      bubble territory. When in bubble territory, crash probability begins
+      accumulating. Not every crossing triggers a crash — the probability
+      is progressive and depends on how far above the threshold and for
+      how long.
+
+    impact: >
+      If too high: bubbles inflate further before being flagged, creating
+      larger crashes when they pop (more dramatic but less frequent).
+      If too low: the market spends too much time in "bubble" state,
+      triggering too-frequent crashes that prevent sustained bull markets.
+
+    sensitivity: >
+      High sensitivity for crash timing. Lowering to 22 roughly doubles
+      the time spent in bubble territory; raising to 28 halves it.
+
+    sources:
+      - "Shiller, R. (2000). Irrational Exuberance. Princeton. Historical P/E at peaks."
+      - "Campbell, J. & Shiller, R. (1998). 'Valuation Ratios and the Long-Run Stock Market Outlook.' Journal of Portfolio Management."
+
+    linked_rules:
+      - rule.financial.stock_market_update
+      - rule.financial.crash_trigger
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  pe_severe_bubble:
+    type: Float64
+    default: 35.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 35.0
+    value_note: >
+      P/E ratio above which the bubble is "severe." At this level, crash
+      probability escalates sharply. Based on historical extremes: the 2000
+      dot-com bubble peaked at P/E ~45. Setting severe at 35 captures
+      roughly the 90th percentile of historical P/E observations. At P/E 35,
+      the market is ~106% above its long-run average — deeply into
+      unsustainable territory.
+
+    description: >
+      The P/E ratio above which the market is in a severe bubble. Crash
+      probability accelerates beyond the base rate and scales linearly
+      with how far above this threshold the market has gone.
+
+    impact: >
+      If too high: extreme bubbles can persist without popping, leading to
+      unrealistic 10x+ stock growth.
+      If too low: overlaps with pe_bubble_threshold, making the progressive
+      crash probability ramp too steep.
+
+    sources:
+      - "Shiller, R. (2000). Irrational Exuberance. CAPE peaked at ~44.2 in Dec 1999."
+      - "FRED series CAPE — historical distribution"
+
+    linked_rules:
+      - rule.financial.crash_trigger
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  growth_bubble_threshold:
+    type: Float64
+    default: 0.15
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.15
+    value_note: >
+      Annual stock return above 15% triggers bubble-month accumulation
+      (alongside P/E checks). The S&P 500 has exceeded 15% annual return
+      in roughly 40% of years, but sustained 15%+ for 3+ consecutive years
+      is much rarer — occurring only in the late 1990s bubble and 2019-2021.
+      This threshold helps detect momentum-driven bubbles where P/E hasn't
+      yet caught up to prices.
+
+    description: >
+      Annual return threshold for identifying speculative excess.
+      When annual returns exceed this AND persist for bubble_years_trigger
+      consecutive years, the market enters bubble state even if P/E hasn't
+      breached pe_bubble_threshold.
+
+    impact: >
+      If too high: misses momentum-driven bubbles where earnings growth
+      masks the overvaluation.
+      If too low: flags normal bull markets as bubbles prematurely.
+
+    sources:
+      - "FRED series SP500 — S&P 500 total returns 1926-2024"
+      - "Dimson, Marsh & Staunton (2002). Triumph of the Optimists."
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  bubble_years_trigger:
+    type: Int
+    default: 3
+    class: simulation_knob
+    units: years
+
+    value: 3
+    calibration_note: >
+      Three consecutive years of >15% returns before declaring a bubble.
+      Calibrated to produce 2-3 major bubbles in a 40-year simulation.
+      The 1990s dot-com bubble lasted roughly 5 years (1995-2000);
+      a 3-year trigger catches it before the peak. Shorter triggers
+      (1-2 years) produce too many false positives from normal cyclical
+      recoveries.
+
+    description: >
+      How many consecutive years of overheating (growth above
+      growth_bubble_threshold) are needed to flag a bubble. Prevents
+      normal bull market years from triggering crash risk.
+
+    impact: >
+      If too high: bubbles inflate to extreme levels before being flagged.
+      If too low: normal recoveries trigger premature crash risk.
+
+    sources: []
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  # ============================================================
+  # CRASH MECHANICS
+  # ============================================================
+
+  crash_prob_base:
+    type: Float64
+    default: 0.02
+    class: simulation_knob
+    units: probability_per_month
+
+    value: 0.02
+    calibration_note: >
+      2% monthly crash probability at the severe-bubble boundary (intensity=1).
+      Probability ramps quadratically from a 0.3% floor at threshold entry.
+      At P/E 27 (mid-range), crash_prob ~0.5%/month (~6%/year). At P/E 32,
+      crash_prob ~2%/month (~22%/year). This produces crashes roughly every
+      10-15 years in bubble conditions, matching historical frequency
+      (1987, 2000, 2008 = ~10-year cycle). Lower probabilities in the early
+      bubble phase allow multi-year bull runs before crashes.
+
+    description: >
+      Base monthly crash probability when bubble intensity reaches 1.0
+      (P/E at the severe-bubble level). Actual crash probability is
+      progressive: starts near floor_prob (0.3%/mo) at threshold entry,
+      ramps quadratically to this value at severe level, then continues
+      linearly beyond.
+
+    impact: >
+      If too high: crashes happen too frequently, preventing realistic
+      multi-year bull markets and bubble buildups.
+      If too low: bubbles persist unrealistically long, producing
+      unrealistic cumulative gains before eventual crash.
+
+    sources: []
+
+    linked_rules:
+      - rule.financial.crash_trigger
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  crash_prob_severe:
+    type: Float64
+    default: 0.08
+    class: simulation_knob
+    units: probability_per_month
+
+    value: 0.08
+    calibration_note: >
+      8% monthly crash probability when bubble intensity exceeds 1.0.
+      At this level, the expected time to crash is ~12 months. This
+      represents the fragile state where any negative shock (earnings miss,
+      rate hike, geopolitical event) can trigger a sell-off. Extreme bubbles
+      (P/E > 40) would have 15-20%+ monthly crash probability, making them
+      almost certain to pop within months.
+
+    description: >
+      Monthly crash probability when bubble intensity exceeds 1.0
+      (P/E above pe_severe_bubble). Scales linearly with intensity
+      beyond 1.0, creating increasingly unstable conditions.
+
+    impact: >
+      If too high: severe bubbles pop almost immediately, preventing the
+      blow-off top pattern seen in 1999-2000.
+      If too low: extreme P/E ratios can persist, creating unrealistically
+      large crashes when they finally break.
+
+    sources: []
+
+    linked_rules:
+      - rule.financial.crash_trigger
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  crash_mean:
+    type: Float64
+    default: -0.35
+    class: fixed_exogenous
+    units: fraction
+
+    value: -0.35
+    value_note: >
+      Mean crash magnitude of -35%. Based on historical crashes:
+      - 1987 Black Monday: -34% (Oct 1987)
+      - 2000 Dot-com: -49% (Mar 2000 - Oct 2002)
+      - 2008 GFC: -57% (Oct 2007 - Mar 2009)
+      - 2020 COVID: -34% (Feb-Mar 2020)
+      - Average of major crashes: roughly -35% to -45%.
+      Using -35% as the mean with 10% std dev produces a range from
+      -15% (mild correction) to -55% (severe crash), covering the
+      historical distribution well.
+
+    description: >
+      The mean magnitude of a crash when one is triggered. Actual crash
+      size is drawn from Normal(crash_mean, crash_std), clamped between
+      crash_floor and -15%. This represents the expected total drawdown
+      from peak to trough.
+
+    impact: >
+      If too severe (< -0.50): average crashes destroy too much wealth,
+      making recovery unrealistically slow.
+      If too mild (> -0.20): crashes don't produce meaningful recessions
+      or wealth destruction, undermining the bubble-crash-recovery cycle.
+
+    sources:
+      - "FRED series SP500 — peak-to-trough drawdowns"
+      - "Reinhart, C. & Rogoff, K. (2009). This Time Is Different. Princeton."
+
+    linked_rules:
+      - rule.financial.crash_mechanics
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  crash_std:
+    type: Float64
+    default: 0.10
+    class: simulation_knob
+    units: fraction
+
+    value: 0.10
+    calibration_note: >
+      10% standard deviation around the -35% mean crash. This produces
+      crash magnitudes ranging from -15% (1 sigma above mean, mild
+      correction) to -55% (2 sigma below mean, severe crisis). The
+      distribution is truncated at crash_floor (-55%) and -15%.
+      Calibrated so that ~68% of crashes fall between -25% and -45%,
+      matching the historical distribution of major crashes.
+
+    description: >
+      Standard deviation of crash magnitude. Higher values produce more
+      variable crash severity; lower values make all crashes similar.
+
+    impact: >
+      If too high: some crashes are trivially small (noise), others
+      catastrophically large.
+      If too low: all crashes are nearly identical, reducing scenario
+      diversity.
+
+    sources: []
+
+    linked_rules:
+      - rule.financial.crash_mechanics
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  crash_floor:
+    type: Float64
+    default: -0.55
+    class: fixed_exogenous
+    units: fraction
+
+    value: -0.55
+    value_note: >
+      Maximum crash magnitude of -55%. Based on the worst modern crashes:
+      - 2008 GFC: -57% peak-to-trough
+      - 2000 Dot-com: -49%
+      - 1929: -89% (but over 3 years, not months)
+      Setting floor at -55% allows crashes comparable to 2008 but prevents
+      Great Depression-scale collapses in the monthly crash mechanic.
+      Longer-duration bear markets can still accumulate more losses
+      through sustained negative momentum.
+
+    description: >
+      The maximum (most severe) crash that can occur. Crash magnitude is
+      clamped to this floor — no single crash event can destroy more than
+      55% of market value.
+
+    impact: >
+      If too severe (< -0.70): crashes can destroy the simulation economy
+      beyond recovery.
+      If too mild (> -0.40): limits the severity of financial crises,
+      which may understate bailout needs and wealth destruction.
+
+    sources:
+      - "FRED series SP500 — 2007-2009 drawdown: -56.8%"
+      - "NBER Working Paper: Historical U.S. equity drawdowns"
+
+    linked_rules:
+      - rule.financial.crash_mechanics
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  recovery_years:
+    type: Float64
+    default: 4.0
+    class: fixed_exogenous
+    units: years
+
+    value: 4.0
+    value_note: >
+      Typical recovery time of 4 years. Historical recoveries:
+      - 1987: ~2 years to recover
+      - 2000: ~7 years (Mar 2000 - May 2007)
+      - 2008: ~5.5 years (Oct 2007 - Mar 2013)
+      - 2020: ~5 months (COVID V-shaped)
+      Average excluding COVID: ~4.8 years. We use 4.0 as the expected
+      recovery horizon, with the 5-year crash cooldown (months_since_crash > 60)
+      preventing re-bubbling before recovery completes.
+
+    description: >
+      Expected recovery time in years. Currently used as documentation —
+      the actual recovery speed is determined by earnings growth, P/E
+      normalization, and the 60-month crash cooldown. A future enhancement
+      could use this to calibrate the post-crash P/E adjustment speed.
+
+    impact: >
+      Currently informational only. If wired into recovery mechanics:
+      shorter recovery → faster re-bubbling → more frequent crash cycles.
+
+    sources:
+      - "FRED series SP500 — historical recovery timelines"
+      - "Reinhart & Rogoff (2009). Post-financial-crisis recovery data."
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟡"
+    audit_note: >
+      Parameter exists but is not directly wired into recovery mechanics.
+      Recovery is driven by earnings growth + P/E normalization + 60-month
+      cooldown. Value is reasonable as documentation of expected behavior.
+
+  # ============================================================
+  # WEALTH EFFECT
+  # ============================================================
+
+  wealth_effect_mpc:
+    type: Float64
+    default: 0.03
+    class: fixed_exogenous
+    units: fraction_per_dollar
+
+    value: 0.03
+    value_note: >
+      MPC of $0.03 per dollar of paper stock gains. The empirical literature
+      estimates the wealth effect MPC at $0.02-0.05 per dollar of financial
+      wealth:
+      - Case, Quigley & Shiller (2005): $0.02-0.04 for stock wealth
+      - Lettau & Ludvigson (2004): $0.03-0.04
+      - Carroll, Otsuka & Slacalek (2011): $0.03 (immediate), higher long-run
+      - Housing wealth effect is higher (~$0.05-0.08) because it feels more
+        permanent — but that's a separate parameter.
+      We use 0.03 as the consensus point estimate.
+
+    description: >
+      Marginal propensity to consume out of paper stock market gains.
+      When the stock market rises 1%, households increase consumption by
+      wealth_effect_mpc × total_market_cap × 1%. This captures the "wealth
+      effect" — people feel richer when their portfolio rises and spend more.
+
+    impact: >
+      If too high (>0.05): stock market fluctuations drive unrealistic
+      consumption volatility. A 30% crash would directly cut consumption
+      by 1.5%+ of market cap.
+      If too low (<0.01): stock market is disconnected from real economy,
+      which is empirically wrong — wealth effects are a key transmission
+      mechanism.
+
+    sources:
+      - "Case, K., Quigley, J. & Shiller, R. (2005). 'Comparing Wealth Effects.' Advances in Macroeconomics 5(1)."
+      - "Lettau, M. & Ludvigson, S. (2004). 'Understanding Trend and Cycle in Asset Values.' American Economic Review 94(1)."
+      - "Carroll, C., Otsuka, M. & Slacalek, J. (2011). 'How Large Are Housing and Financial Wealth Effects?' Journal of Money, Credit and Banking."
+
+    linked_rules:
+      - rule.financial.stock_market_update
+      - rule.household.consumption
+    linked_invariants: []
+    linked_flows:
+      - flow.market_to_household.wealth_effect
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  wealth_effect_loss_mult:
+    type: Float64
+    default: 1.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.5
+    value_note: >
+      Losses hurt 50% more than equivalent gains boost consumption. This
+      captures loss aversion from prospect theory (Kahneman & Tversky, 1979).
+      The canonical finding is a loss:gain ratio of ~2:1 for risky gambles,
+      but the consumption wealth effect is smaller because it operates on
+      paper gains, not realized losses. The 1.5x multiplier is a conservative
+      estimate — people cut spending more when their portfolio drops than
+      they increase it when it rises, but the asymmetry is less extreme
+      than for direct monetary losses.
+
+    description: >
+      Asymmetry multiplier for negative wealth effects. Stock market losses
+      reduce consumption by wealth_effect_mpc × loss_mult × |loss|, while
+      gains increase it by wealth_effect_mpc × |gain|. This captures
+      behavioral loss aversion.
+
+    impact: >
+      If too high (>3.0): crashes cause unrealistically severe consumption
+      drops, creating deeper recessions than observed.
+      If too low (1.0): wealth effects are symmetric, which contradicts
+      behavioral evidence and underestimates crash severity.
+
+    sources:
+      - "Kahneman, D. & Tversky, A. (1979). 'Prospect Theory.' Econometrica 47(2)."
+      - "Camerer, C. (2005). 'Three Cheers—Psychological, Theoretical, Empirical—for Loss Aversion.' Journal of Marketing Research."
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  # ============================================================
+  # NORMAL DYNAMICS
+  # ============================================================
+
+  base_return:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.10
+    value_note: >
+      10% annual expected nominal equity return. Based on long-run data:
+      - Dimson, Marsh & Staunton (2002): 9.5% nominal, 6.5% real (1900-2000)
+      - Siegel (2014): ~10% nominal, ~7% real (1926-2013)
+      - S&P 500 1986-2025: ~10.5% CAGR (nominal, with reinvestment)
+      The 10% figure is the canonical "stocks return 10% per year" commonly
+      used in financial planning. This decomposes as: ~2-3% dividend yield +
+      ~3-4% earnings growth + ~3-5% buyback/multiple expansion.
+      In the model, ~5%/yr comes from the buyback effect (shrinking
+      initial_market_cap denominator) and the rest from earnings growth.
+
+    description: >
+      The expected annual nominal total return on equities. Used to
+      calibrate the buyback/reinvestment effect that makes the index grow
+      even when earnings are flat. base_return × 0.5 = annual buyback
+      rate applied monthly to initial_market_cap.
+
+    impact: >
+      If too high (>0.15): index grows too fast, overshooting historical
+      growth and producing unrealistic wealth accumulation.
+      If too low (<0.06): index grows too slowly, understating stock wealth
+      and the role of equities in wealth inequality.
+
+    sources:
+      - "Dimson, E., Marsh, P. & Staunton, M. (2002). Triumph of the Optimists. Princeton."
+      - "Siegel, J. (2014). Stocks for the Long Run, 5th ed. McGraw-Hill."
+      - "FRED series SP500 — total return index"
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows:
+      - flow.market_to_household.capital_gain
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  volatility:
+    type: Float64
+    default: 0.04
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.04
+    value_note: >
+      4% monthly standard deviation of stock returns. Historical S&P 500
+      monthly volatility is ~4.5% (annualized ~15.6%). Our 4% monthly
+      figure (annualized ~13.9%) is slightly conservative, reflecting that
+      the model already generates additional volatility through earnings
+      shocks, P/E fluctuations, and bubble/crash mechanics. The 0.04 value
+      is the residual "noise" on top of fundamental-driven price changes.
+
+    description: >
+      Monthly return standard deviation applied as a random shock to the
+      stock index. This captures the day-to-day noise in stock prices that
+      isn't explained by earnings changes or P/E dynamics.
+
+    impact: >
+      If too high (>0.08): excessive noise drowns out fundamental signals,
+      making the market feel random rather than earnings-driven.
+      If too low (<0.02): market is unrealistically smooth, missing the
+      characteristic volatility clustering and uncertainty of real markets.
+
+    sources:
+      - "Campbell, J. et al. (1997). The Econometrics of Financial Markets. Princeton. Ch. 1."
+      - "FRED series VIXCLS — historical VIX as proxy for realized volatility"
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  pe_adjustment_speed:
+    type: Float64
+    default: 0.10
+    class: simulation_knob
+    units: fraction_per_month
+
+    value: 0.10
+    calibration_note: >
+      P/E adjusts 10% of the gap toward target each month. This produces
+      a half-life of ~6.6 months for P/E mean reversion. In normal markets,
+      P/E tends to mean-revert over 1-3 year horizons — the 10%/month rate
+      is somewhat fast but necessary for the monthly time step. During
+      crashes, a faster rate (25%) is used to model the rapid sentiment
+      collapse. Tested at 0.05, 0.10, and 0.20 — 0.10 balances between
+      sluggish adjustment (fails to generate realistic bubbles) and
+      hyperactive (whipsaws P/E unrealistically).
+
+    description: >
+      Rate at which the P/E ratio adjusts toward its target each month.
+      During normal markets, target P/E = base_pe + sentiment noise +
+      momentum boost. During crashes, target drops to 0.75 × base_pe
+      with a faster adjustment rate of 0.25.
+
+    impact: >
+      If too high: P/E snaps to target instantly, preventing gradual
+      bubble buildup and making the market too mean-reverting.
+      If too low: P/E is extremely sticky, allowing prolonged deviations
+      from fundamentals beyond what's historically observed.
+
+    sources: []
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  # ============================================================
+  # SPECULATION / MOMENTUM DYNAMICS
+  # ============================================================
+
+  speculation_momentum:
+    type: Float64
+    default: 0.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.0
+    calibration_note: >
+      Default 0.0 disables momentum dynamics (stable market). The real_us_economy
+      preset sets this to 0.05, which creates self-reinforcing price cycles
+      (FOMO → buying → higher prices → more FOMO). When enabled:
+      - Momentum input = annual_return × speculation_momentum × 4.0
+      - Plus random animal_spirits shocks (6% std dev)
+      - Momentum affects P/E: pe_momentum_boost = momentum_state × 20.0
+      At 0.05, this creates ~10-15 year bubble-crash cycles, matching the
+      historical pattern (1987, 2000, 2008 crashes).
+
+    description: >
+      Strength of the speculation/momentum feedback loop. Zero means no
+      momentum effects (stable valuation-driven market). Positive values
+      create FOMO-driven cycles where rising prices attract more buyers,
+      pushing prices higher still. This is the key parameter for generating
+      realistic bubble-crash dynamics.
+
+    impact: >
+      If zero: market is purely fundamental-driven with mean-reverting P/E.
+      If too high (>0.10): momentum dominates fundamentals, creating extreme
+      bubbles and violent crashes with unrealistic frequency.
+      At 0.05: creates 10-15 year bubble-crash cycles matching US history.
+
+    sources: []
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  momentum_persistence:
+    type: Float64
+    default: 0.8
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.8
+    calibration_note: >
+      Momentum decays at (1 - 0.8 × 0.90) = 28% per month toward new input.
+      This means momentum builds slowly over months and persists through
+      short-term reversals, creating the multi-year bull/bear cycles seen in
+      real markets. The 0.90 scaling factor on momentum_persistence (applied
+      as `new_weight = 1 - persistence * 0.90`) keeps the momentum sticky
+      enough to sustain multi-year trends while allowing eventual reversal.
+
+    description: >
+      How sticky momentum state is. Higher values mean past momentum persists
+      longer, creating longer-lasting bull/bear trends. This controls the
+      timescale of the FOMO/fear cycle.
+
+    impact: >
+      If too high (>0.95): momentum is nearly permanent, preventing
+      natural cycle reversal.
+      If too low (<0.5): momentum dissipates quickly, preventing
+      sustained bubbles from forming.
+
+    sources: []
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
+
+  # ============================================================
+  # EARNINGS PROXY
+  # ============================================================
+
+  earnings_margin_proxy:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.10
+    value_note: >
+      10% normalized profit margin for stock market valuation. This proxy
+      decouples stock valuation from noisy monthly accounting profits.
+      Historical S&P 500 operating margins:
+      - 1986-2000: ~8-10%
+      - 2000-2010: ~8-12% (rising due to globalization)
+      - 2010-2025: ~10-14% (tech-driven margin expansion)
+      We use 10% as a stable mid-range estimate. The model computes
+      earnings_proxy = private_sector_revenue × 0.10, which gives the
+      stock market a stable fundamental driver.
+
+    description: >
+      Assumed profit margin used to compute "earnings" for stock market
+      valuation. Applied to total private-sector revenue to produce a stable
+      earnings figure that isn't distorted by individual firm accounting
+      noise or temporarily negative profits.
+
+    impact: >
+      If too high (>0.15): market cap is inflated relative to actual
+      economic output, creating artificially large wealth effects.
+      If too low (<0.05): market cap is too small, understating the role
+      of the stock market in household wealth.
+
+    sources:
+      - "S&P Global. S&P 500 Operating Margins by Sector (quarterly data)."
+      - "BEA NIPA Table 1.14. Corporate Profits with IVA and CCAdj."
+      - "Damodaran, A. Operating Margins by Sector. NYU Stern."
+
+    linked_rules:
+      - rule.financial.stock_market_update
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-26"
+    verdict: "🟢"
