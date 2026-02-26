@@ -1,0 +1,370 @@
+# JobSearchParams — Parameter Metadata
+# ========================================
+# Parameters controlling how workers search for jobs and how firms set wages.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Created: 2026-02-26
+
+struct: JobSearchParams
+source_file: src/econsim/types/economy.jl
+runtime_key: job_search_params
+description: >
+  Parameters controlling how workers search for jobs and how firms set wages.
+  These parameters determine job matching, turnover rates, and wage dispersion
+  in the labor market. Getting these right is critical for realistic wage
+  growth, unemployment dynamics, and labor market churn.
+
+parameters:
+
+  # ============================================================
+  # WORKER SEARCH BEHAVIOR
+  # ============================================================
+
+  employed_search_prob:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.05
+    value_note: >
+      5% of employed workers search each month. Based on Federal Reserve
+      Bank of San Francisco analysis of CPS data showing ~4.3% of employed
+      workers actively search for a new job at any given time. Younger
+      workers search more (7% of 16-24), older workers less (2.3% of 45+).
+      The 5% value is a weighted average across the workforce.
+
+    description: >
+      Controls how often employed workers quietly look for a better job.
+      This is the "window shopping" rate — at 5%, about 1 in 20 workers
+      are always browsing for better opportunities. Job switching is the
+      main way workers negotiate higher wages.
+
+    impact: >
+      If too high: excessive turnover, wage dispersion, but also wage growth.
+      If too low: stagnant labor market, minimal wage growth from switching.
+
+    sensitivity: >
+      The 5% value was reduced from 10% based on audit. Higher values
+      produce unrealistic quits rates. The existing adjustment mechanisms
+      (unemployment caution, sector factors) can further reduce search
+      in appropriate contexts.
+
+    sources:
+      - "Federal Reserve Bank of San Francisco — Analysis of CPS data on employed job searchers"
+      - "BLS JOLTS — Quits Rate series"
+      - "Krueger, A. & Mueller, A. (2016). Job search behavior"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-25"
+    verdict: "🟢"
+    audit_note: >
+      Reduced from 10% to 5% based on FRBSF/CPS data showing ~4.3% empirical
+      search rate. The 10% value was roughly 2× too high.
+
+  unemployed_search_prob:
+    type: Float64
+    default: 0.92
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.92
+    value_note: >
+      92% of unemployed workers search. The BLS definition of "unemployed"
+      already requires active job search in the past 4 weeks, so 100% is
+      defensible. However, research shows not all unemployed search continuously
+      every month — marginally attached workers cycle in and out. The 92%
+      value accounts for this while staying close to the official definition.
+
+    description: >
+      Controls how aggressively unemployed workers look for work. At 92%,
+      most unemployed people are actively searching, matching the fact
+      that not everyone does formal job search (some rely on informal
+      networks, take time off, or give up temporarily).
+
+    impact: >
+      If too high: unemployment resolves too quickly.
+      If too low: discouraged workers accumulate too fast.
+
+    sources:
+      - "BLS Current Population Survey definitions"
+      - "BLS Employment Situation reports"
+      - "FRED U-5 Rate Series"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-25"
+    verdict: "🟢"
+    audit_note: >
+      Reduced from 100% to 92% to account for marginally attached workers
+      who temporarily stop searching but remain attached to labor force.
+
+  search_sample_size:
+    type: Int
+    default: 3
+    class: simulation_knob
+    units: count
+
+    value: 3
+    calibration_note: >
+      Number of job offers a worker considers before deciding. Set to 3
+      as a modeling choice to generate realistic matching outcomes. In
+      reality, workers receive far fewer offers (about one every 3-4 months),
+      but 3 represents the "effective" comparison opportunities that drive
+      wage dispersion in the model.
+
+    description: >
+      How many job offers a worker considers before deciding whether to
+      accept one or stay with their current employer.
+
+    impact: >
+      If too high: workers are too selective, matching too slow.
+      If too low: workers accept whatever is available, wage dispersion too low.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  quit_threshold:
+    type: Float64
+    default: 0.08
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.08
+    value_note: >
+      Quit if offer is 8% better. Atlanta Fed data shows median quit threshold
+      ~8%. A worker earning $50,000 would need a $54,000 offer to quit. Research
+      shows typical switchers see 5-10% gains in tight markets, 0-3% in normal
+      times. The 8% level captures worker risk aversion.
+
+    description: >
+      Minimum pay bump needed to make someone leave their current job.
+      This represents the friction and uncertainty costs of switching.
+
+    impact: >
+      If too high: workers never quit, labor market freezes.
+      If too low: excessive churn, instability.
+
+    sources:
+      - "Atlanta Fed Wage Growth Tracker"
+      - "Krueger, A. & Mueller, A. (2016)"
+      - "BLS job switching research"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-25"
+    verdict: "🟢"
+
+  min_tenure_to_quit:
+    type: Int
+    default: 1
+    class: fixed_exogenous
+    units: months
+
+    value: 1
+    value_note: >
+      Must work 1 month before quitting. BLS data shows 20-40% of new hires
+      quit within 90 days. This near-zero threshold reflects at-will employment
+      (49 US states allow quitting anytime).
+
+    description: >
+      Waiting period before workers can quit their job. Models the reality
+      that new hires often leave quickly if the job doesn't meet expectations.
+
+    impact: >
+      If too high: excessive quits early in tenure suppressed.
+      If too low: unrealistic churn of new hires.
+
+    sources:
+      - "BLS data on quits by tenure"
+      - "JOLTS Job Openings and Labor Turnover Survey"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-25"
+    verdict: "🟢"
+
+  # ============================================================
+  # FIRM WAGE ADJUSTMENT
+  # ============================================================
+
+  wage_posting_adjustment:
+    type: Float64
+    default: 0.005
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.005
+    value_note: >
+      Max 0.5% change per period (~6%/year max). Academic research shows
+      firms typically change posted wages only every 15-18 months due to
+      inherent wage rigidity. This cap prevents unrealistic wage explosions.
+
+    description: >
+      Caps how fast firms can change their job offer wages each month.
+      Models the real-world wage stickiness where firms rarely adjust
+      posted wages.
+
+    impact: >
+      If too high: wages change too easily, unstable.
+      If too low: wages don't adjust to market conditions.
+
+    sources:
+      - "Bewley, T. (1999). Why Wages Don't Fall During a Recession."
+      - "Academic research on wage rigidity"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-25"
+    verdict: "🟢"
+
+  target_turnover:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.02
+    value_note: >
+      2% monthly turnover matches BLS JOLTS data. This anchors the labor
+      market around realistic churn levels — quits + hires ≈ 2% of
+      employment per month in normal times.
+
+    description: >
+      The "normal" quit rate the model aims for. This is the baseline
+      turnover that defines a healthy, functioning labor market.
+
+    impact: >
+      If too high: excessive churn, labor market instability.
+      If too low: frozen labor market, poor matching.
+
+    sources:
+      - "BLS JOLTS — Job Openings and Labor Turnover Survey"
+      - "FRED JTSQUR (Quits Rate)"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  turnover_ema_alpha:
+    type: Float64
+    default: 0.15
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.15
+    calibration_note: >
+      Smoothing factor for turnover rate. At 0.15, it's a gentle rolling
+      average that keeps the labor market from swinging wildly with monthly
+      noise. Reduced from 0.3 (too reactive) in previous version.
+
+    description: >
+      Controls how quickly the measured turnover rate responds to changes.
+      Higher values make the labor market more responsive; lower values
+      smooth out noise.
+
+    impact: >
+      If too high: labor market overreacts to monthly fluctuations.
+      If too low: labor market too slow to respond to real changes.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  raise_existing_wages:
+    type: Bool
+    default: false
+    class: fixed_exogenous
+    units: boolean
+
+    value: false
+    value_note: >
+      Don't raise wages for current employees. In reality, "wage compression"
+      means new hires often get paid more than existing workers, and firms
+      rarely give raises to match. Setting to false captures this realistic
+      behavior.
+
+    description: >
+      Whether firms boost pay for current employees when they raise
+      starting wages. Setting to false captures wage compression.
+
+    impact: >
+      If true: wages become more equal, compression eliminated.
+      If false: wage dispersion persists, compression maintained.
+
+    sources:
+      - "PayScale Salary Survey"
+      - "WorldAtWork compensation reports"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  existing_wage_catch_up:
+    type: Float64
+    default: 0.03
+    class: simulation_knob
+    units: fraction_per_month
+
+    value: 0.03
+    calibration_note: >
+      Existing wages move 3% toward posted per month. At this rate, it
+      takes about 2 years for legacy wages to fully converge — realistic
+      for annual review cycles and inertia in pay structures. Was 0.3
+      (10× too fast) in previous version.
+
+    description: >
+      Controls how fast existing employee wages drift toward new posting
+      levels. This models the gradual wage compression that occurs as
+      market wages rise but existing employees get periodic raises.
+
+    impact: >
+      If too high: too fast convergence, compression eliminated quickly.
+      If too low: wage gaps persist unrealistically long.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

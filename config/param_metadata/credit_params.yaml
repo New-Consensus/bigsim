@@ -1,0 +1,234 @@
+# CreditParams — Parameter Metadata
+# ========================================
+# Parameters for central bank lending and commercial bank operations.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Created: 2026-02-26
+
+struct: CreditParams
+source_file: src/econsim/types/economy.jl
+runtime_key: credit_params
+description: >
+  Parameters for central bank lending (lender of last resort) and commercial
+  bank operations (reserve requirements, capital ratios). These control
+  the credit channel of monetary transmission and financial stability.
+  Getting these right is critical for modeling recessions, financial crises,
+  and the role of banks in the economy.
+
+parameters:
+
+  # ============================================================
+  # CENTRAL BANK (LENDER OF LAST RESORT)
+  # ============================================================
+
+  max_single_loan:
+    type: Float64
+    default: 2075000.0
+    class: simulation_knob
+    units: usd
+
+    value: 2075000.0
+    value_note: >
+      1000× base_wage. Maximum loan to a single firm from central bank.
+      Scaled from legacy 10,000 at base_wage=10.
+
+    description: >
+      Maximum size of a loan to any single firm from the central bank.
+
+    impact: >
+      If too low: central bank can't provide sufficient liquidity.
+      If too high: central bank exposure too concentrated.
+
+    sources: []
+
+    linked_rules:
+      - rule.banking.central_bank_lending
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  max_loan_to_value:
+    type: Float64
+    default: 0.8
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.8
+    value_note: >
+      Max loan as 80% of assets. Standard conservative collateral requirement.
+
+    description: >
+      Maximum loan-to-value ratio for central bank lending.
+
+    impact: >
+      If too high: excessive leverage.
+      If too low: credit constrained.
+
+    sources:
+      - "Banking industry standards"
+
+    linked_rules:
+      - rule.banking.central_bank_lending
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  spread:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.02
+    value_note: >
+      Lending rate = base rate + 2% spread. Central bank charges above
+      the policy rate to discourage excessive borrowing.
+
+    description: >
+      Spread added to base rate for central bank lending.
+
+    impact: >
+      If too high: borrowing too expensive.
+      If too low: excessive central bank lending.
+
+    sources:
+      - "Federal Reserve discount window rates"
+
+    linked_rules:
+      - rule.banking.central_bank_lending
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  deposit_spread:
+    type: Float64
+    default: 0.01
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.01
+    value_note: >
+      Deposit rate = base rate - 1% spread. Banks earn 1% on reserves
+      held at central bank.
+
+    description: >
+      Spread subtracted from base rate for bank deposits at central bank.
+
+    impact: >
+      If too high: banks hold excess reserves.
+      If too low: banks minimize reserves.
+
+    sources:
+      - "Federal Reserve interest on reserve balances"
+
+    linked_rules:
+      - rule.banking.reserve_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # COMMERCIAL BANK
+  # ============================================================
+
+  reserve_ratio:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.10
+    value_note: >
+      Required reserve ratio of 10%. Historical standard though modern
+      reserve requirements have been reduced to zero.
+
+    description: >
+      Fraction of deposits that banks must hold as reserves.
+
+    impact: >
+      If too high: credit constrained, economy slowed.
+      If too low: banks vulnerable to runs.
+
+    sources:
+      - "Federal Reserve reserve requirement tables"
+
+    linked_rules:
+      - rule.banking.reserve_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  capital_requirement:
+    type: Float64
+    default: 0.08
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.08
+    value_note: >
+      Basel-like 8% capital ratio. Minimum Tier 1 capital requirement.
+
+    description: >
+      Minimum capital ratio as fraction of risk-weighted assets.
+
+    impact: >
+      If too high: credit constrained.
+      If too low: banks fragile.
+
+    sources:
+      - "Basel III capital requirements"
+      - "Federal Reserve banking regulations"
+
+    linked_rules:
+      - rule.banking.capital_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  initial_bank_capital:
+    type: Float64
+    default: 2075000.0
+    class: initial_condition
+    units: usd
+
+    value_1986: 2075000.0
+    value_1986_note: >
+      1000× base_wage. Starting bank capital at simulation start.
+
+    real_index_2025: 2.5
+    real_index_2025_note: >
+      Adjusted for inflation.
+
+    historical_range: [1.0, 3.0]
+
+    tolerance: 0.50
+
+    description: >
+      Starting capital for commercial banks.
+
+    impact: >
+      If too low: banks start fragile.
+      If too high: unrealistic financial position.
+
+    sources:
+      - "Banking industry data"
+
+    linked_rules:
+      - rule.banking.capital_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

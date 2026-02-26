@@ -1,0 +1,231 @@
+# MarketParams — Parameter Metadata
+# ========================================
+# Parameters for goods market clearing mechanism.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Created: 2026-02-26
+
+struct: MarketParams
+source_file: src/econsim/types/economy.jl
+runtime_key: market_params
+description: >
+  Parameters for goods market clearing mechanism. These control how
+  supply and demand are balanced, price sensitivity, consumption behavior,
+  and wealth effects. Getting these right is critical for realistic demand
+  dynamics, inflation, and the propagation of shocks through the economy.
+
+parameters:
+
+  # ============================================================
+  # PRICE SENSITIVITY
+  # ============================================================
+
+  price_sensitivity:
+    type: Float64
+    default: 2.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 2.0
+    calibration_note: >
+      β parameter in logit demand model. Controls how strongly price
+      differences affect household firm choice.
+
+    description: >
+      Controls how sensitive households are to price differences when
+      choosing which firm to buy from.
+
+    impact: >
+      If too high: extreme concentration, winner-take-all.
+      If too low: firms compete mostly on non-price factors.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.goods_market_clearing
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  rationing_threshold:
+    type: Float64
+    default: 1.01
+    class: simulation_knob
+    units: dimensionless
+
+    value: 1.01
+    calibration_note: >
+      Demand/supply ratio of 1.01 triggers rationing. Small threshold
+      to handle minor excess demand.
+
+    description: >
+      Ratio of demand to supply above which rationing occurs.
+
+    impact: >
+      If too low: rationing too common.
+      If too high: rationing rare.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.goods_market_clearing
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  demand_price_elasticity:
+    type: Float64
+    default: -0.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: -0.5
+    value_note: >
+      Standard macro estimate. At -0.5, a 10% price increase reduces
+      demand by ~5%. This is a moderate elasticity appropriate for
+      aggregate consumption.
+
+    description: >
+      Price elasticity of demand. Scales desired consumption by
+      (avg_price / baseline_price)^elasticity.
+
+    impact: >
+      If too negative: demand too sensitive to price.
+      If too close to zero: demand insensitive.
+
+    sources:
+      - "Standard macroeconomic estimates"
+      - "BLS consumer expenditure surveys"
+
+    linked_rules:
+      - rule.backbone.goods_market_clearing
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # CONSUMPTION BEHAVIOR
+  # ============================================================
+
+  consumption_floor_pct:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.30
+    value_note: >
+      Minimum consumption = 30% of average wage. Acts as subsistence floor
+      ensuring basic needs are met regardless of financial situation.
+
+    description: >
+      Floor on consumption as fraction of average wage. Ensures households
+      maintain minimum living standards.
+
+    impact: >
+      If too high: consumption floor unrealistic.
+      If too low: poverty-level consumption possible.
+
+    sources:
+      - "BLS consumption expenditure data"
+      - "Poverty threshold research"
+
+    linked_rules:
+      - rule.household.consumption
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  wealth_draw_rate:
+    type: Float64
+    default: 0.08
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.08
+    value_note: >
+      Monthly fraction of wealth drawn for consumption. At 8%/month,
+      this models the idea that households draw on wealth to smooth
+      consumption over time.
+
+    description: >
+      Rate at which households draw down wealth for consumption.
+
+    impact: >
+      If too high: wealth depleted too fast.
+      If too low: wealth doesn't affect consumption.
+
+    sources:
+      - "Consumption smoothing research"
+
+    linked_rules:
+      - rule.household.consumption
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  mpc_investment_floor:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.30
+    value_note: >
+      Floor for MPC on investment income (dividends). Even with investment
+      income, households maintain some liquidity preference.
+
+    description: >
+      Minimum marginal propensity to consume from investment income.
+
+    impact: >
+      If too high: too much spending from dividends.
+      If too low: dividend income not spent.
+
+    sources: []
+
+    linked_rules:
+      - rule.household.consumption
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  mpc_investment_offset:
+    type: Float64
+    default: 0.25
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.25
+    value_note: >
+      MPC on investment = max(floor, h.mpc - offset). Reduces MPC from
+      investment income relative to wage income.
+
+    description: >
+      Offset applied to MPC for investment income.
+
+    impact: >
+      If too high: investment income too little spent.
+      If too low: investment income fully spent.
+
+    sources: []
+
+    linked_rules:
+      - rule.household.consumption
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

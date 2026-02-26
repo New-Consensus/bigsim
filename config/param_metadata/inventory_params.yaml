@@ -1,0 +1,371 @@
+# InventoryParams — Parameter Metadata
+# ========================================
+# Parameters for inventory management and production adjustment.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Created: 2026-02-26
+
+struct: InventoryParams
+source_file: src/econsim/types/economy.jl
+runtime_key: inventory_params
+description: >
+  Parameters for inventory management and production adjustment. These
+  control how firms balance production against expected demand, manage
+  inventory buffers, and adjust to changing market conditions. Getting
+  these right is critical for realistic business cycles, supply dynamics,
+  and the propagation of demand shocks.
+
+parameters:
+
+  # ============================================================
+  # INVENTORY TARGETS
+  # ============================================================
+
+  target_months:
+    type: Float64
+    default: 1.5
+    class: fixed_exogenous
+    units: months
+
+    value: 1.5
+    value_note: >
+      Desired inventory coverage in months of expected demand. 1.5 months
+      is a reasonable target for just-in-time-ish operations. Reduced from
+      2.0 to account for lower demand in the model.
+
+    description: >
+      The target inventory level that firms aim to maintain, measured in
+      months of expected demand.
+
+    impact: >
+      If too high: excessive working capital tied up in inventory.
+      If too low: vulnerable to supply shocks, stockouts.
+
+    sources:
+      - "Census M3 manufacturing inventories"
+      - "BLS inventory data"
+
+    linked_rules:
+      - rule.firm.inventory_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  min_months:
+    type: Float64
+    default: 0.5
+    class: fixed_exogenous
+    units: months
+
+    value: 0.5
+    value_note: >
+      Urgent restocking threshold. Below 0.5 months, firms prioritize
+      rebuilding inventory.
+
+    description: >
+      Minimum inventory level that triggers urgent restocking.
+
+    impact: >
+      If too high: too sensitive, over-ordering.
+      If too low: stockouts possible.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.inventory_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  max_months:
+    type: Float64
+    default: 4.0
+    class: fixed_exogenous
+    units: months
+
+    value: 4.0
+    value_note: >
+      Urgent cutback threshold. Above 4 months, firms must reduce production
+      to avoid excess inventory.
+
+    description: >
+      Maximum inventory level that triggers urgent production cuts.
+
+    impact: >
+      If too high: excessive inventory accumulation.
+      If too low: production cuts too aggressive.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.inventory_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # INVENTORY DYNAMICS
+  # ============================================================
+
+  depreciation_rate:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.02
+    value_note: >
+      Monthly spoilage/obsolescence. 2% monthly = ~22% annual depreciation.
+      Accounts for spoilage, obsolescence, and write-downs.
+
+    description: >
+      Rate at which inventory loses value each month due to spoilage,
+      obsolescence, or market value decline.
+
+    impact: >
+      If too high: firms avoid holding inventory.
+      If too low: inventory accumulation too attractive.
+
+    sources:
+      - "Accounting research on inventory depreciation"
+
+    linked_rules:
+      - rule.firm.inventory_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  production_adjustment_speed:
+    type: Float64
+    default: 0.2
+    class: simulation_knob
+    units: fraction_per_month
+
+    value: 0.2
+    calibration_note: >
+      Max 20% change in production per period. Controls how fast firms
+      can scale production up or down.
+
+    description: >
+      Maximum allowed change in production level per month.
+
+    impact: >
+      If too high: production volatility, supply shocks.
+      If too low: slow to respond to demand changes.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.production_decisions
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  replenishment_speed:
+    type: Float64
+    default: 0.30
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.30
+    calibration_note: >
+      Rebuild inventory at 30% of gap per period.
+
+    description: >
+      Speed at which firms rebuild inventory toward target.
+
+    impact: >
+      If too high: over-correction.
+      If too slow: prolonged inventory shortages.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.inventory_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  production_buffer:
+    type: Float64
+    default: 0.05
+    class: simulation_knob
+    units: fraction
+
+    value: 0.05
+    calibration_note: >
+      5% buffer above expected demand.
+
+    description: >
+      Extra production capacity above expected demand.
+
+    impact: >
+      If too high: excessive inventory.
+      If too low: supply vulnerability.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.production_decisions
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # DEMAND PRESSURE
+  # ============================================================
+
+  min_demand_fraction:
+    type: Float64
+    default: 0.50
+    class: simulation_knob
+    units: fraction
+
+    value: 0.50
+    calibration_note: >
+      Don't produce below 50% of expected demand. Keeps factory running
+      at minimum viable level.
+
+    description: >
+      Minimum production level as fraction of expected demand.
+
+    impact: >
+      If too high: production doesn't fall enough in downturns.
+      If too low: factories can idle completely.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.production_decisions
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  demand_pressure_blend_weight:
+    type: Float64
+    default: 0.20
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.20
+    calibration_note: >
+      Moderate carry-over of realized pressure into production target.
+      Reduces lag without overshoot.
+
+    description: >
+      Controls how much realized demand pressure influences production
+      target updates.
+
+    impact: >
+      If too high: overreaction to recent demand.
+      If too low: too slow to adjust.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.production_decisions
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  demand_pressure_cap:
+    type: Float64
+    default: 0.15
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.15
+    calibration_note: >
+      Cap pressure deviation around neutral (1.0) to damp cross-seed
+      whiplash.
+
+    description: >
+      Maximum deviation of demand pressure from neutral (1.0).
+
+    impact: >
+      If too high: large swings possible.
+      If too low: insufficient response to demand.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.production_decisions
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  demand_pressure_inventory_weight:
+    type: Float64
+    default: 0.20
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.20
+    calibration_note: >
+      Moderate pressure contribution in inventory controller expected-demand
+      updates.
+
+    description: >
+      Weight of inventory signal in demand pressure calculation.
+
+    impact: >
+      If too high: inventory dominates.
+      If too low: inventory ignored.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.inventory_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  expected_demand_adjustment_cap:
+    type: Float64
+    default: 0.06
+    class: simulation_knob
+    units: fraction_per_month
+
+    value: 0.06
+    calibration_note: >
+      Max ±6% monthly expected_demand update after blending inventory +
+      pressure signals.
+
+    description: >
+      Maximum change in expected demand estimate per month.
+
+    impact: >
+      If too high: expected demand volatile.
+      If too low: expected demand too sticky.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.production_decisions
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

@@ -1,0 +1,646 @@
+# EconomyParams — Parameter Metadata
+# ========================================
+# Core parameters for economy initialization and simulation.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Created: 2026-02-26
+
+struct: EconomyParams
+source_file: src/econsim/types/economy.jl
+runtime_key: economy_params
+description: >
+  Core parameters for economy initialization and simulation. These set the
+  fundamental scale and starting conditions of the model — number of agents,
+  initial wealth distribution, debt levels, and sector composition. These
+  parameters anchor the simulation to 1986 US economic conditions.
+
+parameters:
+
+  # ============================================================
+  # SCALE PARAMETERS
+  # ============================================================
+
+  n_households:
+    type: Int
+    default: 1000
+    class: simulation_knob
+    units: count
+
+    value: 1000
+    calibration_note: >
+      Number of households in the agent-based model. This is a scale parameter
+      that trades off computational performance against statistical precision.
+      1000 households provides reasonable aggregate statistics while remaining
+      computationally tractable. The model is designed to produce consistent
+      macro outcomes regardless of this scale.
+
+    description: >
+      Number of households (agent households) in the simulation.
+
+    impact: >
+      If too low: results become noisy and sensitive to individual agent outcomes.
+      If too high: computational cost increases without proportional insight gains.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  n_firms:
+    type: Int
+    default: 80
+    class: simulation_knob
+    units: count
+
+    value: 80
+    calibration_note: >
+      Number of firms in the agent-based model. Chosen to balance sector
+      diversity (6 sectors) with computational tractability. 80 firms allows
+      ~10+ firms per major sector while maintaining performance.
+
+    description: >
+      Number of firms in the simulation.
+
+    impact: >
+      If too low: insufficient competition and sector coverage.
+      If too high: computational cost increases.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # INITIAL CONDITIONS
+  # ============================================================
+
+  base_wage:
+    type: Float64
+    default: 1961.0
+    class: initial_condition
+    units: usd_per_month
+
+    value_1986: 1961.0
+    value_1986_note: >
+      Census P60-159: 1986 median household income $23,530/yr ÷ 12 = $1,960.83,
+      rounded to $1,961. Alternative estimates: CPS ASEC gives $24,897 for 1986
+      which would be $2,075/mo — we use the lower, more conservative figure from
+      the dedicated income report.
+
+    real_index_2025: 1.14
+    real_index_2025_note: >
+      2024 nominal median HH income ~$80,610 (Census ACS preliminary).
+      CPI-U adjustment factor 1986→2024: ~2.84.
+      Real 2024 value in 1986 dollars: $80,610 / 2.84 ≈ $28,385/yr = $2,365/mo.
+      Index: $2,365 / $1,961 = 1.206.
+      NOTE: To compare against simulation output, divide the sim's year-40
+      nominal value by the sim's own cumulative price index, then divide by
+      value_1986. The result should be near real_index_2025.
+
+    historical_range: [0.95, 1.21]
+    historical_range_note: >
+      Real median HH income (in 1986 dollars) ranged from a low of ~$22,300
+      in the early 1990s recession (0.95× of 1986) to a peak of ~$28,400
+      in 2019 (1.21× of 1986). The overall trajectory was: flat 1986-1995,
+      rising 1995-2000, flat 2000-2012, rising 2012-2019, dip 2020, recovery.
+      Source: FRED MEHOINUSA672N deflated by CPI-U-RS.
+
+    tolerance: 0.10
+    tolerance_note: >
+      Accept simulation values up to 10% of the 1986 value beyond historical
+      extremes. This means the full acceptable band (in real 1986 terms) is:
+      [0.95 - 0.10, 1.21 + 0.10] = [0.85, 1.31] × value_1986.
+      The tolerance accounts for stochastic variation across seeds and the
+      fact that our sim is not calibrated to match every business cycle.
+
+    description: >
+      The baseline "normal" wage level in the economy. Used as a reference
+      point when calculating average wages and as a fallback when no one is
+      employed. This is an initial condition — set to 1986 levels at sim
+      start, then wages grow endogenously through COLA, job switching, and
+      labor market dynamics. After 40 years, real wages should have grown
+      modestly (~14-21%), matching the sluggish real wage growth that
+      characterized the post-1986 US economy.
+
+    impact: >
+      If too high: economy starts overheated — inflation overshoots from
+      day 1 and firms struggle with labor costs.
+      If too low: economy starts depressed with weak consumer demand and
+      unrealistically low living standards.
+
+    sources:
+      - "U.S. Census Bureau (1988). Money Income of Households, Families, and Persons in the U.S.: 1986 (P60-159)"
+      - "U.S. Census Bureau ACS (2024). Median Household Income, preliminary"
+      - "FRED series MEHOINUSA672N — Real Median Household Income"
+      - "BLS CPI-U-RS for historical deflation"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants:
+      - inv.labor.metrics.unemployment_consistency
+    linked_flows:
+      - flow.firm_to_household.wage
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+    audit_note: >
+      Value was corrected from 2075.0 to 1961.0 based on Census P60-159 data.
+      The 2075 value used a less reliable source ($24,900/yr estimate).
+
+  base_productivity:
+    type: Float64
+    default: 1.0
+    class: initial_condition
+    units: dimensionless
+
+    value_1986: 1.0
+    value_1986_note: >
+      Normalized to 1.0 at simulation start. This represents the baseline
+      productivity level that investment and technology improvements grow from.
+
+    real_index_2025: 2.5
+    real_index_2025_note: >
+      US labor productivity (output per hour) roughly doubled from 1986 to 2019,
+      then grew another ~15% 2019-2025. Total growth ~2.5× over 40 years.
+      Source: BLS productivity data.
+
+    historical_range: [1.0, 2.5]
+    historical_range_note: >
+      Productivity grew steadily from 1.0 in 1986 to ~2.5 by 2025, with
+      faster growth in 1995-2005 (IT revolution) and slower growth post-2005.
+
+    tolerance: 0.20
+    tolerance_note: >
+      20% tolerance allows for variation in productivity growth paths.
+
+    description: >
+      Baseline productivity level (output per worker). Normalized to 1.0 at
+      simulation start. This is an initial condition that grows endogenously
+      through the ProductivityParams.
+
+    impact: >
+      If too high: economy starts with unrealistic productivity levels.
+      If too low: limits growth potential over 40-year simulation.
+
+    sources:
+      - "BLS Labor Productivity and Costs"
+      - "FRED series OPHPBE"
+
+    linked_rules:
+      - rule.backbone.production_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  base_markup:
+    type: Float64
+    default: 0.28
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.28
+    value_note: >
+      28% base markup: balances between real US ~20-25% markup and the need
+      for ~8-10% net margin after operating costs. The markup is the difference
+      between price and marginal cost, reflecting firms' pricing power.
+
+    description: >
+      Initial firm markup over marginal cost. This determines the baseline
+      price level in the economy.
+
+    impact: >
+      If too high: prices start too high, reducing real demand.
+      If too low: firms have no profit cushion, leading to early bankruptcies.
+
+    sources:
+      - "BEA NIPA corporate profit margins"
+      - "NBER working papers on markup estimation"
+
+    linked_rules:
+      - rule.backbone.pricing_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  initial_wealth:
+    type: Float64
+    default: 38000.0
+    class: initial_condition
+    units: usd
+
+    value_1986: 38000.0
+    value_1986_note: >
+      1986 US median household net worth ~$38,000 (1989 SCF deflated).
+      The Survey of Consumer Finances shows median net worth of ~$44k in 1989,
+      which deflates to ~$38k in 1986 dollars.
+
+    real_index_2025: 2.5
+    real_index_2025_note: >
+      2022 median household net worth ~$192k (SCF), but housing wealth drove
+      most growth. In 1986 dollars, roughly 3-4×. Conservative estimate: 2.5×.
+
+    historical_range: [1.0, 3.5]
+    historical_range_note: >
+      Wealth grew steadily from 1986 to 2006-2007 (housing bubble), fell in
+      2008-2009, recovered by 2016, surged 2019-2021 (stock market).
+
+    tolerance: 0.30
+    tolerance_note: >
+      30% tolerance accounts for high wealth inequality and variation.
+
+    description: >
+      Mean household starting wealth. Drawn from log-normal distribution
+      with wealth_inequality as the standard deviation of log(wealth).
+
+    impact: >
+      If too high: economy starts with too much consumer spending power.
+      If too low: economy starts depressed with weak demand.
+
+    sources:
+      - "Federal Reserve Survey of Consumer Finances (1989, 1992, etc.)"
+      - "FRED series"
+
+    linked_rules:
+      - rule.household.consumption
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_firm.consumption
+
+    last_audited: null
+    verdict: null
+
+  wealth_inequality:
+    type: Float64
+    default: 0.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.5
+    value_note: >
+      Standard deviation of log-normal wealth distribution. Controls the
+      spread of wealth across households. 0.5 produces a realistic Gini
+      coefficient of ~0.7-0.8 for total wealth.
+
+    description: >
+      Controls inequality in initial wealth distribution. Higher values mean
+      more wealth concentration at the top.
+
+    impact: >
+      If too high: extreme inequality, instability.
+      If too low: unrealistic equal distribution.
+
+    sources:
+      - "SCF wealth distributions"
+      - "Census wealth data"
+
+    linked_rules:
+      - rule.household.consumption
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  initial_firm_cash:
+    type: Float64
+    default: 40000.0
+    class: initial_condition
+    units: usd
+
+    value_1986: 40000.0
+    value_1986_note: >
+      1986 small business working capital ~$40k, representing 2-3 months
+      of wages at median wage levels.
+
+    real_index_2025: 2.5
+    real_index_2025_note: >
+      Adjusted for inflation, ~$100k in 2025 dollars.
+
+    historical_range: [1.0, 2.5]
+    historical_range_note: >
+      Working capital needs have grown with wages.
+
+    tolerance: 0.30
+
+    description: >
+      Starting cash balance per firm. Used to initialize firm liquidity.
+
+    impact: >
+      If too low: firms start fragile, prone to early defaults.
+      If too high: firms start with excessive buffers, less realistic.
+
+    sources:
+      - "SBA small business finance data"
+
+    linked_rules:
+      - rule.firm.financial_management
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  output_buffer:
+    type: Float64
+    default: 0.2
+    class: simulation_knob
+    units: fraction
+
+    value: 0.2
+    calibration_note: >
+      Extra production capacity beyond expected demand. Increased from 0.1
+      to provide more buffer against demand shocks.
+
+    description: >
+      Controls extra production capacity beyond expected demand.
+
+    impact: >
+      If too high: excessive inventory accumulation.
+      If too low: frequent supply shortages.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.production_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  init_employment_rate:
+    type: Float64
+    default: 0.930
+    class: initial_condition
+    units: fraction
+
+    value_1986: 0.930
+    value_1986_note: >
+      1986 US unemployment rate averaged 7.0% (BLS). 0.930 = 93% employment
+      rate = 7% unemployment. This is the employment rate relative to labor
+      force, not working-age population.
+
+    real_index_2025: 0.96
+    real_index_2025_note: >
+      2024-2025 unemployment ~4%, meaning employment rate ~96%. Slight
+      decline in LFPR partially offsets this.
+
+    historical_range: [0.88, 0.97]
+    historical_range_note: >
+      Employment rate ranged from ~88% (2009-2010 recession) to ~97% (2022-2023).
+
+    tolerance: 0.03
+
+    description: >
+      Initial employment rate at simulation start. Set to match 1986 US
+      unemployment of 7%. 93% employed = 7% unemployed.
+
+    impact: >
+      If too high: economy starts in an overheated state.
+      If too low: economy starts depressed.
+
+    sources:
+      - "BLS Employment Situation 1986"
+      - "FRED UNRATE series"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants:
+      - inv.labor.metrics.unemployment_consistency
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  init_inventory_months:
+    type: Float64
+    default: 2.9
+    class: initial_condition
+    units: months
+
+    value_1986: 2.9
+    value_1986_note: >
+      Initial inventory in months of expected demand. 2.9 months matches
+      typical business inventory levels in 1986.
+
+    real_index_2025: 2.0
+    real_index_2025_note: >
+      Modern just-in-time systems have reduced inventory to ~2 months.
+
+    historical_range: [1.5, 3.5]
+    historical_range_note: >
+      Inventories have trended down with supply chain optimization.
+
+    tolerance: 0.50
+
+    description: >
+      Initial inventory level in months of expected demand.
+
+    impact: >
+      If too high: excessive working capital tied up.
+      If too low: vulnerable to supply shocks.
+
+    sources:
+      - "Census M3 manufacturing inventories"
+      - "BLS inventory data"
+
+    linked_rules:
+      - rule.firm.inventory_management
+
+    last_audited: null
+    verdict: null
+
+  init_debt_multiplier:
+    type: Float64
+    default: 4.6
+    class: initial_condition
+    units: dimensionless
+
+    value_1986: 4.6
+    value_1986_note: >
+      Initial government debt as multiple of monthly GDP. 4.6 × monthly GDP
+      ≈ ~38.5% debt/GDP (1986 US level). 4.6 = monthly GDP × 4.6 = annual GDP × 0.385.
+
+    real_index_2025: 25.0
+    real_index_2025_note: >
+      US federal debt ~125% of GDP in 2025. Monthly GDP × 25 ≈ 125%/12.
+
+    historical_range: [4.0, 25.0]
+    historical_range_note: >
+      Debt grew from ~40% GDP (1986) to ~125% GDP (2025), with acceleration
+      after 2008.
+
+    tolerance: 3.0
+
+    description: >
+      Initial government debt as multiple of monthly GDP. Determines the
+      starting debt-to-GDP ratio.
+
+    impact: >
+      If too high: unsustainable debt from start.
+      If too low: government has more fiscal space.
+
+    sources:
+      - "CBO historical debt data"
+      - "FRED FEDFSDL series"
+
+    linked_rules:
+      - rule.fiscal.debt_management
+
+    last_audited: null
+    verdict: null
+
+  init_loan_fraction:
+    type: Float64
+    default: 0.40
+    class: initial_condition
+    units: fraction
+
+    value_1986: 0.40
+    value_1986_note: >
+      Fraction of firms with initial loans at simulation start.
+
+    real_index_2025: 0.45
+    real_index_2025_note: >
+      Slightly higher modern borrowing rates.
+
+    historical_range: [0.35, 0.50]
+
+    tolerance: 0.10
+
+    description: >
+      Fraction of firms that start with bank loans.
+
+    impact: >
+      If too high: more debt stress from start.
+      If too low: less financial frictions.
+
+    sources:
+      - "Federal Reserve small business surveys"
+
+    linked_rules:
+      - rule.firm.borrowing
+
+    last_audited: null
+    verdict: null
+
+  init_loan_months:
+    type: Float64
+    default: 3.0
+    class: initial_condition
+    units: months
+
+    value_1986: 3.0
+    value_1986_note: >
+      Loan size in months of wage bill at start.
+
+    historical_range: [2.0, 4.0]
+
+    tolerance: 1.0
+
+    description: >
+      Size of initial firm loans in months of wage bill.
+
+    impact: >
+      If too high: excessive initial debt burden.
+      If too low: insufficient working capital.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.borrowing
+
+    last_audited: null
+    verdict: null
+
+  init_retained_earnings:
+    type: Float64
+    default: 1.5
+    class: initial_condition
+    units: dimensionless
+
+    value_1986: 1.5
+    value_1986_note: >
+      Retained earnings as multiple of firm cash at start.
+
+    historical_range: [1.0, 3.0]
+
+    tolerance: 0.50
+
+    description: >
+      Initial retained earnings buffer for firms.
+
+    impact: >
+      If too low: firms start with weak balance sheets.
+      If too high: unrealistic financial position.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.financial_management
+
+    last_audited: null
+    verdict: null
+
+  init_borrower_cash:
+    type: Float64
+    default: 1.0
+    class: initial_condition
+    units: dimensionless
+
+    value_1986: 1.0
+    value_1986_note: >
+      Cash multiplier for borrowing firms at start. 1.0 = no reduction.
+
+    historical_range: [0.5, 1.5]
+
+    tolerance: 0.30
+
+    description: >
+      Cash multiplier for firms with initial loans.
+
+    impact: >
+      If too low: borrowing firms start undercapitalized.
+      If too high: less realistic lending.
+
+    sources: []
+
+    linked_rules:
+      - rule.firm.borrowing
+
+    last_audited: null
+    verdict: null
+
+  sector_params:
+    type: SectorParams
+    default: SectorParams()
+    class: simulation_knob
+    units: nested
+
+    value_note: >
+      Nested SectorParams struct containing multi-sector economy parameters.
+      See config/param_metadata/sector_params.yaml for full documentation.
+
+    description: >
+      Parameters for multi-sector economy (private, contractor, nonprofit,
+      government, religious, self_employed).
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

@@ -1,0 +1,540 @@
+# LaborForceParams — Parameter Metadata
+# ========================================
+# Parameters controlling labor force dynamics and transitions.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Created: 2026-02-26
+
+struct: LaborForceParams
+source_file: src/econsim/types/economy.jl
+runtime_key: labor_force_params
+description: >
+  Parameters controlling who counts as employed, unemployed, or out of the
+  labor force — and how people move between these statuses. The official
+  unemployment rate (U-3) only counts people actively looking for work, but
+  broader measures (U-6) include discouraged workers. These parameters let
+  the model capture both the headline unemployment number and the full
+  labor market health.
+
+parameters:
+
+  # ============================================================
+  # INITIAL CONDITIONS
+  # ============================================================
+
+  init_caregiver_rate:
+    type: Float64
+    default: 0.07
+    class: initial_condition
+    units: fraction
+
+    value_1986: 0.07
+    value_1986_note: >
+      7% start as caregivers. Matches the roughly 7% of working-age Americans
+      who aren't working due to caregiving duties. Pew Research shows ~18% of
+      parents are stay-at-home (5-6% of working-age), plus eldercare providers
+      brings total to 6-8%.
+
+    real_index_2025: 0.07
+    real_index_2025_note: >
+      Caregiving rates have been gradually declining as more women entered
+      workforce, but remain significant at 6-7%.
+
+    historical_range: [0.06, 0.09]
+    historical_range_note: >
+      Range of 6-9% over 1985-2025, gradually declining from higher to lower.
+
+    tolerance: 0.02
+
+    description: >
+      Initial fraction of workers who start as caregivers (stay-at-home
+      parents or eldercare providers).
+
+    impact: >
+      If too high: large out-of-labor-force population from start.
+      If too low: underestimates caregiving's impact on labor supply.
+
+    sources:
+      - "Pew Research Center (2023) — stay-at-home parents data"
+      - "BLS CPS labor force participation data"
+      - "AARP/NAC Caregiving in the US 2025"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants:
+      - inv.labor.state.employment_plus_unemployment_equals_labor_force
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  init_discouraged_rate:
+    type: Float64
+    default: 0.0025
+    class: initial_condition
+    units: fraction
+
+    value_1986: 0.0025
+    value_1986_note: >
+      0.25% start as discouraged (realistic ~2000s normal). US discouraged
+      workers have never exceeded ~0.6% even during worst recessions. 0.25%
+      represents a healthy labor market starting point.
+
+    real_index_2025: 0.002
+    real_index_2025_note: >
+      Recent data shows ~0.18% discouraged workers in healthy economy.
+
+    historical_range: [0.0015, 0.006]
+    historical_range_note: >
+      Normal periods: 0.15-0.25%. Recession peaks: 0.50-0.60% (2009-2010).
+
+    tolerance: 0.002
+
+    description: >
+      Initial fraction who gave up job hunting (discouraged workers).
+      These are people who want jobs but stopped searching because they
+      believe no work is available.
+
+    impact: >
+      If too high: large hidden unemployment from start.
+      If too low: unrealistic perfect labor market at start.
+
+    sources:
+      - "BLS Current Population Survey, Table A-38"
+      - "FRED series LNU05026645 (Discouraged Workers)"
+      - "FRED U4RATENSA (U-4 unemployment rate)"
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+    audit_note: >
+      Corrected from 0.03 (3%) which was 6-15× too high. Real US data
+      shows max ~0.6% even in worst recessions.
+
+  # ============================================================
+  # LABOR STATE TRANSITIONS
+  # ============================================================
+
+  employed_to_caregiver:
+    type: Float64
+    default: 0.005
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.005
+    value_note: >
+      0.5% monthly (adjusted from 0.001). Matches ~6% annual caregiver
+      quit rate per survey data.
+
+    description: >
+      Rate at which employed workers leave the labor force for caregiving.
+
+    impact: >
+      If too high: excessive exit from labor force.
+      If too low: underestimates caregiving's labor market impact.
+
+    sources:
+      - "Survey data on caregiver departures from workforce"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  caregiver_to_unemployed:
+    type: Float64
+    default: 0.025
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.025
+    value_note: >
+      2.5% monthly. Caregivers returning to workforce. Was 0.012 (too low
+      vs 4-5 year average spell).
+
+    description: >
+      Rate at which caregivers re-enter the workforce as unemployed
+      (actively searching).
+
+    impact: >
+      If too slow: caregivers stay out too long.
+      If too fast: unrealistic quick returns.
+
+    sources:
+      - "Research on caregiver spell duration"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  unemployed_to_discouraged_base:
+    type: Float64
+    default: 0.025
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.025
+    value_note: >
+      2.5% monthly base rate. Any unemployed person can become discouraged.
+
+    description: >
+      Baseline rate at which unemployed workers become discouraged.
+
+    impact: >
+      If too high: discouraged pool grows too fast.
+      If too low: discouraged workers rare.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  unemployed_to_discouraged_6mo:
+    type: Float64
+    default: 0.04
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.04
+    value_note: >
+      4% monthly after 6 months unemployed. Higher rate for long-term unemployed.
+
+    description: >
+      Rate at which workers who have been unemployed for 6+ months become
+      discouraged.
+
+    impact: >
+      If too low: scarring effect too weak.
+      If too high: excessive long-term unemployment.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  unemployed_to_discouraged_12mo:
+    type: Float64
+    default: 0.08
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.08
+    value_note: >
+      8% monthly after 12 months unemployed. Much higher after a year of
+      unemployment — long-term unemployment creates "scarring."
+
+    description: >
+      Rate at which workers who have been unemployed for 12+ months become
+      discouraged. This models the strong scarring effect of prolonged
+      unemployment.
+
+    impact: >
+      If too low: scarring effect too weak.
+      If too high: unrealistic mass discouragement.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  discouraged_to_unemployed_base:
+    type: Float64
+    default: 0.015
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.015
+    value_note: >
+      1.5% monthly in normal times. Discouraged workers are more job-ready
+      than average NILF since they recently searched.
+
+    description: >
+      Baseline rate at which discouraged workers re-enter unemployment
+      (active job search).
+
+    impact: >
+      If too low: discouraged workers permanently detached.
+      If too high: unrealistic quick returns.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  discouraged_to_unemployed_boom:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.05
+    value_note: >
+      5% monthly when unemployment < 4%. Strong pull back to labor force
+      when jobs are plentiful.
+
+    description: >
+      Rate at which discouraged workers re-enter unemployment during
+      economic booms (low unemployment).
+
+    impact: >
+      If too low: boom doesn't pull discouraged workers back.
+      If too high: excessive churn during booms.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  discouraged_to_unemployed_random:
+    type: Float64
+    default: 0.005
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.005
+    value_note: >
+      0.5% monthly rare spontaneous re-entry. Life circumstances change
+      (child starts school, caregiver situation resolves).
+
+    description: >
+      Random baseline rate at which discouraged workers spontaneously
+      return to job search, regardless of economic conditions.
+
+    impact: >
+      If too low: discouraged workers never return without a boom.
+      If too high: random churn unrelated to conditions.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # FEASIBILITY GUARDRAILS
+  # ============================================================
+
+  feasible_lfpr_floor:
+    type: Float64
+    default: 0.45
+    class: simulation_knob
+    units: fraction
+
+    value: 0.45
+    calibration_note: >
+      Labor force participation rate stays above 45%. Soft floor to prevent
+      drift into impossible ranges over long horizons.
+
+    description: >
+      Minimum acceptable labor force participation rate. Prevents the
+      simulation from drifting into unrealistic low participation.
+
+    impact: >
+      If too high: restriction prevents realistic drops.
+      If too low: unrealistic participation possible.
+
+    sources:
+      - "Historical LFPR data"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants:
+      - inv.labor.state.employment_plus_unemployment_equals_labor_force
+
+    last_audited: null
+    verdict: null
+
+  feasible_lfpr_floor_emergency:
+    type: Float64
+    default: 0.40
+    class: simulation_knob
+    units: fraction
+
+    value: 0.40
+    calibration_note: >
+      Emergency floor under severe U3 stress. Aligns to hard contract
+      lower bound.
+
+    description: >
+      Emergency floor for LFPR during severe crises.
+
+    impact: >
+      If too high: can't model severe crises.
+      If too low: unrealistic floor.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  feasible_lfpr_ceiling:
+    type: Float64
+    default: 0.80
+    class: simulation_knob
+    units: fraction
+
+    value: 0.80
+    calibration_note: >
+      Maximum LFPR. Keeps comfortably inside hard-fail bound of 85%.
+
+    description: >
+      Maximum acceptable labor force participation rate.
+
+    impact: >
+      If too low: can't model high participation.
+      If too high: unrealistic.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  feasible_u3_ceiling:
+    type: Float64
+    default: 0.30
+    class: simulation_knob
+    units: fraction
+
+    value: 0.30
+    calibration_note: >
+      Unemployment capped at 30% during severe crises. Real US unemployment
+      peaked at 14.7% (2020), 10.8% (1982). 30% is extreme but within
+      hard-fail bound of 35%.
+
+    description: >
+      Maximum acceptable unemployment rate (U-3).
+
+    impact: >
+      If too low: can't model severe recessions.
+      If too high: unrealistic.
+
+    sources:
+      - "BLS historical unemployment data"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants:
+      - inv.labor.metrics.unemployment_consistency
+
+    last_audited: null
+    verdict: null
+
+  feasibility_feedback_gain:
+    type: Float64
+    default: 8.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 8.0
+    calibration_note: >
+      Higher = faster transition dampening near band edges.
+
+    description: >
+      Controls how strongly the model dampens transitions when approaching
+      feasibility bounds.
+
+    impact: >
+      If too high: overcorrection, oscillation.
+      If too low: bounds ineffective.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # LAYOFF MECHANICS
+  # ============================================================
+
+  max_layoff_rate:
+    type: Float64
+    default: 0.015
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.015
+    value_note: >
+      Max 1.5% of workforce laid off per period. More realistic vs 2%
+      historical max during severe recessions.
+
+    description: >
+      Maximum fraction of employees a firm can lay off in a single month.
+
+    impact: >
+      If too high: mass layoffs too easy.
+      If too low: firms can't adjust during crises.
+
+    sources:
+      - "BLS mass layoff statistics"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null
+
+  contractor_layoff_dampening:
+    type: Float64
+    default: 0.70
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.70
+    value_note: >
+      Government contractors fire at 70% of max rate. Reflects more stable
+      government contract workforce.
+
+    description: >
+      Multiplier for layoff rate for government contractor firms.
+
+    impact: >
+      If too low: contractor workforce too stable.
+      If too high: contractors same as private.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+
+    last_audited: null
+    verdict: null

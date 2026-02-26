@@ -1,0 +1,131 @@
+# ProductivityParams — Parameter Metadata
+# ========================================
+# Parameters for productivity growth dynamics.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Created: 2026-02-26
+
+struct: ProductivityParams
+source_file: src/econsim/types/economy.jl
+runtime_key: productivity_params
+description: >
+  Parameters for productivity growth dynamics. These control the long-run
+  growth rate of output per worker in the economy. Productivity growth is
+  the primary driver of sustainable increases in living standards over time.
+  Getting these right is critical for realistic long-term economic growth
+  and the evolution of wages and profits.
+
+parameters:
+
+  # ============================================================
+  # PRODUCTIVITY GROWTH
+  # ============================================================
+
+  base_growth_rate:
+    type: Float64
+    default: 0.00025
+    class: initial_condition
+    units: fraction_per_month
+
+    value_1986: 0.00025
+    value_1986_note: >
+      0.025%/month ≈ 0.3%/year baseline TFP growth. This is lower than
+      historical averages to reflect the post-2010 US productivity slowdown.
+      Pre-1995 productivity growth was ~1.5%/year; post-2010 it's ~1.2%/year.
+      Using 0.3%/year as a conservative baseline.
+
+    real_index_2025: 1.12
+    real_index_2025_note: >
+      Cumulative productivity growth of ~12% over 40 years at 0.3%/year.
+      This is conservative — actual US productivity grew more.
+
+    historical_range: [0.0002, 0.0015]
+    historical_range_note: >
+      Range from 0.2%/year (post-2010 slowdown) to 1.5%/year (1995-2005
+      IT revolution period).
+
+    tolerance: 0.0003
+
+    description: >
+      Baseline TFP (total factor productivity) growth rate. This is the
+      steady, trend growth in productivity that comes from technology
+      improvement and efficiency gains, independent of capital accumulation.
+
+    impact: >
+      If too high: economy grows unrealistically fast.
+      If too low: economy stagnates, living standards don't improve.
+
+    sources:
+      - "BLS Labor Productivity and Costs"
+      - "FRED series OPHPBE"
+      - "Conference Board Total Factor Productivity"
+
+    linked_rules:
+      - rule.backbone.production_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  investment_boost:
+    type: Float64
+    default: 0.001
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.001
+    value_note: >
+      Productivity gain from investment. Each unit of investment/capital
+      provides 0.001 boost to productivity. This captures "learning by
+      doing" effects where investment in capital improves production
+      capabilities beyond the direct output of the capital itself.
+
+    description: >
+      Extra productivity per unit of investment/capital. This captures
+      the learning-by-doing and technology spillover effects of investment.
+
+    impact: >
+      If too high: investment has unrealistically large productivity effects.
+      If too low: investment doesn't improve productivity enough.
+
+    sources:
+      - "Endogenous growth theory research"
+      - "Productivity spillover studies"
+
+    linked_rules:
+      - rule.firm.investment_decisions
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  max_productivity:
+    type: Float64
+    default: 10.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 10.0
+    calibration_note: >
+      Cap to prevent runaway productivity growth over 40-year simulation.
+      At 10× initial productivity, the economy has grown enormously and
+      further growth is capped.
+
+    description: >
+      Maximum productivity level. Prevents runaway growth in long simulations.
+
+    impact: >
+      If too high: unrealistic long-run growth.
+      if too low: growth prematurely constrained.
+
+    sources: []
+
+    linked_rules:
+      - rule.backbone.production_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

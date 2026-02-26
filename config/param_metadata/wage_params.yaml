@@ -1,0 +1,591 @@
+# WageParams — Parameter Metadata
+# ========================================
+# Parameters controlling wage dynamics and labor market adjustment.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Created: 2026-02-26
+
+struct: WageParams
+source_file: src/econsim/types/economy.jl
+runtime_key: wage_params
+description: >
+  Parameters controlling wage dynamics and labor market adjustment.
+  Wages are the primary transmission channel between labor markets
+  and consumer demand — getting these right is critical for realistic
+  inflation, inequality, and business cycle behavior.
+
+parameters:
+
+  # ============================================================
+  # WAGE ANCHORS
+  # ============================================================
+
+  base_wage:
+    type: Float64
+    default: 1961.0
+    class: initial_condition
+    units: usd_per_month
+
+    value_1986: 1961.0
+    value_1986_note: >
+      Census P60-159: 1986 median household income $23,530/yr ÷ 12 = $1,960.83,
+      rounded to $1,961. Alternative estimates: CPS ASEC gives $24,897 for 1986
+      which would be $2,075/mo — we use the lower, more conservative figure from
+      the dedicated income report.
+
+    real_index_2025: 1.14
+    real_index_2025_note: >
+      2024 nominal median HH income ~$80,610 (Census ACS preliminary).
+      CPI-U adjustment factor 1986→2024: ~2.84.
+      Real 2024 value in 1986 dollars: $80,610 / 2.84 ≈ $28,385/yr = $2,365/mo.
+      Index: $2,365 / $1,961 = 1.206.
+      NOTE: To compare against simulation output, divide the sim's year-40
+      nominal value by the sim's own cumulative price index, then divide by
+      value_1986. The result should be near real_index_2025.
+
+    historical_range: [0.95, 1.21]
+    historical_range_note: >
+      Real median HH income (in 1986 dollars) ranged from a low of ~$22,300
+      in the early 1990s recession (0.95× of 1986) to a peak of ~$28,400
+      in 2019 (1.21× of 1986). The overall trajectory was: flat 1986-1995,
+      rising 1995-2000, flat 2000-2012, rising 2012-2019, dip 2020, recovery.
+      Source: FRED MEHOINUSA672N deflated by CPI-U-RS.
+
+    tolerance: 0.10
+    tolerance_note: >
+      Accept simulation values up to 10% of the 1986 value beyond historical
+      extremes. This means the full acceptable band (in real 1986 terms) is:
+      [0.95 - 0.10, 1.21 + 0.10] = [0.85, 1.31] × value_1986.
+      The tolerance accounts for stochastic variation across seeds and the
+      fact that our sim is not calibrated to match every business cycle.
+
+    description: >
+      The baseline "normal" wage level in the economy. Used as a reference
+      point when calculating average wages and as a fallback when no one is
+      employed. This is an initial condition — set to 1986 levels at sim
+      start, then wages grow endogenously through COLA, job switching, and
+      labor market dynamics. After 40 years, real wages should have grown
+      modestly (~14-21%), matching the sluggish real wage growth that
+      characterized the post-1986 US economy.
+
+    impact: >
+      If too high: economy starts overheated — inflation overshoots from
+      day 1 and firms struggle with labor costs.
+      If too low: economy starts depressed with weak consumer demand and
+      unrealistically low living standards.
+
+    sources:
+      - "U.S. Census Bureau (1988). Money Income of Households, Families, and Persons in the U.S.: 1986 (P60-159)"
+      - "U.S. Census Bureau ACS (2024). Median Household Income, preliminary"
+      - "FRED series MEHOINUSA672N — Real Median Household Income"
+      - "BLS CPI-U-RS for historical deflation"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants:
+      - inv.labor.metrics.unemployment_consistency
+    linked_flows:
+      - flow.firm_to_household.wage
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+    audit_note: >
+      Value was corrected from 2075.0 to 1961.0 based on Census P60-159 data.
+
+  min_wage:
+    type: Float64
+    default: 559.45
+    class: time_varying_exogenous
+    units: usd_per_month
+
+    interpolation: step
+    schedule:
+      "1986-01": 559.45
+      "1990-04": 634.60
+      "1991-04": 709.75
+      "1996-10": 793.25
+      "1997-09": 860.05
+      "2007-07": 977.45
+      "2008-07": 1094.85
+      "2009-07": 1211.75
+
+    schedule_note: >
+      The federal minimum wage has been frozen at $7.25/hr since July 2009 —
+      the longest period without an increase since the minimum wage was created
+      in 1938. In real terms, the minimum wage has lost ~30% of its purchasing
+      power since 2009. Many states have higher minimums (e.g., California
+      $16.00/hr in 2024) but we model the federal floor as the universal
+      parameter. State-level variation could be a future enhancement.
+
+      Step interpolation is correct because minimum wage changes are discrete
+      legislative events — the rate jumps on the effective date.
+
+    description: >
+      Legal wage floor. No firm in the simulation can pay less than this.
+      The 16-year freeze from 2009 to present is one of the most significant
+      features of the modern US labor market — it means the real floor on
+      wages has been steadily eroding while nominal wages at the top grew.
+
+    impact: >
+      Primarily affects low-wage workers and the bottom of the wage
+      distribution. Too high creates unemployment among marginal workers.
+      Too low allows poverty wages and compresses the wage floor toward
+      zero in real terms. The freeze since 2009 is a key driver of
+      increased wage inequality in the simulation.
+
+    sources:
+      - "U.S. Department of Labor, Wage and Hour Division. History of Federal Minimum Wage Rates Under the FLSA, 1938-2009"
+      - "Congressional Research Service. 'The Federal Minimum Wage: In Brief' (2024)"
+      - "BLS CPI-U for purchasing power calculations"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+      - rule.labor.cola_floor
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_household.wage
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  # ============================================================
+  # WAGE ADJUSTMENT DYNAMICS
+  # ============================================================
+
+  wage_adjustment_speed:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.02
+    value_note: >
+      Controls how fast firms adjust wages in response to labor market conditions.
+      At 0.02, firms move wages up to 2% per month toward where market pressure
+      points. Reduced from 0.03 to prevent wage-price spiral at scale.
+
+    description: >
+      Controls how quickly firms adjust wages toward market equilibrium in
+      response to labor market conditions.
+
+    impact: >
+      If too high: wages are too flexible, creating wage-price spirals.
+      If too low: wages don't adjust, causing prolonged unemployment.
+
+    sensitivity: >
+      Moderate sensitivity. Tested at 0.01, 0.02, 0.03. 0.02 balances
+      responsiveness with stability.
+
+    sources:
+      - "Bewley, T. (1999). Why Wages Don't Fall During a Recession."
+      - "BLS wage growth data"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  max_wage_increase:
+    type: Float64
+    default: 0.007
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.007
+    value_note: >
+      Max 0.7% monthly = ~8.4% annual cap. Captures peak wage growth observed
+      in 2021-2023: BLS AHE 5.1%, ECI 6.1%, Atlanta Fed 6.7%, low-wage 7.5%.
+
+    description: >
+      Maximum allowed wage increase in a single month. Prevents unrealistic
+      wage explosions during boom periods.
+
+    impact: >
+      If too high: wages can overshoot dramatically.
+      If too low: economy can't generate realistic high-growth periods.
+
+    sources:
+      - "BLS Average Hourly Earnings"
+      - "BLS Employment Cost Index"
+      - "Atlanta Fed Wage Growth Tracker"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  max_wage_decrease:
+    type: Float64
+    default: 0.001
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.001
+    value_note: >
+      Max 0.1% monthly decline (~1.2% annual). Reflects rare actual wage cuts —
+      only about 2.5% of workers experience nominal wage reductions annually
+      (Schmitt-Grohé & Uribe).
+
+    description: >
+      Maximum allowed wage decrease in a single month. Captures the strong
+      downward nominal wage rigidity observed in real economies.
+
+    impact: >
+      If too high: wages fall too easily, causing wage-deflation spirals.
+      If too low: can't capture the rare but important wage cuts that
+      do occur during severe recessions.
+
+    sources:
+      - "Schmitt-Grohé, S. & Uribe, M. (2012). 'Managing Currency Pegs.'"
+      - "BLS wage data on frequency of wage cuts"
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  downward_stickiness:
+    type: Float64
+    default: 0.70
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.70
+    value_note: >
+      Wages fall at 30% the speed they rise. Based on Bewley (1999) finding
+      that employers strongly prefer layoffs to pay cuts, and Schmitt-Grohé
+      & Uribe (2012) showing only ~2.5% of workers experience nominal wage
+      reductions in any given year. The 0.70 stickiness factor means that
+      if market conditions call for a 10% wage cut, only 3% actually happens.
+
+    description: >
+      Controls asymmetry between upward and downward wage adjustment.
+      In real economies, wages are famously "sticky downward" — firms
+      would rather fire people than cut everyone's pay. This parameter
+      captures that asymmetry.
+
+    impact: >
+      If too high (close to 1.0): wages almost never fall, creating
+      persistent unemployment during downturns as firms lay off instead.
+      If too low (close to 0.0): wages adjust symmetrically, which is
+      unrealistic but prevents layoff cascades.
+
+    sensitivity: >
+      This is a high-leverage parameter. Small changes (0.6 vs 0.8)
+      significantly affect recession depth and recovery speed. Has been
+      tested at 0.5, 0.7, and 0.9 — 0.7 produces the most realistic
+      business cycle dynamics.
+
+    sources:
+      - "Bewley, T. (1999). Why Wages Don't Fall During a Recession. Harvard University Press."
+      - "Schmitt-Grohé, S. & Uribe, M. (2012). 'Managing Currency Pegs.' American Economic Review."
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+      - rule.labor.cola_floor
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  # ============================================================
+  # JOB SWITCHING / RESERVATION WAGE
+  # ============================================================
+
+  reservation_premium:
+    type: Float64
+    default: 1.05
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.05
+    value_note: >
+      5% above current wage to switch jobs. Matches typical 2-5% wage premium
+      observed for job switchers in controlled studies (Krueger & Mueller 2016,
+      Central Bank of Ireland 2024).
+
+    description: >
+      The "what's it worth to make me move?" factor — how much more
+      an employed worker needs to be offered before switching jobs.
+
+    impact: >
+      If too high: workers never quit, leading to low turnover and
+      stagnant wages.
+      If too too low: excessive churn, labor market instability.
+
+    sources:
+      - "Krueger, A. & Mueller, A. (2016). 'Time Use, Emotional Well-Being, and Unemployment.'"
+      - "Central Bank of Ireland (2024). Wage dynamics research."
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  reservation_decay_rate:
+    type: Float64
+    default: 0.005
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.005
+    value_note: >
+      0.5% per month (~6%/year) — aligns with empirical 2.5-7% annual
+      decline in reservation wages during unemployment (Krueger & Mueller).
+
+    description: >
+      Controls how quickly unemployed workers lower their expectations.
+      This models the realistic behavior where the long-term unemployed
+      gradually accept lower wages.
+
+    impact: >
+      If too high: workers accept jobs too quickly, depressing wages.
+      If too low: workers hold out too long, extending unemployment.
+
+    sources:
+      - "Krueger, A. & Mueller, A. (2016). Job search and unemployment."
+
+    linked_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  # ============================================================
+  # COLA PARAMETERS
+  # ============================================================
+
+  target_cola_monthly:
+    type: Float64
+    default: 0.0015
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.0015
+    value_note: >
+      1.8%/year institutional wage floor. High end of union contracts but
+      reasonable as institutional floor adding ~1% to inflation.
+      Was 0.002 (2.4%) in previous version.
+
+    description: >
+      Target monthly COLA (Cost-of-Living Adjustment) rate. This models
+      institutional wage floors — union contracts, Social Security COLA,
+      federal employee raises — that create baseline wage growth even in
+      equilibrium.
+
+    impact: >
+      If too high: persistent inflation even with high unemployment.
+      If too low: no institutional wage floor, excessive wage flexibility.
+
+    sources:
+      - "Social Security Administration COLA history"
+      - "Bureau of Labor Statistics union contract data"
+
+    linked_rules:
+      - rule.labor.cola_floor
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  cola_severe_slack_threshold:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.10
+    value_note: >
+      Unemployment above 10% → minimal COLA. At this unemployment level,
+      the labor market is severely slack and institutional wage pressures
+      should be minimal.
+
+    description: >
+      Unemployment rate above which COLA is minimized (at cola_severe_slack_rate).
+
+    impact: >
+      If too high: COLA persists even in severe downturns.
+      If too low: COLA disappears too quickly, causing wage deflation.
+
+    sources: []
+
+    linked_rules:
+      - rule.labor.cola_floor
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  cola_severe_slack_rate:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.30
+    value_note: >
+      COLA multiplier during severe slack. At 30%, COLA is severely reduced
+      but not eliminated during deep recessions.
+
+    description: >
+      Fraction of normal COLA applied when unemployment exceeds
+      cola_severe_slack_threshold.
+
+    impact: >
+      If too high: too much wage pressure in recessions.
+      If too low: eliminates wage floor entirely.
+
+    sources: []
+
+    linked_rules:
+      - rule.labor.cola_floor
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  cola_scaling_threshold:
+    type: Float64
+    default: 0.045
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.045
+    value_note: >
+      Unemployment above 4.5% → COLA scales down. 4.5% approximates the
+      modern NAIRU (Non-Accelerating Inflation Rate of Unemployment).
+
+    description: >
+      Unemployment rate above which COLA starts scaling down from full
+      to severe-slack levels.
+
+    impact: >
+      If too low: COLA scales down too easily, wage growth too weak.
+      If too high: COLA persists even in overheated labor markets.
+
+    sources:
+      - "Fed research on NAIRU estimates"
+
+    linked_rules:
+      - rule.labor.cola_floor
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  cola_scaling_coefficient:
+    type: Float64
+    default: 0.70
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.70
+    calibration_note: >
+      Controls the shape of the COLA interpolation curve between the
+      scaling threshold (4.5% unemployment) and the severe slack threshold
+      (10% unemployment). At 0.70, the curve is slightly concave — COLA
+      drops faster as unemployment first rises above NAIRU, then levels
+      off. Tested at 0.5, 0.7, and 0.9. Lower values make COLA too
+      responsive to unemployment; higher values make it too rigid.
+
+    description: >
+      A tuning knob for how quickly the institutional wage floor (COLA)
+      fades as unemployment rises. No direct real-world measurement —
+      this is calibrated to produce realistic wage-inflation dynamics
+      across the business cycle.
+
+    impact: >
+      If too high: COLA stays strong even during recessions, creating
+      unrealistic wage-price spirals when the economy is weak.
+      If too low: COLA disappears at the first sign of slack, making
+      wages too flexible downward (unrealistic).
+
+    sources: []
+
+    linked_rules:
+      - rule.labor.cola_floor
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  cola_scaling_range:
+    type: Float64
+    default: 0.04
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.04
+    calibration_note: >
+      Divisor for COLA interpolation range. Controls the steepness of
+      the COLA-unemployment curve between threshold and severe slack.
+
+    description: >
+      Controls the range over which COLA interpolates between full and
+      severe-slack rates.
+
+    impact: >
+      If too small: COLA drops too quickly with rising unemployment.
+      If too large: COLA is too insensitive to labor market conditions.
+
+    sources: []
+
+    linked_rules:
+      - rule.labor.cola_floor
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  cola_margin_threshold:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.05
+    value_note: >
+      Firm margin above this → full COLA application. Average corporate
+      margins are 5-8%, not 10%. 5% threshold allows marginally profitable
+      firms COLA. Was 0.10 in previous version.
+
+    description: >
+      Profit margin threshold above which firms apply full COLA.
+      Unprofitable or barely profitable firms get reduced COLA.
+
+    impact: >
+      If too high: too few firms get full COLA, wage growth suppressed.
+      If too low: unprofitable firms give raises they can't afford.
+
+    sources:
+      - "BEA NIPA corporate profit margins"
+      - "S&P 500 operating margins data"
+
+    linked_rules:
+      - rule.labor.cola_floor
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
