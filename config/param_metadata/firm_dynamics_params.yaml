@@ -1,0 +1,585 @@
+# FirmDynamicsParams — Parameter Metadata
+# =======================================
+# Full metadata for firm entry and exit dynamics.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Struct Source: src/econsim/types/economy.jl
+# Field Count: 20
+
+struct: FirmDynamicsParams
+source_file: src/econsim/types/economy.jl
+runtime_key: firm_dynamics_params
+description: >
+  Parameters controlling firm entry, exit, and population dynamics.
+  These parameters determine how new firms are created, how existing firms
+  survive or fail, and how the firm population evolves over time.
+
+parameters:
+
+  # ============================================================
+  # ENTRY CONDITIONS
+  # ============================================================
+
+  entry_profit_threshold:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.05
+    value_note: >
+      5% avg profit rate attracts entry. Must be genuinely profitable to justify
+      startup costs and risks.
+
+    description: >
+      Industry profit rate threshold required to attract new firm entry.
+
+    impact: >
+      If too low: entry occurs in unprofitable industries.
+      If too high: blocks legitimate entry opportunities.
+
+    sources:
+      - "Business formation research"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  min_entry_credit:
+    type: Float64
+    default: 100000.0
+    class: fixed_exogenous
+    units: usd
+
+    value: 100000.0
+    value_note: >
+      1986 SBA loan threshold ~$100k credit needed to start.
+
+    description: >
+      Minimum available credit for new firm entry.
+
+    impact: >
+      If too low: entry too easy, low-quality startups.
+      If too high: barriers to entry too high.
+
+    sources:
+      - "SBA 1986 loan data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  startup_capital:
+    type: Float64
+    default: 30000.0
+    class: fixed_exogenous
+    units: usd
+
+    value: 30000.0
+    value_note: >
+      1986 small business startup cost ~$30k.
+
+    description: >
+      Initial capital for new firm.
+
+    impact: >
+      If too low: undercapitalized startups.
+      If too high: barriers to entry too high.
+
+    sources:
+      - "SBA small business startup costs"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  startup_cash:
+    type: Float64
+    default: 30000.0
+    class: fixed_exogenous
+    units: usd
+
+    value: 30000.0
+    value_note: >
+      1986 small business startup cash ~$30k.
+
+    description: >
+      Initial cash for new firm.
+
+    impact: >
+      If too low: immediate cash flow problems.
+      If too high: excessive initial liquidity.
+
+    sources:
+      - "SBA small business data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  min_unemployment_for_entry:
+    type: Float64
+    default: 0.035
+    class: fixed_exogenous
+    units: unemployment_rate
+
+    value: 0.035
+    value_note: >
+      Need 3.5% unemployed (frictional+structural = labor available).
+      Changed from 0.02 (too low - was below frictional unemployment).
+      Full employment is ~3.5-4.5%, so 3.5% is near lower bound.
+
+    description: >
+      Unemployment rate threshold required for firm entry (labor availability).
+
+    impact: >
+      If too low: entry attempted when labor impossibly tight.
+      If too high: entry blocked even when labor available.
+
+    sources:
+      - "FRED Natural Rate of Unemployment (NROU)"
+      - "BLS frictional unemployment data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+    audit_note: >
+      Changed from 0.02 to 0.035 based on audit. At 2% unemployment,
+      virtually everyone who wants a job has one - new firms would struggle
+      to hire. 3.5% is near lower bound of full employment.
+
+  # ============================================================
+  # POPULATION CONTROLS
+  # ============================================================
+
+  max_firms:
+    type: Int
+    default: 0
+    class: simulation_knob
+    units: count
+
+    value: 0
+    calibration_note: >
+      Population cap (0 = auto: 1.5× n_firms parameter).
+
+    description: >
+      Maximum number of firms allowed (0 = automatic).
+
+    impact: >
+      If too low: restricts firm population growth.
+      If too high: unlimited growth, computational concerns.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  entry_rate:
+    type: Float64
+    default: 0.015
+    class: fixed_exogenous
+    units: fraction_per_period
+
+    value: 0.015
+    value_note: >
+      Max 1.5% of firms can enter per period. Slower to prevent overshoot.
+
+    description: >
+      Maximum monthly firm entry rate (% of current firms).
+
+    impact: >
+      If too high: excessive entry, market flooding.
+      If too low: insufficient dynamism.
+
+    sources:
+      - "BLS Business Employment Dynamics"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # EXIT CONDITIONS
+  # ============================================================
+
+  exit_loss_months:
+    type: Int
+    default: 24
+    class: fixed_exogenous
+    units: months
+
+    value: 24
+    value_note: >
+      Exit after 24 months of losses. Prevents bankruptcy cascades while
+      allowing cyclical downturns to be weathered.
+
+    description: >
+      Months of consecutive losses before firm exits.
+
+    impact: >
+      If too low: premature exits during normal fluctuations.
+      If too high: persistent loss-making firms accumulate.
+
+    sources:
+      - "Business failure research"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  min_firm_employees:
+    type: Int
+    default: 5
+    class: fixed_exogenous
+    units: count
+
+    value: 5
+    value_note: >
+      Minimum 5 employees for viability. Micro-firms (1-4 employees) have
+      significantly higher failure rates. SBA has no minimum employee requirement,
+      but 5 is conservative and realistic.
+
+    description: >
+      Minimum employees required for firm viability.
+
+    impact: >
+      If too low: includes non-viable micro-firms.
+      If too high: excludes realistic small businesses.
+
+    sources:
+      - "BLS Business Employment Dynamics"
+      - "SBA Size Standards"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+    audit_note: >
+      Kept at 5. Already realistic - micro-firms have high failure rates
+      and 5 represents minimum viable scale.
+
+  # ============================================================
+  # COMPOSITION-AWARE ENTRY (Phase 7)
+  # ============================================================
+
+  entry_replacement_weight:
+    type: Float64
+    default: 1.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 1.0
+    calibration_note: >
+      Replacement uses recent exits to preserve establishment composition.
+
+    description: >
+      Weight for replacement entry (maintaining sector composition).
+
+    impact: >
+      If too high: over-weights replacement vs expansion.
+      If too low: composition drifts from historical patterns.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  entry_expansion_weight:
+    type: Float64
+    default: 0.5
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.5
+    calibration_note: >
+      Expansion uses target-share deficits to refill underweight sectors.
+
+    description: >
+      Weight for expansion entry (filling underweight sectors).
+
+    impact: >
+      If too high: rapid rebalancing but potential overshoot.
+      If too low: slow composition adjustment.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  entry_floor_weight:
+    type: Float64
+    default: 0.05
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.05
+    calibration_note: >
+      Floor weight ensures minimum entry even without deficits.
+
+    description: >
+      Minimum weight for entry allocation.
+
+    impact: >
+      If too high: forces entry even when not warranted.
+      If too low: may starve some sectors.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # COMPOSITION-AWARE EXIT RELIEF (Phase 7)
+  # ============================================================
+
+  exit_relief_private_max:
+    type: Float64
+    default: 1.30
+    class: simulation_knob
+    units: dimensionless
+
+    value: 1.30
+    calibration_note: >
+      Relief factor for private sector exits (max 1.3x).
+
+    description: >
+      Maximum exit relief multiplier for private sector.
+
+    impact: >
+      If too high: excessive exit relief, prevents needed churn.
+      If too low: insufficient protection during downturns.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  exit_relief_contractor_max:
+    type: Float64
+    default: 1.45
+    class: simulation_knob
+    units: dimensionless
+
+    value: 1.45
+    calibration_note: >
+      Relief factor for contractor sector exits (max 1.45x).
+
+    description: >
+      Maximum exit relief multiplier for contractor sector.
+
+    impact: >
+      If too high: contractor exits overly protected.
+      If too low: contractor sector volatile.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  exit_relief_deficit_half_saturation:
+    type: Float64
+    default: 0.20
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.20
+    calibration_note: >
+      Half-saturation point for exit relief deficit calculation.
+
+    description: >
+      Deficit level at which exit relief is half maximum.
+
+    impact: >
+      If too high: relief kicks in too late.
+      If too low: relief kicks in too early.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  exit_relief_insolvency_weight:
+    type: Float64
+    default: 0.35
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.35
+    calibration_note: >
+      Weight for insolvency-based exit relief (immediate, no relief).
+
+    description: >
+      Weight for insolvency-triggered exits (no relief).
+
+    impact: >
+      If too high: too many exits classified as insolvency.
+      If too low: insufficient immediate exits.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  exit_relief_zero_employee_weight:
+    type: Float64
+    default: 1.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 1.0
+    calibration_note: >
+      Full relief for zero-employee firm exits.
+
+    description: >
+      Exit relief multiplier for firms with zero employees.
+
+    impact: >
+      If too high: protects empty shells.
+      If too low: immediate exit for any firm.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  exit_relief_micro_weight:
+    type: Float64
+    default: 0.70
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.70
+    calibration_note: >
+      Partial relief for micro-firm exits (0.7x).
+
+    description: >
+      Exit relief multiplier for micro-firms (< min_firm_employees).
+
+    impact: >
+      If too high: protects non-viable firms.
+      If too low: too harsh on small firms.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # INSOLVENCY RECOVERY
+  # ============================================================
+
+  insolvency_recovery_threshold:
+    type: Int
+    default: 6
+    class: fixed_exogenous
+    units: months
+
+    value: 6
+    value_note: >
+      Above 6 months insolvent, recovery is gradual.
+
+    description: >
+      Months of insolvency after which recovery becomes gradual.
+
+    impact: >
+      If too low: too quick to restore full status.
+      If too high: prolonged insolvency classification.
+
+    sources:
+      - "Insolvency recovery research"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  insolvency_recovery_rate:
+    type: Int
+    default: 2
+    class: simulation_knob
+    units: months_per_period
+
+    value: 2
+    calibration_note: >
+      Months to reduce per period during gradual recovery.
+
+    description: >
+      Rate of insolvency months reduction during recovery.
+
+    impact: >
+      If too high: rapid recovery, less persistent effects.
+      If too low: prolonged recovery period.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

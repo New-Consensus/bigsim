@@ -1,0 +1,231 @@
+# HousingParams — Parameter Metadata
+# =======================================
+# Full metadata for housing sector dynamics.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Struct Source: src/econsim/types/economy.jl
+# Field Count: 7
+
+struct: HousingParams
+source_file: src/econsim/types/economy.jl
+runtime_key: housing_params
+description: >
+  Parameters controlling housing market dynamics: rent-setting, vacancy,
+  construction, operating costs, and landlord share. These parameters
+  determine how the housing sector interacts with the broader economy.
+
+parameters:
+
+  # ============================================================
+  # RENT SETTING
+  # ============================================================
+
+  rent_to_income_target:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.30
+    value_note: >
+      30% of income to rent. The conventional affordability threshold.
+
+    description: >
+      Target rent as fraction of household income.
+
+    impact: >
+      If too high: unaffordable housing.
+      If too low: landlords can't cover costs.
+
+    sources:
+      - "HUD housing affordability standards"
+      - "Census housing surveys"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  max_rent_increase:
+    type: Float64
+    default: 0.01
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.01
+    value_note: >
+      Max 1% rent increase per month (~12% annual). Caps rapid rent growth.
+
+    description: >
+      Maximum monthly rent increase.
+
+    impact: >
+      If too high: excessive rent volatility.
+      If too low: landlords can't adjust to costs.
+
+    sources:
+      - "Rent control literature"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  max_rent_decrease:
+    type: Float64
+    default: 0.005
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.005
+    value_note: >
+      Max 0.5% rent decrease per month (~6% annual). Asymmetric (sticky down).
+
+    description: >
+      Maximum monthly rent decrease.
+
+    impact: >
+      If too high: excessive rent cuts.
+      If too low: prices sticky downward (realistic).
+
+    sources:
+      - "Menu costs literature"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # VACANCY
+  # ============================================================
+
+  vacancy_target:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.05
+    value_note: >
+      5% natural vacancy rate. Typical healthy housing market vacancy.
+
+    description: >
+      Target vacancy rate for housing market.
+
+    impact: >
+      If too high: excess housing supply.
+      If too low: insufficient housing turnover.
+
+    sources:
+      - "Census Housing Vacancies"
+      - "Zillow/Redfin market data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # CONSTRUCTION
+  # ============================================================
+
+  construction_rate:
+    type: Float64
+    default: 0.002
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.002
+    value_note: >
+      0.2% new units per month. ~2.4% annual construction rate.
+
+    description: >
+      New housing units constructed per month (as fraction of stock).
+
+    impact: >
+      If too high: oversupply, price decline.
+      If too low: supply shortage, price pressure.
+
+    sources:
+      - "Census construction data"
+      - "NAHB industry data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # OPERATING COSTS
+  # ============================================================
+
+  operating_cost_rate:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.30
+    value_note: >
+      30% of rent is operating costs (property tax, maintenance, insurance).
+
+    description: >
+      Landlord operating costs as fraction of rent.
+
+    impact: >
+      If too high: rents must be high to cover costs.
+      If too low: understates landlord expenses.
+
+    sources:
+      - "HUD cost burden data"
+      - " landlord expense surveys"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # LANDLORD SHARE
+  # ============================================================
+
+  landlord_share:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.30
+    value_note: >
+      Top 30% of households are landlords. Concentrated ownership realistic.
+
+    description: >
+      Fraction of households who are landlords.
+
+    impact: >
+      If too high: too many landlords, rent pressure.
+      If too low: insufficient rental supply.
+
+    sources:
+      - "Census Housing Survey"
+      - "ACS landlord data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

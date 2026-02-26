@@ -1,0 +1,392 @@
+# PricingParams — Parameter Metadata
+# =======================================
+# Full metadata for dynamic markup/pricing behavior.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Struct Source: src/econsim/types/economy.jl
+# Field Count: 13
+
+struct: PricingParams
+source_file: src/econsim/types/economy.jl
+runtime_key: pricing_params
+description: >
+  Parameters controlling firm pricing dynamics, markup adjustment, and price stickiness.
+  These parameters determine how firms set prices in response to inventory levels,
+  demand conditions, and competitive pressures. Critical for inflation dynamics
+  and business cycle modeling.
+
+parameters:
+
+  # ============================================================
+  # MARKUP FLOORS AND CEILINGS
+  # ============================================================
+
+  min_markup:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.10
+    value_note: >
+      Minimum 10% markup. Prevents race-to-bottom pricing that would
+      indicate unsustainable business conditions.
+
+    description: >
+      Floor for markup (cost markup over marginal cost).
+
+    impact: >
+      If too low: allows unrealistic low-price competition.
+      If too high: prevents price competition benefits to consumers.
+
+    sources:
+      - "Industry markup data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  max_markup:
+    type: Float64
+    default: 0.35
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.35
+    value_note: >
+      Maximum 35% markup. Provides room above target for pricing power.
+
+    description: >
+      Ceiling for markup.
+
+    impact: >
+      If too low: prevents realistic high-markup sectors.
+      If too high: allows monopolistic pricing.
+
+    sources:
+      - "Industry markup data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  target_markup:
+    type: Float64
+    default: 0.28
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.28
+    value_note: >
+      28% target markup. Anchors margins at ~8-10% net after costs.
+      US corporate average profit margin is 5-8%, which corresponds to
+      ~20-30% markup over costs.
+
+    description: >
+      Baseline target markup firms aim for.
+
+    impact: >
+      If too low: understates firm profitability.
+      If too high: overstates margins vs real US data.
+
+    sources:
+      - "BEA Corporate Profits data"
+      - "Damodaran industry margins"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # MARKUP ADJUSTMENT DYNAMICS
+  # ============================================================
+
+  markup_adjustment_speed:
+    type: Float64
+    default: 0.004
+    class: simulation_knob
+    units: fraction_per_period
+
+    value: 0.004
+    calibration_note: >
+      0.4% per period from inventory signal. Tuned to push inflation
+      solidly above 1%. Controls how quickly firms adjust markup
+      based on inventory signals.
+
+    description: >
+      How fast markup adjusts toward target based on inventory signals.
+
+    impact: >
+      If too high: markup too volatile, creates price instability.
+      If too low: markup sluggish, prevents price adjustment.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  markup_reversion_speed:
+    type: Float64
+    default: 0.06
+    class: simulation_knob
+    units: fraction_per_period
+
+    value: 0.06
+    calibration_note: >
+      6% of gap per period toward target. Slower reversion means firms
+      hold higher markups → more price pressure.
+
+    description: >
+      Speed at which markup reverts to target when not driven by inventory.
+
+    impact: >
+      If too high: prices too responsive, prevents persistent markups.
+      If too low: markups too sticky, prices don't reflect costs.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # INVENTORY THRESHOLDS
+  # ============================================================
+
+  high_inventory_threshold:
+    type: Float64
+    default: 3.0
+    class: fixed_exogenous
+    units: months
+
+    value: 3.0
+    value_note: >
+      Cut prices when inventory exceeds 3.0 months of demand.
+
+    description: >
+      Months of inventory above which firms cut prices.
+
+    impact: >
+      If too low: premature price cuts during normal fluctuations.
+      If too high: prices don't adjust to clear excess inventory.
+
+    sources:
+      - "Inventory management best practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  low_inventory_threshold:
+    type: Float64
+    default: 0.5
+    class: fixed_exogenous
+    units: months
+
+    value: 0.5
+    value_note: >
+      Raise prices when inventory falls below 0.5 months of demand.
+
+    description: >
+      Months of inventory below which firms raise prices.
+
+    impact: >
+      If too low: delayed price increases during shortages.
+      If too high: premature price hikes.
+
+    sources:
+      - "Inventory management best practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # ASYMMETRIC PRICE ADJUSTMENT
+  # ============================================================
+
+  price_adjustment_speed_up:
+    type: Float64
+    default: 0.50
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.50
+    calibration_note: >
+      50% per period fast repricing upward. Captures menu cost asymmetry:
+      firms raise prices quickly but are slower to cut.
+
+    description: >
+      Speed of price increases when demand exceeds supply.
+
+    impact: >
+      If too low: slow price response to demand shocks.
+      If too high: excessive price volatility upward.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  price_adjustment_speed_down:
+    type: Float64
+    default: 0.25
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.25
+    calibration_note: >
+      25% per period - sticky downward. Menu costs and loss aversion
+      make firms slower to cut prices than raise them.
+
+    description: >
+      Speed of price decreases when supply exceeds demand.
+
+    impact: >
+      If too high: prices fall too easily (unrealistic).
+      If too low: prices too sticky downward (realistic but affects recession dynamics).
+
+    sources:
+      - "Menu costs literature (Blinder et al.)"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # DEMAND-AWARE DAMPING (Phase 5)
+  # ============================================================
+
+  weak_demand_pressure_threshold:
+    type: Float64
+    default: 1.00
+    class: simulation_knob
+    units: dimensionless
+
+    value: 1.00
+    calibration_note: >
+      Start damping as soon as realized pressure drops below neutral (1.0).
+      Prevents weak-demand drift.
+
+    description: >
+      Demand pressure threshold for activating weak-demand damping.
+
+    impact: >
+      If too high: premature damping of price adjustments.
+      If too low: delayed response to demand weakness.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  weak_demand_markup_upshift_floor:
+    type: Float64
+    default: 0.40
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.40
+    calibration_note: >
+      Keep at least 40% of markup-up impulse under severe weakness.
+
+    description: >
+      Minimum fraction of markup increase to preserve during weak demand.
+
+    impact: >
+      If too low: insufficient pricing power in downturns.
+      If too high: excessive pricing rigidity.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  weak_demand_markup_downshift_floor:
+    type: Float64
+    default: 0.55
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.55
+    calibration_note: >
+      Keep at least 55% of markdown impulse under severe weakness.
+
+    description: >
+      Minimum fraction of markup decrease to preserve during weak demand.
+
+    impact: >
+      If too low: excessive price cutting in downturns.
+      If too high: insufficient price flexibility.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  weak_demand_price_cut_floor:
+    type: Float64
+    default: 0.50
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.50
+    calibration_note: >
+      Keep at least 50% of downward repricing speed under severe weakness.
+
+    description: >
+      Minimum fraction of downward price adjustment speed during weak demand.
+
+    impact: >
+      If too low: prices fall too fast in recessions.
+      If too high: prices too rigid in downturns.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

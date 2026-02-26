@@ -1,0 +1,241 @@
+# NonprofitParams — Parameter Metadata
+# =======================================
+# Full metadata for nonprofit and religious organization funding mechanics.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Struct Source: src/econsim/types/economy.jl
+# Field Count: 7
+
+struct: NonprofitParams
+source_file: src/econsim/types/economy.jl
+runtime_key: nonprofit_params
+description: >
+  Parameters controlling nonprofit and religious organization funding:
+  overhead, grants, donations, tithes, fees, and government transfers.
+  US charitable giving is ~2% of GDP; religious orgs receive ~31% of that.
+
+parameters:
+
+  # ============================================================
+  # OVERHEAD
+  # ============================================================
+
+  overhead_multiplier:
+    type: Float64
+    default: 1.3
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.3
+    value_note: >
+      Operating costs = wage_bill × 1.3 (overhead factor). Covers non-wage
+      expenses like rent, utilities, supplies.
+
+    description: >
+      Overhead multiplier for nonprofit operating costs.
+
+    impact: >
+      If too low: understates nonprofit costs.
+      If too high: excessive overhead assumption.
+
+    sources:
+      - "Nonprofit operating expense data"
+      - "Candid nonprofit survey"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # GRANTS
+  # ============================================================
+
+  grant_coverage_rate:
+    type: Float64
+    default: 0.60
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.60
+    value_note: >
+      Grants target 60% of nonprofit operating costs. Government grants
+      are a major nonprofit funding source.
+
+    description: >
+      Fraction of operating costs covered by grants.
+
+    impact: >
+      If too high: over-reliance on grants.
+      If too low: insufficient grant funding.
+
+    sources:
+      - "National Center for Charitable Statistics"
+      - "Government grant data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # DONATIONS
+  # ============================================================
+
+  donation_rate:
+    type: Float64
+    default: 0.015
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.015
+    value_note: >
+      Employed HH donate 1.5% of income to nonprofits. US charitable
+      giving is ~2% of GDP, but not all goes to nonprofits modeled here.
+
+    description: >
+      Donation rate as fraction of employed household income.
+
+    impact: >
+      If too low: understates charitable giving.
+      If too high: overstates donation rates.
+
+    sources:
+      - "Giving USA annual report"
+      - "IRS charitable deductions"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  donation_safety_cap:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.05
+    value_note: >
+      Max donation as 5% of wealth (safety cap). Prevents excessive
+      giving that would deplete household wealth.
+
+    description: >
+      Maximum donation as fraction of wealth.
+
+    impact: >
+      If too high: allows wealth depletion.
+      If too low: restricts charitable behavior.
+
+    sources:
+      - "Household wealth surveys"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # TITHES
+  # ============================================================
+
+  tithe_rate:
+    type: Float64
+    default: 0.035
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.035
+    value_note: >
+      Religious tithing rate of 3.5% of income. Many religions recommend
+      10% (tithe), but actual compliance is lower (~3-5%).
+
+    description: >
+      Tithing rate for religious households.
+
+    impact: >
+      If too low: understates religious giving.
+      If too high: overstates compliance rates.
+
+    sources:
+      - "Empty Tomb research"
+      - "Giving USA religious giving data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # FEES
+  # ============================================================
+
+  fee_coverage_rate:
+    type: Float64
+    default: 0.25
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.25
+    value_note: >
+      Nonprofit fees cover 25% of operating costs. Many nonprofits charge
+      program fees (tuition, healthcare, etc.).
+
+    description: >
+      Fraction of operating costs covered by fees.
+
+    impact: >
+      If too high: over-reliance on fee revenue.
+      If too low: underestimates fee income.
+
+    sources:
+      - "Nonprofit revenue data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # GOVERNMENT TRANSFERS
+  # ============================================================
+
+  transfer_bottom_pct:
+    type: Float64
+    default: 0.50
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.50
+    value_note: >
+      Government transfers target bottom 50% of households. Transfer
+      programs are means-tested.
+
+    description: >
+      Government transfers target bottom X% of households.
+
+    impact: >
+      If too low: transfers not targeted to need.
+      If too high: broadens eligibility too much.
+
+    sources:
+      - "Transfer program eligibility rules"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

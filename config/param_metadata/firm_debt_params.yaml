@@ -1,0 +1,225 @@
+# FirmDebtParams — Parameter Metadata
+# =======================================
+# Full metadata for firm debt and insolvency dynamics (Phase 8).
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Struct Source: src/econsim/types/economy.jl
+# Field Count: 7
+
+struct: FirmDebtParams
+source_file: src/econsim/types/economy.jl
+runtime_key: firm_debt_params
+description: >
+  Parameters controlling firm debt levels, leverage limits, debt service,
+  and insolvency triggers. These parameters determine financial fragility
+  and the propagation of debt distress through the economy.
+
+parameters:
+
+  # ============================================================
+  # LEVERAGE LIMITS
+  # ============================================================
+
+  max_debt_to_revenue:
+    type: Float64
+    default: 3.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 3.0
+    value_note: >
+      Max debt = 3x annual revenue. US corporate debt-to-revenue averages
+      2-3x for investment-grade firms.
+
+    description: >
+      Maximum debt as multiple of annual revenue.
+
+    impact: >
+      If too high: excessive leverage, financial fragility.
+      If too low: restricts legitimate borrowing.
+
+    sources:
+      - "Federal Reserve corporate finance data"
+      - "S&P corporate ratings"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # DEBT SERVICE
+  # ============================================================
+
+  principal_repayment_rate:
+    type: Float64
+    default: 0.01
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.01
+    value_note: >
+      Baseline 1%/month principal paydown. At this rate, debt is fully
+      repaid in ~8 years (with interest, longer).
+
+    description: >
+      Monthly principal repayment as fraction of debt.
+
+    impact: >
+      If too high: debt paydown too fast, cash flow strain.
+      If too low: debt persistent, risk accumulation.
+
+    sources:
+      - "Commercial lending practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  working_capital_principal_repayment_multiplier:
+    type: Float64
+    default: 1.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 1.0
+    calibration_note: >
+      Effective WC paydown = base × multiplier. Default keeps existing behavior.
+      Allows separate tuning of working capital vs investment debt amortization.
+
+    description: >
+      Segment multiplier for working-capital principal amortization.
+
+    impact: >
+      If too high: WC debt paid down too fast.
+      If too low: WC debt persists.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  base_interest_rate:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.05
+    value_note: >
+      5% annual base rate. Near historical average for corporate borrowing.
+      Individual firms may pay spreads above this based on risk.
+
+    description: >
+      Base annual interest rate for new borrowing.
+
+    impact: >
+      If too high: borrowing too expensive, discourages investment.
+      If too low: cheap credit may cause over-leverage.
+
+    sources:
+      - "Federal Reserve interest rate data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  distress_cash_retention:
+    type: Float64
+    default: 0.80
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.80
+    value_note: >
+      Keep 80% of cash during partial debt payment. Allows firm to retain
+      some liquidity while servicing debt.
+
+    description: >
+      Fraction of cash retained during partial debt payment.
+
+    impact: >
+      If too low: firm drained of all cash, immediate failure.
+      If too high: insufficient debt service, prolonged distress.
+
+    sources:
+      - "Debt restructuring practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # INSOLVENCY TRIGGERS
+  # ============================================================
+
+  insolvency_months:
+    type: Int
+    default: 6
+    class: fixed_exogenous
+    units: months
+
+    value: 6
+    value_note: >
+      Months of distress before failure. Longer to survive cyclical downturns
+      (was 3, increased to 6 for more realistic dynamics).
+
+    description: >
+      Consecutive months of debt distress before insolvency.
+
+    impact: >
+      If too low: premature bankruptcy during normal fluctuations.
+      If too high: prolonged zombie firms.
+
+    sources:
+      - "Corporate bankruptcy research"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  distress_cash_threshold:
+    type: Float64
+    default: 0.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.5
+    value_note: >
+      Distressed if cash < 0.5x monthly debt service. More forgiving than
+      1.0x threshold (was previously 1.0).
+
+    description: >
+      Cash threshold below which firm is in distress (as multiple of monthly debt service).
+
+    impact: >
+      If too high: too many firms classified as distressed.
+      If too low: distressed classification too rare.
+
+    sources:
+      - "Financial distress research"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

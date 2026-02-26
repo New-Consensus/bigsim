@@ -1,0 +1,380 @@
+# InvestmentParams — Parameter Metadata
+# =======================================
+# Full metadata for firm investment decisions.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Struct Source: src/econsim/types/economy.jl
+# Field Count: 12
+
+struct: InvestmentParams
+source_file: src/econsim/types/economy.jl
+runtime_key: investment_params
+description: >
+  Parameters controlling firm investment decisions, capital accumulation, and
+  dividend policies. These parameters determine how firms allocate profits
+  between investment, retained earnings, and shareholder returns.
+
+parameters:
+
+  # ============================================================
+  # INVESTMENT TRIGGERS
+  # ============================================================
+
+  profit_threshold:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.02
+    value_note: >
+      2% profit rate to consider investing. Easy trigger threshold.
+
+    description: >
+      Minimum profit rate required to trigger investment.
+
+    impact: >
+      If too low: too many firms invest even when barely profitable.
+      If too high: firms underinvest even during good times.
+
+    sources:
+      - "Corporate investment behavior studies"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  capacity_gap_threshold:
+    type: Float64
+    default: 0.75
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.75
+    value_note: >
+      Invest when capacity utilization > 75%. Lower bar to encourage investment.
+
+    description: >
+      Minimum capacity utilization to trigger investment.
+
+    impact: >
+      If too low: premature capacity expansion.
+      If too high: insufficient investment during expansions.
+
+    sources:
+      - "Capacity utilization data (FRED CAPUTL)"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # INVESTMENT RATE
+  # ============================================================
+
+  investment_rate:
+    type: Float64
+    default: 0.12
+    class: simulation_knob
+    units: fraction_per_period
+
+    value: 0.12
+    calibration_note: >
+      Fill 12% of capacity gap per period. Faster recirculation of
+      retained earnings. Tested to produce realistic capital dynamics.
+
+    description: >
+      Fraction of capacity gap filled by investment per period.
+
+    impact: >
+      If too high: excessive capital accumulation.
+      If too low: insufficient capacity building.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # DEPRECIATION
+  # ============================================================
+
+  depreciation_rate:
+    type: Float64
+    default: 0.010
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.010
+    value_note: >
+      1% monthly = ~11% annual depreciation. Realistic for mixed capital stock.
+
+    description: >
+      Monthly capital depreciation rate.
+
+    impact: >
+      If too low: capital stock too persistent, understates replacement needs.
+      If too high: excessive depreciation, discourages investment.
+
+    sources:
+      - "BEA fixed asset depreciation tables"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  depreciation_cost_fraction:
+    type: Float64
+    default: 0.12
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.12
+    value_note: >
+      Depreciation cost per unit as fraction of wage. ~$235 at base_wage=1961.
+
+    description: >
+      Depreciation cost per unit of capital relative to wage.
+
+    impact: >
+      If too low: understates depreciation expense.
+      If too high: overstates depreciation, discourages investment.
+
+    sources:
+      - "BEA fixed asset data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # CAPITAL PRODUCTIVITY
+  # ============================================================
+
+  capital_productivity:
+    type: Float64
+    default: 0.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.5
+    value_note: >
+      Output per unit capital. Realistic for capital-labor ratio in US economy.
+
+    description: >
+      Output produced per unit of capital.
+
+    impact: >
+      If too low: capital underproductive, discourages investment.
+      If too high: overstates capital efficiency.
+
+    sources:
+      - "BEA capital stock data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # LEVERAGE
+  # ============================================================
+
+  max_leverage:
+    type: Float64
+    default: 1.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.5
+    value_note: >
+      Max debt/equity ratio of 1.5. US average for leveraged firms is 1.0-2.0.
+
+    description: >
+      Maximum debt-to-equity ratio for investment loans.
+
+    impact: >
+      If too low: restricts borrowing, limits investment.
+      If too high: excessive leverage, financial fragility.
+
+    sources:
+      - "Federal Reserve corporate finance surveys"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # FINANCING
+  # ============================================================
+
+  internal_finance_rate:
+    type: Float64
+    default: 0.08
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.08
+    value_note: >
+      8% of investment from retained earnings. Firms prefer external financing
+      (pecking order theory), so internal is small fraction.
+
+    description: >
+      Fraction of investment financed from retained earnings.
+
+    impact: >
+      If too high: firms rely too much on internal funds.
+      If too low: excessive debt financing.
+
+    sources:
+      - "Myers (1984) pecking order theory"
+      - "Corporate finance data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  investment_loan_rate:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.05
+    value_note: >
+      5% annual interest on investment loans. Near historical average.
+
+    description: >
+      Annual interest rate on investment borrowing.
+
+    impact: >
+      If too high: investment too expensive, discourages borrowing.
+      If too low: cheap credit may cause overinvestment.
+
+    sources:
+      - "Federal Reserve interest rate data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  investment_principal_repayment_rate:
+    type: Float64
+    default: 0.007
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.007
+    value_note: >
+      0.7% monthly principal amortization. ~8.4%/year, appropriate for
+      long-lived capital expenditure financing.
+
+    description: >
+      Monthly principal repayment rate on investment debt.
+
+    impact: >
+      If too high: debt paydown too fast, cash flow strain.
+      If too low: debt persistent, financial risk accumulation.
+
+    sources:
+      - "Commercial lending practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # DIVIDENDS
+  # ============================================================
+
+  dividend_rate:
+    type: Float64
+    default: 0.40
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.40
+    value_note: >
+      40% of profits as dividends. S&P 500 typical payout ratio ~30-40%.
+      Recirculates profit to household demand.
+
+    description: >
+      Fraction of profits paid as dividends.
+
+    impact: >
+      If too high: insufficient retained earnings for investment.
+      If too low: shareholders underpaid, reduced investment incentives.
+
+    sources:
+      - "S&P 500 dividend data"
+      - "BEA corporate profits statistics"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_household.dividend
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # CAPITAL COST
+  # ============================================================
+
+  capital_cost_base:
+    type: Float64
+    default: 1961.0
+    class: initial_condition
+    units: usd
+
+    value_1986: 1961.0
+    value_1986_note: >
+      Base cost of 1 unit of capital at productivity=1.0, set equal to
+      base_wage for simplicity in initialization.
+
+    description: >
+      Base cost of one unit of capital at unit productivity.
+
+    impact: >
+      If too low: capital appears cheap, encourages overinvestment.
+      If too high: capital appears expensive, discourages investment.
+
+    sources:
+      - "Set during initialization to match base_wage"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

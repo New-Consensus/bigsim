@@ -1,0 +1,1223 @@
+# SectorParams — Parameter Metadata
+# =======================================
+# Full metadata for multi-sector economy parameters.
+# Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
+#
+# Struct Source: src/econsim/types/economy.jl
+# Field Count: 42
+
+struct: SectorParams
+source_file: src/econsim/types/economy.jl
+runtime_key: sector_params
+description: >
+  Parameters for multi-sector economy (private, contractor, nonprofit, government, religious, self_employed).
+  Controls employment shares, wage differentials, hiring/firing speeds, entry/exit rates,
+  government spending channel allocation, and reserve targets. These parameters determine
+  how the labor market segments across different employer types.
+
+parameters:
+
+  # ============================================================
+  # EMPLOYMENT SHARES
+  # ============================================================
+
+  private_employment_share:
+    type: Float64
+    default: 0.666
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.666
+    value_note: >
+      ~69.6% private for-profit employment adjusted for contractor split.
+      Based on BLS 2022 data: private for-profit is 69.6% of total employment.
+      The model splits "private" from "contractor" categories, so we use 66.6%.
+
+    description: >
+      Fraction of employment in private for-profit sector. This is the largest
+      employer segment and the most sensitive to business cycles.
+
+    impact: >
+      If too high: economy is overly sensitive to business cycles.
+      If too low: underrepresents the primary private sector.
+
+    sources:
+      - "BLS (2023). For-Profit, Nonprofit, and Government Sector Jobs in 2022"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  contractor_employment_share:
+    type: Float64
+    default: 0.033
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.033
+    value_note: >
+      ~3.3% government contractors. BLS doesn't track this precisely; estimates
+      suggest 3-5% of private employment. Used 3.3% as conservative estimate.
+
+    description: >
+      Fraction of employment in government contractor firms (private companies
+      that primarily serve government).
+
+    impact: >
+      If too high: overweights government-dependent employment.
+      If too low: underweights a significant segment of the economy.
+
+    sources:
+      - "BLS 2022 data"
+      - "Estimated from various industry reports on government contracting"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  nonprofit_employment_share:
+    type: Float64
+    default: 0.062
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.062
+    value_note: >
+      ~6.5% private nonprofit employment. BLS 2022 reports 6.5% (12.8 million jobs).
+      Concentrated in healthcare and education.
+
+    description: >
+      Fraction of employment in private nonprofit organizations.
+
+    impact: >
+      If too high: overweights nonprofit sector.
+      If too low: underrepresents significant employment in healthcare/education.
+
+    sources:
+      - "BLS (2023). For-Profit, Nonprofit, and Government Sector Jobs in 2022"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  government_employment_share:
+    type: Float64
+    default: 0.128
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.128
+    value_note: >
+      ~13.4% government employment (federal + state + local). BLS 2022: 13.4%.
+
+    description: >
+      Fraction of employment in government (federal, state, local).
+
+    impact: >
+      If too high: economy too insulated from market forces.
+      If too low: underrepresents public sector employment.
+
+    sources:
+      - "BLS (2023). For-Profit, Nonprofit, and Government Sector Jobs in 2022"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  religious_employment_share:
+    type: Float64
+    default: 0.010
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.010
+    value_note: >
+      ~1.0% religious organization employment. IBISWorld estimates 1.5-1.6 million
+      workers, or ~1% of workforce.
+
+    description: >
+      Fraction of employment in religious organizations.
+
+    impact: >
+      If too high: overweight religious employment.
+      If too low: underweight a small but meaningful sector.
+
+    sources:
+      - "IBISWorld 2025 - Religious Organizations"
+      - "Data USA - Religious Activities"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  self_employed_share:
+    type: Float64
+    default: 0.099
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.099
+    value_note: >
+      ~9.9% self-employed. BLS 2022: 10.4% (incorporated 4.2% + unincorporated 6.2%).
+      Includes gig workers, freelancers, small business owners.
+
+    description: >
+      Fraction of self-employed workers (incorporated + unincorporated).
+
+    impact: >
+      If too low: CRITICAL - underrepresents major sector (~10% of workforce),
+      affects business cycle sensitivity and income volatility modeling.
+
+    sources:
+      - "BLS 2022 CPS data"
+      - "SBA Small Business Profile 2022"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  # ============================================================
+  # GOVERNMENT SPENDING FLOW ALLOCATION
+  # ============================================================
+
+  govt_direct_payroll_share:
+    type: Float64
+    default: 0.25
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.25
+    value_note: >
+      25% of government spending goes to direct payroll (government establishments).
+      Real-world: federal employee payroll is ~15-20% of discretionary spending.
+
+    description: >
+      Fraction of government spending allocated to direct payroll (government employees).
+
+    impact: >
+      If too high: government spending over-weights payroll vs contracts/grants.
+      If too low: underweights public sector employment channel.
+
+    sources:
+      - "CBO Federal Budget Data FY2024"
+      - "BEA NIPA Tables 3.9/3.10"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  govt_grants_share:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.30
+    value_note: >
+      30% of government spending goes to nonprofit grants.
+      Real-world: grants are ~60-70% of discretionary spending (federal to state/local).
+
+    description: >
+      Fraction of government spending allocated to grants (nonprofit funding).
+
+    impact: >
+      If too low: underweights nonprofit sector funding.
+      If too high: may over-weight nonprofit channel.
+
+    sources:
+      - "CBO Federal Budget Data FY2024"
+      - "Tax Policy Center: Federal Grants to State/Local Governments"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  govt_contracts_share:
+    type: Float64
+    default: 0.35
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.35
+    value_note: >
+      35% of government spending goes to contractor firms.
+      Real-world: contracts are ~50%+ of discretionary (heavily defense).
+
+    description: >
+      Fraction of government spending allocated to contractor firms (revenue).
+
+    impact: >
+      If too low: underweights government contractor channel.
+      If too high: over-weights defense-dependent employment.
+
+    sources:
+      - "CBO Federal Budget Data FY2024"
+      - "USAspending.gov federal contract data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  govt_transfers_share:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.10
+    value_note: >
+      10% of government spending goes to direct household transfers.
+      Transfers are modeled separately via TransferParams; this is direct spending.
+
+    description: >
+      Fraction of government spending allocated to direct household transfers.
+
+    impact: >
+      If too high: over-weights transfer channel.
+      If too low: underweights direct fiscal stimulus.
+
+    sources:
+      - "Modeled separately via TransferParams (EITC, SNAP, Medicaid)"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  # ============================================================
+  # WAGE MULTIPLIERS
+  # ============================================================
+
+  private_wage_mult:
+    type: Float64
+    default: 1.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.0
+    value_note: >
+      Baseline reference for wage comparison. Private sector = 1.0.
+
+    description: >
+      Wage multiplier relative to market baseline for private for-profit sector.
+
+    impact: >
+      Reference point; affects all other sector wage comparisons.
+
+    sources:
+      - "Reference value (baseline)"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  contractor_wage_mult:
+    type: Float64
+    default: 1.10
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.10
+    value_note: >
+      10% wage premium for government contractors. Based on clearance premiums
+      of 10-25% for specialized/cleared personnel.
+
+    description: >
+      Wage multiplier for government contractor sector relative to private baseline.
+
+    impact: >
+      If too low: underweights contractor wage premium.
+      If too high: over-weights contractor compensation.
+
+    sources:
+      - "DOD clearance salary surveys"
+      - "Industry reports on contractor compensation"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  nonprofit_wage_mult:
+    type: Float64
+    default: 0.96
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.96
+    value_note: >
+      4% below private. BLS 2022: nonprofit wages are 97.2% of for-profit.
+      After skill adjustment, 4-7% penalty. Current 0.96 reflects this.
+
+    description: >
+      Wage multiplier for nonprofit sector relative to private baseline.
+
+    impact: >
+      If too low: underweights nonprofit wages (was 0.85, too low).
+      If too high: overstates nonprofit compensation.
+
+    sources:
+      - "BLS 2022 Sector Compensation Data"
+      - "CBO Nonprofit Wage Analysis"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  government_wage_mult:
+    type: Float64
+    default: 0.90
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.90
+    value_note: >
+      10% wage penalty for government employees. CBO 2022: federal wages 8-18%
+      lower than private (especially for highly educated), but benefits offset.
+
+    description: >
+      Wage multiplier for government sector relative to private baseline.
+
+    impact: >
+      If too low: understates government wages.
+      If too high: overstates government wage penalty.
+
+    sources:
+      - "CBO 2022 Federal Compensation Comparison"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  religious_wage_mult:
+    type: Float64
+    default: 0.82
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.82
+    value_note: >
+      18% below private. Clergy mean wage $63,720 (2023), typically 10-20%
+      below comparable secular roles.
+
+    description: >
+      Wage multiplier for religious organization sector relative to private baseline.
+
+    impact: >
+      If too low: was 0.70, too low; now 0.82 (realistic).
+      If too high: overstates religious wages.
+
+    sources:
+      - "BLS Occupational Employment Statistics - Clergy"
+      - "Catholic Mutual Group Salary Survey"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  self_employed_wage_mult:
+    type: Float64
+    default: 0.85
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.85
+    value_note: >
+      15% below private. Self-employed have high variance; average is ~80-95%
+      of wage workers. IRS Schedule C average ~$13K (includes part-time).
+
+    description: >
+      Wage multiplier for self-employed sector relative to private baseline.
+
+    impact: >
+      If too low: understates self-employed income.
+      If too high: overstates gig economy earnings.
+
+    sources:
+      - "IRS Statistics of Income - Schedule C"
+      - "Census CPS self-employment data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  # ============================================================
+  # HIRING SPEED MULTIPLIERS
+  # ============================================================
+
+  private_hiring_speed:
+    type: Float64
+    default: 1.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.0
+    value_note: >
+      Baseline reference (44-68 days average time-to-fill).
+
+    description: >
+      Hiring speed multiplier for private sector (baseline = 1.0).
+
+    impact: >
+      Reference point.
+
+    sources:
+      - "SHRM 2023-2026 hiring benchmarks"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  contractor_hiring_speed:
+    type: Float64
+    default: 0.75
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.75
+    value_note: >
+      75% of private speed. Federal contractors: 6-12 months for cleared roles,
+      30-60 days for uncleared. Average ~75% of private.
+
+    description: >
+      Hiring speed multiplier for government contractor sector.
+
+    impact: >
+      If too high: underweights clearance delay effects.
+      If too low: over-weights contractor friction.
+
+    sources:
+      - "DOD security clearance processing reports"
+      - "Industry hiring surveys"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  nonprofit_hiring_speed:
+    type: Float64
+    default: 0.60
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.60
+    value_note: >
+      60% of private speed. Nonprofit turnover is 19% (vs 12% all-industry),
+      but mission screening adds friction.
+
+    description: >
+      Hiring speed multiplier for nonprofit sector.
+
+    impact: >
+      If too low: over-weights nonprofit friction.
+      If too high: underweights mission-driven hiring delays.
+
+    sources:
+      - "Nonprofit HR 2023 Survey"
+      - "Candid 2024 Workforce Survey"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  government_hiring_speed:
+    type: Float64
+    default: 0.45
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.45
+    value_note: >
+      45% of private speed. OPM reports 101.2 days average to fill (vs private 44-68).
+      Roughly 40-60% of private speed.
+
+    description: >
+      Hiring speed multiplier for government sector.
+
+    impact: >
+      If too high: underweights government hiring lag.
+      If too low: over-weights federal bureaucracy.
+
+    sources:
+      - "OPM Time to Hire Dashboard FY2023"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  religious_hiring_speed:
+    type: Float64
+    default: 0.65
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.65
+    value_note: >
+      65% of private speed. Less formal HR than government, but smaller staff
+      and mission sensitivity create some friction.
+
+    description: >
+      Hiring speed multiplier for religious organization sector.
+
+    impact: >
+      If too low: was 0.30, too slow; now 0.65 (realistic).
+      If too high: underweights religious hiring friction.
+
+    sources:
+      - "Unstuck Group religious hiring surveys"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  # ============================================================
+  # FIRING SPEED MULTIPLIERS
+  # ============================================================
+
+  private_firing_speed:
+    type: Float64
+    default: 1.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.0
+    value_note: >
+      Baseline reference (at-will employment dominates).
+
+    description: >
+      Firing speed multiplier for private sector (baseline = 1.0).
+
+    impact: >
+      Reference point.
+
+    sources:
+      - "At-will employment doctrine (49 US states)"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  contractor_firing_speed:
+    type: Float64
+    default: 1.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.0
+    value_note: >
+      Similar to private (at-will employment).
+
+    description: >
+      Firing speed multiplier for government contractor sector.
+
+    impact: >
+      If too low: underweights contractor flexibility.
+
+    sources:
+      - "Contractor employment practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  nonprofit_firing_speed:
+    type: Float64
+    default: 0.60
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.60
+    value_note: >
+      60% of private. Board processes add friction but not as rigid as government.
+
+    description: >
+      Firing speed multiplier for nonprofit sector.
+
+    impact: >
+      If too low: over-weights nonprofit firing friction.
+      If too high: underweights board process requirements.
+
+    sources:
+      - "Nonprofit HR practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  government_firing_speed:
+    type: Float64
+    default: 0.20
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.20
+    value_note: >
+      20% of private. Civil service protections make terminations extremely
+      difficult (months/years of due process).
+
+    description: >
+      Firing speed multiplier for government sector.
+
+    impact: >
+      If too high: underweights government employment rigidity.
+      If too low: over-weights government firing difficulty.
+
+    sources:
+      - "OPM Federal Employee Handbook"
+      - "CSRA adverse action procedures"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  religious_firing_speed:
+    type: Float64
+    default: 0.55
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.55
+    value_note: >
+      55% of private. Informal but mission-sensitive termination processes.
+
+    description: >
+      Firing speed multiplier for religious organization sector.
+
+    impact: >
+      If too low: over-weights religious firing friction.
+      If too high: underweights mission sensitivity.
+
+    sources:
+      - "Religious organization employment practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  # ============================================================
+  # ENTRY/EXIT RATES
+  # ============================================================
+
+  private_entry_rate:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.10
+    value_note: >
+      10% annual entry rate. Based on business formation data.
+
+    description: >
+      Annual firm entry rate for private sector (applied monthly).
+
+    impact: >
+      If too high: excessive firm entry,市场竞争激烈.
+      If too low: insufficient dynamism.
+
+    sources:
+      - "BLS Business Employment Dynamics"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  private_exit_rate:
+    type: Float64
+    default: 0.08
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.08
+    value_note: >
+      8% annual exit rate. Based on BED 1-year survival ~78-80%.
+
+    description: >
+      Annual firm exit rate for private sector (applied monthly).
+
+    impact: >
+      If too high: excessive firm destruction.
+      If too low: insufficient churn.
+
+    sources:
+      - "BLS Business Employment Dynamics"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  contractor_entry_rate:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.05
+    value_note: >
+      5% annual entry rate. Lower than private due to barriers (clearances, contracts).
+
+    description: >
+      Annual firm entry rate for contractor sector.
+
+    impact: >
+      If too high: excessive contractor entry.
+      If too low: insufficient contractor dynamism.
+
+    sources:
+      - "Estimated from industry data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  contractor_exit_rate:
+    type: Float64
+    default: 0.03
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.03
+    value_note: >
+      3% annual exit rate. Lower than private due to contract stability.
+
+    description: >
+      Annual firm exit rate for contractor sector.
+
+    impact: >
+      If too high: excessive contractor failure.
+      If too low: underweights contract churn.
+
+    sources:
+      - "Estimated from industry data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  nonprofit_entry_rate:
+    type: Float64
+    default: 0.03
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.03
+    value_note: >
+      3% annual entry rate. Lower than private due to mission/barriers.
+
+    description: >
+      Annual firm entry rate for nonprofit sector.
+
+    impact: >
+      If too high: excessive nonprofit creation.
+      If too low: insufficient nonprofit dynamism.
+
+    sources:
+      - "National Center for Charitable Statistics"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  nonprofit_exit_rate:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.02
+    value_note: >
+      2% annual exit rate. Lower than private due to mission persistence.
+
+    description: >
+      Annual firm exit rate for nonprofit sector.
+
+    impact: >
+      If too high: excessive nonprofit failure.
+      If too low: underweights nonprofit churn.
+
+    sources:
+      - "National Center for Charitable Statistics"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # ENABLE/DISABLE
+  # ============================================================
+
+  enable_sectors:
+    type: Bool
+    default: true
+    class: simulation_knob
+    units: dimensionless
+
+    value: true
+    calibration_note: >
+      Enables multi-sector dynamics. Disable for backward compatibility with
+      single-sector model.
+
+    description: >
+      Enable/disable multi-sector economy (backward compatibility).
+
+    impact: >
+      If disabled: reverts to simpler single-sector model.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # RESERVE TARGETS
+  # ============================================================
+
+  govt_reserve_target_months:
+    type: Float64
+    default: 1.0
+    class: fixed_exogenous
+    units: months
+
+    value: 1.0
+    value_note: >
+      Government establishments hold ~1 month operating cost reserve.
+
+    description: >
+      Operating reserve target for government sector (in months of costs).
+
+    impact: >
+      If too low: insufficient buffer for operations.
+      If too high: excessive idle resources.
+
+    sources:
+      - "Government accounting practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  nonprofit_reserve_target_months:
+    type: Float64
+    default: 3.0
+    class: fixed_exogenous
+    units: months
+
+    value: 3.0
+    value_note: >
+      3 months operating reserve. NORI (Nonprofit Operating Reserves Initiative)
+      recommends minimum 3 months; real-world average is 3-6 months.
+
+    description: >
+      Operating reserve target for nonprofit sector (in months of costs).
+
+    impact: >
+      If too low: was 1.5, too low; now 3.0 (realistic).
+      If too high: excessive idle resources.
+
+    sources:
+      - "Nonprofit Operating Reserves Initiative (NORI)"
+      - "Candid 2023 Nonprofit Reserve Survey"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  religious_reserve_target_months:
+    type: Float64
+    default: 2.0
+    class: fixed_exogenous
+    units: months
+
+    value: 2.0
+    value_note: >
+      2 months operating reserve. Religious orgs typically run leaner than
+      formal nonprofits.
+
+    description: >
+      Operating reserve target for religious sector (in months of costs).
+
+    impact: >
+      If too low: was 1.5, slightly low; now 2.0 (realistic).
+      If too high: excessive idle resources.
+
+    sources:
+      - "Religious organization accounting practices"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  # ============================================================
+  # HYBRID FISCAL REBALANCE
+  # ============================================================
+
+  govt_excess_stabilization_hold_share:
+    type: Float64
+    default: 0.20
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.20
+    value_note: >
+      20% hold back for stabilization. 0.0 = fully reallocate; 1.0 = austerity.
+
+    description: >
+      Fraction of unused direct-payroll/grants budgets held back for stabilization.
+
+    impact: >
+      If too high: excessive austerity during downturns.
+      If too low: insufficient counter-cyclical buffer.
+
+    sources:
+      - "Fiscal policy modeling"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-02-24"
+    verdict: "🟢"
+
+  govt_cash_cap_months:
+    type: Float64
+    default: 3.0
+    class: simulation_knob
+    units: months
+
+    value: 3.0
+    calibration_note: >
+      Legacy cap knob retained for compatibility with old configs.
+
+    description: >
+      Legacy cash cap (deprecated, retained for compatibility).
+
+    impact: >
+      Legacy parameter, informational only.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  # ============================================================
+  # GOVERNMENT CONTRACT PARAMS
+  # ============================================================
+
+  contract_smoothing_weight:
+    type: Float64
+    default: 0.85
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.85
+    calibration_note: >
+      Weight on previous revenue in smoothing. 1-this for new target.
+      Higher = smoother contract revenue; lower = more responsive.
+
+    description: >
+      Controls smoothing of government contract revenue over time.
+
+    impact: >
+      If too high: contracts too stable, unresponsive to policy changes.
+      If too low: contracts too volatile.
+
+    sources: []
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  contract_revenue_cap:
+    type: Float64
+    default: 1.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.5
+    value_note: >
+      Max contract revenue as 1.5x average private firm revenue.
+
+    description: >
+      Maximum government contract revenue as multiple of avg private firm revenue.
+
+    impact: >
+      If too high: excessive contract values.
+      If too low: underweights government contracting.
+
+    sources:
+      - "Federal procurement data"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  contract_stimulus_cap:
+    type: Float64
+    default: 1.3
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.3
+    value_note: >
+      Max contract multiplier during high unemployment (1.3x normal).
+
+    description: >
+      Maximum contract multiplier during stimulus periods.
+
+    impact: >
+      If too high: excessive stimulus through contracts.
+      If too low: insufficient counter-cyclical contracting.
+
+    sources:
+      - "stimulus policy modeling"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  contract_stimulus_threshold:
+    type: Float64
+    default: 0.06
+    class: fixed_exogenous
+    units: unemployment_rate
+
+    value: 0.06
+    value_note: >
+      Unemployment above 6% triggers stimulus contracting.
+
+    description: >
+      Unemployment threshold for activating contract stimulus.
+
+    impact: >
+      If too low: premature stimulus activation.
+      If too high: late stimulus response.
+
+    sources:
+      - "Historical unemployment thresholds"
+
+    linked_rules: []
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
