@@ -1,0 +1,64 @@
+# Dimension Expansion Proposal (DEP) Schema
+# ==========================================
+# Each dimension in registry.yaml follows this structure.
+
+# --- EXAMPLE ---
+# - id: dim.geographic.states
+#   status: proposed
+#   priority_score: 8.7
+#   proposed_date: "2026-02-26"
+#   approved_date: null
+#   implemented_date: null
+#   validated_date: null
+#
+#   # === Impact Assessment ===
+#   gdp_share: 1.0           # What fraction of GDP does this touch? (0-1)
+#   distributional_impact: high  # low | medium | high | critical
+#   policy_relevance: critical   # low | medium | high | critical (for MFA)
+#   data_availability: excellent # poor | fair | good | excellent
+#   implementation_complexity: moderate  # low | moderate | high | very_high
+#
+#   # === Description ===
+#   name: "Geographic States / Regions"
+#   summary: >
+#     One-paragraph description of what this dimension adds.
+#   rationale: >
+#     Why this matters for the simulation and for MFA policy analysis.
+#   real_world_grounding: >
+#     What data sources exist to calibrate this dimension.
+#
+#   # === Scope Estimate ===
+#   new_entities_estimated: 1      # new entity types (not instances)
+#   new_entity_instances: 50       # e.g., 50 states
+#   new_parameters_estimated: 120
+#   new_rules_estimated: 8
+#   new_flows_estimated: 6
+#   new_invariants_estimated: 3
+#
+#   # === Impact on Existing Model ===
+#   entities_modified:
+#     - entity_id: entity.household.worker_household
+#       change: "Add state_id field"
+#     - entity_id: entity.firm.private_establishment
+#       change: "Add state_id, hiring pool scoped to state"
+#   rules_modified:
+#     - rule_id: rule.backbone.wage_labor_phase
+#       change: "Check state min_wage instead of federal only"
+#   params_modified:
+#     - param: wage_params.min_wage
+#       change: "Becomes federal floor; state min_wage can be higher"
+#
+#   # === Validation Criteria ===
+#   validation_criteria:
+#     - "State unemployment rates vary realistically (spread 2-8%)"
+#     - "State per-capita income correlates with real data (r > 0.7)"
+#
+#   # === Dependencies ===
+#   depends_on: []           # other dimension IDs that must be implemented first
+#   enables: []              # dimensions that become easier/possible after this
+#   interacts_with: []       # dimensions that have cross-effects with this
+#
+#   # === Implementation Notes ===
+#   estimated_effort: "3-5 Builder iterations"
+#   implementation_notes: null
+#   builder_log: []          # list of {date, iteration, summary} entries

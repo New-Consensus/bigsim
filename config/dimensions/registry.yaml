@@ -1,0 +1,30 @@
+# Dimension Expansion Registry
+# =============================
+# Tracks all proposed, in-progress, and completed dimensions of realism.
+# The Cartographer (outer loop) proposes new entries; humans approve them;
+# the Builder (inner loop) implements them.
+#
+# Status values: proposed | approved | in_progress | implemented | validated | rejected
+# Priority: 1-10 (10 = highest impact/feasibility/relevance)
+#
+# Created: 2026-02-26
+# Last Cartographer run: null
+
+meta:
+  last_cartographer_run: null
+  last_builder_run: null
+  total_dimensions_proposed: 0
+  total_dimensions_implemented: 0
+  model_snapshot_at_last_run:
+    parameters: 376
+    structs: 25
+    rules: 49
+    flows: 37
+    invariants: 21
+    entities: 12
+
+# ─────────────────────────────────────────────────────────
+# Dimensions are populated by the Cartographer outer loop.
+# Each entry follows the Dimension Expansion Proposal (DEP) schema.
+# ─────────────────────────────────────────────────────────
+dimensions: []
