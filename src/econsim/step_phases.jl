@@ -3592,7 +3592,8 @@ update_banking_aggregates!(economy.banking_sector)
 # - CommercialBank dividends (Phase 16)
 # Previously in Phase 9, this missed 90%+ of investment income due to ordering.
 ==========================================================================#
-investment_tax_rate = govt.investment_tax_rate
+# Time-varying investment tax: use historical capital gains schedule
+investment_tax_rate = get_investment_tax_rate(economy.step)
 investment_tax = 0.0
 for h in households
     if h.investment_income > 0

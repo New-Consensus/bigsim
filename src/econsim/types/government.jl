@@ -35,7 +35,7 @@ The government acts as an automatic stabilizer:
     debt::Float64 = 0.0
     income_tax_rate::Float64 = 0.22        # 22% effective rate (federal income 12% + FICA 7.65% + state ~3%)
     corporate_tax_rate::Float64 = 0.12     # 12% corporate profits tax (effective rate after deductions)
-    investment_tax_rate::Float64 = 0.10    # 10% tax on dividends/capital gains (effective rate after exemptions/deferrals)
+    investment_tax_rate::Float64 = 0.10    # Fallback rate; overridden by get_investment_tax_rate() schedule during sim
     base_spending::Float64 = 0.17          # 17% of potential GDP as baseline spending (with counter-cyclical adj reaches ~20-22%)
     target_unemployment::Float64 = 0.05    # 5% natural unemployment rate
     spending_response::Float64 = 9.0       # +9% spending per 1pp above target (counter-cyclical stabilizer)
@@ -90,4 +90,57 @@ The government acts as an automatic stabilizer:
     # Tracks cumulative stimulus spending to enforce COVID-level cap
     cumulative_stimulus_spent::Float64 = 0.0      # Total stimulus spent in current disruption period
     max_annual_stimulus_gdp_share::Float64 = 0.10 # Max stimulus as fraction of annual GDP (default: 10%)
+end
+
+# ============================================================
+# Time-Varying Investment Tax Rate
+# ============================================================
+
+# Historical US capital gains tax schedule (statutory top rates).
+# Step-function interpolation: rate jumps on effective date.
+#
+# Sources:
+#   - Tax Reform Act of 1986: raised capital gains to 28% (effective 1987)
+#   - Taxpayer Relief Act of 1997: reduced to 20%
+#   - Jobs & Growth Tax Relief Act of 2003: reduced to 15%
+#   - ACA + ATRA of 2012/2013: raised to 20% + 3.8% NIIT = 23.8%
+#
+# The simulation starts in 1986 (step=1 = January 1986).
+# sim_year = 1986 + (step - 1) ÷ 12
+#
+# These are STATUTORY rates. Real effective rates are lower (~60-70% of statutory)
+# due to deferral, step-up basis at death, preferential rates on qualified dividends,
+# and capital loss deductions. The model applies these statutory rates to
+# investment_income which already reflects realized income only.
+const INVESTMENT_TAX_SCHEDULE = [
+    # (year, rate) — rate applies from this year until the next entry
+    (1986, 0.20),   # Pre-TRA86: statutory 20% (effective 1978-1986)
+    (1987, 0.28),   # Tax Reform Act of 1986: raised to 28%
+    (1997, 0.20),   # Taxpayer Relief Act of 1997: reduced to 20%
+    (2003, 0.15),   # Jobs & Growth Tax Relief Act of 2003: reduced to 15%
+    (2013, 0.238),  # ACA NIIT + ATRA: 20% + 3.8% = 23.8% (top rate)
+]
+
+"""
+    get_investment_tax_rate(sim_step::Int) -> Float64
+
+Return the statutory capital gains / investment income tax rate for the given
+simulation step. The simulation starts in 1986 (step 1 = January 1986).
+
+Uses a step-function schedule based on historical US tax legislation.
+Falls back to the last known rate for steps beyond the schedule.
+"""
+function get_investment_tax_rate(sim_step::Int)
+    sim_year = 1986 + (sim_step - 1) ÷ 12
+
+    # Walk schedule in reverse to find the applicable rate
+    rate = INVESTMENT_TAX_SCHEDULE[1][2]  # fallback to earliest
+    for (year, r) in INVESTMENT_TAX_SCHEDULE
+        if sim_year >= year
+            rate = r
+        else
+            break
+        end
+    end
+    return rate
 end
