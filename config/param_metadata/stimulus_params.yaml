@@ -1,0 +1,949 @@
+# StimulusParams — Parameter Metadata
+# ====================================
+# Full metadata for fiscal stimulus parameters.
+# Follows the Parameter Metadata System Spec.
+
+struct: StimulusParams
+source_file: src/econsim/types/fiscal_stimulus.jl
+runtime_key: stimulus_params
+description: >
+  Parameters controlling automatic fiscal stabilizers (unemployment
+  insurance) and discretionary fiscal stimulus programs. These
+  represent the government's ability to respond to recessions.
+
+parameters:
+
+  ui_weeks:
+    type: Int
+    default: 26
+    class: fixed_exogenous
+    units: weeks
+
+    value: 26
+    value_note: >
+      Standard 26 weeks of UI benefits. This is the federal baseline
+      — some states provide more. During crises, extensions can add
+      more weeks (13-20 extra in 2009).
+
+    description: >
+      Maximum weeks of unemployment insurance benefits.
+
+    impact: >
+      If too short: inadequate safety net, faster poverty.
+      If too long: disincentivizes job search.
+
+    sources:
+      - "DOL. Unemployment Insurance Weekly Claims."
+      - "CBO. UI benefit duration analysis."
+
+    linked_rules:
+      - rule.fiscal.ui_benefits
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.ui
+
+    last_audited: null
+    verdict: null
+
+  ui_replacement_rate:
+    type: Float64
+    default: 0.50
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.50
+    value_note: >
+      50% wage replacement. Research shows typical UI replaces
+      40-50% of prior wages. The 50% rate balances incentive
+      compatibility with adequate support.
+
+    description: >
+      Unemployment insurance benefit as fraction of prior wage.
+
+    impact: >
+      If too high: reduces job search effort.
+      If too low: insufficient income support.
+
+    sources:
+      - "DOL. UI Replacement Rates."
+      - "CEA. Unemployment Insurance analysis."
+
+    linked_rules:
+      - rule.fiscal.ui_benefits
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.ui
+
+    last_audited: null
+    verdict: null
+
+  ui_payroll_tax_rate:
+    type: Float64
+    default: 0.006
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.006
+    value_note: >
+      0.6% FUTA (Federal Unemployment Tax Act) rate. This is the
+      standard federal UI tax. State taxes add another ~1-2%.
+      Total UI tax burden is ~2% of wages.
+
+    description: >
+      Federal unemployment insurance payroll tax rate.
+
+    impact: >
+      If too high: excessive labor cost.
+      If too low: insufficient UI funding.
+
+    sources:
+      - "IRS. FUTA tax rates."
+
+    linked_rules:
+      - rule.fiscal.ui_tax
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.ui_tax
+
+    last_audited: null
+    verdict: null
+
+  ui_max_weekly_benefit:
+    type: Float64
+    default: 500.0
+    class: fixed_exogenous
+    units: sim_dollar_per_week
+
+    value: 500.0
+    value_note: >
+      $500/week cap. State averages are ~$450/week; maxes vary
+      from ~$300 (low states) to ~$900 (high states). Using $500
+      as moderate baseline.
+
+    description: >
+      Maximum weekly UI benefit amount.
+
+    impact: >
+      If too high: high earners get generous benefits.
+      If too low: insufficient support even at low wages.
+
+    sources:
+      - "DOL. Average Weekly Benefit Amounts."
+
+    linked_rules:
+      - rule.fiscal.ui_benefits
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.ui
+
+    last_audited: null
+    verdict: null
+
+  ui_enabled:
+    type: Bool
+    default: true
+    class: simulation_knob
+    units: boolean
+
+    value: true
+    calibration_note: >
+      Default enabled = automatic stabilizers on. Disable for
+      counterfactual "no safety net" scenarios.
+
+    description: >
+      Toggle for unemployment insurance system.
+
+    impact: >
+      If disabled: no automatic stabilization, deeper recessions.
+      If enabled: automatic cushion against unemployment.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.ui_benefits
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.ui
+
+    last_audited: null
+    verdict: null
+
+  progressive_tax_enabled:
+    type: Bool
+    default: false
+    class: simulation_knob
+    units: boolean
+
+    value: false
+    calibration_note: >
+      Disabled by default. The model uses flat income tax. Enable
+      for progressive taxation scenarios.
+
+    description: >
+      Toggle for progressive tax bracket system.
+
+    impact: >
+      If enabled: more redistributive, affects inequality dynamics.
+      If disabled: flat tax, simpler.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.income_tax
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.income_tax
+
+    last_audited: null
+    verdict: null
+
+  tax_brackets:
+    type: Vector{Float64}
+    default: [2500.0, 8333.0, 16667.0]
+    class: time_varying_exogenous
+    units: sim_dollar_per_month
+
+    interpolation: step
+    schedule:
+      "1986-01": [625.0, 2083.0, 4167.0]    # ~$7.5K, $25K, $50K annual
+      "1993-01": [1041.0, 3472.0, 6944.0]  # ~$12.5K, $41.7K, $83.3K
+      "2001-01": [1166.0, 3888.0, 7778.0]  # ~$14K, $46.7K, $93.3K
+      "2002-01": [1333.0, 4444.0, 8889.0]  # ~$16K, $53.3K, $106.7K
+      "2003-01": [1383.0, 4611.0, 9222.0]  # ~$16.6K, $55.3K, $110.7K
+      "2018-01": [1525.0, 5083.0, 10167.0] # ~$18.3K, $61K, $122K
+
+    schedule_note: >
+      Tax brackets have changed multiple times. The schedule captures
+      major legislation: 1993 Omnibus Budget Reconciliation Act,
+      2001/2003 Bush tax cuts, 2017 TCJA (which shifted brackets).
+      Step interpolation is correct — brackets change on specific
+      effective dates.
+
+    description: >
+      Income thresholds for progressive tax brackets.
+
+    impact: >
+      See progressive_tax_enabled.
+
+    sources:
+      - "IRS. Tax Bracket History."
+      - "Tax Policy Center. Historical Brackets."
+
+    linked_rules:
+      - rule.fiscal.income_tax
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.income_tax
+
+    last_audited: null
+    verdict: null
+
+  tax_rates:
+    type: Vector{Float64}
+    default: [0.10, 0.22, 0.32, 0.37]
+    class: time_varying_exogenous
+    units: fraction
+
+    interpolation: step
+    schedule:
+      "1986-01": [0.11, 0.12, 0.22, 0.28]  # 1986 brackets (11%, 12%, 22%, 28%)
+      "1993-01": [0.15, 0.28, 0.31, 0.36]  # 1993 (added 36% bracket)
+      "2001-01": [0.10, 0.27, 0.30, 0.35]  # 2001 (10% bracket created)
+      "2003-01": [0.10, 0.25, 0.28, 0.35]  # 2003 (lowered rates)
+      "2018-01": [0.10, 0.22, 0.24, 0.37]  # 2018 TCJA (simpler, lower rates except top)
+
+    schedule_note: >
+      Marginal tax rates by bracket. The schedule reflects major
+      tax legislation. Note: the 2018 TCJA was sunsetted in 2025
+      (not modeled here).
+
+    description: >
+      Marginal tax rates for each bracket.
+
+    impact: >
+      See progressive_tax_enabled.
+
+    sources:
+      - "IRS. Tax Rate Schedules (historical)."
+      - "Congressional Research Service. Federal Income Tax Brackets."
+
+    linked_rules:
+      - rule.fiscal.income_tax
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.income_tax
+
+    last_audited: null
+    verdict: null
+
+  stimulus_unemployment_trigger:
+    type: Float64
+    default: 0.08
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.08
+    value_note: >
+      8% unemployment triggers discretionary stimulus. This is
+      significantly above the 6.5% rate-cut trigger — fiscal
+      stimulus is more "emergency" than monetary.
+
+    description: >
+      Unemployment rate for activating discretionary stimulus.
+
+    impact: >
+      If too high: stimulus activates too late.
+      If too low: premature fiscal activation.
+
+    sources:
+      - "CBO. Discretionary spending triggers."
+      - "Congressional Budget Office. Stimulus analysis."
+
+    linked_rules:
+      - rule.fiscal.stimulus_activation
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.stimulus
+
+    last_audited: null
+    verdict: null
+
+  stimulus_gdp_decline_trigger:
+    type: Float64
+    default: -0.02
+    class: fixed_exogenous
+    units: fraction
+
+    value: -0.02
+    value_note: >
+      -2% quarterly GDP decline triggers stimulus. Equivalent to
+      -8% annual rate — significant contraction.
+
+    description: >
+      GDP decline threshold for activating stimulus.
+
+    impact: >
+      If too severe: stimulus too slow.
+      If too mild: unnecessary stimulus activation.
+
+    sources:
+      - "BEA. GDP and GNI data."
+
+    linked_rules:
+      - rule.fiscal.stimulus_activation
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  stimulus_cooldown_months:
+    type: Int
+    default: 24
+    class: fixed_exogenous
+    units: months
+
+    value: 24
+    value_note: >
+      24-month cooldown prevents rapid on/off switching. ARRA
+      lasted ~24 months; typical stimulus packages have duration.
+      2-year cooldown prevents gaming the system.
+
+    description: >
+      Months between stimulus program activations.
+
+    impact: >
+      If too short: stimulus oscillates on/off.
+      If too long: delayed response to new crises.
+
+    sources:
+      - "CBO. ARRA timeline."
+
+    linked_rules:
+      - rule.fiscal.stimulus_activation
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  stimulus_gdp_share:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.05
+    value_note: >
+      5% of annual GDP = ~$1T at 2024 scale. ARRA was ~$831B
+      (~3.3% of GDP). 5% represents a large but realistic
+      crisis response.
+
+    description: >
+      Total discretionary stimulus as fraction of annual GDP.
+
+    impact: >
+      If too high: excessive fiscal stimulus, debt accumulation.
+      If too low: insufficient demand support.
+
+    sources:
+      - "CBO. ARRA cost estimate."
+      - "CRP. Fiscal stimulus packages."
+
+    linked_rules:
+      - rule.fiscal.stimulus_package
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.stimulus
+
+    last_audited: null
+    verdict: null
+
+  stimulus_tax_share:
+    type: Float64
+    default: 0.33
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.33
+    value_note: >
+      33% as tax cuts. ARRA had ~29% in tax cuts. Tax cuts are
+      the least effective stimulus (MPC ~0.5).
+
+    description: >
+      Fraction of stimulus as tax cuts/rebates.
+
+    impact: >
+      If too high: less effective stimulus, more to high-income.
+      If too low: less policy variety.
+
+    sources:
+      - "Tax Policy Center. ARRA composition."
+
+    linked_rules:
+      - rule.fiscal.stimulus_tax_cuts
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.tax_cut
+
+    last_audited: null
+    verdict: null
+
+  stimulus_spending_share:
+    type: Float64
+    default: 0.40
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.40
+    value_note: >
+      40% as government spending. ARRA had ~43% in spending.
+      Direct spending has highest multiplier (~1.5-2.0).
+
+    description: >
+      Fraction of stimulus as direct government spending.
+
+    impact: >
+      If too high: more direct impact, but political constraints.
+      If too low: less effective stimulus.
+
+    sources:
+      - "CBO. ARRA outlays."
+
+    linked_rules:
+      - rule.fiscal.stimulus_spending
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_firm.contract
+      - flow.government_to_household.transfer
+
+    last_audited: null
+    verdict: null
+
+  stimulus_safety_net_share:
+    type: Float64
+    default: 0.27
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.27
+    value_note: >
+      27% as safety net transfers. ARRA had ~18% in enhanced
+      UI and SNAP, but safety net expansions are important
+      automatic stabilizers too.
+
+    description: >
+      Fraction of stimulus as safety net transfers.
+
+    impact: >
+      If too high: more to poor (high MPC), but expensive.
+      If too low: less targeted stimulus.
+
+    sources:
+      - "CBO. Transfer payments analysis."
+
+    linked_rules:
+      - rule.fiscal.stimulus_transfers
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.transfer
+
+    last_audited: null
+    verdict: null
+
+  stimulus_duration_months:
+    type: Int
+    default: 24
+    class: fixed_exogenous
+    units: months
+
+    value: 24
+    value_note: >
+      24-month stimulus duration. ARRA was signed Feb 2009,
+      spending was spread over ~2 years. Using 24 months as
+      standard program length.
+
+    description: >
+      Duration of discretionary stimulus program.
+
+    impact: >
+      If too short: insufficient sustained support.
+      If too long: delayed fiscal consolidation.
+
+    sources:
+      - "CBO. ARRA spending timeline."
+
+    linked_rules:
+      - rule.fiscal.stimulus_disbursement
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  tax_multiplier:
+    type: Float64
+    default: 0.75
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.75
+    value_note: >
+      0.75x fiscal multiplier for tax cuts. Research shows tax
+      cuts have multipliers of 0.5-1.0 depending on design.
+      The 0.75 reflects distribution to broad population.
+
+    description: >
+      GDP impact per dollar of tax cuts.
+
+    impact: >
+      If too high: overstates tax cut effectiveness.
+      If too low: understates stimulus impact.
+
+    sources:
+      - "CBO. Fiscal Multipliers."
+      - "Mertens & Ravn. Tax Policy Effects."
+
+    linked_rules:
+      - rule.fiscal.stimulus_tax_cuts
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  spending_multiplier:
+    type: Float64
+    default: 1.70
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.70
+    value_note: >
+      1.7x multiplier for government spending. Infrastructure
+      and direct spending have highest multipliers (1.5-2.0).
+      Using 1.7 as baseline.
+
+    description: >
+      GDP impact per dollar of government spending.
+
+    impact: >
+      If too high: overstates spending impact.
+      If too low: understates fiscal effectiveness.
+
+    sources:
+      - "CBO. Government Spending Multipliers."
+      - "Blanchard & Leigh. Growth Forecast Errors."
+
+    linked_rules:
+      - rule.fiscal.stimulus_spending
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  transfer_multiplier:
+    type: Float64
+    default: 1.50
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.50
+    value_note: >
+      1.5x multiplier for transfers to low-income. Transfers to
+      the poor have highest MPC (they spend most of it) — multiplier
+      1.5-1.7 is well-documented.
+
+    description: >
+      GDP impact per dollar of transfer payments.
+
+    impact: >
+      If too high: overstates impact.
+      If too low: underestimates redistribution.
+
+    sources:
+      - "CBO. Transfer Payment Multipliers."
+      - "NBER. Stimulus Effectiveness."
+
+    linked_rules:
+      - rule.fiscal.stimulus_transfers
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  enhanced_ui_enabled:
+    type: Bool
+    default: false
+    class: simulation_knob
+    units: boolean
+
+    value: false
+    calibration_note: >
+      Disabled by default. Enable for "crisis mode" scenarios
+      where UI is extended like CARES Act ($600/week bonus).
+
+    description: >
+      Toggle for enhanced unemployment insurance.
+
+    impact: >
+      If enabled: more generous UI during crises.
+      If disabled: baseline UI only.
+
+    sources:
+      - "DOL. CARES Act UI provisions."
+
+    linked_rules:
+      - rule.fiscal.enhanced_ui
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.ui
+
+    last_audited: null
+    verdict: null
+
+  ui_bonus:
+    type: Float64
+    default: 600.0
+    class: fixed_exogenous
+    units: sim_dollar_per_week
+
+    value: 600.0
+    value_note: >
+      $600/week bonus. This was the CARES Act enhancement
+      (March-July 2020). A major boost to UI.
+
+    description: >
+      Extra weekly benefit during enhanced UI.
+
+    impact: >
+      If too high: very generous, reduces job search.
+      If too low: insufficient crisis support.
+
+    sources:
+      - "DOL. CARES Act UI bonus."
+
+    linked_rules:
+      - rule.fiscal.enhanced_ui
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.ui
+
+    last_audited: null
+    verdict: null
+
+  ui_extension_weeks:
+    type: Int
+    default: 13
+    class: fixed_exogenous
+    units: weeks
+
+    value: 13
+    value_note: >
+      13 extra weeks. The CARES Act provided PUA for up to 39 weeks
+      total (26 base + 13 extension). Using 13 weeks as the
+      extension amount.
+
+    description: >
+      Additional weeks of UI during enhanced phase.
+
+    impact: >
+      If too long: extended income support, but also extended
+      duration out of workforce.
+      If too short: insufficient crisis coverage.
+
+    sources:
+      - "DOL. Pandemic Unemployment Assistance."
+
+    linked_rules:
+      - rule.fiscal.enhanced_ui
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.ui
+
+    last_audited: null
+    verdict: null
+
+  stimulus_check_amount:
+    type: Float64
+    default: 0.0
+    class: simulation_knob
+    units: sim_dollar
+
+    value: 0.0
+    calibration_note: >
+      Zero by default. Set to non-zero (e.g., $600-$1400) to
+      enable direct payment "stimulus checks."
+
+    description: >
+      Amount per adult for direct stimulus payments.
+
+    impact: >
+      If zero: no direct payments.
+      If positive: direct demand injection.
+
+    sources:
+      - "Treasury. Economic Impact Payments."
+
+    linked_rules:
+      - rule.fiscal.stimulus_checks
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.stimulus_check
+
+    last_audited: null
+    verdict: null
+
+  stimulus_income_cutoff:
+    type: Float64
+    default: 75000.0
+    class: fixed_exogenous
+    units: sim_dollar_per_year
+
+    value: 75000.0
+    value_note: >
+      $75K annual income cutoff. The 2020/2021 checks began
+      phasing out at $75K. This is the middle-class threshold.
+
+    description: >
+      Annual income at which stimulus checks begin phasing out.
+
+    impact: >
+      If too high: high-income get checks they don't need.
+      If too low: excludes many middle-class.
+
+    sources:
+      - "IRS. Economic Impact Payment eligibility."
+
+    linked_rules:
+      - rule.fiscal.stimulus_checks
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.stimulus_check
+
+    last_audited: null
+    verdict: null
+
+  stimulus_income_phaseout:
+    type: Float64
+    default: 25000.0
+    class: fixed_exogenous
+    units: sim_dollar_per_year
+
+    value: 25000.0
+    value_note: >
+      $25K phaseout range. Above $75K, checks reduced by $50
+      per $1000 income. Full phaseout at $100K (single) / $200K (joint).
+
+    description: >
+      Income range over which stimulus checks phase out.
+
+    impact: >
+      If too narrow: cliff effects, sudden cutoff.
+      If too wide: gradual phaseout.
+
+    sources:
+      - "IRS. EIP phaseout schedules."
+
+    linked_rules:
+      - rule.fiscal.stimulus_checks
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.stimulus_check
+
+    last_audited: null
+    verdict: null
+
+  ppp_enabled:
+    type: Bool
+    default: false
+    class: simulation_knob
+    units: boolean
+
+    value: false
+    calibration_note: >
+      Disabled by default. Enable for PPP-style firm support
+      programs.
+
+    description: >
+      Toggle for PPP-style firm grants.
+
+    impact: >
+      If enabled: firms get payroll subsidies, maintain employment.
+      If disabled: no firm-level crisis support.
+
+    sources:
+      - "SBA. Paycheck Protection Program."
+
+    linked_rules:
+      - rule.fiscal.ppp_grants
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_firm.ppp
+
+    last_audited: null
+    verdict: null
+
+  ppp_months_covered:
+    type: Int
+    default: 2
+    class: fixed_exogenous
+    units: months
+
+    value: 2
+    value_note: >
+      2 months of payroll. PPP originally covered 8 weeks (2 months),
+      then was extended.
+
+    description: >
+      Months of payroll covered by PPP grant.
+
+    impact: >
+      If too short: insufficient firm support.
+      If too long: excessive fiscal cost.
+
+    sources:
+      - "SBA. PPP loan details."
+
+    linked_rules:
+      - rule.fiscal.ppp_grants
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_firm.ppp
+
+    last_audited: null
+    verdict: null
+
+  ppp_forgiveness_rate:
+    type: Float64
+    default: 1.0
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.0
+    value_note: >
+      100% forgiveness if headcount maintained. The key PPP feature:
+      grants become loans if employees are laid off. Full forgiveness
+      requires maintaining headcount.
+
+    description: >
+      Fraction of PPP grant forgiven if conditions met.
+
+    impact: >
+      If too low: firms don't participate.
+      If too high: less incentive to maintain employment.
+
+    sources:
+      - "SBA. PPP forgiveness requirements."
+
+    linked_rules:
+      - rule.fiscal.ppp_forgiveness
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_firm.ppp
+
+    last_audited: null
+    verdict: null
+
+  ppp_eligibility_threshold:
+    type: Float64
+    default: 500.0
+    class: fixed_exogenous
+    units: employees
+
+    value: 500.0
+    value_note: >
+      500 employee threshold. PPP was for small businesses (<500
+      employees, with exceptions). This is the standard cutoff.
+
+    description: >
+      Maximum employees for PPP eligibility.
+
+    impact: >
+      If too low: excludes many small businesses.
+      If too high: large firms get subsidies.
+
+    sources:
+      - "SBA. PPP eligibility."
+
+    linked_rules:
+      - rule.fiscal.ppp_grants
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_firm.ppp
+
+    last_audited: null
+    verdict: null
+
+  ppp_headcount_tolerance:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.10
+    value_note: >
+      10% headcount tolerance. PPP forgiveness required maintaining
+      headcount within 10% of baseline. This slight tolerance
+      reflects normal turnover.
+
+    description: >
+      Headcount reduction tolerated before forgiveness reduced.
+
+    impact: >
+      If too low: strict, less forgiveness.
+      If too high: firms can cut staff and keep money.
+
+    sources:
+      - "SBA. PPP forgiveness rules."
+
+    linked_rules:
+      - rule.fiscal.ppp_forgiveness
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_firm.ppp
+
+    last_audited: null
+    verdict: null

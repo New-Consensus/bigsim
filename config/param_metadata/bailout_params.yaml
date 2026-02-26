@@ -1,0 +1,417 @@
+# BailoutParams — Parameter Metadata
+# ==================================
+# Full metadata for bank and homeowner bailout parameters.
+# Follows the Parameter Metadata System Spec.
+
+struct: BailoutParams
+source_file: src/econsim/types/federal_reserve.jl
+runtime_key: bailout_params
+description: >
+  Parameters controlling government bailouts of banks and (optionally)
+  homeowners during financial crises. These implement the "Too Big
+  To Fail" (TBTF) doctrine and the political decision of whether
+  to bail out distressed homeowners.
+
+parameters:
+
+  tier1_threshold:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.05
+    value_note: >
+      Banks with >5% market share are "Tier 1" Too Big To Fail institutions.
+      Based on US market structure: JPM, BofA, Wells Fargo, and Citi
+      each have 5%+ share. These "四大" banks are systemically important
+      and receive full government support.
+
+    description: >
+      Market share threshold for Tier 1 TBTF status. Banks above this
+      threshold receive full government backing.
+
+    impact: >
+      If too high: fewer banks get full protection, increasing risk
+      of systemic crisis if mid-sized banks fail.
+      If too low: too many banks get TBTF treatment, creating moral
+      hazard and distorting competition.
+
+    sources:
+      - "FDIC. Summary of Deposits — bank market shares."
+      - "Federal Reserve. H.8 banking assets data."
+
+    linked_rules:
+      - rule.fed.bank_bailout
+    linked_invariants:
+      - inv.fed.tbtf_tiers
+    linked_flows:
+      - flow.government_to_bank.bailout
+
+    last_audited: null
+    verdict: null
+
+  tier2_threshold:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.02
+    value_note: >
+      Banks with 2-5% market share are "Tier 2" — significant but not
+      systemically critical. Examples: US Bank, PNC, Truist. These
+      receive partial support (80% coverage) or forced merger.
+
+    description: >
+      Market share threshold for Tier 2 bailout status. Banks in this
+      range receive partial support.
+
+    impact: >
+      If too high: Tier 2 scope expands, increasing bailout costs.
+      If too low: Tier 2 becomes too small to matter.
+
+    sources:
+      - "FDIC. Summary of Deposits — bank market shares."
+
+    linked_rules:
+      - rule.fed.bank_bailout
+    linked_invariants:
+      - inv.fed.tbtf_tiers
+    linked_flows:
+      - flow.government_to_bank.bailout
+
+    last_audited: null
+    verdict: null
+
+  bailout_trigger_ratio:
+    type: Float64
+    default: 0.04
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.04
+    value_note: >
+      Bailout triggers when equity falls below 4% of assets. This is
+      the regulatory minimum — banks must maintain 4% Tier 1 capital.
+      Below this, they are "undercapitalized" and trigger regulatory
+      intervention. The 4% threshold is slightly below the 5% some
+      analyses suggest for "adequate" capitalization.
+
+    description: >
+      Capital ratio (equity/assets) below which a bank bailout is triggered.
+
+    impact: >
+      If too high: bailouts happen too easily, creating moral hazard.
+      If too low: banks may become too insolvent to rescue, causing
+      systemic cascading failures.
+
+    sources:
+      - "Basel III. Minimum capital requirements (4% Tier 1)."
+      - "FDIC. Regulatory capital thresholds."
+
+    linked_rules:
+      - rule.fed.bank_bailout
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  tier1_coverage:
+    type: Float64
+    default: 1.0
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.0
+    value_note: >
+      Tier 1 banks receive 100% recapitalization to a healthy capital
+      ratio. This is the "full bailout" — the government ensures these
+      banks can continue operating. Historical: TARP capital injections
+      were ~$250B to major banks, covering their full needs.
+
+    description: >
+      Fraction of bailout needs covered for Tier 1 banks.
+
+    impact: >
+      If less than 1.0: Tier 1 banks may fail despite support,
+      risking systemic crisis.
+      At 1.0: Full government backing ensures continuity.
+
+    sources:
+      - "US Treasury. TARP Capital Purchase Program data."
+      - "GAO. Troubled Asset Relief Program report."
+
+    linked_rules:
+      - rule.fed.bank_bailout
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_bank.bailout
+
+    last_audited: null
+    verdict: null
+
+  tier2_coverage:
+    type: Float64
+    default: 0.80
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.80
+    value_note: >
+      Tier 2 banks receive 80% coverage — partial recapitalization
+      plus forced merger. This reflects historical practice where
+      mid-sized banks were allowed to fail or were acquired with
+      government assistance.
+
+    description: >
+      Fraction of bailout needs covered for Tier 2 banks.
+
+    impact: >
+      If too high: excessive bailout costs for mid-sized banks.
+      If too low: Tier 2 failures may propagate to Tier 1.
+
+    sources:
+      - "FDIC. Bank failure and resolution data."
+
+    linked_rules:
+      - rule.fed.bank_bailout
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_bank.bailout
+
+    last_audited: null
+    verdict: null
+
+  tier3_coverage:
+    type: Float64
+    default: 0.0
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.0
+    value_note: >
+      Tier 3 banks (<2% market share) receive no bailout — they are
+      resolved through FDIC receivership. This is the normal process for
+      small banks. Historical: hundreds of small banks failed in 2008-2010
+      without government support.
+
+    description: >
+      Fraction of bailout needs covered for Tier 3 banks (no coverage).
+
+    impact: >
+      Always 0.0 — small banks can fail, creating natural market
+      discipline.
+
+    sources:
+      - "FDIC. Failed bank list (2008-2023)."
+
+    linked_rules:
+      - rule.fed.bank_bailout
+    linked_invariants: []
+    linked_flows:
+      - flow.fdic_to_depositor.insurance
+
+    last_audited: null
+    verdict: null
+
+  forced_merger_enabled:
+    type: Bool
+    default: true
+    class: fixed_exogenous
+    units: boolean
+
+    value: true
+    value_note: >
+      Enables forced mergers of failing banks into healthy ones.
+      This is how Bear Stearns → JPMorgan and Washington Mutual →
+      JPMorgan occurred. Without this, failing banks would liquidate.
+
+    description: >
+      Whether failing banks can be forcibly merged into healthy
+      acquirers rather than resolved.
+
+    impact: >
+      If false: failing banks must liquidate, potentially creating
+      fire sales and disrupting credit.
+      If true: orderly transfers maintain continuity.
+
+    sources:
+      - "FDIC. Bank merger and acquisition data."
+
+    linked_rules:
+      - rule.fed.forced_merger
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_bank.acquisition
+
+    last_audited: null
+    verdict: null
+
+  merger_sweetener:
+    type: Float64
+    default: 0.20
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.20
+    value_note: >
+      Government guarantees 20% of failing bank's bad assets to
+      make acquisition attractive. This "sweetener" was provided
+      in the WaMu failure (guarantee of bad assets). Without this,
+      acquirers would not take on troubled loan portfolios.
+
+    description: >
+      Government guarantee on bad assets during forced mergers,
+      expressed as fraction of cumulative bad debt.
+
+    impact: >
+      If too high: government absorbs too much loss, creating
+      excessive fiscal costs.
+      If too low: no acquirers willing to take failing banks.
+
+    sources:
+      - "FDIC. WaMu failure analysis."
+      - "GAO. Bank resolution costs."
+
+    linked_rules:
+      - rule.fed.forced_merger
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_bank.merger_sweetener
+
+    last_audited: null
+    verdict: null
+
+  homeowner_bailout_enabled:
+    type: Bool
+    default: false
+    class: simulation_knob
+    units: boolean
+
+    value: false
+    calibration_note: >
+      Disabled by default — represents the actual historical
+      policy choice. The US did not pursue widespread principal
+      reduction (HAMP was limited). Enable for counterfactual
+      scenarios exploring different policy responses.
+
+    description: >
+      Whether to enable homeowner bailouts (principal reduction
+      and payment modification). Counterfactual policy option.
+
+    impact: >
+      If enabled: reduces household debt burdens but creates
+      moral hazard and fiscal costs.
+      If disabled: homeowner losses remain, but no fiscal
+      burden or moral hazard.
+
+    sources:
+      - "Treasury. HAMP program data."
+      - "CBO. Cost estimates for principal reduction."
+
+    linked_rules:
+      - rule.fed.homeowner_bailout
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.bailout
+
+    last_audited: null
+    verdict: null
+
+  hamp_target_dti:
+    type: Float64
+    default: 0.31
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.31
+    value_note: >
+      HAMP target: reduce mortgage payment to 31% of gross income.
+      This was the specific DTI target in the actual HAMP program.
+      31% is the conventional "affordable" housing cost threshold.
+
+    description: >
+      Target debt-to-income ratio for homeowner bailout modifications.
+
+    impact: >
+      If too low: very generous terms, higher fiscal costs.
+      If too high: insufficient relief, defaults continue.
+
+    sources:
+      - "Treasury. Home Affordable Modification Program guidelines."
+
+    linked_rules:
+      - rule.fed.homeowner_bailout
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.bailout
+
+    last_audited: null
+    verdict: null
+
+  principal_reduction_ltv:
+    type: Float64
+    default: 1.0
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.0
+    value_note: >
+      Principal is reduced to bring LTV to 100% (no underwater).
+      This "浅水区" (shallow water) target was the HAMP goal:
+      reducing principal to eliminate negative equity. In practice,
+      HAMP achieved very little principal reduction.
+
+    description: >
+      Target loan-to-value ratio after principal reduction.
+
+    impact: >
+      If below 1.0: more generous, reduces underwater mortgages
+      but increases costs.
+      If 1.0: only eliminates negative equity, no equity relief.
+
+    sources:
+      - "Treasury. HAMP principal reduction analysis."
+
+    linked_rules:
+      - rule.fed.homeowner_bailout
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.bailout
+
+    last_audited: null
+    verdict: null
+
+  homeowner_bailout_income_cap:
+    type: Float64
+    default: 75000.0
+    class: fixed_exogenous
+    units: sim_dollar
+
+    value: 75000.0
+    value_note: >
+      Income cap of $75K annual (~$6,250/mo) for homeowner bailout
+      eligibility. This targets assistance to middle-income households
+      while excluding higher-income homeowners who can absorb losses.
+
+    description: >
+      Maximum annual income for homeowner bailout eligibility.
+
+    impact: >
+      If too high: bailouts go to relatively affluent households.
+      If too low: excludes many struggling middle-class homeowners.
+
+    sources:
+      - "CBO. HAMP eligibility analysis."
+      - "Treasury. Program demographics."
+
+    linked_rules:
+      - rule.fed.homeowner_bailout
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.bailout
+
+    last_audited: null
+    verdict: null

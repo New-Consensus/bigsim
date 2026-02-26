@@ -1,0 +1,165 @@
+# ForeclosureParams — Parameter Metadata
+# ========================================
+# Full metadata for foreclosure cascade dynamics.
+# Follows the Parameter Metadata System Spec.
+
+struct: ForeclosureParams
+source_file: src/econsim/types/federal_reserve.jl
+runtime_key: foreclosure_params
+description: >
+  Parameters controlling foreclosure cascade dynamics and fire sale
+  price impacts. When homeowners default, their homes go into REO
+  (Real Estate Owned) and are sold at discounts, potentially
+  triggering further defaults in a downward spiral.
+
+parameters:
+
+  fire_sale_price_impact:
+    type: Float64
+    default: 0.001
+    class: fixed_exogenous
+    units: fraction_per_foreclosure
+
+    value: 0.001
+    value_note: >
+      Each foreclosure drops home prices by 0.1%. Based on research showing
+      that distressed sales in a neighborhood can reduce nearby home values
+      by 1-5% depending on concentration. Using 0.1% per foreclosure is a
+      conservative estimate that prevents runaway cascades while still
+      creating meaningful feedback effects.
+
+    description: >
+      Price impact of each individual foreclosure on the housing price index.
+      Foreclosures create "fire sales" that depress neighborhood prices,
+      which can push other underwater homeowners into default.
+
+    impact: >
+      If too high: small numbers of foreclosures trigger massive price
+      declines, creating unrealistic housing crashes from modest defaults.
+      If too low: foreclosure cascades are too weak to propagate,
+      underselling the severity of housing crises.
+
+    sources:
+      - "Campbell, J. & Shiller, R. (2004). 'Mortgage-Lending Cycles.' Yale working paper."
+      - "Gerardi, K. et al. (2017). 'Foreclosure Dynamics.' NBER Working Paper."
+
+    linked_rules:
+      - rule.housing.foreclosure_cascade
+    linked_invariants:
+      - inv.housing.price_index_positive
+    linked_flows:
+      - flow.bank_to_household.foreclosure
+
+    last_audited: null
+    verdict: null
+
+  max_monthly_price_impact:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.02
+    value_note: >
+      Maximum 2% monthly price impact from fire sales. This caps the
+      cumulative effect in months with many simultaneous foreclosures.
+      Historical data suggests distressed sales can depress prices
+      10-20% in severely affected neighborhoods, but at the national
+      level, monthly changes rarely exceed a few percent.
+
+    description: >
+      Caps the total monthly price impact from fire sales, preventing
+      unrealistic single-month price drops during extreme events.
+
+    impact: >
+      If too high: allows unrealistic single-month crashes during
+      crisis scenarios.
+      If too low: prevents meaningful price discovery during
+      severe housing stress.
+
+    sources:
+      - "Case-Shiller National Home Price Index — historical monthly changes"
+
+    linked_rules:
+      - rule.housing.foreclosure_cascade
+    linked_invariants:
+      - inv.housing.price_bounded
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  reo_liquidation_rate:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.10
+    value_note: >
+      Banks sell 10% of their REO inventory each month. This reflects
+      typical disposition timelines — REO properties often sit on bank
+      balance sheets for 6-12 months before being sold. 10%/month means
+      an average 10-month disposition window, consistent with industry data.
+
+    description: >
+      Rate at which banks liquidate their REO (Real Estate Owned) inventory.
+      Higher rates clear inventory faster but at greater discounts.
+
+    impact: >
+      If too high: REO clears quickly, but at deeper discounts,
+      increasing bank losses and potentially triggering more defaults.
+      If too low: REO accumulates on bank balance sheets, tying up
+      capital and restricting new lending.
+
+    sources:
+      - "Attom Data Solutions. REO Inventory Reports (2015-2023)."
+      - "CoreLogic. REO disposition timelines."
+
+    linked_rules:
+      - rule.housing.reo_liquidation
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_market.reo_sale
+
+    last_audited: null
+    verdict: null
+
+  reo_discount:
+    type: Float64
+    default: 0.35
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.35
+    value_note: >
+      REO properties sell at 35% discount to market value. This reflects
+      the typical "distressed discount" for bank-owned properties.
+      Research shows REO sells at 20-40% below comparable sales, with
+      the discount varying by market conditions. 35% is a conservative
+      mid-range estimate.
+
+    description: >
+      Discount at which REO properties are sold relative to market value.
+      Foreclosed homes typically sell at significant discounts due to
+      condition, vacancy, and buyer leverage.
+
+    impact: >
+      If too high: banks take massive losses on foreclosed properties,
+      potentially triggering insolvency cascades.
+      If too low: understates the true cost of foreclosing and
+      underestimates wealth destruction during housing crises.
+
+    sources:
+      - "CoreLogic. REO and Distressed Sales Reports."
+      - "Zillow Research. REO discount analysis (2012-2023)."
+
+    linked_rules:
+      - rule.housing.reo_liquidation
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_market.reo_sale
+      - flow.bank_to_household.foreclosure
+
+    last_audited: null
+    verdict: null

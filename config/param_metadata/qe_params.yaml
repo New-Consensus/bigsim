@@ -1,0 +1,289 @@
+# QEParams — Parameter Metadata
+# ===============================
+# Full metadata for Quantitative Easing parameters.
+# Follows the Parameter Metadata System Spec.
+
+struct: QEParams
+source_file: src/econsim/types/federal_reserve.jl
+runtime_key: qe_params
+description: >
+  Parameters controlling the Federal Reserve's Quantitative Easing (QE)
+  program — large-scale asset purchases designed to lower long-term
+  interest rates and provide monetary stimulus when conventional
+  rate policy reaches the zero lower bound.
+
+parameters:
+
+  trigger_rate:
+    type: Float64
+    default: 0.0025
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.0025
+    value_note: >
+      QE begins when the Fed funds rate falls to 0.25% (25bp). This is
+      the conventional "zero lower bound" threshold — when rates are
+      near zero, the Fed can no longer cut rates to stimulate the
+      economy and must resort to "unconventional" monetary policy.
+
+    description: >
+      Fed funds rate threshold below which QE may be activated.
+      When conventional rate cuts are exhausted, QE provides
+      additional monetary stimulus.
+
+    impact: >
+      If too high: QE starts too early, potentially creating
+      asset bubbles or exhausting the Fed's ammunition.
+      If too low: QE starts too late, allowing recessions to
+      deepen unnecessarily.
+
+    sources:
+      - "Federal Reserve. QE programs (2008-2014) — triggers and thresholds."
+      - "Federal Reserve Bank of New York. Market operations timeline."
+
+    linked_rules:
+      - rule.fed.qe_activation
+    linked_invariants: []
+    linked_flows:
+      - flow.fed_to_bank.asset_purchase
+
+    last_audited: null
+    verdict: null
+
+  trigger_unemployment:
+    type: Float64
+    default: 0.08
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.08
+    value_note: >
+      QE is triggered when unemployment exceeds 8%. This is significantly
+      above the 6.5% rate-cut trigger, reflecting that QE is an emergency
+      tool activated only when the economy is in severe distress.
+      Historical: QE1 began in Nov 2008 when unemployment was ~6.8% and
+      rising; QE2 in 2010 at ~9.5%; QE3 in 2012 at ~8.2%.
+
+    description: >
+      Unemployment rate threshold for QE activation. Combined with the
+      rate trigger, this ensures QE only activates during genuine crises.
+
+    impact: >
+      If too high: QE may not activate even during genuine crises,
+      limiting the Fed's ability to respond.
+      If too low: QE activates too easily, blurring the line between
+      conventional and unconventional policy.
+
+    sources:
+      - "FRED series UNRATE — unemployment rate during QE programs."
+      - "Federal Reserve. Historical monetary policy decisions."
+
+    linked_rules:
+      - rule.fed.qe_activation
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  monthly_purchases:
+    type: Float64
+    default: 17638.0
+    class: simulation_knob
+    units: sim_dollar
+
+    value: 17638.0
+    calibration_note: >
+      Scaled from $85B/month QE at 207.5× simulation scale.
+      Historical QE pace: QE1 ~$75B/month, QE2 ~$70B/month,
+      QE3/4 ~$85B/month. The $85B figure represents the mature
+      pace of Fed purchases during the 2010s.
+
+    description: >
+      Monthly pace of asset purchases during QE. This is the "run rate"
+      of money creation through Fed asset purchases.
+
+    impact: >
+      If too high: excessive monetary stimulus, risk of inflation
+      or asset bubbles.
+      If too low: insufficient stimulus, prolonged stagnation.
+
+    sources:
+      - "Federal Reserve System Open Market Account. Historical purchases."
+
+    linked_rules:
+      - rule.fed.qe_purchases
+    linked_invariants: []
+    linked_flows:
+      - flow.fed_to_bank.asset_purchase
+
+    last_audited: null
+    verdict: null
+
+  max_balance_sheet:
+    type: Float64
+    default: 1867500.0
+    class: fixed_exogenous
+    units: sim_dollar
+
+    value: 1867500.0
+    value_note: >
+      Scaled from $9T max balance sheet at 207.5× scale.
+      The Fed's balance sheet peaked at ~$9T in 2022 after the
+      COVID-era QE. This represents the practical upper bound on
+      Fed asset holdings in the modern era.
+
+    description: >
+      Maximum size of the Fed's balance sheet. When reached, QE
+      automatically stops regardless of economic conditions.
+
+    impact: >
+      If too high: Fed may continue purchases indefinitely,
+      creating potential inflation risks.
+      If too low: premature QE termination limits effectiveness.
+
+    sources:
+      - "Federal Reserve. H.4.1 weekly balance sheet data."
+
+    linked_rules:
+      - rule.fed.qe_purchases
+    linked_invariants:
+      - inv.fed.balance_sheet_ceiling
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  mbs_share:
+    type: Float64
+    default: 0.60
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.60
+    value_note: >
+      60% of QE purchases are mortgage-backed securities. This reflects
+      the Fed's actual allocation: QE1 was ~50/50 Treasuries/MBS, but
+      later programs shifted toward MBS to directly support housing.
+      QE3 was 100% MBS at $40B/month.
+
+    description: >
+      Share of QE purchases allocated to MBS vs Treasuries.
+      Higher MBS share directly supports mortgage markets and housing.
+
+    impact: >
+      If too high: reduces Treasury market support, may limit
+      effectiveness of rate policy transmission.
+      If too low: less direct support for housing and mortgage markets.
+
+    sources:
+      - "Federal Reserve. Agency MBS purchase programs."
+      - "Federal Reserve Bank of New York. SOMA portfolio composition."
+
+    linked_rules:
+      - rule.fed.qe_purchases
+    linked_invariants: []
+    linked_flows:
+      - flow.fed_to_bank.asset_purchase
+
+    last_audited: null
+    verdict: null
+
+  treasury_share:
+    type: Float64
+    default: 0.40
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.40
+    value_note: >
+      40% of QE purchases are Treasuries. Complements MBS purchases
+      to provide broad-based monetary stimulus across credit markets.
+
+    description: >
+      Share of QE purchases allocated to Treasuries.
+
+    impact: >
+      See mbs_share — this is the complementary allocation.
+
+    sources:
+      - "Federal Reserve. Treasury purchase programs."
+
+    linked_rules:
+      - rule.fed.qe_purchases
+    linked_invariants: []
+    linked_flows:
+      - flow.fed_to_treasury.asset_purchase
+
+    last_audited: null
+    verdict: null
+
+  taper_unemployment:
+    type: Float64
+    default: 0.065
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.065
+    value_note: >
+      Begin tapering QE when unemployment falls below 6.5%. This
+      represents "接近充分就业" (near full employment) — when the
+      labor market has recovered sufficiently, stimulus should be
+      withdrawn. The 6.5% threshold matches the pre-pandemic Fed
+      guidance on rate normalization.
+
+    description: >
+      Unemployment threshold for beginning QE taper. As the economy
+      recovers, QE is gradually withdrawn.
+
+    impact: >
+      If too high: tapering begins too early, potentially choking
+      off recovery.
+      If too low: tapering delayed too long, leading to
+      overshoot and inflation.
+
+    sources:
+      - "Federal Reserve. Forward guidance and normalization timelines."
+
+    linked_rules:
+      - rule.fed.qe_taper
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  taper_rate:
+    type: Float64
+    default: 0.10
+    class: simulation_knob
+    units: fraction_per_month
+
+    value: 0.10
+    calibration_note: >
+      10% reduction per month — QE is tapered gradually over ~5 months.
+      Historical taper in 2013-2014 took ~12 months (taper talk shock).
+      The 10%/month rate provides a smooth exit without the "taper
+      tantrum" volatility seen historically.
+
+    description: >
+      Monthly reduction rate in QE purchases during taper. Higher
+      values end QE faster; lower values extend the taper period.
+
+    impact: >
+      If too high: rapid exit may shock markets and end stimulus
+      before economy is ready.
+      If too low: prolonged QE may create asset bubble risks and
+      complicate eventual exit.
+
+    sources:
+      - "Federal Reserve. 2013-2014 taper experience."
+
+    linked_rules:
+      - rule.fed.qe_taper
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

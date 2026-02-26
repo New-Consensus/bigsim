@@ -1,0 +1,870 @@
+# HousingMarketParams — Parameter Metadata
+# ==========================================
+# Full metadata for housing market dynamics and bubble/crash.
+# Follows the Parameter Metadata System Spec.
+
+struct: HousingMarketParams
+source_file: src/econsim/types/housing_market.jl
+runtime_key: housing_market_params
+description: >
+  Parameters controlling housing market valuation, bubble detection,
+  crash mechanics, wealth effects, and mortgage dynamics. Housing
+  is a key channel for wealth effects and inflation in the model.
+
+parameters:
+
+  base_appreciation:
+    type: Float64
+    default: 0.045
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.045
+    value_note: >
+      4.5%/year nominal appreciation. Historical US home prices
+      have grown ~3-4%/year nominal over long periods (Case-Shiller
+      1890-2020). Using 4.5% compensates for occasional corrections
+      in our stochastic model.
+
+    description: >
+      Long-run annual home price appreciation rate.
+
+    impact: >
+      If too high: housing becomes unrealistic wealth engine.
+      If too low: housing underperforms, reduced wealth effects.
+
+    sources:
+      - "Shiller. Case-Shiller Home Price Index (long-run data)."
+      - "FRED CSUSHPISA."
+
+    linked_rules:
+      - rule.housing.price_appreciation
+    linked_invariants: []
+    linked_flows:
+      - flow.market_to_household.capital_gain
+
+    last_audited: null
+    verdict: null
+
+  appreciation_volatility:
+    type: Float64
+    default: 0.004
+    class: simulation_knob
+    units: fraction_per_month
+
+    value: 0.004
+    calibration_note: >
+      Monthly volatility of 0.4% (~4.8% annualized). Lower than
+      stocks (4% monthly) but significant. Reduced from prior 0.5%
+      for stability — housing is less volatile than stocks.
+
+    description: >
+      Monthly standard deviation of home price changes.
+
+    impact: >
+      If too high: excessive housing market noise.
+      If too low: unrealistically smooth prices.
+
+    sources: []
+
+    linked_rules:
+      - rule.housing.price_appreciation
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  homeownership_rate:
+    type: Float64
+    default: 0.65
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.65
+    value_note: >
+      65% target homeownership rate. Historical US has been 63-69%
+      depending on cycle. The 65% rate is near the long-run average.
+
+    description: >
+      Target fraction of households who own homes.
+
+    impact: >
+      If too high: excessive leverage, bubble risk.
+      If too low: limits wealth effects and housing demand.
+
+    sources:
+      - "Census Bureau. Housing Vacancies and Homeownership (HVS)."
+
+    linked_rules:
+      - rule.housing.homeownership
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.mortgage
+
+    last_audited: null
+    verdict: null
+
+  initial_ltv_mean:
+    type: Float64
+    default: 0.80
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.80
+    value_note: >
+      Mean 80% LTV for new homebuyers. This is the conventional
+      "20% down payment" standard. Allows some buyers with more equity
+      and some with less (PMI).
+
+    description: >
+      Mean loan-to-value ratio for new mortgages.
+
+    impact: >
+      If too high: more leverage, larger boom-bust cycles.
+      If too low: restricts homeownership, reduces demand.
+
+    sources:
+      - "Freddie Mac. Conventional loan requirements."
+      - "HUD. FHA loan limits."
+
+    linked_rules:
+      - rule.housing.mortgage_origination
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.mortgage
+
+    last_audited: null
+    verdict: null
+
+  initial_ltv_std:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.10
+    value_note: >
+      Standard deviation of 10% on initial LTV. Captures variation
+      around the 80% mean — some buyers put more down, some use
+      low-down-payment programs (FHA 3.5%, VA 0%).
+
+    description: >
+      Standard deviation of initial LTV distribution.
+
+    impact: >
+      If too high: excessive diversity in leverage.
+      If too low: homogeneous risk profiles.
+
+    sources:
+      - "MBA. Mortgage Credit Availability Index."
+
+    linked_rules:
+      - rule.housing.mortgage_origination
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  ltv_seasoning_rate:
+    type: Float64
+    default: 0.002
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.002
+    value_note: >
+      Monthly LTV reduction of 0.2% from principal paydown. On a
+      30-year mortgage, this accumulates to ~30% equity over the
+      term. Reflects normal amortization.
+
+    description: >
+      Monthly rate of LTV reduction from principal payments.
+
+    impact: >
+      If too high: rapid deleveraging, less equity building.
+      If too low: slow equity accumulation, extended negative equity.
+
+    sources:
+      - "FHFA. Amortization schedules."
+
+    linked_rules:
+      - rule.housing.mortgage_amortization
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  bubble_growth_threshold:
+    type: Float64
+    default: 0.12
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.12
+    value_note: >
+      12% annual appreciation triggers bubble detection. Historical
+      bubbles: 2003-2006 saw 8-10%/year; 2020-2022 saw 15-20%/year.
+      Using 12% distinguishes boom from bubble.
+
+    description: >
+      Annual price growth rate above which bubble detection activates.
+
+    impact: >
+      If too high: bubbles not detected until very late.
+      If too low: normal booms trigger bubble response.
+
+    sources:
+      - "Case-Shiller. National Home Price Index annual changes."
+      - "Zillow. Housing bubble analysis."
+
+    linked_rules:
+      - rule.housing.bubble_detection
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  bubble_years_trigger:
+    type: Int
+    default: 4
+    class: fixed_exogenous
+    units: years
+
+    value: 4
+    value_note: >
+      4 consecutive years of overheating trigger bubble state. The
+      2000s bubble built from 2001-2006 (~5 years). Using 4 years
+      catches bubble buildup without triggering on normal cycles.
+
+    description: >
+      Years of above-threshold growth needed to flag bubble.
+
+    impact: >
+      If too high: bubble builds too long before response.
+      If too low: normal cycles trigger bubble mechanics.
+
+    sources:
+      - "Case-Shiller. Housing bubble timeline (2000-2012)."
+
+    linked_rules:
+      - rule.housing.bubble_detection
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  price_to_income_bubble:
+    type: Float64
+    default: 5.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 5.5
+    value_note: >
+      Price-to-income ratio of 5.5 indicates bubble. Historical peak
+      in 2006 was ~5.4 (median home price / median HH income).
+      Normal ratio is ~3.0-3.5. Using 5.5 captures genuine bubble territory.
+
+    description: >
+      Price-to-income ratio threshold for bubble detection.
+
+    impact: >
+      If too high: bubbles not detected until extreme.
+      If too low: normal ratios trigger bubble response.
+
+    sources:
+      - "Census Bureau. Median Household Income."
+      - "Case-Shiller. Median home prices."
+
+    linked_rules:
+      - rule.housing.bubble_detection
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  crash_prob_base:
+    type: Float64
+    default: 0.002
+    class: simulation_knob
+    units: probability_per_month
+
+    value: 0.002
+    calibration_note: >
+      0.2% monthly crash probability when in bubble. Housing crashes
+      are rare — this produces ~1-2 crashes per 40-year simulation.
+      Lower than stocks (2%) because housing is less liquid and
+      more "sticky."
+
+    description: >
+      Monthly crash probability when housing is in bubble territory.
+
+    impact: >
+      If too high: too many housing crashes.
+      If too low: bubbles never correct.
+
+    sources: []
+
+    linked_rules:
+      - rule.housing.crash_trigger
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  crash_duration_years_min:
+    type: Float64
+    default: 3.0
+    class: fixed_exogenous
+    units: years
+
+    value: 3.0
+    value_note: >
+      Minimum 3-year crash duration. Housing crashes are slow —
+      the 2006-2012 correction took ~6 years. Using 3-year minimum
+      prevents instant V-shaped recoveries.
+
+    description: >
+      Minimum duration of housing crash/recovery cycle.
+
+    impact: >
+      If too short: crashes too quick, unrealistic.
+      If too long: prolonged depression effects.
+
+    sources:
+      - "Case-Shiller. Housing market timeline (2006-2012)."
+
+    linked_rules:
+      - rule.housing.crash_mechanics
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  crash_duration_years_max:
+    type: Float64
+    default: 5.0
+    class: fixed_exogenous
+    units: years
+
+    value: 5.0
+    value_note: >
+      Maximum 5-year crash duration. Covers the typical post-bubble
+      correction period (Case-Shiller 2006 trough was ~6 years).
+
+    description: >
+      Maximum duration of housing crash/recovery cycle.
+
+    impact: >
+      If too short: recoveries too quick.
+      If too long: depression scenarios.
+
+    sources:
+      - "Case-Shiller. Historical crash durations."
+
+    linked_rules:
+      - rule.housing.crash_mechanics
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  crash_magnitude_mean:
+    type: Float64
+    default: -0.20
+    class: fixed_exogenous
+    units: fraction
+
+    value: -0.20
+    value_note: >
+      Mean crash magnitude of -20%. Case-Shiller peaked at 2006,
+      troughed at 2012 — roughly -27% peak to trough. Using -20%
+      as baseline mean.
+
+    description: >
+      Mean housing price decline during crash.
+
+    impact: >
+      If too severe: excessive wealth destruction.
+      If too mild: insufficient recession depth.
+
+    sources:
+      - "Case-Shiller. National Home Price Index (2006-2012)."
+
+    linked_rules:
+      - rule.housing.crash_mechanics
+    linked_invariants:
+      - inv.housing.price_bounded
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  crash_magnitude_std:
+    type: Float64
+    default: 0.05
+    class: simulation_knob
+    units: fraction
+
+    value: 0.05
+    calibration_note: >
+      5% standard deviation around -20% mean. Produces crash range
+      of roughly -10% to -30%, covering mild corrections to severe
+      crises. Lower than stocks (10%) because housing is less volatile.
+
+    description: >
+      Standard deviation of crash magnitude.
+
+    impact: >
+      If too high: unpredictable crash sizes.
+      If too low: homogeneous crash outcomes.
+
+    sources: []
+
+    linked_rules:
+      - rule.housing.crash_mechanics
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  crash_floor:
+    type: Float64
+    default: -0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: -0.30
+    value_note: >
+      Maximum -30% crash. Historical worst in modern era was -27%
+      (2006-2012). This caps crashes to prevent depression scenarios.
+
+    description: >
+      Maximum (most severe) housing price decline.
+
+    impact: >
+      If too severe: economy-destroying crashes.
+      If too mild: understates crisis severity.
+
+    sources:
+      - "Case-Shiller. Historical worst declines."
+
+    linked_rules:
+      - rule.housing.crash_mechanics
+    linked_invariants:
+      - inv.housing.price_floor
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  recovery_years:
+    type: Float64
+    default: 5.0
+    class: fixed_exogenous
+    units: years
+
+    value: 5.0
+    value_note: >
+      5-year average recovery to previous peak. The 2006-2012
+      crash took ~6 years to recover to 2006 levels. Using 5 years
+      as expected recovery timeline.
+
+    description: >
+      Expected years to recover to pre-crash price levels.
+
+    impact: >
+      If too short: rapid V-shaped recoveries.
+      If too long: prolonged depression.
+
+    sources:
+      - "Case-Shiller. Recovery timelines."
+
+    linked_rules:
+      - rule.housing.recovery
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  wealth_effect_mpc:
+    type: Float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction_per_dollar
+
+    value: 0.07
+    value_note: >
+      MPC of $0.07 per dollar of housing wealth. Housing wealth
+      effect is stronger than stocks ($0.03) because housing is
+      more "real" — people feel richer and spend more freely.
+      Literature estimates 5-8% MPC.
+
+    description: >
+      Marginal propensity to consume from housing wealth changes.
+
+    impact: >
+      If too high: excessive consumption volatility from housing.
+      If too low: housing wealth disconnected from economy.
+
+    sources:
+      - "Case, Quigley & Shiller. 'Comparing Wealth Effects.'"
+      - "Carroll, Otsuka & Slacalek. 'How Large Are Housing and Financial Wealth Effects?'"
+
+    linked_rules:
+      - rule.housing.wealth_effect
+    linked_invariants: []
+    linked_flows:
+      - flow.market_to_household.wealth_effect
+
+    last_audited: null
+    verdict: null
+
+  wealth_effect_loss_mult:
+    type: Float64
+    default: 1.3
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.3
+    value_note: >
+      Losses hurt 30% more than gains boost consumption. Housing
+      loss aversion is less extreme than stocks (1.5x) because
+      housing is more "real" wealth. But losses still sting more
+      than equivalent gains help.
+
+    description: >
+      Asymmetry multiplier for negative housing wealth effects.
+
+    impact: >
+      If too high: crashes cause excessive consumption drops.
+      If too low: symmetric wealth effects, undersells severity.
+
+    sources:
+      - "Kahneman & Tversky. Prospect Theory."
+      - "Housing-specific loss aversion estimates."
+
+    linked_rules:
+      - rule.housing.wealth_effect
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  mortgage_rate:
+    type: Float64
+    default: 0.065
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.065
+    value_note: >
+      6.5% annual mortgage rate. Historical average has been
+      6-8% depending on era. The ~4% rates of 2020-2021 were
+      historically unusual. Using 6.5% as long-run average.
+
+    description: >
+      Baseline 30-year fixed mortgage interest rate.
+
+    impact: >
+      If too high: expensive homeownership, reduced demand.
+      If too low: bubble risk from cheap credit.
+
+    sources:
+      - "Freddie Mac. Primary Mortgage Market Survey (PMMS)."
+
+    linked_rules:
+      - rule.housing.mortgage_pricing
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.mortgage
+
+    last_audited: null
+    verdict: null
+
+  mortgage_term_years:
+    type: Int
+    default: 30
+    class: fixed_exogenous
+    units: years
+
+    value: 30
+    value_note: >
+      30-year term is the US standard. Some 15-year mortgages exist,
+      but 30-year dominates. This is the baseline for payment
+      calculations.
+
+    description: >
+      Mortgage term in years.
+
+    impact: >
+      If shorter: higher payments, faster payoff.
+      If longer (e.g., 40-year): lower payments but more interest.
+
+    sources:
+      - "MBA. Mortgage Market Indicators."
+
+    linked_rules:
+      - rule.housing.mortgage_pricing
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  foreclosure_months:
+    type: Int
+    default: 12
+    class: fixed_exogenous
+    units: months
+
+    value: 12
+    value_note: >
+      12 months delinquent before foreclosure. Historical practice
+      varies by lender and era. During crisis, some extend this;
+      normally 3-6 months is common. Using 12 months as conservative
+      baseline.
+
+    description: >
+      Months of mortgage delinquency before foreclosure initiates.
+
+    impact: >
+      If too short: excessive foreclosures, bank losses.
+      If too long: prolonged distress, zombie mortgages.
+
+    sources:
+      - "ATTOM Data. Foreclosure timelines."
+      - "Mortgage Bankers Association. Foreclosure rates."
+
+    linked_rules:
+      - rule.housing.foreclosure
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.foreclosure
+
+    last_audited: null
+    verdict: null
+
+  home_purchase_rate:
+    type: Float64
+    default: 0.008
+    class: simulation_knob
+    units: fraction_per_month
+
+    value: 0.008
+    calibration_note: >
+      0.8% of eligible renters become homeowners per month.
+      This creates ~10% annual transition rate, matching the
+      "housing turnover" concept. Provides mechanism for
+      homeownership to increase post-crash.
+
+    description: >
+      Monthly rate at which renters transition to homeowners.
+
+    impact: >
+      If too high: unrealistic homeownership gains.
+      If too low: homeownership only decreases (via foreclosres).
+
+    sources: []
+
+    linked_rules:
+      - rule.housing.home_purchase
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.mortgage
+
+    last_audited: null
+    verdict: null
+
+  min_employment_months_to_buy:
+    type: Int
+    default: 6
+    class: fixed_exogenous
+    units: months
+
+    value: 6
+    value_note: >
+      6 months at current job to qualify for mortgage. Reflects
+      employment stability requirement. Some lenders use 2 years,
+      but 6 months is common for qualified borrowers.
+
+    description: >
+      Minimum employment duration for mortgage eligibility.
+
+    impact: >
+      If too high: restricts homeownership.
+      If too low: unqualified borrowers, higher defaults.
+
+    sources:
+      - "HUD. Mortgage underwriting guidelines."
+      - "Freddie Mac. Seller requirements."
+
+    linked_rules:
+      - rule.housing.home_purchase
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  housing_turnover_rate:
+    type: Float64
+    default: 0.004
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.004
+    value_note: >
+      0.4% monthly turnover = ~5%/year. US housing turnover is
+      historically ~5-6% annually. This captures existing homeowners
+      selling and buying (not new construction).
+
+    description: >
+      Monthly rate of homeowner turnover (sell and rebuy).
+
+    impact: >
+      If too high: excessive transaction volumes.
+      If too low: stagnant market, limited rebalancing.
+
+    sources:
+      - "Census Bureau. Housing turnover data."
+      - "NAR. Existing Home Sales."
+
+    linked_rules:
+      - rule.housing.turnover
+    linked_invariants: []
+    linked_flows:
+      - flow.market_to_household.home_sale
+
+    last_audited: null
+    verdict: null
+
+  base_price_to_income:
+    type: Float64
+    default: 3.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 3.0
+    value_note: >
+      Home price = 3x annual income. Historical norm is ~3.0-3.5.
+      The 2006 bubble peaked at ~5.4. Using 3.0 as equilibrium
+      anchor.
+
+    description: >
+      Target price-to-income ratio for housing valuation.
+
+    impact: >
+      If too high: expensive housing, restricted ownership.
+      If too low: housing underpriced, supply constraints.
+
+    sources:
+      - "Census Bureau. Median income and home prices."
+
+    linked_rules:
+      - rule.housing.price_valuation
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  min_down_payment_pct:
+    type: Float64
+    default: 0.20
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.20
+    value_note: >
+      20% minimum down payment. Conventional loans require 20%
+      to avoid PMI. FHA allows 3.5%, VA 0%. Using 20% as baseline.
+
+    description: >
+      Minimum down payment as fraction of home price.
+
+    impact: >
+      If too high: restricts homeownership.
+      If too low: more leverage, higher default risk.
+
+    sources:
+      - "Freddie Mac. Conventional loan requirements."
+
+    linked_rules:
+      - rule.housing.mortgage_origination
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  speculation_momentum:
+    type: Float64
+    default: 0.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.0
+    calibration_note: >
+      Default 0 = stable market. Set to 0.03 for "real_us_economy"
+      preset to model FOMO-driven buying that pushes prices above
+      fundamentals. Housing momentum is slower than stocks.
+
+    description: >
+      Strength of speculation/momentum in housing prices.
+
+    impact: >
+      If zero: fundamental-driven prices only.
+      If positive: bubble-prone, self-reinforcing cycles.
+
+    sources: []
+
+    linked_rules:
+      - rule.housing.momentum
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  momentum_persistence:
+    type: Float64
+    default: 0.9
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.9
+    calibration_note: >
+      0.9 persistence = very sticky momentum. Housing trends
+      persist for years, unlike stocks which reverse quickly.
+      This captures the "housing only goes up" psychology during
+      booms and "housing never recovers" during busts.
+
+    description: >
+      How long housing momentum persists.
+
+    impact: >
+      If too high: permanent trends, no reversal.
+      If too low: trends reverse too quickly.
+
+    sources: []
+
+    linked_rules:
+      - rule.housing.momentum
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

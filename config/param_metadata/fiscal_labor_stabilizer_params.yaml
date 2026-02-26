@@ -1,0 +1,1013 @@
+# FiscalLaborStabilizerParams — Parameter Metadata
+# ================================================
+# Full metadata for automatic fiscal stabilization.
+# Follows the Parameter Metadata System Spec.
+
+struct: FiscalLaborStabilizerParams
+source_file: src/econsim/types/economy.jl
+runtime_key: fiscal_labor_stabilizer_params
+description: >
+  Parameters controlling automatic fiscal stabilizers — the
+  government's built-in economic shock absorbers. These parameters
+  model how transfer spending automatically increases during
+  recessions and how fiscal policy responds to debt levels.
+
+parameters:
+
+  enabled:
+    type: Bool
+    default: true
+    class: simulation_knob
+    units: boolean
+
+    value: true
+    calibration_note: >
+      Default enabled — automatic stabilizers on. Disable for
+      "no government response" counterfactual.
+
+    description: >
+      Toggle for automatic fiscal stabilizer system.
+
+    impact: >
+      If disabled: no automatic stabilization, deeper recessions.
+      If enabled: automatic cushion during downturns.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.automatic_stabilizer
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.transfer
+
+    last_audited: null
+    verdict: null
+
+  u3_target:
+    type: Float64
+    default: 0.045
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.045
+    value_note: >
+      4.5% target unemployment — the NAIRU (Non-Accelerating
+      Inflation Rate of Unemployment). This is the "full employment"
+      rate the economy naturally gravitates toward.
+
+    description: >
+      Unemployment rate considered "normal" for stabilizer activation.
+
+    impact: >
+      If too low: stabilizer always active, no response to recessions.
+      If too high: stabilizer undervalues labor market weakness.
+
+    sources:
+      - "CBO. Natural Rate of Unemployment estimates."
+      - "Federal Reserve. Economic Projections."
+
+    linked_rules:
+      - rule.fiscal.transfer_uplift
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.transfer
+
+    last_audited: null
+    verdict: null
+
+  u3_response_gain:
+    type: Float64
+    default: 0.8
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.8
+    value_note: >
+      0.8 transfer uplift per 1% unemployment gap. This means a
+      1% increase in unemployment (e.g., 4.5% → 5.5%) triggers
+      0.8% more transfer spending. Moderate response that
+      stabilizes without overshoot.
+
+    description: >
+      How strongly transfers respond to unemployment gaps.
+
+    impact: >
+      If too high: excessive automatic stimulus, debt accumulation.
+      If too low: insufficient automatic stabilization.
+
+    sources:
+      - "CBO. Automatic Stabilizer estimates."
+      - "Mertens & Ravn. Fiscal Policy analysis."
+
+    linked_rules:
+      - rule.fiscal.transfer_uplift
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.transfer
+
+    last_audited: null
+    verdict: null
+
+  debt_brake_start:
+    type: Float64
+    default: 0.80
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.80
+    value_note: >
+      80% debt/GDP triggers stabilizer taper. US debt is currently
+      ~120% of GDP, so this is near current levels. Prevents
+      unlimited deficit spending.
+
+    description: >
+      Debt-to-GDP ratio at which transfer uplift begins tapering.
+
+    impact: >
+      If too low: stabilizer suppressed at normal debt levels.
+      If too high: unlimited deficit spending possible.
+
+    sources:
+      - "CBO. Debt and deficits."
+      - "Peter G. Peterson Foundation. US debt data."
+
+    linked_rules:
+      - rule.fiscal.debt_brake
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_brake_full:
+    type: Float64
+    default: 1.50
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.50
+    value_note: >
+      150% debt/GDP fully suppresses transfer uplift. This is
+      severe but realistic — Italy and Japan have exceeded this.
+      At 150%, the stabilizer is fully turned off.
+
+    description: >
+      Debt-to-GDP ratio at which transfer uplift is fully suppressed.
+
+    impact: >
+      If too low: premature stabilizer shutdown.
+      If too high: allows unsustainable debt accumulation.
+
+    sources:
+      - "IMF. Gross Debt Data."
+
+    linked_rules:
+      - rule.fiscal.debt_brake
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  max_transfer_uplift:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.10
+    value_note: >
+      Maximum 10% uplift above baseline transfers. This caps the
+      automatic stabilizer effect, preventing unlimited spending
+      during severe crises.
+
+    description: >
+      Maximum additional transfer spending as fraction of baseline.
+
+    impact: >
+      If too high: unlimited stabilization, debt risk.
+      If too low: insufficient crisis response.
+
+    sources:
+      - "CBO. Transfer spending baselines."
+
+    linked_rules:
+      - rule.fiscal.transfer_uplift
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.transfer
+
+    last_audited: null
+    verdict: null
+
+  smoothing_months:
+    type: Int
+    default: 6
+    class: simulation_knob
+    units: months
+
+    value: 6
+    calibration_note: >
+      6-month EMA smoothing prevents wild month-to-month swings
+      in the stabilizer. Smoothed response is more realistic.
+
+    description: >
+      EMA horizon for unemployment smoothing in stabilizer.
+
+    impact: >
+      If too short: volatile, overreactive.
+      If too long: sluggish response.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.transfer_uplift
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_revenue_stabilizer_enabled:
+    type: Bool
+    default: true
+    class: simulation_knob
+    units: boolean
+
+    value: true
+    calibration_note: >
+      Enable revenue-side debt control — surtax on taxpayers
+      when debt gets too high.
+
+    description: >
+      Toggle for debt-revenue stabilizer (surtax).
+
+    impact: >
+      If enabled: automatic revenue increase during high debt.
+      If disabled: no debt-controlling revenue response.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.debt_surtax
+
+    last_audited: null
+    verdict: null
+
+  debt_revenue_start:
+    type: Float64
+    default: 0.55
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.55
+    value_note: >
+      55% debt/GDP triggers surtax ramp. This is well below
+      current US levels (120%) — ensures debt control activates
+      before crisis.
+
+    description: >
+      Debt ratio at which revenue surtax begins.
+
+    impact: >
+      If too high: delayed activation, debt risk.
+      If too low: premature taxation.
+
+    sources:
+      - "CBO. Debt sustainability analysis."
+
+    linked_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.debt_surtax
+
+    last_audited: null
+    verdict: null
+
+  debt_revenue_full:
+    type: Float64
+    default: 1.25
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.25
+    value_note: >
+      125% debt/GDP reaches full surtax. Above this, the maximum
+      surcharge is in effect.
+
+    description: >
+      Debt ratio at which revenue surtax reaches maximum.
+
+    impact: >
+      If too high: insufficient revenue response.
+      If too low: excessive taxation.
+
+    sources:
+      - "Tax Policy Center. Surtax analysis."
+
+    linked_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.debt_surtax
+
+    last_audited: null
+    verdict: null
+
+  debt_revenue_max_surtax:
+    type: Float64
+    default: 0.60
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.60
+    value_note: >
+      60% maximum surtax. This adds 60% to tax liability at max
+      debt — very strong incentive to bring debt under control.
+
+    description: >
+      Maximum surtax rate at full debt levels.
+
+    impact: >
+      If too high: punitive taxation.
+      If too low: insufficient debt control.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.debt_surtax
+
+    last_audited: null
+    verdict: null
+
+  debt_revenue_relief_u3_start:
+    type: Float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.07
+    value_note: >
+      Above 7% unemployment, surtax begins tapering. This provides
+      recession relief — don't tighten fiscal policy during severe
+      downturns.
+
+    description: >
+      Unemployment threshold for surtax relief activation.
+
+    impact: >
+      If too high: prolonged austerity during recessions.
+      If too low: premature debt relief.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_revenue_relief_u3_full:
+    type: Float64
+    default: 0.11
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.11
+    value_note: >
+      At 11%+ unemployment, surtax reaches minimum (floor). The
+      maximum relief is in effect during severe crises.
+
+    description: >
+      Unemployment threshold for maximum surtax relief.
+
+    impact: >
+      If too high: relief never activates.
+      If too low: excessive relief.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_revenue_relief_floor:
+    type: Float64
+    default: 0.40
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.40
+    value_note: >
+      Preserve at least 40% of surtax even at max relief. This
+      maintains some debt control even during severe crises.
+
+    description: >
+      Minimum surtax fraction during maximum relief.
+
+    impact: >
+      If too low: no debt control during crises.
+      If too high: excessive austerity.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_primary_balance_enabled:
+    type: Bool
+    default: true
+    class: simulation_knob
+    units: boolean
+
+    value: true
+    calibration_note: >
+      Enable spending-side debt control — reduce spending as
+      debt rises.
+
+    description: >
+      Toggle for primary balance spending cuts.
+
+    impact: >
+      If enabled: automatic spending reduction at high debt.
+      If disabled: no debt-responsive spending control.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.transfer
+      - flow.government_to_firm.contract
+
+    last_audited: null
+    verdict: null
+
+  debt_primary_balance_start:
+    type: Float64
+    default: 1.00
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.00
+    value_note: >
+      100% debt/GDP triggers primary balance spending cuts.
+      This is near US current levels.
+
+    description: >
+      Debt ratio at which spending cuts begin.
+
+    impact: >
+      If too low: premature austerity.
+      If too high: delayed debt control.
+
+    sources:
+      - "CBO. Debt and primary balance."
+
+    linked_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_primary_balance_full:
+    type: Float64
+    default: 1.80
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.80
+    value_note: >
+      180% debt/GDP reaches full spending cuts. This is severe
+      debt territory but below worst cases (Japan 250%+).
+
+    description: >
+      Debt ratio at which spending cuts reach maximum.
+
+    impact: >
+      If too high: insufficient austerity.
+      If too low: catastrophic cuts.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_primary_balance_max_cut:
+    type: Float64
+    default: 0.35
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.35
+    value_note: >
+      Maximum 35% spending cut at extreme debt. Severe but not
+      catastrophic — government still functions.
+
+    description: >
+      Maximum spending reduction at full debt levels.
+
+    impact: >
+      If too high: government collapse risk.
+      If too low: insufficient debt control.
+
+    sources:
+      - "IMF. Fiscal adjustment analysis."
+
+    linked_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_primary_balance_u3_relief_start:
+    type: Float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.07
+    value_note: >
+      Above 7% unemployment, primary balance cuts begin easing.
+      Same as revenue stabilizer — avoid austerity during downturns.
+
+    description: >
+      Unemployment threshold for spending cut relief.
+
+    impact: >
+      If too high: austerity during recessions.
+      If too low: excessive spending.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_primary_balance_u3_relief_full:
+    type: Float64
+    default: 0.12
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.12
+    value_note: >
+      At 12%+ unemployment, spending cuts at minimum. Deep recession
+      relief kicks in.
+
+    description: >
+      Unemployment for maximum spending cut relief.
+
+    impact: >
+      If too high: relief never activates.
+      If too low: excessive relief.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_primary_balance_u3_relief_floor:
+    type: Float64
+    default: 0.40
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.40
+    value_note: >
+      Preserve at least 40% of cut pressure even during max relief.
+
+    description: >
+      Minimum spending cut fraction during max relief.
+
+    impact: >
+      If too low: no debt control in crises.
+      If too high: excessive austerity.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_stock_levy_enabled:
+    type: Bool
+    default: false
+    class: simulation_knob
+    units: boolean
+
+    value: false
+    calibration_note: >
+      Disabled by default — this is an extreme measure (wealth tax).
+      Enable for "radical debt reduction" scenarios.
+
+    description: >
+      Toggle for emergency stock/wealth levy.
+
+    impact: >
+      If enabled: direct wealth reduction at extreme debt.
+      If disabled: no wealth-based taxation.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.wealth_levy
+
+    last_audited: null
+    verdict: null
+
+  debt_stock_levy_start:
+    type: Float64
+    default: 1.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.10
+    value_note: >
+      110% debt/GDP triggers emergency levy. Very high debt
+      territory — beyond typical crisis levels.
+
+    description: >
+      Debt ratio for emergency levy activation.
+
+    impact: >
+      If too low: premature extreme measures.
+      If too high: never activates.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.wealth_levy
+
+    last_audited: null
+    verdict: null
+
+  debt_stock_levy_full:
+    type: Float64
+    default: 2.20
+    class: fixed_exogenous
+    units: fraction
+
+    value: 2.20
+    value_note: >
+      220% debt/GDP — worst-case territory (Japan ~250%).
+      At this level, maximum levy applies.
+
+    description: >
+      Debt ratio for maximum emergency levy.
+
+    impact: >
+      If too high: insufficient crisis response.
+      If too low: extreme measures too early.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.wealth_levy
+
+    last_audited: null
+    verdict: null
+
+  debt_stock_levy_max_rate:
+    type: Float64
+    default: 0.015
+    class: fixed_exogenous
+    units: fraction_per_month
+
+    value: 0.015
+    value_note: >
+      1.5% monthly levy on taxable assets. This is an emergency
+      measure — rapid wealth reduction.
+
+    description: >
+      Maximum monthly levy rate on financial assets.
+
+    impact: >
+      If too high: massive wealth destruction.
+      If too low: insufficient debt reduction.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_government.wealth_levy
+
+    last_audited: null
+    verdict: null
+
+  debt_stock_levy_u3_relief_start:
+    type: Float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.07
+    value_note: >
+      Levy relief above 7% unemployment — same pattern.
+
+    description: >
+      Unemployment threshold for levy relief.
+
+    impact: >
+      See debt_revenue_relief_u3_start.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_stock_levy_u3_relief_full:
+    type: Float64
+    default: 0.12
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.12
+    value_note: >
+      Maximum relief at 12%+ unemployment.
+
+    description: >
+      Unemployment for maximum levy relief.
+
+    impact: >
+      See debt_revenue_relief_u3_full.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_stock_levy_u3_relief_floor:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.30
+    value_note: >
+      Preserve 30% of levy pressure during max relief.
+
+    description: >
+      Minimum levy fraction at max relief.
+
+    impact: >
+      See debt_revenue_relief_floor.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_surplus_target_enabled:
+    type: Bool
+    default: false
+    class: simulation_knob
+    units: boolean
+
+    value: false
+    calibration_note: >
+      Disabled by default — targets primary surplus directly.
+      More aggressive than spending cuts alone.
+
+    description: >
+      Toggle for surplus targeting mechanism.
+
+    impact: >
+      If enabled: aggressive deficit reduction.
+      If disabled: no surplus targeting.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_surplus_target_start:
+    type: Float64
+    default: 1.00
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.00
+    value_note: >
+      100% debt/GDP begins surplus targeting.
+
+    description: >
+      Debt ratio for surplus target activation.
+
+    impact: >
+      See debt_primary_balance_start.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_surplus_target_full:
+    type: Float64
+    default: 1.90
+    class: fixed_exogenous
+    units: fraction
+
+    value: 1.90
+    value_note: >
+      190% debt/GDP reaches full surplus target.
+
+    description: >
+      Debt ratio for maximum surplus target.
+
+    impact: >
+      See debt_primary_balance_full.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_surplus_target_max_annual_gdp_share:
+    type: Float64
+    default: 0.04
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.04
+    value_note: >
+      Maximum 4% of GDP annual primary surplus target. This is
+      aggressive but realistic — countries have run 3-5% surpluses.
+
+    description: >
+      Maximum annual primary surplus as GDP share.
+
+    impact: >
+      If too high: excessive fiscal tightening.
+      If too low: insufficient debt reduction.
+
+    sources:
+      - "IMF. Fiscal primary balances."
+
+    linked_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_surplus_target_u3_relief_start:
+    type: Float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.07
+    value_note: >
+      Relief above 7% unemployment.
+
+    description: >
+      Unemployment for surplus relief start.
+
+    impact: >
+      See debt_revenue_relief_u3_start.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_surplus_target_u3_relief_full:
+    type: Float64
+    default: 0.12
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.12
+    value_note: >
+      Max relief at 12%+ unemployment.
+
+    description: >
+      Unemployment for max surplus relief.
+
+    impact: >
+      See debt_revenue_relief_u3_full.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  debt_surplus_target_u3_relief_floor:
+    type: Float64
+    default: 0.20
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.20
+    value_note: >
+      Preserve 20% of surplus pressure during max relief.
+
+    description: >
+      Minimum surplus target at max relief.
+
+    impact: >
+      See debt_revenue_relief_floor.
+
+    sources: []
+
+    linked_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

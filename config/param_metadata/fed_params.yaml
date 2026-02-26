@@ -1,0 +1,481 @@
+# FedParams — Parameter Metadata
+# ==============================
+# Full metadata for Federal Reserve monetary policy.
+# Follows the Parameter Metadata System Spec.
+
+struct: FedParams
+source_file: src/econsim/types/federal_reserve.jl
+runtime_key: fed_params
+description: >
+  Parameters controlling Federal Reserve monetary policy, including
+  the Fed funds rate, crisis triggers, Taylor rule parameters, and
+  interest rate spreads for mortgages and corporate borrowing.
+
+parameters:
+
+  normal_rate:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.05
+    value_note: >
+      5% "normal" Fed funds rate. This represents the long-run
+      equilibrium rate — the rate the Fed targets when the economy
+      is at full employment and inflation is at target. Pre-2008
+      normal was ~5%; post-2022 "new normal" is being debated.
+
+    description: >
+      The baseline Fed funds rate the Fed targets during "normal" times.
+
+    impact: >
+      If too high: excessively tight monetary policy, chronic
+      unemployment.
+      If too low: insufficiently tight, inflation overshoots.
+
+    sources:
+      - "Federal Reserve. Historical Fed funds rate."
+      - "CBO. Neutral rate estimates."
+
+    linked_rules:
+      - rule.fed.rate_policy
+    linked_invariants:
+      - inv.fed.rate_bounds
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  rate_floor:
+    type: Float64
+    default: 0.0
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.0
+    value_note: >
+      Zero lower bound. The Fed cannot push rates below zero in
+      this model (unlike some European and Japanese experience with
+      negative rates). The ZLB constrains policy during severe crises.
+
+    description: >
+      Minimum Fed funds rate (zero lower bound).
+
+    impact: >
+      If above zero: monetary policy less effective at ZLB.
+      At zero: standard constraint.
+
+    sources:
+      - "Federal Reserve. Monetary policy at the zero lower bound."
+
+    linked_rules:
+      - rule.fed.rate_policy
+    linked_invariants:
+      - inv.fed.rate_bounds
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  rate_ceiling:
+    type: Float64
+    default: 0.20
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.20
+    value_note: >
+      20% ceiling on Fed funds rate. This is "Volcker territory" —
+      the Fed briefly hit 20% in 1980-81 to break inflation. This
+      provides an upper bound during extreme overheating.
+
+    description: >
+      Maximum Fed funds rate the Fed will set.
+
+    impact: >
+      If too low: insufficient tightening during extreme inflation.
+      If too high: unrealistic policy space.
+
+    sources:
+      - "Federal Reserve. Historical Fed funds rate (1980-1982)."
+
+    linked_rules:
+      - rule.fed.rate_policy
+    linked_invariants:
+      - inv.fed.rate_bounds
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  rate_cut_unemployment_trigger:
+    type: Float64
+    default: 0.065
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.065
+    value_note: >
+      Cut rates when unemployment exceeds 6.5%. This is the "material
+      deterioration" threshold — the Fed historically cuts when the
+      labor market weakens significantly. Post-2008, the Fed was
+      slower to cut than this trigger would suggest.
+
+    description: >
+      Unemployment rate threshold for triggering emergency rate cuts.
+
+    impact: >
+      If too high: cuts happen too late, recessions deepen.
+      If too low: cuts happen too early, may not be necessary.
+
+    sources:
+      - "Federal Reserve. Historical rate decisions."
+      - "FRED series UNRATE."
+
+    linked_rules:
+      - rule.fed.emergency_cuts
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  rate_cut_stock_trigger:
+    type: Float64
+    default: -0.20
+    class: fixed_exogenous
+    units: fraction
+
+    value: -0.20
+    value_note: >
+      Cut rates when stocks fall 20% from peak. This "20% rule"
+      captures significant market stress. The 1987 crash (-33%),
+      2000-2002 (-49%), and 2007-2009 (-57%) all triggered Fed
+      response. 20% is the threshold for "bear market" definition.
+
+    description: >
+      Annual stock return threshold for triggering emergency cuts.
+
+    impact: >
+      If too high: cuts trigger on minor pullbacks.
+      If too low: severe crashes may not get response.
+
+    sources:
+      - "FRED series SP500 — historical drawdowns."
+      - "Federal Reserve. Financial stability reports."
+
+    linked_rules:
+      - rule.fed.emergency_cuts
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  rate_cut_housing_trigger:
+    type: Float64
+    default: -0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: -0.10
+    value_note: >
+      Cut rates when housing falls 10% from peak. Housing crashes
+      are significant negative wealth effects. The 2006-2012 housing
+      decline (peak to trough ~-27%) triggered major Fed response.
+
+    description: >
+      Annual housing price change threshold for emergency cuts.
+
+    impact: >
+      If too high: minor housing dips trigger response.
+      If too low: severe housing crises may not get support.
+
+    sources:
+      - "Case-Shiller National Home Price Index."
+      - "Federal Reserve. Housing market analysis."
+
+    linked_rules:
+      - rule.fed.emergency_cuts
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  rate_cut_increment:
+    type: Float64
+    default: 0.0025
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.0025
+    value_note: >
+      25bp (0.25 percentage point) per meeting. This is the standard
+      Fed increment — either 25bp cuts or 25bp hikes. Emergency
+      situations may see larger moves.
+
+    description: >
+      Rate change increment during normal policy adjustments.
+
+    impact: >
+      If too high: excessive rate volatility.
+      If too low: slow response to changing conditions.
+
+    sources:
+      - "Federal Reserve. FOMC meeting decisions (historical)."
+
+    linked_rules:
+      - rule.fed.rate_policy
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  rate_hike_increment:
+    type: Float64
+    default: 0.0025
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.0025
+    value_note: >
+      Same as rate_cut_increment — 25bp per meeting.
+
+    description: >
+      Rate change increment during tightening cycles.
+
+    impact: >
+      See rate_cut_increment.
+
+    sources:
+      - "Federal Reserve. FOMC meeting decisions."
+
+    linked_rules:
+      - rule.fed.rate_policy
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  emergency_cut_increment:
+    type: Float64
+    default: 0.0075
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.0075
+    value_note: >
+      75bp emergency cut. During severe crises (2001, 2008), the Fed
+      moved faster than normal 25bp increments. 75bp is between 50bp
+      (two meetings) and 100bp (outright emergency).
+
+    description: >
+      Larger rate cut increment during emergencies.
+
+    impact: >
+      If too high: overreaction to temporary shocks.
+      If too low: insufficient crisis response.
+
+    sources:
+      - "Federal Reserve. Emergency rate cuts (2001, 2008)."
+
+    linked_rules:
+      - rule.fed.emergency_cuts
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  mortgage_spread:
+    type: Float64
+    default: 0.015
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.015
+    value_note: >
+      Mortgages price at Fed funds + 150bp. Historical mortgage
+      spreads over Treasury have averaged ~150-200bp. The spread
+      is relatively stable compared to corporate spreads.
+
+    description: >
+      Spread between Fed funds rate and 30-year mortgage rate.
+
+    impact: >
+      If too high: mortgages expensive, housing suppressed.
+      If too low: housing bubble risk from cheap credit.
+
+    sources:
+      - "Freddie Mac. Primary Mortgage Market Survey."
+      - "FRED series MORTGAGE30US."
+
+    linked_rules:
+      - rule.fed.rate_policy
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.mortgage
+
+    last_audited: null
+    verdict: null
+
+  corporate_spread_base:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.02
+    value_note: >
+      Corporate borrowers pay Fed funds + 200bp base spread. This
+      is the "BBB spread" — investment grade corporate bonds trade
+      at roughly 150-250bp over Treasuries. Risker borrowers pay more.
+
+    description: >
+      Base spread between Fed funds and corporate borrowing rates.
+
+    impact: >
+      If too high: excessive corporate borrowing costs.
+      If too low: underpriced corporate risk, bubble formation.
+
+    sources:
+      - "FRED series BAA10Y — Moody's BAA corporate bond yield."
+      - "Federal Reserve. Senior Loan Officer Survey."
+
+    linked_rules:
+      - rule.fed.rate_policy
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_firm.credit
+
+    last_audited: null
+    verdict: null
+
+  inflation_target:
+    type: Float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.02
+    value_note: >
+      2% inflation target. This is the Fed's official target (changed
+      from "around 2%" to explicit 2% in 2020). The target guides
+      rate policy through the Taylor rule.
+
+    description: >
+      The Fed's inflation target for Taylor rule calculations.
+
+    impact: >
+      If too high: inflation above 2%, erodes purchasing power.
+      If too low: risk of deflation, nominal rate stuck at ZLB.
+
+    sources:
+      - "Federal Reserve. Statement on Longer-Run Goals and Monetary Policy Strategy."
+
+    linked_rules:
+      - rule.fed.taylor_rule
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  neutral_unemployment:
+    type: Float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.05
+    value_note: >
+      5% "natural rate" of unemployment. This is the NAIRU —
+      the unemployment rate consistent with stable inflation.
+      Pre-pandemic estimates were 4-5%; post-pandemic is uncertain.
+
+    description: >
+      The unemployment rate the Fed considers "normal" (full employment).
+
+    impact: >
+      If too high: policy too tight, elevated unemployment.
+      If too low: policy too loose, accelerating inflation.
+
+    sources:
+      - "Congressional Budget Office. Natural Rate of Unemployment estimates."
+      - "Federal Reserve. Economic projections."
+
+    linked_rules:
+      - rule.fed.taylor_rule
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  taylor_inflation_weight:
+    type: Float64
+    default: 0.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.5
+    value_note: >
+      Taylor rule weight of 0.5 on inflation gap. The original Taylor
+      (1993) used 0.5. This means a 1% inflation overshoot leads to
+      50bp rate increase. Modern Fed practice has been similar.
+
+    description: >
+      Weight on inflation gap in Taylor rule calculation.
+
+    impact: >
+      If too high: aggressive inflation fighting, volatile rates.
+      If too low: insufficient response to inflation, overshoots.
+
+    sources:
+      - "Taylor, J. (1993). 'Discretion versus Policy Rules in Practice.'"
+      - "Federal Reserve. Taylor rule estimates."
+
+    linked_rules:
+      - rule.fed.taylor_rule
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  taylor_unemployment_weight:
+    type: Float64
+    default: 0.75
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.75
+    value_note: >
+      Taylor rule weight of 0.75 on unemployment gap. Elevated from
+      the original Taylor 0.5 to reflect Yellen/Powell era practice
+      of putting more weight on employment. Modern Fed is "highly
+      sensitive" to labor market conditions.
+
+    description: >
+      Weight on unemployment gap in Taylor rule calculation.
+
+    impact: >
+      If too high: employment prioritized over inflation, potential
+      overheating.
+      If too low: insufficient response to labor market weakness.
+
+    sources:
+      - "Federal Reserve. Forward guidance and reaction function."
+      - "Yellen, J. (2016). 'The Federal Reserve's Monetary Policy Record.'"
+
+    linked_rules:
+      - rule.fed.taylor_rule
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: null
+    verdict: null

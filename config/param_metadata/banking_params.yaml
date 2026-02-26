@@ -1,0 +1,437 @@
+# BankingParams — Parameter Metadata
+# ==================================
+# Full metadata for banking sector dynamics.
+# Follows the Parameter Metadata System Spec.
+
+struct: BankingParams
+source_file: src/econsim/types/banking_sector.jl
+runtime_key: banking_params
+description: >
+  Parameters controlling individual bank balance sheets, capital
+  requirements, credit crunch mechanics, and the distribution of
+  loan losses across the banking sector.
+
+parameters:
+
+  min_capital_ratio:
+    type: Float64
+    default: 0.04
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.04
+    value_note: >
+      4% regulatory minimum equity/assets. This is the Basel III
+      Tier 1 capital requirement for banks. Below this, banks are
+      considered "undercapitalized" and face regulatory action.
+
+    description: >
+      Regulatory minimum capital ratio. Banks falling below this
+      threshold become insolvent and stop lending.
+
+    impact: >
+      If too high: excessive capital requirements restrict lending.
+      If too low: insufficient buffer against losses, frequent crises.
+
+    sources:
+      - "Basel III. Minimum capital requirements."
+      - "FDIC. Regulatory capital thresholds."
+
+    linked_rules:
+      - rule.banking.capital_check
+    linked_invariants:
+      - inv.banking.capital_minimum
+    linked_flows: []
+
+    last_audited: null
+    verdict: null
+
+  target_capital_ratio:
+    type: Float64
+    default: 0.10
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.10
+    value_note: >
+      10% target capital ratio. Healthy banks maintain 10% equity/
+      assets — double the regulatory minimum. This provides a buffer
+      for normal losses and growth. US bank average capital ratios
+      are ~10-12% depending on the measure used.
+
+    description: >
+      Target capital ratio that banks aim for. Above the regulatory
+      minimum but not excessive.
+
+    impact: >
+      If too high: banks hold too much capital, reducing lending
+      and profitability.
+      If too low: insufficient buffer, frequent capital injections
+      needed.
+
+    sources:
+      - "Federal Reserve. Bank capital ratios (H.8)."
+      - "FDIC. Quarterly Banking Profile."
+
+    linked_rules:
+      - rule.banking.capital_targeting
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.dividend
+
+    last_audited: null
+    verdict: null
+
+  stress_capital_ratio:
+    type: Float64
+    default: 0.06
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.06
+    value_note: >
+      6% capital ratio = "stressed." Above the regulatory minimum
+      but below healthy — banks here start reducing lending. This
+      provides an early warning before full insolvency.
+
+    description: >
+      Capital ratio below which banks reduce lending (credit crunch).
+
+    impact: >
+      If too high: credit crunch triggers too easily, constraining
+      growth.
+      If too low: credit crunch only triggers when crisis is severe.
+
+    sources:
+      - "Federal Reserve. Senior Loan Officer Opinion Survey."
+      - "BIS. Credit crunch thresholds."
+
+    linked_rules:
+      - rule.banking.credit_crunch
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_firm.credit
+
+    last_audited: null
+    verdict: null
+
+  credit_reduction_rate:
+    type: Float64
+    default: 0.20
+    class: simulation_knob
+    units: fraction_per_percent
+
+    value: 0.20
+    calibration_note: >
+      Each 1% below target capital reduces lending by 20%. This
+      creates a strong but not catastrophic credit crunch effect.
+      At 4% capital (6% below target), credit would be reduced 120%
+      (i.e., no new lending), but capped at full reduction.
+
+    description: >
+      How much lending capacity is reduced per 1% capital shortfall.
+
+    impact: >
+      If too high: minor capital drops cause severe credit crunches.
+      If too low: capital shortfalls have minimal effect on lending.
+
+    sources: []
+
+    linked_rules:
+      - rule.banking.credit_crunch
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_firm.credit
+
+    last_audited: null
+    verdict: null
+
+  foreclosure_recovery_rate:
+    type: Float64
+    default: 0.60
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.60
+    value_note: >
+      Banks recover 60% of foreclosure value through REO sale.
+      This represents distressed sale at ~40% discount (1-0.6).
+      Historical data shows foreclosure recoveries of 40-70% depending
+      on market conditions.
+
+    description: >
+      Fraction of foreclosure value recovered when bank sells REO.
+
+    impact: >
+      If too high: underestimates losses from foreclosing.
+      If too low: overestimates losses, may prevent necessary
+      deleveraging.
+
+    sources:
+      - "CoreLogic. Foreclosure recovery rates."
+      - "Attom Data. REO discount analysis."
+
+    linked_rules:
+      - rule.banking.foreclosure_loss
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.foreclosure
+
+    last_audited: null
+    verdict: null
+
+  firm_default_recovery_rate:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.30
+    value_note: >
+      30% recovery on defaulted firm loans. Corporate bankruptcy
+      recoveries average 30-40% depending on seniority. Senior
+      secured debt recovers more; unsecured recovers less.
+
+    description: >
+      Fraction of defaulted firm loan value recovered through
+      bankruptcy process.
+
+    impact: >
+      If too high: underestimates firm default costs to banks.
+      If too low: overestimates losses, may cause excessive
+      bank failures during downturns.
+
+    sources:
+      - "S&P Global. Corporate Default and Recovery Rates."
+      - "Moody's. Annual Default Study."
+
+    linked_rules:
+      - rule.banking.firm_default_loss
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_firm.default
+
+    last_audited: null
+    verdict: null
+
+  net_interest_margin:
+    type: Float64
+    default: 0.025
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.025
+    value_note: >
+      2.5% annual net interest margin. This is the spread between
+      what banks earn on loans and pay on deposits. US bank NIM
+      averages 2-3% depending on rate environment.
+
+    description: >
+      Annual net interest margin — profit from lending.
+
+    impact: >
+      If too high: excessive bank profits, higher borrowing costs.
+      If too low: banks unprofitable, insufficient capital formation.
+
+    sources:
+      - "FDIC. Quarterly Banking Profile — net interest margin."
+
+    linked_rules:
+      - rule.banking.interest_income
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.interest
+
+    last_audited: null
+    verdict: null
+
+  bank_operating_cost_rate:
+    type: Float64
+    default: 0.55
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.55
+    value_note: >
+      55% of gross interest income goes to operating costs (salaries,
+      infrastructure, compliance). This matches the US bank efficiency
+      ratio — banks are notoriously inefficient. Operating costs
+      recirculate to households as bank employee wages.
+
+    description: >
+      Fraction of gross interest income consumed by operating costs.
+      These costs recirculate to households as employment income.
+
+    impact: >
+      If too high: excessive costs reduce bank profitability and
+      capital formation.
+      If too low: unrealistic efficiency, understates true costs.
+
+    sources:
+      - "Federal Reserve. Bank efficiency ratios."
+      - "S&P Global. US bank operating expenses."
+
+    linked_rules:
+      - rule.banking.interest_income
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.wage
+
+    last_audited: null
+    verdict: null
+
+  bank_dividend_payout_rate:
+    type: Float64
+    default: 0.40
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.40
+    value_note: >
+      40% of net income paid as dividends. Healthy US banks typically
+      pay out 30-50% of earnings. Dividends go to wealthy households
+      proportional to investment wealth, recirculating to demand.
+
+    description: >
+      Fraction of net income paid as dividends to shareholders.
+
+    impact: >
+      If too high: insufficient capital retention, frequent needs
+      for external capital.
+      If too low: excess capital accumulation, reduced shareholder returns.
+
+    sources:
+      - "Federal Reserve. Bank dividend data."
+      - "S&P Global. Bank payout ratios."
+
+    linked_rules:
+      - rule.banking.dividends
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.dividend
+
+    last_audited: null
+    verdict: null
+
+  credit_procyclicality:
+    type: Float64
+    default: 0.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 0.0
+    calibration_note: >
+      Default 0 = no procyclical lending. Set to 0.3 for "real_us_economy"
+      preset to model how banks loosen standards in booms and tighten
+      in busts, amplifying the credit cycle.
+
+    description: >
+      Strength of procyclical lending standards. Zero = stable;
+      positive = banks loosen in booms, tighten in busts.
+
+    impact: >
+      If zero: stable lending standards, damped credit cycles.
+      If positive: amplifies credit cycles, increases crisis severity.
+
+    sources: []
+
+    linked_rules:
+      - rule.banking.credit_standards
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_firm.credit
+      - flow.bank_to_household.mortgage
+
+    last_audited: null
+    verdict: null
+
+  max_ltv_base:
+    type: Float64
+    default: 0.80
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.80
+    value_note: >
+      80% base maximum LTV for mortgages. This is the conventional
+      "20% down" standard. Above 80% requires PMI.
+
+    description: >
+      Base maximum loan-to-value ratio for mortgages.
+
+    impact: >
+      If too high: more leverage, larger bubbles and crashes.
+      If too low: restricts homeownership, reduces housing demand.
+
+    sources:
+      - "HUD. FHA loan limits."
+      - "Freddie Mac. Conventional loan requirements."
+
+    linked_rules:
+      - rule.banking.credit_standards
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.mortgage
+
+    last_audited: null
+    verdict: null
+
+  max_ltv_boom_adjustment:
+    type: Float64
+    default: 0.15
+    class: simulation_knob
+    units: fraction
+
+    value: 0.15
+    calibration_note: >
+      LTV can rise to 95% during booms when credit_procyclicality
+      is enabled. This captures the loosening of lending standards
+      that precedes housing bubbles.
+
+    description: >
+      Additional LTV allowance during boom periods.
+
+    impact: >
+      If too high: extreme leverage during booms.
+      If too low: insufficient boom-time loosening.
+
+    sources: []
+
+    linked_rules:
+      - rule.banking.credit_standards
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_household.mortgage
+
+    last_audited: null
+    verdict: null
+
+  max_debt_to_revenue_adjustment:
+    type: Float64
+    default: 1.0
+    class: simulation_knob
+    units: dimensionless
+
+    value: 1.0
+    calibration_note: >
+      Firm leverage can grow by up to 2x base during booms when
+      credit_procyclicality is enabled. Base max is 3x revenue;
+      with adjustment, can reach 6x during boom.
+
+    description: >
+      Multiplier for firm leverage limit during booms.
+
+    impact: >
+      If too high: excessive corporate debt builds up during expansions.
+      If too low: insufficient leverage flexibility.
+
+    sources: []
+
+    linked_rules:
+      - rule.banking.credit_standards
+    linked_invariants: []
+    linked_flows:
+      - flow.bank_to_firm.credit
+
+    last_audited: null
+    verdict: null
