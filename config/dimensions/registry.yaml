@@ -31,10 +31,10 @@ dimensions:
 
 # DEP-01: Stock Market & Financial Wealth Effects
 - id: dim.financial.stock_market
-  status: proposed
+  status: approved
   priority_score: 8.7
   proposed_date: "2026-02-26"
-  approved_date: null
+  approved_date: "2026-02-26"
   implemented_date: null
   validated_date: null
 
