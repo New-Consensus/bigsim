@@ -687,7 +687,7 @@ end
 const DEFAULT_RUNTIME_CHECKPOINT_PATH = joinpath(
     dirname(dirname(@__DIR__)),
     "data",
-    "checkpoints",
+    ".archived/checkpoints-warmup-era",
     "anchor_1986_default_direct.jls",
 )
 

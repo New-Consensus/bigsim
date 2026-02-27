@@ -1,4 +1,12 @@
-# Anchor checkpointing and anchor target contracts for warmup-free baseline runs.
+# DEPRECATED: Warmup-era checkpointing infrastructure.
+# As of 2026-02-27, the simulator starts directly from 1986 struct defaults
+# (init_mode=:scratch). Checkpoint mode is retained for backward compatibility
+# but is no longer the default or recommended path.
+#
+# The anchor target scoring system (AnchorTargetSpec, etc.) is also deprecated —
+# parameter validation now lives in config/param_metadata/*.yaml per-parameter.
+
+# Original header: Anchor checkpointing and anchor target contracts for warmup-free baseline runs.
 
 using Dates
 using Random
@@ -11,14 +19,14 @@ const ANCHOR_CHECKPOINT_SCHEMA_VERSION = "anchor-checkpoint-v1"
 const DEFAULT_ANCHOR_TARGET_PATH = joinpath(
     dirname(dirname(@__DIR__)),
     "config",
-    "anchors",
+    ".archived/anchors-warmup-era",
     "anchor_1986.yaml",
 )
 
 const DEFAULT_ANCHOR_CHECKPOINT_PATH = joinpath(
     dirname(dirname(@__DIR__)),
     "data",
-    "checkpoints",
+    ".archived/checkpoints-warmup-era",
     "anchor_1986_default.jls",
 )
 

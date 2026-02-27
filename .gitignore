@@ -39,3 +39,4 @@ data/checkpoints/anchor_1986_default_adjusted.jls
 # Local agent/editor state
 .claude/
 .codex/
+data/.archived/checkpoints-warmup-era/

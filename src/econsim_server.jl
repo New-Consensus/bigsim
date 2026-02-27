@@ -120,7 +120,7 @@ function run_simulation_api(;
     periods::Int = 480,
     seed::Union{Int, Nothing} = nothing,
     preset::Union{String, Nothing} = nothing,
-    init_mode::Union{Symbol, String} = :checkpoint,
+    init_mode::Union{Symbol, String} = :scratch,
     checkpoint_path::Union{String, Nothing} = nothing,
     warmup_months::Int = -1,  # -1 = auto (defaults to 240 regardless of preset)
     parameters_path::Union{String, Nothing} = nothing,
@@ -309,7 +309,7 @@ function handle_simulate(req::HTTP.Request)
         periods = get(body, :periods, get(body, :steps, get(body, :months, 480)))
         seed = get(body, :seed, nothing)
         preset = get(body, :preset, nothing)
-        init_mode = get(body, :init_mode, "checkpoint")
+        init_mode = get(body, :init_mode, "scratch")
         checkpoint_path = get(body, :checkpoint_path, nothing)
         warmup_months = get(body, :warmup_months, -1)
         parameters_path = get(body, :parameters_path, nothing)
