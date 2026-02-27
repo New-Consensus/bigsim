@@ -28,12 +28,6 @@ parameters:
     class: initial_condition
     units: fraction
 
-    value_1986: 0.07
-    value_1986_note: >
-      7% start as caregivers. Matches the roughly 7% of working-age Americans
-      who aren't working due to caregiving duties. Pew Research shows ~18% of
-      parents are stay-at-home (5-6% of working-age), plus eldercare providers
-      brings total to 6-8%.
 
     real_index_2025: 0.07
     real_index_2025_note: >
@@ -73,11 +67,6 @@ parameters:
     class: initial_condition
     units: fraction
 
-    value_1986: 0.0025
-    value_1986_note: >
-      0.25% start as discouraged (realistic ~2000s normal). US discouraged
-      workers have never exceeded ~0.6% even during worst recessions. 0.25%
-      represents a healthy labor market starting point.
 
     real_index_2025: 0.002
     real_index_2025_note: >

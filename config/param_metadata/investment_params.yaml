@@ -357,10 +357,6 @@ parameters:
     class: initial_condition
     units: usd
 
-    value_1986: 1961.0
-    value_1986_note: >
-      Base cost of 1 unit of capital at productivity=1.0, set equal to
-      base_wage for simplicity in initialization.
 
     description: >
       Base cost of one unit of capital at unit productivity.

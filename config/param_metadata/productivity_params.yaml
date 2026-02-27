@@ -27,12 +27,6 @@ parameters:
     class: initial_condition
     units: fraction_per_month
 
-    value_1986: 0.00025
-    value_1986_note: >
-      0.025%/month ≈ 0.3%/year baseline TFP growth. This is lower than
-      historical averages to reflect the post-2010 US productivity slowdown.
-      Pre-1995 productivity growth was ~1.5%/year; post-2010 it's ~1.2%/year.
-      Using 0.3%/year as a conservative baseline.
 
     real_index_2025: 1.12
     real_index_2025_note: >

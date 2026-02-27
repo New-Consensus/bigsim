@@ -203,9 +203,6 @@ parameters:
     class: initial_condition
     units: usd
 
-    value_1986: 2075000.0
-    value_1986_note: >
-      1000× base_wage. Starting bank capital at simulation start.
 
     real_index_2025: 2.5
     real_index_2025_note: >

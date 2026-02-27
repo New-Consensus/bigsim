@@ -26,12 +26,6 @@ parameters:
     class: initial_condition
     units: usd_per_month
 
-    value_1986: 1961.0
-    value_1986_note: >
-      Census P60-159: 1986 median household income $23,530/yr ÷ 12 = $1,960.83,
-      rounded to $1,961. Alternative estimates: CPS ASEC gives $24,897 for 1986
-      which would be $2,075/mo — we use the lower, more conservative figure from
-      the dedicated income report.
 
     real_index_2025: 1.14
     real_index_2025_note: >
@@ -41,7 +35,7 @@ parameters:
       Index: $2,365 / $1,961 = 1.206.
       NOTE: To compare against simulation output, divide the sim's year-40
       nominal value by the sim's own cumulative price index, then divide by
-      value_1986. The result should be near real_index_2025.
+      the 1986 default. The result should be near real_index_2025.
 
     historical_range: [0.95, 1.21]
     historical_range_note: >
@@ -55,7 +49,7 @@ parameters:
     tolerance_note: >
       Accept simulation values up to 10% of the 1986 value beyond historical
       extremes. This means the full acceptable band (in real 1986 terms) is:
-      [0.95 - 0.10, 1.21 + 0.10] = [0.85, 1.31] × value_1986.
+      [0.95 - 0.10, 1.21 + 0.10] = [0.85, 1.31] × the 1986 default.
       The tolerance accounts for stochastic variation across seeds and the
       fact that our sim is not calibrated to match every business cycle.
 
