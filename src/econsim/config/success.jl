@@ -1,4 +1,4 @@
-# Success Criteria Evaluation for CrashLab
+# Success Criteria Evaluation for BigSim
 # Part of Phase 3: Scores simulation outcomes against defined criteria
 
 module SuccessEvaluation

@@ -380,14 +380,14 @@ Expected structure:
 - config_dir/model.yaml       - Entity definitions
 - config_dir/rules.yaml       - Rule definitions  
 - config_dir/scenarios.yaml   - Scenario definitions
-- config_dir/success.yaml     - Success criteria
+- config_dir/scenario_criteria.yaml - Scenario outcome criteria
 - config_dir/parameters.yaml  - Global parameters (optional)
 """
 function load_config(config_dir::String)::ModelConfig
     entities = load_entities(joinpath(config_dir, "model.yaml"))
     rules = load_rules(joinpath(config_dir, "rules.yaml"))
     scenarios = load_scenarios(joinpath(config_dir, "scenarios.yaml"))
-    criteria = load_criteria(joinpath(config_dir, "success.yaml"))
+    criteria = load_criteria(joinpath(config_dir, "scenario_criteria.yaml"))
     
     # Load parameters if file exists
     params_path = joinpath(config_dir, "parameters.yaml")

@@ -1,4 +1,4 @@
-# Experiment Runner for CrashLab
+# Experiment Runner for BigSim
 # Part of Phase 5: CLI integration that ties all phases together
 
 module ExperimentRunner
@@ -258,14 +258,14 @@ function run_experiment(config::ExperimentConfig; use_mock::Bool = true)
     
     if config.verbose
         println("=" ^ 60)
-        println("CrashLab Experiment")
+        println("BigSim Experiment")
         println("Started: $timestamp")
         println("=" ^ 60)
     end
     
     # Load configurations
     all_scenarios = load_scenarios(joinpath(config.config_dir, "scenarios.yaml"))
-    all_criteria = load_criteria(joinpath(config.config_dir, "success.yaml"))
+    all_criteria = load_criteria(joinpath(config.config_dir, "scenario_criteria.yaml"))
     
     # Filter scenarios if specified
     scenarios = if isempty(config.scenarios)
@@ -476,7 +476,7 @@ function format_results_markdown(result::ExperimentResult)::String
     criteria_names = sort(collect(keys(result.scenario_results[1].mean_scores)))
     
     lines = [
-        "# CrashLab Experiment Results",
+        "# BigSim Experiment Results",
         "",
         "**Date:** $(result.timestamp)",
         "**Runs per scenario:** $(result.config.n_runs)",

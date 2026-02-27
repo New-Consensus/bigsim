@@ -36,7 +36,7 @@ end
 # ── Main simulation entry point ────────────────────────────────────────────
 function run_simulation(; seed::Int, households::Int)
     println("=" ^ 60)
-    println("CrashLab Cloud Runner")
+    println("BigSim Cloud Runner")
     println("  Seed:       $seed")
     println("  Households: $households")
     println("  Started:    $(now())")

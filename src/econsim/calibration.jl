@@ -1,4 +1,4 @@
-# Calibration data loading for CrashLab v2
+# Calibration data loading for BigSim
 # Loads occupation, industry, and wage distribution data from CSV files
 
 using CSV

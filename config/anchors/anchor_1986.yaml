@@ -1,76 +1,117 @@
-schema_version: "anchor-target-v1"
+schema_version: "anchor-target-v2"
 anchor_id: "1986_month_1"
 reference_date: "1986-01-01"
 description: >
-  Initial 1986 anchor contract for warmup-free baseline starts. Targets are
-  macro-consistency goals for candidate checkpoint scoring, with tolerances and
-  weights tuned for Phase 1 implementation.
+  Month-1 emergent metric targets for 1986 baseline validation. These are
+  NOT input parameters — they're computed outputs that should emerge from
+  correct initialization. Individual parameter values and their validation
+  ranges live in config/param_metadata/*.yaml.
 
+# ─────────────────────────────────────────────────────────
+# EMERGENT METRICS
+# These values are computed by the model, not set directly.
+# They validate that the combination of input parameters
+# produces a coherent month-1 economy.
+# ─────────────────────────────────────────────────────────
 metrics:
-  unemployment_rate:
-    target: 0.070
-    tolerance: 0.020
-    weight: 3.0
-    unit: "share"
-    notes: "U3-style unemployment near 7% in the 1986 anchor month."
-
   inflation:
     target: 0.025
     tolerance: 0.015
     weight: 2.5
     unit: "share"
-    notes: "Monthly state annualized to a low-stable inflation regime."
-
-  debt_to_gdp:
-    target: 0.45
-    tolerance: 0.12
-    weight: 2.5
-    unit: "ratio"
-    notes: "Government debt-to-annual-GDP anchor range."
-
-  avg_wage:
-    target: 2075.0
-    tolerance: 250.0
-    weight: 2.0
-    unit: "usd_per_month"
-    notes: "1986 median monthly household income scale baseline."
+    kind: emergent
+    notes: "Monthly annualized inflation. Emerges from markup, wage, and pricing dynamics."
 
   avg_price:
-    target: 2656.0
+    target: 2508.0
     tolerance: 350.0
     weight: 1.5
     unit: "usd_indexed"
-    notes: "Price level consistent with default markup on base wage."
+    kind: emergent
+    notes: >
+      Price level emerges from base_wage (1961) x (1 + base_markup (0.28)) = ~2510.
+      Updated from 2656 to match corrected base_wage of 1961.
+
+  debt_to_gdp:
+    target: 0.385
+    tolerance: 0.10
+    weight: 2.5
+    unit: "ratio"
+    kind: emergent
+    notes: >
+      Emerges from init_debt_multiplier (4.6) and GDP. 1986 US federal debt
+      was ~38.5% of GDP (CBO historical). Updated from 0.45.
 
   active_firm_ratio:
     target: 1.00
     tolerance: 0.12
     weight: 2.0
     unit: "ratio"
-    notes: "Active firms relative to configured initial firm count."
+    kind: emergent
+    notes: "Fraction of firms still active after month-1 dynamics. Should be ~100%."
 
   home_price_to_income:
     target: 3.40
     tolerance: 0.80
     weight: 1.5
     unit: "ratio"
-    notes: "Housing affordability anchor."
+    kind: emergent
+    notes: "Housing affordability ratio. Emerges from housing_market_params and wage levels."
 
   stock_pe_ratio:
     target: 16.0
     tolerance: 5.0
     weight: 1.2
     unit: "ratio"
-    notes: "Broad-market valuation anchor."
+    kind: emergent
+    notes: "Broad-market valuation. Emerges from stock_market_params."
 
   homeownership_rate:
     target: 0.64
     tolerance: 0.08
     weight: 1.0
     unit: "share"
-    notes: "Household homeownership level anchor."
+    kind: emergent
+    notes: "Household homeownership level. Emerges from housing initialization."
+
+# ─────────────────────────────────────────────────────────
+# INPUT ECHO METRICS
+# These verify that key input parameters were applied correctly.
+# The authoritative values live in param_metadata — these are
+# just sanity checks that initialization didn't corrupt them.
+# ─────────────────────────────────────────────────────────
+  unemployment_rate:
+    target: 0.070
+    tolerance: 0.020
+    weight: 3.0
+    unit: "share"
+    kind: input_echo
+    notes: >
+      Should match init_employment_rate (0.93 = 7% unemployment).
+      Authoritative source: config/param_metadata/economy_params.yaml
+
+  avg_wage:
+    target: 1961.0
+    tolerance: 150.0
+    weight: 2.0
+    unit: "usd_per_month"
+    kind: input_echo
+    notes: >
+      Should match base_wage (1961.0, Census P60-159).
+      Authoritative source: config/param_metadata/economy_params.yaml
+      Tolerance tightened from 250 -- this is a direct input, should not drift much.
 
 metadata:
   owner: "beforeit-sim"
   created: "2026-02-19"
+  updated: "2026-02-27"
   intent: "checkpoint-anchor-contract"
+  changelog:
+    - date: "2026-02-27"
+      changes:
+        - "Schema v2: added kind field (emergent vs input_echo)"
+        - "Fixed avg_wage target: 2075 -> 1961 (per audited param)"
+        - "Fixed avg_price target: 2656 -> 2508 (consistent with corrected wage x markup)"
+        - "Fixed debt_to_gdp target: 0.45 -> 0.385 (1986 actual was 38.5%)"
+        - "Tightened avg_wage tolerance (250 -> 150) since it is an input echo"
+        - "Clarified that individual param validation lives in param_metadata"

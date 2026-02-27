@@ -1,4 +1,4 @@
-# Banking Sector for CrashLab v2 (Phase 10)
+# Banking Sector for BigSim (Phase 10)
 # Individual banks with balance sheets, loan portfolios, and insolvency risk
 
 """

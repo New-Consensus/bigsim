@@ -5,11 +5,13 @@ import { usePathname } from "next/navigation";
 import {
   Beaker,
   FileText,
+  Database,
 } from "lucide-react";
 
 const navItems = [
   { href: "/simulate", label: "Run the Simulator", icon: Beaker },
   { href: "/methodology", label: "Methodology", icon: FileText },
+  { href: "/parameters", label: "Parameters", icon: Database },
 ];
 
 export function NavLinks() {

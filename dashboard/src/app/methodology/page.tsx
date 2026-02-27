@@ -3,7 +3,6 @@ import {
   Beaker,
   BookOpen,
   FileText,
-  FlaskConical,
   GitBranch,
   Gauge,
   ShieldCheck,
@@ -59,7 +58,7 @@ export default function MethodologyPage() {
         </nav>
 
         <div className="space-y-12">
-          <Section id="scope" title="1. Model Scope" icon={<FlaskConical className="w-5 h-5" />}>
+          <Section id="scope" title="1. Model Scope" icon={<Beaker className="w-5 h-5" />}>
             <p className="text-[var(--nc-dark-70)]">
               The simulator is an agent-based macro model with monthly time steps. It tracks
               households, firms, government, banks, housing, and labor interactions. Aggregate

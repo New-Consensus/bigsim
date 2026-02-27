@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import Image from "next/image";
 import {
-  FlaskConical,
   Beaker,
   FileText,
   Github,
@@ -14,27 +14,27 @@ import { NavLinks } from "./NavLinks";
 import { MobileMenu } from "./MobileMenu";
 
 export const metadata: Metadata = {
-  title: "CrashLab Simulator — An Open Economic Simulator for the Age of AI",
+  title: "BigSim — The Open Economic Simulator",
   description: "Run an agent-based economic simulation to explore what happens when AI displaces a large share of workers. Test policy responses yourself.",
   keywords: "AI economy, economic simulation, agent-based modeling, unemployment, UBI, public ownership, New Consensus",
   authors: [{ name: "New Consensus" }],
   openGraph: {
-    title: "CrashLab Simulator — An Open Economic Simulator for the Age of AI",
+    title: "BigSim — The Open Economic Simulator",
     description: "Run an agent-based economic simulation to explore what happens when AI displaces a large share of workers. Test policy responses yourself.",
     type: "website",
-    url: "https://sim.crashlab.newconsensus.com",
+    url: "https://sim.bigsim.newconsensus.com",
   },
 };
 
 function Navigation() {
   return (
     <nav className="bg-[var(--nc-dark)] text-white sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-8">
+      <div className="max-w-7xl mx-auto px-2 sm:px-3 lg:px-4">
+        <div className="flex items-center justify-between h-24">
+          <div className="flex items-center gap-4">
             <Link href="/" className="flex items-center gap-2.5 font-bold text-xl hover:text-[var(--nc-yellow)] transition group">
-              <FlaskConical className="w-7 h-7 text-[var(--nc-yellow)] group-hover:rotate-12 transition-transform" />
-              <span>CrashLab</span>
+              <Image src="/bigsim-icon.png" alt="BigSim" width={96} height={65} className="h-20 w-auto" />
+              <span>BigSim</span>
             </Link>
             <NavLinks />
           </div>
@@ -68,13 +68,13 @@ function Navigation() {
 function Footer() {
   return (
     <footer className="bg-[var(--nc-dark)] text-white py-16 mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-2 sm:px-3 lg:px-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
           {/* Brand */}
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center gap-2.5 font-bold text-xl mb-4">
-              <FlaskConical className="w-7 h-7 text-[var(--nc-yellow)]" />
-              <span>CrashLab Simulator</span>
+              <Image src="/bigsim-icon.png" alt="BigSim" width={56} height={38} className="h-10 w-auto" />
+              <span>BigSim</span>
             </div>
             <p className="text-gray-400 text-sm max-w-md mb-6">
               An open-source agent-based economic simulator. Explore what happens when AI displaces

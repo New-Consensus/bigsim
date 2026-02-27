@@ -1,4 +1,4 @@
-# Scenario Runner for CrashLab
+# Scenario Runner for BigSim
 # Part of Phase 4: Applies shocks and policy interventions during simulation
 
 module ScenarioRunner

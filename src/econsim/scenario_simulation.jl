@@ -470,7 +470,7 @@ function run_scenario_experiment(
 )
     # Load configurations
     all_scenarios = load_scenarios(joinpath(config_dir, "scenarios.yaml"))
-    criteria = load_criteria(joinpath(config_dir, "success.yaml"))
+    criteria = load_criteria(joinpath(config_dir, "scenario_criteria.yaml"))
     
     # Filter scenarios
     scenarios = isempty(scenario_names) ? 

@@ -318,7 +318,7 @@ export default function SimulatorPage() {
               Run the Model Yourself
             </h1>
             <p className="text-xl text-gray-300 leading-relaxed max-w-3xl mx-auto mb-4">
-              CrashLab simulates a scaled US economy with individual households and firms 
+              BigSim simulates a scaled US economy with individual households and firms
               making their own decisions. Watch feedback loops, policy responses, and economic 
               dynamics unfold in real time.
             </p>

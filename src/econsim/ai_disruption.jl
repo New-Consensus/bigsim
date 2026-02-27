@@ -1,4 +1,4 @@
-# AI Disruption Mechanics for CrashLab
+# AI Disruption Mechanics for BigSim
 # Implements AI-driven labor market disruption for the 40-year scenario
 
 """

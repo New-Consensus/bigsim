@@ -1,4 +1,4 @@
-# Federal Reserve for CrashLab v2 (Phase 11)
+# Federal Reserve for BigSim (Phase 11)
 # Monetary policy, crisis intervention, and the full suite of Fed tools
 
 """

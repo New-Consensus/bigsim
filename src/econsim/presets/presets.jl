@@ -1,4 +1,4 @@
-# Scenario Presets Module for CrashLab v2
+# Scenario Presets Module for BigSim
 # Phase 14: Preset registry
 #
 # Active preset policy (2026-02 migration):

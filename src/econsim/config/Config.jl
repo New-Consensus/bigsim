@@ -1,4 +1,4 @@
-# CrashLab Declarative Configuration System
+# BigSim Declarative Configuration System
 # 
 # This module provides a declarative way to define economic model rules,
 # scenarios, and success criteria using YAML configuration files.
