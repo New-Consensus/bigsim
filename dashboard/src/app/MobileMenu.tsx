@@ -74,7 +74,7 @@ export function MobileMenu() {
                   <span>New Consensus</span>
                 </a>
                 <a
-                  href="https://github.com/New-Consensus/crashlab-simulator"
+                  href="https://github.com/New-Consensus/bigsim"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white transition"

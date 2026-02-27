@@ -357,7 +357,7 @@ export default function SimulatorPage() {
                 Want to run the full simulation? Clone our repo and run locally.
               </p>
               <a 
-                href="https://github.com/New-Consensus/crashlab-simulator" 
+                href="https://github.com/New-Consensus/bigsim" 
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-secondary text-sm flex items-center gap-2 whitespace-nowrap"

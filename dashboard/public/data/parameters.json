@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-02-27T15:04:33.900Z",
+  "generatedAt": "2026-02-27T22:34:09.374Z",
   "totalParams": 376,
   "structs": [
     {
@@ -420,8 +420,6 @@
       ],
       "description": "Baseline TFP (total factor productivity) growth rate. This is the steady, trend growth in productivity that comes from technology improvement and efficiency gains, independent of capital accumulation.",
       "impact": "If too high: economy grows unrealistically fast. If too low: economy stagnates, living standards don't improve.",
-      "value1986": 0.00025,
-      "value1986Note": "0.025%/month ≈ 0.3%/year baseline TFP growth. This is lower than historical averages to reflect the post-2010 US productivity slowdown. Pre-1995 productivity growth was ~1.5%/year; post-2010 it's ~1.2%/year. Using 0.3%/year as a conservative baseline.",
       "realIndex2025": 1.12,
       "realIndex2025Note": "Cumulative productivity growth of ~12% over 40 years at 0.3%/year. This is conservative — actual US productivity grew more.",
       "historicalRange": [
@@ -602,8 +600,6 @@
       ],
       "description": "Baseline productivity level (output per worker). Normalized to 1.0 at simulation start. This is an initial condition that grows endogenously through the ProductivityParams.",
       "impact": "If too high: economy starts with unrealistic productivity levels. If too low: limits growth potential over 40-year simulation.",
-      "value1986": 1,
-      "value1986Note": "Normalized to 1.0 at simulation start. This represents the baseline productivity level that investment and technology improvements grow from.",
       "realIndex2025": 2.5,
       "realIndex2025Note": "US labor productivity (output per hour) roughly doubled from 1986 to 2019, then grew another ~15% 2019-2025. Total growth ~2.5× over 40 years. Source: BLS productivity data.",
       "historicalRange": [
@@ -683,17 +679,15 @@
       ],
       "description": "The baseline \"normal\" wage level in the economy. Used as a reference point when calculating average wages and as a fallback when no one is employed. This is an initial condition — set to 1986 levels at sim start, then wages grow endogenously through COLA, job switching, and labor market dynamics. After 40 years, real wages should have grown modestly (~14-21%), matching the sluggish real wage growth that characterized the post-1986 US economy.",
       "impact": "If too high: economy starts overheated — inflation overshoots from day 1 and firms struggle with labor costs. If too low: economy starts depressed with weak consumer demand and unrealistically low living standards.",
-      "value1986": 1961,
-      "value1986Note": "Census P60-159: 1986 median household income $23,530/yr ÷ 12 = $1,960.83, rounded to $1,961. Alternative estimates: CPS ASEC gives $24,897 for 1986 which would be $2,075/mo — we use the lower, more conservative figure from the dedicated income report.",
       "realIndex2025": 1.14,
-      "realIndex2025Note": "2024 nominal median HH income ~$80,610 (Census ACS preliminary). CPI-U adjustment factor 1986→2024: ~2.84. Real 2024 value in 1986 dollars: $80,610 / 2.84 ≈ $28,385/yr = $2,365/mo. Index: $2,365 / $1,961 = 1.206. NOTE: To compare against simulation output, divide the sim's year-40 nominal value by the sim's own cumulative price index, then divide by value_1986. The result should be near real_index_2025.",
+      "realIndex2025Note": "2024 nominal median HH income ~$80,610 (Census ACS preliminary). CPI-U adjustment factor 1986→2024: ~2.84. Real 2024 value in 1986 dollars: $80,610 / 2.84 ≈ $28,385/yr = $2,365/mo. Index: $2,365 / $1,961 = 1.206. NOTE: To compare against simulation output, divide the sim's year-40 nominal value by the sim's own cumulative price index, then divide by the 1986 default. The result should be near real_index_2025.",
       "historicalRange": [
         0.95,
         1.21
       ],
       "historicalRangeNote": "Real median HH income (in 1986 dollars) ranged from a low of ~$22,300 in the early 1990s recession (0.95× of 1986) to a peak of ~$28,400 in 2019 (1.21× of 1986). The overall trajectory was: flat 1986-1995, rising 1995-2000, flat 2000-2012, rising 2012-2019, dip 2020, recovery. Source: FRED MEHOINUSA672N deflated by CPI-U-RS.",
       "tolerance": 0.1,
-      "toleranceNote": "Accept simulation values up to 10% of the 1986 value beyond historical extremes. This means the full acceptable band (in real 1986 terms) is: [0.95 - 0.10, 1.21 + 0.10] = [0.85, 1.31] × value_1986. The tolerance accounts for stochastic variation across seeds and the fact that our sim is not calibrated to match every business cycle.",
+      "toleranceNote": "Accept simulation values up to 10% of the 1986 value beyond historical extremes. This means the full acceptable band (in real 1986 terms) is: [0.95 - 0.10, 1.21 + 0.10] = [0.85, 1.31] × the 1986 default. The tolerance accounts for stochastic variation across seeds and the fact that our sim is not calibrated to match every business cycle.",
       "sources": [
         "U.S. Census Bureau (1988). Money Income of Households, Families, and Persons in the U.S.: 1986 (P60-159)",
         "U.S. Census Bureau ACS (2024). Median Household Income, preliminary",
@@ -732,17 +726,15 @@
       ],
       "description": "The baseline \"normal\" wage level in the economy. Used as a reference point when calculating average wages and as a fallback when no one is employed. This is an initial condition — set to 1986 levels at sim start, then wages grow endogenously through COLA, job switching, and labor market dynamics. After 40 years, real wages should have grown modestly (~14-21%), matching the sluggish real wage growth that characterized the post-1986 US economy.",
       "impact": "If too high: economy starts overheated — inflation overshoots from day 1 and firms struggle with labor costs. If too low: economy starts depressed with weak consumer demand and unrealistically low living standards.",
-      "value1986": 1961,
-      "value1986Note": "Census P60-159: 1986 median household income $23,530/yr ÷ 12 = $1,960.83, rounded to $1,961. Alternative estimates: CPS ASEC gives $24,897 for 1986 which would be $2,075/mo — we use the lower, more conservative figure from the dedicated income report.",
       "realIndex2025": 1.14,
-      "realIndex2025Note": "2024 nominal median HH income ~$80,610 (Census ACS preliminary). CPI-U adjustment factor 1986→2024: ~2.84. Real 2024 value in 1986 dollars: $80,610 / 2.84 ≈ $28,385/yr = $2,365/mo. Index: $2,365 / $1,961 = 1.206. NOTE: To compare against simulation output, divide the sim's year-40 nominal value by the sim's own cumulative price index, then divide by value_1986. The result should be near real_index_2025.",
+      "realIndex2025Note": "2024 nominal median HH income ~$80,610 (Census ACS preliminary). CPI-U adjustment factor 1986→2024: ~2.84. Real 2024 value in 1986 dollars: $80,610 / 2.84 ≈ $28,385/yr = $2,365/mo. Index: $2,365 / $1,961 = 1.206. NOTE: To compare against simulation output, divide the sim's year-40 nominal value by the sim's own cumulative price index, then divide by the 1986 default. The result should be near real_index_2025.",
       "historicalRange": [
         0.95,
         1.21
       ],
       "historicalRangeNote": "Real median HH income (in 1986 dollars) ranged from a low of ~$22,300 in the early 1990s recession (0.95× of 1986) to a peak of ~$28,400 in 2019 (1.21× of 1986). The overall trajectory was: flat 1986-1995, rising 1995-2000, flat 2000-2012, rising 2012-2019, dip 2020, recovery. Source: FRED MEHOINUSA672N deflated by CPI-U-RS.",
       "tolerance": 0.1,
-      "toleranceNote": "Accept simulation values up to 10% of the 1986 value beyond historical extremes. This means the full acceptable band (in real 1986 terms) is: [0.95 - 0.10, 1.21 + 0.10] = [0.85, 1.31] × value_1986. The tolerance accounts for stochastic variation across seeds and the fact that our sim is not calibrated to match every business cycle.",
+      "toleranceNote": "Accept simulation values up to 10% of the 1986 value beyond historical extremes. This means the full acceptable band (in real 1986 terms) is: [0.95 - 0.10, 1.21 + 0.10] = [0.85, 1.31] × the 1986 default. The tolerance accounts for stochastic variation across seeds and the fact that our sim is not calibrated to match every business cycle.",
       "sources": [
         "U.S. Census Bureau (1988). Money Income of Households, Families, and Persons in the U.S.: 1986 (P60-159)",
         "U.S. Census Bureau ACS (2024). Median Household Income, preliminary",
@@ -911,8 +903,6 @@
       ],
       "description": "Base cost of one unit of capital at unit productivity.",
       "impact": "If too low: capital appears cheap, encourages overinvestment. If too high: capital appears expensive, discourages investment.",
-      "value1986": 1961,
-      "value1986Note": "Base cost of 1 unit of capital at productivity=1.0, set equal to base_wage for simplicity in initialization.",
       "sources": [
         "Set during initialization to match base_wage"
       ],
@@ -5588,8 +5578,6 @@
       ],
       "description": "Cash multiplier for firms with initial loans.",
       "impact": "If too low: borrowing firms start undercapitalized. If too high: less realistic lending.",
-      "value1986": 1,
-      "value1986Note": "Cash multiplier for borrowing firms at start. 1.0 = no reduction.",
       "historicalRange": [
         0.5,
         1.5
@@ -5624,8 +5612,6 @@
       ],
       "description": "Initial fraction of workers who start as caregivers (stay-at-home parents or eldercare providers).",
       "impact": "If too high: large out-of-labor-force population from start. If too low: underestimates caregiving's impact on labor supply.",
-      "value1986": 0.07,
-      "value1986Note": "7% start as caregivers. Matches the roughly 7% of working-age Americans who aren't working due to caregiving duties. Pew Research shows ~18% of parents are stay-at-home (5-6% of working-age), plus eldercare providers brings total to 6-8%.",
       "realIndex2025": 0.07,
       "realIndex2025Note": "Caregiving rates have been gradually declining as more women entered workforce, but remain significant at 6-7%.",
       "historicalRange": [
@@ -5669,8 +5655,6 @@
       ],
       "description": "Initial government debt as multiple of monthly GDP. Determines the starting debt-to-GDP ratio.",
       "impact": "If too high: unsustainable debt from start. If too low: government has more fiscal space.",
-      "value1986": 4.6,
-      "value1986Note": "Initial government debt as multiple of monthly GDP. 4.6 × monthly GDP ≈ ~38.5% debt/GDP (1986 US level). 4.6 = monthly GDP × 4.6 = annual GDP × 0.385.",
       "realIndex2025": 25,
       "realIndex2025Note": "US federal debt ~125% of GDP in 2025. Monthly GDP × 25 ≈ 125%/12.",
       "historicalRange": [
@@ -5711,8 +5695,6 @@
       ],
       "description": "Initial fraction who gave up job hunting (discouraged workers). These are people who want jobs but stopped searching because they believe no work is available.",
       "impact": "If too high: large hidden unemployment from start. If too low: unrealistic perfect labor market at start.",
-      "value1986": 0.0025,
-      "value1986Note": "0.25% start as discouraged (realistic ~2000s normal). US discouraged workers have never exceeded ~0.6% even during worst recessions. 0.25% represents a healthy labor market starting point.",
       "realIndex2025": 0.002,
       "realIndex2025Note": "Recent data shows ~0.18% discouraged workers in healthy economy.",
       "historicalRange": [
@@ -5752,8 +5734,6 @@
       ],
       "description": "Initial employment rate at simulation start. Set to match 1986 US unemployment of 7%. 93% employed = 7% unemployed.",
       "impact": "If too high: economy starts in an overheated state. If too low: economy starts depressed.",
-      "value1986": 0.93,
-      "value1986Note": "1986 US unemployment rate averaged 7.0% (BLS). 0.930 = 93% employment rate = 7% unemployment. This is the employment rate relative to labor force, not working-age population.",
       "realIndex2025": 0.96,
       "realIndex2025Note": "2024-2025 unemployment ~4%, meaning employment rate ~96%. Slight decline in LFPR partially offsets this.",
       "historicalRange": [
@@ -5796,8 +5776,6 @@
       ],
       "description": "Initial inventory level in months of expected demand.",
       "impact": "If too high: excessive working capital tied up. If too low: vulnerable to supply shocks.",
-      "value1986": 2.9,
-      "value1986Note": "Initial inventory in months of expected demand. 2.9 months matches typical business inventory levels in 1986.",
       "realIndex2025": 2,
       "realIndex2025Note": "Modern just-in-time systems have reduced inventory to ~2 months.",
       "historicalRange": [
@@ -5838,8 +5816,6 @@
       ],
       "description": "Fraction of firms that start with bank loans.",
       "impact": "If too high: more debt stress from start. If too low: less financial frictions.",
-      "value1986": 0.4,
-      "value1986Note": "Fraction of firms with initial loans at simulation start.",
       "realIndex2025": 0.45,
       "realIndex2025Note": "Slightly higher modern borrowing rates.",
       "historicalRange": [
@@ -5878,8 +5854,6 @@
       ],
       "description": "Size of initial firm loans in months of wage bill.",
       "impact": "If too high: excessive initial debt burden. If too low: insufficient working capital.",
-      "value1986": 3,
-      "value1986Note": "Loan size in months of wage bill at start.",
       "historicalRange": [
         2,
         4
@@ -5914,8 +5888,6 @@
       ],
       "description": "Initial retained earnings buffer for firms.",
       "impact": "If too low: firms start with weak balance sheets. If too high: unrealistic financial position.",
-      "value1986": 1.5,
-      "value1986Note": "Retained earnings as multiple of firm cash at start.",
       "historicalRange": [
         1,
         3
@@ -5950,8 +5922,6 @@
       ],
       "description": "Starting capital for commercial banks.",
       "impact": "If too low: banks start fragile. If too high: unrealistic financial position.",
-      "value1986": 2075000,
-      "value1986Note": "1000× base_wage. Starting bank capital at simulation start.",
       "realIndex2025": 2.5,
       "realIndex2025Note": "Adjusted for inflation.",
       "historicalRange": [
@@ -5990,8 +5960,6 @@
       ],
       "description": "Starting cash balance per firm. Used to initialize firm liquidity.",
       "impact": "If too low: firms start fragile, prone to early defaults. If too high: firms start with excessive buffers, less realistic.",
-      "value1986": 40000,
-      "value1986Note": "1986 small business working capital ~$40k, representing 2-3 months of wages at median wage levels.",
       "realIndex2025": 2.5,
       "realIndex2025Note": "Adjusted for inflation, ~$100k in 2025 dollars.",
       "historicalRange": [
@@ -6100,8 +6068,6 @@
       ],
       "description": "Mean household starting wealth. Drawn from log-normal distribution with wealth_inequality as the standard deviation of log(wealth).",
       "impact": "If too high: economy starts with too much consumer spending power. If too low: economy starts depressed with weak demand.",
-      "value1986": 38000,
-      "value1986Note": "1986 US median household net worth ~$38,000 (1989 SCF deflated). The Survey of Consumer Finances shows median net worth of ~$44k in 1989, which deflates to ~$38k in 1986 dollars.",
       "realIndex2025": 2.5,
       "realIndex2025Note": "2022 median household net worth ~$192k (SCF), but housing wealth drove most growth. In 1986 dollars, roughly 3-4×. Conservative estimate: 2.5×.",
       "historicalRange": [

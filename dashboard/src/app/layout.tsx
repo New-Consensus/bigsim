@@ -48,7 +48,7 @@ function Navigation() {
               New Consensus
             </a>
             <a
-              href="https://github.com/New-Consensus/crashlab-simulator"
+              href="https://github.com/New-Consensus/bigsim"
               target="_blank"
               rel="noopener noreferrer"
               className="btn-primary px-4 py-2 rounded-lg text-sm flex items-center gap-2"
@@ -121,7 +121,7 @@ function Footer() {
                 </a>
               </li>
               <li>
-                <a href="https://github.com/New-Consensus/crashlab-simulator" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-2">
+                <a href="https://github.com/New-Consensus/bigsim" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-2">
                   <Github className="w-4 h-4" />
                   GitHub Repository
                 </a>
@@ -148,7 +148,7 @@ function Footer() {
             <a href="https://newconsensus.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition">
               newconsensus.com
             </a>
-            <a href="https://github.com/New-Consensus/crashlab-simulator" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
+            <a href="https://github.com/New-Consensus/bigsim" target="_blank" rel="noopener noreferrer" className="hover:text-white transition flex items-center gap-1">
               <Github className="w-4 h-4" />
               Source
             </a>

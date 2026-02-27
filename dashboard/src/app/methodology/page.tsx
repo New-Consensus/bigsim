@@ -32,7 +32,7 @@ export default function MethodologyPage() {
               Run Simulator
             </Link>
             <a
-              href="https://github.com/New-Consensus/crashlab-simulator"
+              href="https://github.com/New-Consensus/bigsim"
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-outline border-white text-white hover:bg-white hover:text-[var(--nc-dark)] flex items-center gap-2"
