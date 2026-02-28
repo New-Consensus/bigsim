@@ -33,6 +33,7 @@ parameters:
     description: >
       Minimum profit rate required to trigger investment.
 
+    data_kind: range_empirical
     historical_range: [0.02, 0.15]
     historical_range_note: >
       Corporate profit rates (profits/GDP) have historically ranged from ~2%
@@ -62,6 +63,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       2% threshold is conservative but reasonable. Allows investment during
@@ -81,6 +83,7 @@ parameters:
     description: >
       Minimum capacity utilization to trigger investment.
 
+    data_kind: range_empirical
     historical_range: [0.65, 0.85]
     historical_range_note: >
       FRED capacity utilization (MCUMFN, manufacturing NAICS-based) ranges from
@@ -109,6 +112,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       75% is slightly below the long-run average of ~78%, which is appropriate
@@ -133,6 +137,7 @@ parameters:
     description: >
       Fraction of capacity gap filled by investment per period.
 
+    data_kind: range_empirical
     historical_range: [0.05, 0.20]
     historical_range_note: >
       Real gross private domestic investment (GPDIC1) as % of GDP ranges from
@@ -160,6 +165,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       12% fills the gap in ~8-9 months at steady state. This produces
@@ -183,6 +189,7 @@ parameters:
     description: >
       Monthly capital depreciation rate.
 
+    data_kind: range_empirical
     historical_range: [0.005, 0.020]
     historical_range_note: >
       BEA depreciation rates vary by asset type: equipment typically 12-20%
@@ -210,6 +217,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       1% monthly (12% annually) is well-grounded in BEA data. This is the
@@ -228,6 +236,7 @@ parameters:
     description: >
       Depreciation cost per unit of capital relative to wage.
 
+    data_kind: range_empirical
     historical_range: [0.08, 0.18]
     historical_range_note: >
       Depreciation cost relative to wage depends on capital intensity. At
@@ -257,6 +266,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       This parameter ties depreciation cost to wage, which is an unusual
@@ -282,6 +292,7 @@ parameters:
     description: >
       Output produced per unit of capital.
 
+    data_kind: range_empirical
     historical_range: [0.30, 0.70]
     historical_range_note: >
       US capital-output ratio (K/Y) is roughly 2.5-3.5, meaning output per
@@ -310,6 +321,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       0.5 seems high relative to standard capital-output ratios. The MPK
@@ -334,6 +346,7 @@ parameters:
     description: >
       Maximum debt-to-equity ratio for investment loans.
 
+    data_kind: range_empirical
     historical_range: [0.8, 2.0]
     historical_range_note: >
       FRED series TOTDTEUSQ163N shows total corporate debt/equity at ~90%
@@ -362,6 +375,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       1.5 is reasonable for a maximum. The aggregate corporate debt/equity
@@ -374,31 +388,32 @@ parameters:
 
   internal_finance_rate:
     type: Float64
-    default: 0.08
+    default: 0.60
     class: fixed_exogenous
     units: fraction
 
-    value: 0.08
+    value: 0.60
     value_note: >
-      8% of investment from retained earnings. Firms prefer external financing
-      (pecking order theory), so internal is small fraction.
+      60% of investment from retained earnings. Academic literature shows
+      internal financing comprises 50-70% of total financing for US corporations.
+      Updated from erroneous 8% value.
 
     description: >
       Fraction of investment financed from retained earnings.
 
-    historical_range: [0.30, 0.70]
+    data_kind: range_empirical
+    historical_range: [0.50, 0.70]
     historical_range_note: >
-      Actual internal financing rates (retained earnings/total investment)
-      are much higher than 8%. Academic literature shows internal financing
-      comprises 50-70% of total financing for US corporations. Myers (1984)
-      pecking order theory suggests firms prefer internal, then debt, then
-      equity. The 8% figure appears to represent something different - perhaps
-      the minimum "skin in the game" requirement. Sources: Federal Reserve
-      Flow of Funds, Baker & Wurgler (2006).
+      Academic literature shows internal financing (retained earnings/total
+      investment) comprises 50-70% of total financing for US corporations.
+      Myers (1984) pecking order theory suggests firms prefer internal, then
+      debt, then equity. Federal Reserve Flow of Funds confirms retained
+      earnings is the primary source of corporate financing, typically 40-70%.
+      Sources: Federal Reserve Flow of Funds Z.1, Baker & Wurgler (2006).
 
-    tolerance: 0.20
+    tolerance: 0.15
     tolerance_note: >
-      ±20% allows for wide variation across firms and business cycles.
+      ±15% allows for wide variation across firms and business cycles.
       Profitable firms use more internal; startups rely on external.
 
     impact: >
@@ -406,21 +421,22 @@ parameters:
       If too low: excessive debt financing.
 
     sources:
+      - "Federal Reserve Financial Accounts of the United States (Z.1)"
       - "Myers, S. (1984) — The Capital Structure Puzzle. Journal of Finance."
       - "Baker, M. & Wurgler, J. (2006) — Market Timing and Capital Structure."
-      - "Federal Reserve Financial Accounts of the United States (Z.1)"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: "2026-02-27"
-    verdict: "🔴"
+    last_audited: "2026-02-28"
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
+    verdict: "🟢"
     audit_note: >
-      This is a significant concern. 8% internal financing is far below
-      historical reality (50-70%). Either this parameter serves a different
-      purpose than typical internal financing rate, or it's severely
-      miscalibrated. Recommend reviewing the model specification.
+      CORRECTED: Previous 8% value was grossly incorrect. Internal financing
+      typically comprises 50-70% of corporate financing. Updated to 60%
+      as central value, within empirical range [0.50, 0.70].
 
   investment_loan_rate:
     type: Float64
@@ -435,6 +451,7 @@ parameters:
     description: >
       Annual interest rate on investment borrowing.
 
+    data_kind: range_empirical
     historical_range: [0.03, 0.12]
     historical_range_note: >
       Prime rate ranged from 3.25% (2020) to 21.5% (1980 peak). Since 1986,
@@ -463,6 +480,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       5% is below the 1986-2025 average (~7-8%), but represents the
@@ -484,6 +502,7 @@ parameters:
     description: >
       Monthly principal repayment rate on investment debt.
 
+    data_kind: range_empirical
     historical_range: [0.004, 0.015]
     historical_range_note: >
       Typical commercial loan amortization schedules run 5-10 years for
@@ -510,6 +529,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       0.7% monthly is reasonable for medium-term capital expenditure loans.
@@ -534,6 +554,7 @@ parameters:
     description: >
       Fraction of profits paid as dividends.
 
+    data_kind: range_empirical
     historical_range: [0.25, 0.50]
     historical_range_note: >
       S&P 500 payout ratio (dividends/earnings) averaged ~35-40% over
@@ -563,6 +584,7 @@ parameters:
       - flow.firm_to_household.dividend
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       40% is at the high end of historical range but reasonable for an
@@ -591,6 +613,7 @@ parameters:
     description: >
       Base cost of one unit of capital at unit productivity.
 
+    data_kind: range_empirical
     historical_range: [1.0, 2.5]
     historical_range_note: >
       Capital costs have risen with inflation. Equipment price index
@@ -614,6 +637,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       This parameter is tied to base_wage (1961.0). The inflation adjustment

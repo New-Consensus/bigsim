@@ -37,6 +37,8 @@ parameters:
       Maximum size of a loan to any single firm from the central bank.
 
     historical_range: [1000000.0, 5000000.0]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       In real terms (2025 USD), maximum bank loan sizes range from ~$1M for
       small business loans to ~$5M+ for large corporate credit facilities.
@@ -84,6 +86,8 @@ parameters:
       Maximum loan-to-value ratio for central bank lending.
 
     historical_range: [0.60, 0.80]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Commercial real estate LTV typically ranges 60-80%, with 70% being
       the historical median. Residential mortgages range 80-97% (higher due
@@ -130,7 +134,9 @@ parameters:
     description: >
       Spread added to base rate for central bank lending.
 
-    historical_range: [0.0025, 0.02]
+    historical_range: [0.0025, 0.0075]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       The Federal Reserve's discount window (primary credit) spread has
       historically been 50 basis points (0.50%) above the federal funds
@@ -184,6 +190,8 @@ parameters:
       Spread subtracted from base rate for bank deposits at central bank.
 
     historical_range: [0.0, 0.015]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Interest on Reserve Balances (IORB) has historically been set at or
       slightly below the Fed funds rate. Pre-2008, banks earned minimal
@@ -241,6 +249,8 @@ parameters:
       Fraction of deposits that banks must hold as reserves.
 
     historical_range: [0.0, 0.12]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Reserve requirements varied significantly:
       - Pre-1992: 12% for transaction accounts above threshold
@@ -292,6 +302,8 @@ parameters:
       Minimum capital ratio as fraction of risk-weighted assets.
 
     historical_range: [0.04, 0.16]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Capital requirements evolved significantly:
       - Pre-1988: Leverage-based (5.5-6% primary capital minimum)
@@ -345,6 +357,8 @@ parameters:
       2075000 equals base_wage × 1000, so it's a derived scaling parameter.
 
     historical_range: [1.0, 3.0]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Bank capital levels in real terms (relative to 1986 baseline):
       - 1986: Primary capital ratio ~6-8% of assets, aggregate capital ~$200-300B

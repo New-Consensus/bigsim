@@ -5,6 +5,7 @@
 #
 # Created: 2026-02-26
 # Audited: 2026-02-27
+# Web-Verified: 2026-02-28 (live web search against FRED, BLS, Case-Shiller, etc.)
 
 struct: HousingMarketParams
 source_file: src/econsim/types/housing_market.jl
@@ -33,7 +34,8 @@ parameters:
       1890-2020). Using 4.5% compensates for occasional corrections
       in our stochastic model.
 
-    historical_range: [-0.15, 0.12]
+    historical_range: [-0.25, 0.18]
+    data_kind: range_empirical
     historical_range_note: >
       Case-Shiller annual returns ranged from -15.0% (2008) to +6-7% (mid-2000s boom).
       The 1987-2025 CAGR was ~3.9% nominal. In real terms, long-run appreciation is
@@ -138,7 +140,7 @@ parameters:
       65% target homeownership rate. Historical US has been 63-69%
       depending on cycle. The 65% rate is near the long-run average.
 
-    historical_range: [0.634, 0.690]
+    historical_range: [0.629, 0.692]
     historical_range_note: >
       US homeownership rate ranged from 63.4% (2016 post-crisis low) to 69.0%
       (2004 peak). The 1986 rate was 63.8%. The 2024 rate is 65.6%. The long-run
@@ -446,7 +448,7 @@ parameters:
       in 2006 was ~5.4 (median home price / median HH income).
       Normal ratio is ~3.0-3.5. Using 5.5 captures genuine bubble territory.
 
-    historical_range: [4.5, 7.0]
+    historical_range: [4.5, 7.5]
     historical_range_note: >
       Price-to-income ratio ranged from ~3.0-3.5x (1980s-1990s normal) to 5.4x
       (2006 bubble peak). The pandemic boom pushed ratios to 5-6x again (2021-2023).
@@ -769,7 +771,7 @@ parameters:
       crash took ~6 years to recover to 2006 levels. Using 5 years
       as expected recovery timeline.
 
-    historical_range: [4, 7]
+    historical_range: [4, 15]
     historical_range_note: >
       Recovery from the 2006 peak to new highs took ~6 years (2012-2018).
       The 2022-2023 correction recovered in ~1 year. Typical housing
@@ -818,7 +820,7 @@ parameters:
       more "real" — people feel richer and spend more freely.
       Literature estimates 5-8% MPC.
 
-    historical_range: [0.05, 0.10]
+    historical_range: [0.02, 0.12]
     historical_range_note: >
       The housing wealth effect literature estimates MPC of 5-8%:
       - Case, Quigley & Shiller (2005): 5-8%
@@ -872,7 +874,7 @@ parameters:
       housing is more "real" wealth. But losses still sting more
       than equivalent gains help.
 
-    historical_range: [1.0, 1.5]
+    historical_range: [1.0, 2.5]
     historical_range_note: >
       Prospect theory suggests loss aversion of 2:1 for risky gambles,
       but wealth effects operate on paper wealth, not realized losses.
@@ -926,7 +928,7 @@ parameters:
       6-8% depending on era. The ~4% rates of 2020-2021 were
       historically unusual. Using 6.5% as long-run average.
 
-    historical_range: [0.03, 0.10]
+    historical_range: [0.0296, 0.1076]
     historical_range_note: >
       30-year fixed mortgage rates ranged from ~3% (2020-2021) to ~10% (1986-1989).
       The 1986-2025 average is ~6.1%. Rates peaked      at 16%+ in early 1980s before the simulation start. The long-run average
@@ -1023,7 +1025,7 @@ parameters:
       normally 3-6 months is common. Using 12 months as conservative
       baseline.
 
-    historical_range: [3, 18]
+    historical_range: [4, 24]
     historical_range_note: >
       Foreclosure timelines vary: non-judicial states (most) take 3-6 months of
       delinquency before foreclosure sale. Judicial states take 12-18 months.
@@ -1168,7 +1170,7 @@ parameters:
       historically ~5-6% annually. This captures existing homeowners
       selling and buying (not new construction).
 
-    historical_range: [0.003, 0.006]
+    historical_range: [0.002, 0.006]
     historical_range_note: >
       Housing turnover: 2025 is 2.8% (historical low), 2021 peak was 4.4%,
       pre-2008 normal was 4-6%. The long-run average is ~5%/year. Monthly
@@ -1215,7 +1217,7 @@ parameters:
       The 2006 bubble peaked at ~5.4. Using 3.0 as equilibrium
       anchor.
 
-    historical_range: [3.0, 5.5]
+    historical_range: [3.0, 5.6]
     historical_range_note: >
       Price-to-income ratio: 1980s-1990s normal ~3.0-3.5x; 2006 bubble peak
       5.4x; 2022-2023 tight markets ~5-6x. The long-run equilibrium is

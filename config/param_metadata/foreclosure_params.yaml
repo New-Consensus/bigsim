@@ -29,6 +29,8 @@ parameters:
       creating meaningful feedback effects.
 
     historical_range: [0.0005, 0.005]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Empirical research shows neighborhood-level impacts of 0.9-1.1% per
       foreclosure within 1/8 mile, up to 2% in high-vacancy markets. At the
@@ -89,6 +91,8 @@ parameters:
       level, monthly changes rarely exceed a few percent.
 
     historical_range: [0.01, 0.05]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Case-Shiller monthly changes during normal periods: ±1-2%.
       During 2008-2009 crisis: some months saw -3% to -5% national drops.
@@ -141,6 +145,8 @@ parameters:
       an average 10-month disposition window, consistent with industry data.
 
     historical_range: [0.05, 0.25]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       REO disposition timelines: Normal markets 3-6 months (liquidation
       rate 15-30%/month). Crisis periods 8-26+ months (rate 4-12%/month).
@@ -197,6 +203,8 @@ parameters:
       mid-range estimate.
 
     historical_range: [0.15, 0.45]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       REO discounts vary by market conditions: Normal markets 10-20%,
       Crisis periods (2008-2012) 25-40%, with some markets seeing 50%+.

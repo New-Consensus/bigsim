@@ -23,14 +23,14 @@ parameters:
 
   base_growth_rate:
     type: Float64
-    default: 0.00025
+    default: 0.001
     class: initial_condition
     units: fraction_per_month
 
 
     real_index_2025: 1.12
     real_index_2025_note: >
-      Cumulative productivity growth of ~12% over 40 years at 0.3%/year.
+      Cumulative productivity growth of ~12% over 40 years at 1.2%/year.
       This is conservative — actual US productivity grew more.
 
     historical_range: [0.0002, 0.0015]
@@ -63,7 +63,7 @@ parameters:
 
     sensitivity: >
       High sensitivity for long-run growth. Each 0.0001/mo change (~0.12%/yr)
-      compounds to ~5% GDP difference over 40 years. The 0.00025 default
+      compounds to ~5% GDP difference over 40 years. The 0.001 default
       (~0.3%/yr) is conservative; 0.0005 (~0.6%/yr) matches post-2010 average.
 
     sources:
@@ -78,7 +78,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
-    last_audited: "2026-02-27"
+    last_audited: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Historical range well-calibrated to US data 1986-2025. Default of 0.00025

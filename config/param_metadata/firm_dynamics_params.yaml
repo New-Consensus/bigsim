@@ -302,7 +302,7 @@ parameters:
     value_note: >
       Max 1.5% of firms can enter per period. Slower to prevent overshoot.
 
-    historical_range: [0.008, 0.015]
+    historical_range: [0.006, 0.012]
     historical_range_note: >
       US firm birth rate (Census BDS): ~12%/year in 1986, declining to 
       ~8%/year by 2010s. Monthly: 1.0%/month to 0.67%/month. There's 

@@ -32,6 +32,9 @@ parameters:
       2-3x for investment-grade firms.
 
     historical_range: [1.2, 2.5]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
+    # NOTE: Value 3.0 is above historical max, consider lowering to 2.5
     historical_range_note: >
       Nonfinancial corporate debt-to-GDP peaked at ~50% post-2008, up from ~40% in 1986.
       Debt-to-revenue (approximated via debt/net value added) ranges from ~1.2x in low-leverage
@@ -84,6 +87,8 @@ parameters:
       repaid in ~8 years (with interest, longer).
 
     historical_range: [0.005, 0.02]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Typical commercial loan amortization schedules range from 0.5% to 2% monthly.
       Short-term revolving credit facilities may have no set amortization, while
@@ -128,6 +133,8 @@ parameters:
       Allows separate tuning of working capital vs investment debt amortization.
 
     historical_range: [0.5, 2.0]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Working capital loans typically have faster repayment (0.5-1.5%/month) than
       equipment/term loans (0.5-1%/month). The multiplier allows tuning this distinction.
@@ -171,6 +178,8 @@ parameters:
       Individual firms may pay spreads above this based on risk.
 
     historical_range: [0.035, 0.18]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US prime rate ranged from ~3.5% (2002-2004, post-dotcom) to ~18% (1980s Volcker era).
       Since 1986: average prime rate ~7-8%. Corporate BAA-rated spreads added ~1.5-3% over
@@ -217,6 +226,8 @@ parameters:
       some liquidity while servicing debt.
 
     historical_range: [0.50, 0.90]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       During debt restructuring, firms typically retain 50-80% of operating cash.
       Chapter 11 bankruptcy proceedings often involve cash collateral agreements
@@ -266,6 +277,8 @@ parameters:
       (was 3, increased to 6 for more realistic dynamics).
 
     historical_range: [3, 18]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       The period from first sign of distress to bankruptcy filing varies widely:
       - Small businesses: 3-6 months average
@@ -314,6 +327,8 @@ parameters:
       1.0x threshold (was previously 1.0).
 
     historical_range: [0.3, 1.5]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Interest coverage ratio (EBIT/interest) is the standard distress metric.
       Median interest coverage for investment-grade: 5-8x; high-yield: 2-4x.

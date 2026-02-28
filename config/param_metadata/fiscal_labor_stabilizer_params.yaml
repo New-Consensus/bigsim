@@ -62,6 +62,10 @@ parameters:
       Unemployment rate considered "normal" for stabilizer activation.
 
     historical_range: [0.040, 0.065]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       CBO's estimate of the natural rate of unemployment has evolved over time.
       In the late 1980s/1990s, estimates ranged from 5.5-6.5%. By the 2000s,
@@ -115,6 +119,8 @@ parameters:
       How strongly transfers respond to unemployment gaps.
 
     historical_range: [0.3, 1.2]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       CBO estimates automatic stabilizers add ~0.4% of potential GDP per
       1% output gap. Transfer payments (UI, SNAP, etc.) account for roughly
@@ -174,9 +180,11 @@ parameters:
     description: >
       Debt-to-GDP ratio at which transfer uplift begins tapering.
 
-    historical_range: [0.48, 1.26]
+    historical_range: [0.318, 1.26]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
-      US federal debt (gross) as % of GDP: 1986 ~48%, rose gradually through
+      US federal debt (gross) as % of GDP: 1981 minimum 31.8%, 1986 ~46%, rose gradually through
       2000s, spiked after 2008 (reaching ~100% by 2015), surged to ~126% in
       2020 (COVID), currently ~120-125%. Historical range: 47.7% (1986) to
       126.3% (2020 peak). Sources: FRED GFDEGDQ188S, Trading Economics,
@@ -227,7 +235,9 @@ parameters:
     description: >
       Debt-to-GDP ratio at which transfer uplift is fully suppressed.
 
-    historical_range: [0.48, 2.50]
+    historical_range: [0.318, 2.50]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US historical max is ~126% (2020). International comparisons: Japan
       ~250%, Italy ~140%, Greece ~180%. The 150% threshold is between US
@@ -276,6 +286,8 @@ parameters:
       Maximum additional transfer spending as fraction of baseline.
 
     historical_range: [0.005, 0.025]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       CBO data shows automatic stabilizers peaked at ~2% of potential GDP
       during the Great Recession (2009-2012). The 10% uplift in the model
@@ -402,7 +414,9 @@ parameters:
     description: >
       Debt ratio at which revenue surtax begins.
 
-    historical_range: [0.48, 1.26]
+    historical_range: [0.318, 1.26]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US debt/GDP historical range: 48% (1986) to 126% (2020).
       The 55% threshold is below the historical minimum, meaning
@@ -451,7 +465,9 @@ parameters:
     description: >
       Debt ratio at which revenue surtax reaches maximum.
 
-    historical_range: [0.48, 1.26]
+    historical_range: [0.318, 1.26]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US debt/GDP reached 126% in 2020. The 125% threshold is at the
       upper end of US historical experience, meaning full surtax would
@@ -543,9 +559,11 @@ parameters:
     description: >
       Unemployment threshold for surtax relief activation.
 
-    historical_range: [0.035, 0.148]
+    historical_range: [0.025, 0.148]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
-      US unemployment ranged from 3.5% (2019) to 14.8% (Apr 2020).
+      US unemployment ranged from 2.5% (May 1953) to 14.8% (Apr 2020).
       Was above 7% for 43 consecutive months (2009-2012) during the
       Great Recession, and 7 months during COVID (Apr-Oct 2020).
       Sources: FRED UNRATE, BLS employment data.
@@ -590,7 +608,9 @@ parameters:
     description: >
       Unemployment threshold for maximum surtax relief.
 
-    historical_range: [0.035, 0.148]
+    historical_range: [0.025, 0.148]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US unemployment peaked at 14.8% (Apr 2020). Was above 10%
       for only 2 months (May-June 2020). Never reached 11% during
@@ -708,7 +728,9 @@ parameters:
     description: >
       Debt ratio at which spending cuts begin.
 
-    historical_range: [0.48, 1.26]
+    historical_range: [0.318, 1.26]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US debt/GDP reached 100% in 2015 and ~120%+ currently.
       Starting at 100% would trigger immediately in present conditions.
@@ -753,7 +775,9 @@ parameters:
     description: >
       Debt ratio at which spending cuts reach maximum.
 
-    historical_range: [0.48, 2.50]
+    historical_range: [0.318, 2.50]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US historical max ~126%. International: Japan ~250%, Italy ~140%.
       The 180% threshold represents extreme debt beyond current US
@@ -841,7 +865,9 @@ parameters:
     description: >
       Unemployment threshold for spending cut relief.
 
-    historical_range: [0.035, 0.148]
+    historical_range: [0.025, 0.148]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Same as debt_revenue_relief_u3_start. Unemployment exceeded 7%
       for 43 months (2009-2012). Sources: FRED UNRATE.
@@ -881,7 +907,9 @@ parameters:
     description: >
       Unemployment for maximum spending cut relief.
 
-    historical_range: [0.035, 0.148]
+    historical_range: [0.025, 0.148]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Unemployment reached 14.8% (Apr 2020) but only briefly.
       12% was not reached in historical data (max ~10.2% in 2009).
@@ -992,7 +1020,9 @@ parameters:
     description: >
       Debt ratio for emergency levy activation.
 
-    historical_range: [0.48, 1.26]
+    historical_range: [0.318, 1.26]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US historical max is ~126%. 110% was briefly exceeded in 2020.
       This threshold represents a high-debt scenario. Sources: FRED.
@@ -1033,7 +1063,9 @@ parameters:
     description: >
       Debt ratio for maximum emergency levy.
 
-    historical_range: [0.48, 2.50]
+    historical_range: [0.318, 2.50]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US historical max ~126%. International worst cases reach 250%+.
       220% represents extreme debt scenario. Sources: IMF.
@@ -1114,7 +1146,9 @@ parameters:
     description: >
       Unemployment threshold for levy relief.
 
-    historical_range: [0.035, 0.148]
+    historical_range: [0.025, 0.148]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Same as debt_revenue_relief_u3_start. Sources: FRED UNRATE.
 
@@ -1151,7 +1185,9 @@ parameters:
     description: >
       Unemployment for maximum levy relief.
 
-    historical_range: [0.035, 0.148]
+    historical_range: [0.025, 0.148]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Same as debt_revenue_relief_u3_full. Sources: FRED, BLS.
 
@@ -1255,7 +1291,9 @@ parameters:
     description: >
       Debt ratio for surplus target activation.
 
-    historical_range: [0.48, 1.26]
+    historical_range: [0.318, 1.26]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Same as debt_primary_balance_start. Sources: FRED.
 
@@ -1292,7 +1330,9 @@ parameters:
     description: >
       Debt ratio for maximum surplus target.
 
-    historical_range: [0.48, 2.50]
+    historical_range: [0.318, 2.50]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US historical max ~126%. 190% represents extreme debt scenario.
       Sources: IMF.
@@ -1332,6 +1372,8 @@ parameters:
       Maximum annual primary surplus as GDP share.
 
     historical_range: [0.01, 0.06]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Historical primary surpluses: US max ~5% (late 1990s), many
       countries have run 3-5% surpluses. Sources: IMF fiscal data.
@@ -1371,7 +1413,9 @@ parameters:
     description: >
       Unemployment for surplus relief start.
 
-    historical_range: [0.035, 0.148]
+    historical_range: [0.025, 0.148]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Same as other relief thresholds. Sources: FRED UNRATE.
 
@@ -1408,7 +1452,9 @@ parameters:
     description: >
       Unemployment for max surplus relief.
 
-    historical_range: [0.035, 0.148]
+    historical_range: [0.025, 0.148]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Same as other relief thresholds. Sources: FRED, BLS.
 

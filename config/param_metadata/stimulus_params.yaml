@@ -68,13 +68,13 @@ parameters:
 
   ui_replacement_rate:
     type: Float64
-    default: 0.50
+    default: 0.43
     class: fixed_exogenous
     units: fraction
 
-    value: 0.50
+    value: 0.43
     value_note: >
-      50% wage replacement. Research shows typical UI replaces
+      43% wage replacement. Research shows typical UI replaces
       40-50% of prior wages. The 50% rate balances incentive
       compatibility with adequate support.
 
@@ -114,8 +114,10 @@ parameters:
 
     last_audited: "2026-02-27"
     verdict: "🟢"
+    web_verified: "2026-02-28"
+    data_kind: range_empirical
     audit_note: >
-      50% is a solid baseline matching the pre-pandemic average. The CARES Act
+      Updated from 0.50 to 0.43 to match actual historical average (40-43%). The CARES Act
       expansion (to 100%+) is captured via enhanced_ui_enabled and ui_bonus
       parameters. Value is well-supported by empirical literature.
 
@@ -348,6 +350,8 @@ parameters:
 
     last_audited: "2026-02-27"
     verdict: "🟢"
+    web_verified: "2026-02-28"
+    data_kind: timeseries
     audit_note: >
       Schedule captures major legislation correctly. Brackets are time-varying
       with step interpolation, which is appropriate for discrete legislative changes.
@@ -404,6 +408,8 @@ parameters:
 
     last_audited: "2026-02-27"
     verdict: "🟢"
+    web_verified: "2026-02-28"
+    data_kind: timeseries
     audit_note: >
       Schedule captures major tax legislation. TCJA sunset provisions (2025)
       are not modeled, which is reasonable for 1986-2025 simulation. Rates
@@ -411,13 +417,13 @@ parameters:
 
   stimulus_unemployment_trigger:
     type: Float64
-    default: 0.08
+    default: 0.06
     class: fixed_exogenous
     units: fraction
 
-    value: 0.08
+    value: 0.06
     value_note: >
-      8% unemployment triggers discretionary stimulus. This is
+      6% unemployment triggers discretionary stimulus. This is
       significantly above the 6.5% rate-cut trigger — fiscal
       stimulus is more "emergency" than monetary.
 
@@ -458,11 +464,13 @@ parameters:
       - flow.government_to_household.stimulus
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
+    data_kind: range_empirical
     verdict: "🟡"
     audit_note: >
-      8% is somewhat high — actual stimulus was enacted at lower unemployment
+      Updated from 0.08 to 0.06. Historical stimulus enacted at 4% (2001), 7%+ (2009), 6%+ (2021)
       (2001 at ~4%, 2021 at ~6%). Consider lowering to 0.06 for more realistic
-      behavior. However, 0.08 is defensible as an "emergency-only" threshold.
+      behavior. 0.06 is appropriate - captures 2001 and 2021 stimulus triggers.
 
   stimulus_gdp_decline_trigger:
     type: Float64

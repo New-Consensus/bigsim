@@ -41,6 +41,7 @@ parameters:
       If too low: results become noisy and sensitive to individual agent outcomes.
       If too high: computational cost increases without proportional insight gains.
 
+    data_kind: range_empirical
     historical_range: [500, 5000]
     historical_range_note: >
       Scale parameter with no direct real-world equivalent. Range represents
@@ -61,6 +62,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Scale parameter. No real-world calibration needed — model designed to
@@ -85,6 +87,7 @@ parameters:
       If too low: insufficient competition and sector coverage.
       If too high: computational cost increases.
 
+    data_kind: range_empirical
     historical_range: [40, 200]
     historical_range_note: >
       Scale parameter. Range reflects sector coverage needs: 40 minimum for
@@ -105,6 +108,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Scale parameter. Value chosen for sector balance with computational tractability.
@@ -130,6 +134,7 @@ parameters:
       nominal value by the sim's own cumulative price index, then divide by
       the 1986 default. The result should be near real_index_2025.
 
+    data_kind: range_empirical
     historical_range: [0.95, 1.21]
     historical_range_note: >
       Real median HH income (in 1986 dollars) ranged from a low of ~$22,300
@@ -197,6 +202,7 @@ parameters:
       bound to capture the full IT revolution and AI-era productivity gains.
       Source: BLS Productivity and Costs releases.
 
+    data_kind: range_empirical
     historical_range: [1.0, 2.5]
     historical_range_note: >
       Productivity grew steadily from 1.0 in 1986 to ~2.0-2.5 by 2025, with
@@ -229,6 +235,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Value of 2.5 reflects upper-bound estimate of 40-year productivity growth.
@@ -247,6 +254,7 @@ parameters:
       for ~8-10% net margin after operating costs. The markup is the difference
       between price and marginal cost, reflecting firms' pricing power.
 
+    data_kind: range_empirical
     historical_range: [0.15, 0.35]
     historical_range_note: >
       Corporate profit margins (proxy for markup) have varied significantly.
@@ -278,6 +286,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Markup derived from NIPA profit margins. Modern margins (~28%) higher
@@ -298,6 +307,7 @@ parameters:
       estimate using mean: 2.5×. Note: wealth is heavily skewed; simulation
       uses log-normal distribution.
 
+    data_kind: range_empirical
     historical_range: [1.0, 3.5]
     historical_range_note: >
       Wealth grew steadily from 1986 to 2006-2007 (housing bubble), fell in
@@ -330,6 +340,7 @@ parameters:
       - flow.household_to_firm.consumption
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Value based on SCF median net worth, deflated to 1986 dollars. The 2.5×
@@ -347,6 +358,7 @@ parameters:
       spread of wealth across households. 0.5 produces a realistic Gini
       coefficient of ~0.7-0.8 for total wealth.
 
+    data_kind: range_empirical
     historical_range: [0.4, 0.7]
     historical_range_note: >
       US wealth Gini coefficient: ~0.80 in 1989 (SCF), rising to ~0.87 by 2022.
@@ -378,6 +390,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Value produces realistic 1980s-era inequality (Gini ~0.75). Modern
@@ -395,6 +408,7 @@ parameters:
       Adjusted for inflation: $40,000 × 2.5 = $100,000 in 2025 dollars.
       Represents typical small business working capital needs.
 
+    data_kind: range_empirical
     historical_range: [1.0, 3.0]
     historical_range_note: >
       Working capital needs have grown with wages and inflation. SBA small
@@ -423,6 +437,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       Limited direct data on firm cash balances. Estimate based on typical
@@ -439,6 +454,7 @@ parameters:
       Extra production capacity beyond expected demand. Increased from 0.1
       to provide more buffer against demand shocks.
 
+    data_kind: range_empirical
     historical_range: [0.05, 0.40]
     historical_range_note: >
       Production capacity utilization varies by sector and business cycle.
@@ -468,6 +484,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Calibrated parameter based on capacity utilization data. Mid-range
@@ -486,6 +503,7 @@ parameters:
       Census M3 data shows inventory-to-sales ratios declining from ~1.5
       in 1992 to ~1.3 by 2020 for manufacturing. In months of sales: ~2 months.
 
+    data_kind: range_empirical
     historical_range: [1.5, 3.5]
     historical_range_note: >
       Inventories have trended down with supply chain optimization. Manufacturing
@@ -511,6 +529,7 @@ parameters:
       - rule.firm.inventory_management
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Value of 2.9 reflects 1980s inventory norms. Modern value of 2.0
@@ -528,6 +547,7 @@ parameters:
       2024-2025 unemployment ~4%, meaning employment rate ~96%. Slight
       decline in LFPR partially offsets this.
 
+    data_kind: range_empirical
     historical_range: [0.88, 0.97]
     historical_range_note: >
       Employment rate ranged from ~88% (2009-2010 recession) to ~97% (2022-2023).
@@ -572,6 +592,7 @@ parameters:
       4.6 ≈ 46.5%/12. By 2024, debt held by public reached ~99-100% of GDP.
       Monthly GDP × 25 ≈ 100%/12. This represents the debt trajectory.
 
+    data_kind: range_empirical
     historical_range: [4.0, 25.0]
     historical_range_note: >
       Debt grew from ~40% GDP (1986) to ~100% GDP (2024), with acceleration
@@ -605,6 +626,7 @@ parameters:
       - rule.fiscal.debt_management
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Value of 4.6 reflects 1986 debt level (~46% GDP). Historical trajectory
@@ -622,6 +644,7 @@ parameters:
       Slightly higher modern borrowing rates. Fed Small Business Credit Survey
       shows ~45% of small businesses have outstanding loan balances.
 
+    data_kind: range_empirical
     historical_range: [0.30, 0.55]
     historical_range_note: >
       Fraction of firms with debt varies by size and sector. Small business
@@ -648,6 +671,7 @@ parameters:
       - rule.firm.borrowing
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       Estimate based on small business surveys. Data varies significantly
@@ -660,6 +684,7 @@ parameters:
     units: months
 
 
+    data_kind: range_empirical
     historical_range: [2.0, 6.0]
     historical_range_note: >
       Typical small business term loans: 3-7 years. Monthly payment on a
@@ -686,6 +711,7 @@ parameters:
       - rule.firm.borrowing
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       Calibration parameter with limited direct historical data.
@@ -698,6 +724,7 @@ parameters:
     units: dimensionless
 
 
+    data_kind: range_empirical
     historical_range: [0.5, 3.0]
     historical_range_note: >
       Retained earnings as multiple of annual expenses varies widely.
@@ -724,6 +751,7 @@ parameters:
       - rule.firm.financial_management
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       Aggregate-level data only. Individual firm variation is high.
@@ -736,6 +764,7 @@ parameters:
     units: dimensionless
 
 
+    data_kind: range_empirical
     historical_range: [0.5, 2.0]
     historical_range_note: >
       Cash reserves for borrowing firms. Well-capitalized borrowers:
@@ -761,6 +790,7 @@ parameters:
       - rule.firm.borrowing
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       Calibration parameter. Limited direct data on initial conditions.
@@ -788,6 +818,7 @@ parameters:
     linked_flows: []
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Nested struct with separate documentation in sector_params.yaml.

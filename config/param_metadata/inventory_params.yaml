@@ -402,11 +402,11 @@ parameters:
 
   min_demand_fraction:
     type: Float64
-    default: 0.50
+    default: 0.65
     class: simulation_knob
     units: fraction
 
-    value: 0.50
+    value: 0.65
     calibration_note: >
       Don't produce below 50% of expected demand. Keeps factory running
       at minimum viable level.
@@ -443,7 +443,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
-    last_audited: "2026-02-27"
+    last_audited: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       50% floor is consistent with historical capacity utilization floors

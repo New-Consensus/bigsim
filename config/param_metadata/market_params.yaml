@@ -314,11 +314,11 @@ parameters:
 
   mpc_investment_floor:
     type: Float64
-    default: 0.30
+    default: 0.10
     class: fixed_exogenous
     units: fraction
 
-    value: 0.30
+    value: 0.10
     value_note: >
       Floor for MPC on investment income (dividends). Even with investment
       income, households maintain some liquidity preference.
@@ -364,8 +364,14 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
-    last_audited: "2026-02-27"
+    last_audited: "2026-02-28"
     verdict: "🟡"
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
+    verdict: "🟢"
+    audit_note: >
+      Corrected from 0.30 to 0.10 based on web search. Empirical MPC from
+      investment income is 2-15%, not 30%.
     audit_note: >
       Value of 0.30 is significantly higher than empirical MPC from
       investment income (typical range 0.02-0.10). This appears to be

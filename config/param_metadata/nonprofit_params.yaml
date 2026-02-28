@@ -32,6 +32,8 @@ parameters:
       expenses like rent, utilities, supplies.
 
     historical_range: [1.15, 1.25]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Overhead ratio (non-wage expenses / total expenses) averages 16-19% based
       on Form 990 data (2010-2022). This implies operating costs are 1.16-1.19×
@@ -89,7 +91,9 @@ parameters:
       Grants target 60% of nonprofit operating costs. Government grants
       are a major nonprofit funding source.
 
-    historical_range: [0.20, 0.40]
+    historical_range: [0.25, 0.35]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Government grants and contracts average 29% of nonprofit revenue (2022),
       received by 68% of organizations. Private contributions add ~33%.
@@ -148,6 +152,8 @@ parameters:
       giving is ~2% of GDP, but not all goes to nonprofits modeled here.
 
     historical_range: [0.01, 0.025]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US charitable giving totals ~2% of GDP (~$557B in 2023). Individual
       giving is ~66% of total, or ~1.3% of GDP. However, only ~50-67% of
@@ -202,6 +208,8 @@ parameters:
       giving that would deplete household wealth.
 
     historical_range: [0.02, 0.10]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Wealth cap data is limited. The 5% cap is based on practical
       considerations: annual giving >5% of net worth is extremely rare
@@ -255,6 +263,8 @@ parameters:
       10% (tithe), but actual compliance is lower (~3-5%).
 
     historical_range: [0.02, 0.05]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Only 3-5% of Americans regularly tithe 10%. Average church giving
       is 2-4.35% of income among those who give. 80% of givers donate
@@ -311,6 +321,8 @@ parameters:
       program fees (tuition, healthcare, etc.).
 
     historical_range: [0.15, 0.35]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Program fees and earned revenue comprise 18-80% of nonprofit revenue
       depending on subsector. Aggregate is ~80% due to hospitals/universities,
@@ -368,6 +380,8 @@ parameters:
       programs are means-tested.
 
     historical_range: [0.40, 0.60]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Means-tested programs (SNAP, Medicaid, EITC, housing) primarily
       target bottom 50% of households by income. SNAP eligibility: ≤130%

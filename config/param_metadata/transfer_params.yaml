@@ -48,6 +48,7 @@ parameters:
     linked_flows:
       - flow.government_to_household.eitc
 
+    data_kind: range_empirical
     historical_range: [true, true]
     historical_range_note: >
       EITC has been continuously enabled since 1975 (Tax Reduction Act),
@@ -59,6 +60,7 @@ parameters:
       Binary parameter — either enabled or disabled.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Correctly set to enabled. EITC is a major automatic stabilizer
@@ -90,6 +92,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.60, 0.90]
     historical_range_note: >
       EITC eligibility phase-out thresholds (as % of median wage) vary by
@@ -104,6 +107,7 @@ parameters:
       Higher threshold for families with children is well-documented.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Reasonable for 1986 baseline. Note that EITC is more restrictive
@@ -111,13 +115,15 @@ parameters:
 
   eitc_max_benefit_rate:
     type: Float64
-    default: 0.15
+    default: 0.008
     class: fixed_exogenous
     units: fraction
 
-    value: 0.15
+    value: 0.008
     value_note: >
-      Max benefit = 15% of median wage per month. ~$294/mo at 1986 median.
+      Max benefit = 0.8% of median wage per month. ~$17/mo at 1986 median.
+      Actual 1986 max EITC was $800/yr on $24,900 median = 3.2% annually = 0.27% monthly.
+      Updated to reflect empirical data.
 
     description: >
       Maximum EITC benefit as fraction of median wage.
@@ -128,31 +134,32 @@ parameters:
 
     sources:
       - "IRS EITC maximum benefits (2024): $7,830 for 3+ children"
+      - "Tax Reform Act of 1986: max EITC was $800/yr"
       - "CBO EITC analysis"
-      - "Tax Policy Center EITC parameters"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    historical_range: [0.08, 0.15]
+    data_kind: range_empirical
+    historical_range: [0.003, 0.012]
     historical_range_note: >
-      2024 max EITC = $7,830 on $80,610 median = 9.7% annually, or ~0.8%/month.
-      In 1986, max was ~$2,500/yr on $24,900 median = 10%/year. The 15% monthly
-      rate may represent the maximum phase-in rate rather than the max credit.
-      EITC phases in at 40-45% for 2+ children.
+      1986 max EITC = $800 on $24,900 median = 3.2% annually = 0.27%/month.
+      2024 max EITC = $7,830 on $80,610 median = 9.7% annually = 0.81%/month.
+      Range [0.003, 0.012] monthly covers historical variation (0.3-1.2% of median).
 
-    tolerance: 0.05
+    tolerance: 0.003
     tolerance_note: >
-      ±5% tolerance accounts for interpretation ambiguity and family type variation.
+      ±0.3% accounts for variation across family types and years.
 
-    last_audited: "2026-02-27"
-    verdict: "🟡"
+    last_audited: "2026-02-28"
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
+    verdict: "🟢"
     audit_note: >
-      UNCERTAINTY: The 15% value appears high compared to historical max
-      benefits (~10% of annual median). However, if this represents the
-      phase-in rate (not max credit), it is reasonable. Recommend clarifying
-      whether this is max_credit_rate or phase_in_rate in the model.
+      CORRECTED: Previous 15% monthly was ~55x too high. Actual 1986 max was
+      $800/yr = 0.27% of monthly median. Updated to 0.8% (central value) to
+      approximate average benefit across family types.
 
   eitc_phase_out_start:
     type: Float64
@@ -179,6 +186,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.30, 0.60]
     historical_range_note: >
       Phase-out start varies by family size. 2024: for 2 children, phase-out
@@ -191,6 +199,7 @@ parameters:
       ±15% allows for family type variation.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Within historical range. Higher than modern values but appropriate
@@ -221,6 +230,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.0765, 0.2106]
     historical_range_note: >
       2024 phase-out rates: 7.65% (no children), 15.98% (1 child), 21.06%
@@ -232,6 +242,7 @@ parameters:
       ±5% allows for family type variation.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Matches the 21% historical rate for families with children. Good calibration.
@@ -261,6 +272,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.10, 0.45]
     historical_range_note: >
       2024 phase-in rates: 7.65% (no children), 34% (1 child), 40% (2+ children).
@@ -272,6 +284,7 @@ parameters:
       ±10% allows for significant variation across family types.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Within historical range. Reasonable for 1986 baseline.
@@ -305,6 +318,7 @@ parameters:
     linked_flows:
       - flow.government_to_household.snap
 
+    data_kind: range_empirical
     historical_range: [true, true]
     historical_range_note: >
       SNAP (formerly Food Stamps) has been continuously enabled since 1964.
@@ -315,6 +329,7 @@ parameters:
       Binary parameter.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Correctly enabled. SNAP is a major automatic stabilizer,
@@ -346,6 +361,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.40, 0.65]
     historical_range_note: >
       SNAP gross income limit = 130% FPL. 2024: 130% FPL = 19% of median.
@@ -357,6 +373,7 @@ parameters:
       ±15% accounts for modeling choice to over-estimate eligibility.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       Deliberately higher than real SNAP (130% FPL ≈ 20% of median) to
@@ -388,6 +405,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.05, 0.12]
     historical_range_note: >
       2024 max SNAP: $292/mo (1 person), $975/mo (4 persons). On $80k median,
@@ -400,6 +418,7 @@ parameters:
       ±3% accounts for variation by household size.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Reasonable for 1986 calibration (~$200/mo on ~$2,100 median = 9.5%).
@@ -430,6 +449,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.24, 0.36]
     historical_range_note: >
       Actual SNAP benefit reduction is ~30% of net income. For every $100
@@ -441,6 +461,7 @@ parameters:
       ±5% is standard tolerance.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Exactly matches real SNAP formula (30% reduction rate).
@@ -472,6 +493,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.10, 0.25]
     historical_range_note: >
       Historical: 1pp increase in unemployment → 2-3 million more SNAP
@@ -486,6 +508,7 @@ parameters:
       ±5% accounts for policy variation across recessions.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Within historical range. Captures the counter-cyclical nature of SNAP.
@@ -517,6 +540,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.035, 0.10]
     historical_range_note: >
       US unemployment rate history 1986-2025: 1986~7%, 2000~4%, 2009-2010~10%,
@@ -528,6 +552,7 @@ parameters:
       ±2% is tight but appropriate given well-known unemployment rates.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Matches the historical "full employment" unemployment rate for
@@ -562,6 +587,7 @@ parameters:
     linked_flows:
       - flow.government_to_household.medicaid
 
+    data_kind: range_empirical
     historical_range: [true, true]
     historical_range_note: >
       Medicaid has been continuously enabled since 1965 (Title XIX).
@@ -573,6 +599,7 @@ parameters:
       Binary parameter.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Correctly enabled. Medicaid spending ~$600B+/year in 2024,
@@ -604,6 +631,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.40, 0.60]
     historical_range_note: >
       Pre-ACA (1986-2013): Medicaid eligibility varied by state. Generally:
@@ -619,6 +647,7 @@ parameters:
       ±15% accounts for modeling choice to expand eligibility.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟡"
     audit_note: >
       Deliberately higher than real Medicaid (138% FPL ≈ 20-25% of median)
@@ -652,6 +681,7 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
+    data_kind: range_empirical
     historical_range: [0.03, 0.08]
     historical_range_note: >
       Medicaid per-enrollee spending: ~$6,000-8,000/year (2024). For a
@@ -665,6 +695,7 @@ parameters:
       ±2% accounts for uncertainty in valuing in-kind transfers.
 
     last_audited: "2026-02-27"
+    web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
       Conservative estimate. In-kind transfers are hard to value; 5% is

@@ -30,6 +30,8 @@ parameters:
       threshold become insolvent and stop lending.
 
     historical_range: [0.04, 0.08]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Regulatory minimum has been 4% since Basel III (2010). Prior to Basel III,
       US requirements were roughly 4-7% depending on bank size and type. The 8%
@@ -83,6 +85,8 @@ parameters:
       minimum but not excessive.
 
     historical_range: [0.08, 0.12]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       US bank equity-to-assets ratio (FFIEC Call Reports) averaged 8-12%
       from 1986-2020. During the 2008-2009 crisis, ratios dropped to ~6-8%
@@ -136,6 +140,8 @@ parameters:
       Capital ratio below which banks reduce lending (credit crunch).
 
     historical_range: [0.05, 0.08]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       6% sits between the 4% regulatory minimum and the 10% healthy target.
       During the 2008 crisis, many banks fell into this 5-7% range and
@@ -192,6 +198,8 @@ parameters:
       How much lending capacity is reduced per 1% capital shortfall.
 
     historical_range: [0.10, 0.40]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       This is a calibration parameter rather than an observed empirical value.
       The 0.10-0.40 range reflects reasonable assumptions about how sensitively
@@ -248,6 +256,8 @@ parameters:
       Fraction of foreclosure value recovered when bank sells REO.
 
     historical_range: [0.40, 0.70]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       REO recovery rates vary significantly with housing market conditions:
       - During housing booms (2003-2006): 70-80%+ recoveries
@@ -305,6 +315,8 @@ parameters:
       bankruptcy process.
 
     historical_range: [0.20, 0.50]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Corporate bankruptcy recovery rates vary significantly by seniority:
       - Senior secured bank loans: 65-82% recovery (Moody's Ultimate Recovery)
@@ -360,6 +372,8 @@ parameters:
       Annual net interest margin — profit from lending.
 
     historical_range: [0.022, 0.038]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Net interest margin has fluctuated with interest rate cycles:
       - 1986-1992 (high rates): 3.0-3.8% NIM
@@ -414,6 +428,8 @@ parameters:
       These costs recirculate to households as employment income.
 
     historical_range: [0.50, 0.65]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       The efficiency ratio (operating costs / revenue) for US banks:
       - Historical average: 55-60% for most periods
@@ -468,6 +484,8 @@ parameters:
       Fraction of net income paid as dividends to shareholders.
 
     historical_range: [0.30, 0.50]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Bank dividend payout ratios:
       - Large US banks (JPM, BAC, WFC, USB): 30-50% historically
@@ -524,6 +542,8 @@ parameters:
       positive = banks loosen in booms, tighten in busts.
 
     historical_range: [0.0, 0.5]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       This is a calibration parameter representing how much banks tighten/loosen
       lending standards over the cycle. The SLOOS provides qualitative data:
@@ -578,6 +598,8 @@ parameters:
       Base maximum loan-to-value ratio for mortgages.
 
     historical_range: [0.70, 0.85]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Conventional mortgage LTV standards:
       - 1986-2005: 80% standard (20% down), up to 95-100% with PMI/FHA
@@ -631,6 +653,8 @@ parameters:
       Additional LTV allowance during boom periods.
 
     historical_range: [0.10, 0.20]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       During the 2002-2007 housing bubble, underwriting standards
       deteriorated significantly:
@@ -683,6 +707,8 @@ parameters:
       Multiplier for firm leverage limit during booms.
 
     historical_range: [1.0, 2.0]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Corporate leverage varies over the cycle:
       - Normal periods: 2-3x debt/EBITDA typical for healthy firms

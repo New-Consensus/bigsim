@@ -42,6 +42,8 @@ parameters:
       - "Federal Reserve. H.8 banking assets data."
 
     historical_range: [0.035, 0.12]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Top 4 bank market share (deposits): JPMorgan 11.5%, BofA ~11%, Wells Fargo ~7%, 
       Citibank ~4% (2024). Range 3.5%-12% captures the "big bank" tier. The threshold 
@@ -92,6 +94,8 @@ parameters:
       - "FDIC. Summary of Deposits — bank market shares."
 
     historical_range: [0.015, 0.035]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Mid-sized bank market shares: US Bank 2.1%, PNC 1.7%, Truist 1.7% (2025). 
       Range 1.5%-3.5% captures regional banks. The 2% threshold correctly 
@@ -144,6 +148,8 @@ parameters:
       - "FDIC. Regulatory capital thresholds."
 
     historical_range: [0.03, 0.06]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Basel III minimum: 4.5% CET1, 6% Tier 1 (fully phased in 2015). US stress 
       test capital requirements: 4.5% minimum CET1, 6% Tier 1 minimum, plus 
@@ -195,6 +201,8 @@ parameters:
       - "GAO. Troubled Asset Relief Program report."
 
     historical_range: [0.80, 1.0]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       TARP Capital Purchase Program: $178B disbursed to 214 institutions (2008), 
       total TARP banking programs ~$250B+. Major banks received full capital 
@@ -246,6 +254,8 @@ parameters:
       - "FDIC. Bank failure and resolution data."
 
     historical_range: [0.50, 1.0]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Mid-sized bank responses varied: some received TARP capital (e.g., PNC, 
       US Bank got CPP funds), others were merged with government facilitation 
@@ -298,6 +308,8 @@ parameters:
       - "FDIC. Failed bank list (2008-2023)."
 
     historical_range: [0.0, 0.0]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       FDIC resolved 495 banks from 2008-2023. Small banks received no TARP 
       capital — they were resolved through FDIC receivership. Zero coverage 
@@ -347,6 +359,8 @@ parameters:
       - "FDIC. Bank merger and acquisition data."
 
     historical_range: [true, true]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       Bear Stearns (March 2008) and Washington Mutual (Sept 2008) were forced 
       into merger with JPMorgan Chase under government facilitation. The FDIC 
@@ -397,6 +411,8 @@ parameters:
       - "GAO. Bank resolution costs."
 
     historical_range: [0.10, 0.30]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       The WaMu resolution involved FDIC facilitating the sale to JPMorgan with 
       various loss-sharing arrangements. Exact sweetener percentages are not 
@@ -454,6 +470,8 @@ parameters:
       - "CBO. Cost estimates for principal reduction."
 
     historical_range: [false, false]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       The US did NOT pursue widespread homeowner bailouts. HAMP provided 
       modifications but limited principal reduction: only 147,790 of 1.28M 
@@ -503,6 +521,8 @@ parameters:
       - "Treasury. Home Affordable Modification Program guidelines."
 
     historical_range: [0.28, 0.43]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       HAMP target: 31% front-end DTI (housing costs only). FHA uses 31% front-end, 
       43% back-end (all debt). Conventional loans typically use 28%/36%. The 31% 
@@ -552,6 +572,8 @@ parameters:
       - "Treasury. HAMP principal reduction analysis."
 
     historical_range: [0.75, 1.0]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       HAMP Principal Reduction Alternative (PRA) targeted bringing LTV to 100% 
       (eliminate negative equity). In practice, only 147,790 borrowers received 
@@ -602,6 +624,8 @@ parameters:
       - "Treasury. Program demographics."
 
     historical_range: [50000, 100000]
+    data_kind: range_empirical
+    web_verified: "2026-02-28"
     historical_range_note: >
       HAMP eligibility was not strictly income-capped at $75K, but program 
       demographics showed median income of modified borrowers around $60K-$70K. 
