@@ -1,9 +1,23 @@
 # BigSim Entity Specification
 
-**Version:** 1.0  
+**Version:** 1.1  
 **Target:** Rust rewrite of beforeit-sim  
 **Scale:** 130M individuals (full US population)  
 **Start:** 1986, monthly steps, 40+ simulated years
+
+---
+
+## DECIDED: Key Design Principles (2026-02-28)
+
+These decisions are **locked in** per Zack:
+
+1. **Homogeneous good** — single abstract product. Firms produce "units," households consume "units." No need to model what people buy. ✅ DECIDED
+
+2. **Firm-level productivity, NOT individual worker productivity** — firms have different productivity levels. Workers have different *wage* levels determined by occupation, education, tenure, firm ability to pay, and labor market conditions. Two accountants at the same firm do the same work — wage differences come from negotiation/seniority, not individual productivity scores. ✅ DECIDED
+
+3. **Preserve the SOC/NAICS calibration system** — the 23 SOC occupation types and 24 NAICS industry sectors with real BLS/BEA data are solid. Keep them and port to Rust. ✅ DECIDED
+
+4. **Sector-weighted demand (future, not v1)** — households could allocate spending across sectors based on income level (poor spend more on necessities). Design the data model to allow it later, but not for v1. ✅ DECIDED
 
 ---
 
