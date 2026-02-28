@@ -135,8 +135,29 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟡"
+    audit_note: >
+      Structural model parameter with no direct empirical analog. The value
+      of 3 represents the "effective" number of job offers a worker considers.
+      In reality, workers receive roughly 1 offer every 3-4 months. Marked
+      🟡 due to high uncertainty — this is a modeling choice rather than an
+      empirically anchored parameter.
+
+    historical_range: null
+    historical_range_note: >
+      No historical range — this is a structural model parameter controlling
+      the matching function's selection process, not an empirical quantity.
+
+    tolerance: null
+    tolerance_note: >
+      No tolerance applies — this is a structural model parameter, not an
+      empirical calibration target.
+
+    sources:
+      - "Blanchard, O. & Diamond, P. (1990). The Cyclical Behavior of the Gross Flows of U.S. Workers."
+      - "Model calibration choice — no direct empirical analog."
+
 
   quit_threshold:
     type: Float64
@@ -270,8 +291,30 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      Well-supported by BLS JOLTS data. Quits rate (JTSQUR) has historically
+      ranged from ~1.5% to 2.5% per month in normal times, with cyclical
+      variation from ~1.0% (recession) to ~3.0% (tight labor market). The
+      2% value is a reasonable mid-cycle anchor.
+
+    historical_range: [0.015, 0.035]
+    historical_range_note: >
+      Monthly quits rate from BLS JOLTS (JTSQUR). Historical range: 1.0%
+      (deep recession) to 3.5% (tight labor market like 2018-2019). The 2%
+      target represents normal conditions. Data: 2001-2025.
+
+    tolerance: 0.005
+    tolerance_note: >
+      ±0.5 percentage points acceptable. This captures cyclical variation
+      while keeping the model anchored to normal-times turnover.
+
+    sources:
+      - "BLS JOLTS — Job Openings and Labor Turnover Survey"
+      - "FRED JTSQUR — Quits Rate (SA), monthly 2001-2025"
+      - "Shimer, R. (2005). The Cyclical Behavior of Labor Markets."
+
 
   turnover_ema_alpha:
     type: Float64
@@ -301,8 +344,26 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟡"
+    audit_note: >
+      Model calibration parameter with no direct empirical analog. Controls
+      the smoothing of observed turnover rates. Marked 🟡 as this is a
+      model-internal parameter rather than an empirically anchored value.
+
+    historical_range: null
+    historical_range_note: >
+      No historical range — this is a model smoothing parameter, not an
+      empirical quantity to be matched to data.
+
+    tolerance: 0.05
+    tolerance_note: >
+      ±0.05 acceptable range for the EMA alpha. Values in the 0.1-0.3
+      range are typical for this type of smoothing.
+
+    sources:
+      - "Model calibration choice — no direct empirical analog."
+
 
   raise_existing_wages:
     type: Bool
@@ -334,8 +395,28 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟡"
+    audit_note: >
+      Real-world behavior is mixed and firm-specific. Most firms do adjust
+      existing wages to some degree (annual reviews), but the pace varies
+      enormously. Marked 🟡 due to uncertainty about the empirical
+      distribution of firm behavior.
+
+    historical_range: null
+    historical_range_note: >
+      No historical range — this is a binary model choice about whether
+      firms raise existing wages when they raise posted wages.
+
+    tolerance: null
+    tolerance_note: >
+      Binary parameter — either true or false. No tolerance applies.
+
+    sources:
+      - "PayScale Salary Survey — wage compression trends"
+      - "WorldAtWork — Annual Salary Increase Survey"
+      - "Bewley, T. (1999). Why Wages Don't Fall During a Recession."
+
 
   existing_wage_catch_up:
     type: Float64
@@ -366,5 +447,26 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟡"
+    audit_note: >
+      Model calibration parameter controlling the speed of wage convergence.
+      Research suggests firms adjust wages roughly every 12-18 months, so
+      a 3% monthly catch-up (~2 year half-life) is plausible. Marked 🟡
+      as this is a calibration choice rather than precisely empirically
+      anchored.
+
+    historical_range: null
+    historical_range_note: >
+      No historical range — this is a model smoothing parameter controlling
+      the pace of wage convergence, not an empirical quantity.
+
+    tolerance: 0.02
+    tolerance_note: >
+      ±0.02 acceptable range. Values of 0.01-0.05 represent slow to
+      moderate convergence speeds.
+
+    sources:
+      - "Model calibration choice — no precise empirical anchor."
+      - "Bewley, T. (1999). Wage adjustment frequencies."
+

@@ -28,6 +28,21 @@ parameters:
       conservative estimate that prevents runaway cascades while still
       creating meaningful feedback effects.
 
+    historical_range: [0.0005, 0.005]
+    historical_range_note: >
+      Empirical research shows neighborhood-level impacts of 0.9-1.1% per
+      foreclosure within 1/8 mile, up to 2% in high-vacancy markets. At the
+      aggregate (metro/national) level, per-foreclosure impact is much smaller.
+      Using 0.05-0.5% as the reasonable aggregate range captures local
+      spillovers without causing runaway cascades. Sources: LM paper (UT Dallas),
+      Cleveland Fed, Chicago Fed on foreclosure externalities.
+
+    tolerance: 0.0005
+    tolerance_note: >
+      Accept ±0.05% from central estimate. This accounts for variation in
+      local market density, vacancy rates, and foreclosure clustering.
+      Higher tolerance for metro areas with concentrated distress.
+
     description: >
       Price impact of each individual foreclosure on the housing price index.
       Foreclosures create "fire sales" that depress neighborhood prices,
@@ -42,6 +57,8 @@ parameters:
     sources:
       - "Campbell, J. & Shiller, R. (2004). 'Mortgage-Lending Cycles.' Yale working paper."
       - "Gerardi, K. et al. (2017). 'Foreclosure Dynamics.' NBER Working Paper."
+      - "Cleveland Fed Economic Commentary (2010). 'The Impact of Foreclosures on the Housing Market.'"
+      - "Lin, Y. et al. (2009). 'Foreclosure Externalities and Neighborhood Cycles.' UT Dallas."
 
     linked_rules:
       - rule.housing.foreclosure_cascade
@@ -50,8 +67,12 @@ parameters:
     linked_flows:
       - flow.bank_to_household.foreclosure
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      Value of 0.1% is at the low end of the empirical range for aggregate
+      modeling. This is appropriate for preventing runaway cascades while
+      still generating meaningful feedback effects during crisis scenarios.
 
   max_monthly_price_impact:
     type: Float64
@@ -67,6 +88,18 @@ parameters:
       10-20% in severely affected neighborhoods, but at the national
       level, monthly changes rarely exceed a few percent.
 
+    historical_range: [0.01, 0.05]
+    historical_range_note: >
+      Case-Shiller monthly changes during normal periods: ±1-2%.
+      During 2008-2009 crisis: some months saw -3% to -5% national drops.
+      Using 1-5% as the historical range for extreme monthly changes.
+      Source: FRED Case-Shiller National Home Price Index (CSUSHPISA).
+
+    tolerance: 0.01
+    tolerance_note: >
+      Accept ±1% from central estimate. Allows for variation between
+      normal markets (lower cap) and crisis scenarios (higher cap).
+
     description: >
       Caps the total monthly price impact from fire sales, preventing
       unrealistic single-month price drops during extreme events.
@@ -78,7 +111,8 @@ parameters:
       severe housing stress.
 
     sources:
-      - "Case-Shiller National Home Price Index — historical monthly changes"
+      - "FRED series CSUSHPISA — Case-Shiller National Home Price Index"
+      - "S&P Dow Jones Indices. Historical monthly returns."
 
     linked_rules:
       - rule.housing.foreclosure_cascade
@@ -86,8 +120,12 @@ parameters:
       - inv.housing.price_bounded
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      2% cap is conservative and in line with normal market volatility.
+      During extreme crises (2008-2009), the model may need higher caps
+      for realistic stress scenarios.
 
   reo_liquidation_rate:
     type: Float64
@@ -102,6 +140,19 @@ parameters:
       balance sheets for 6-12 months before being sold. 10%/month means
       an average 10-month disposition window, consistent with industry data.
 
+    historical_range: [0.05, 0.25]
+    historical_range_note: >
+      REO disposition timelines: Normal markets 3-6 months (liquidation
+      rate 15-30%/month). Crisis periods 8-26+ months (rate 4-12%/month).
+      The 2008-2012 crisis saw average 800+ days in delinquency before REO,
+      then months more in inventory. Sources: Attom Data, CoreLogic, FHFA.
+      Current (2024-2025): ~6 months average disposition.
+
+    tolerance: 0.05
+    tolerance_note: >
+      Accept ±5% from central estimate. This covers variation between
+      normal markets (faster liquidation) and crisis periods (slower).
+
     description: >
       Rate at which banks liquidate their REO (Real Estate Owned) inventory.
       Higher rates clear inventory faster but at greater discounts.
@@ -115,6 +166,8 @@ parameters:
     sources:
       - "Attom Data Solutions. REO Inventory Reports (2015-2023)."
       - "CoreLogic. REO disposition timelines."
+      - "FHFA. REO Pilot Program documentation (2012)."
+      - "New York Fed. 'Distressed Mortgage Markets' (2012)."
 
     linked_rules:
       - rule.housing.reo_liquidation
@@ -122,8 +175,12 @@ parameters:
     linked_flows:
       - flow.bank_to_market.reo_sale
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      10% monthly rate (10-month average disposition) is appropriate.
+      Crisis periods see slower liquidation (~8%/month), normal markets
+      faster (~15-20%/month). Could be made time-varying for realism.
 
   reo_discount:
     type: Float64
@@ -139,6 +196,19 @@ parameters:
       the discount varying by market conditions. 35% is a conservative
       mid-range estimate.
 
+    historical_range: [0.15, 0.45]
+    historical_range_note: >
+      REO discounts vary by market conditions: Normal markets 10-20%,
+      Crisis periods (2008-2012) 25-40%, with some markets seeing 50%+.
+      Academic research shows average 20-35% discount. Zillow Research
+      reports 15-25% typical; higher during crisis. Sources: CoreLogic,
+      Zillow Research, FDIC loss-sharing data.
+
+    tolerance: 0.10
+    tolerance_note: >
+      Accept ±10% from central estimate. This covers the wide variation
+      across markets and economic conditions (normal vs. crisis).
+
     description: >
       Discount at which REO properties are sold relative to market value.
       Foreclosed homes typically sell at significant discounts due to
@@ -153,6 +223,8 @@ parameters:
     sources:
       - "CoreLogic. REO and Distressed Sales Reports."
       - "Zillow Research. REO discount analysis (2012-2023)."
+      - "FDIC. Loss-sharing agreements and resolution cost data."
+      - "Mian, K., Sufi, A. & Trebbi, F. (2015). 'Foreclosures, House Prices, and the Real Economy.' Journal of Finance."
 
     linked_rules:
       - rule.housing.reo_liquidation
@@ -161,5 +233,33 @@ parameters:
       - flow.bank_to_market.reo_sale
       - flow.bank_to_household.foreclosure
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      35% is at the higher end of normal but appropriate for crisis modeling.
+      During normal markets, 20-25% would be more accurate; during crisis,
+      35-40% is realistic. Consider making time-varying for realism.
+
+# ============================================================
+# RELATED METRICS (for context, not parameters)
+# ============================================================
+#
+# Key foreclosure metrics from real economic data (1986-2025):
+#
+# Foreclosure Inventory Rate (CoreLogic):
+#   - Normal (pre-2006, post-2015): 0.2-1.0%
+#   - Peak (Q4 2010): ~5.0%
+#   - Recent (2024-2025): ~0.3%
+#
+# Delinquency Rate (FRED DRSFRMACBS):
+#   - Low (Q4 2004): 1.41%
+#   - Peak (Q1 2010): 11.49%
+#   - Recent (Q4 2025): 1.78%
+#
+# Foreclosure Timeline by State Type:
+#   - Non-judicial states: 4-6 months (TX, CA)
+#   - Judicial states: 18-36+ months (FL, NY, NJ)
+#   - National average: 12-24 months
+#
+# These metrics are not direct model parameters but inform the
+# calibration of ForeclosureParams and related housing dynamics.

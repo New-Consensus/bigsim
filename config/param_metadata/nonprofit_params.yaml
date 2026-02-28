@@ -31,23 +31,48 @@ parameters:
       Operating costs = wage_bill × 1.3 (overhead factor). Covers non-wage
       expenses like rent, utilities, supplies.
 
+    historical_range: [1.15, 1.25]
+    historical_range_note: >
+      Overhead ratio (non-wage expenses / total expenses) averages 16-19% based
+      on Form 990 data (2010-2022). This implies operating costs are 1.16-1.19×
+      wage costs, not 1.3×. Program Spending Ratio averages 83%, meaning overhead
+      is ~17%. Sources: WVU research on United Way affiliates; Independent Sector
+      2022 Quarterly Review; BLS nonprofit employment data shows ~12.5M nonprofit
+      workers earning ~$600B annually (~$48k avg).
+
+    tolerance: 0.10
+    tolerance_note: >
+      10% tolerance accounts for subsector variation (hospitals/universities
+      have lower overhead than small social service orgs).
+
     description: >
-      Overhead multiplier for nonprofit operating costs.
+      Overhead multiplier for nonprofit operating costs. Applied to wage bill
+      to compute total operating costs (rent, utilities, supplies, etc.).
 
     impact: >
-      If too low: understates nonprofit costs.
-      If too high: excessive overhead assumption.
+      If too high: nonprofit sector consumes too much revenue on overhead,
+      reducing funds available for programs and transfers. Could overstate
+      nonprofit cost burden.
+      If too low: understates true operating costs, making nonprofits appear
+      more efficient than reality. Underestimates resource needs.
 
     sources:
-      - "Nonprofit operating expense data"
-      - "Candid nonprofit survey"
+      - "WVU Research Repository (2023). United Way Affiliate Overhead Analysis. Median 17.8% overhead."
+      - "Independent Sector (2022). Health of the US Nonprofit Sector Quarterly Review."
+      - "BLS Quarterly Census of Employment and Wages (QCEW). Nonprofit employment 2022: 12.77M."
+      - "Urban Institute (2024). Nonprofit Trends and Impacts 2021-2023."
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟡"
+    audit_note: >
+      Current value 1.3 (30% overhead) is on the high side. Real nonprofit
+      overhead averages 16-19%. A value of ~1.2 would be more accurate,
+      but 1.3 is defensible as a conservative upper bound that captures
+      the full cost of nonprofit operations including fundraising.
 
   # ============================================================
   # GRANTS
@@ -64,23 +89,48 @@ parameters:
       Grants target 60% of nonprofit operating costs. Government grants
       are a major nonprofit funding source.
 
+    historical_range: [0.20, 0.40]
+    historical_range_note: >
+      Government grants and contracts average 29% of nonprofit revenue (2022),
+      received by 68% of organizations. Private contributions add ~33%.
+      The 60% rate far exceeds actual government grant share. Sources:
+      Urban Institute (2024) government grants/contracts report; Candid
+      2022 nonprofit sector data; Independent Sector 2025 report.
+
+    tolerance: 0.15
+    tolerance_note: >
+      15% tolerance allows for variation across nonprofit subsectors
+      (human services receive more government funding than arts/culture).
+
     description: >
-      Fraction of operating costs covered by grants.
+      Fraction of operating costs covered by government grants. This
+      parameter determines how much of nonprofit funding comes from
+      government sources vs. private donations and fees.
 
     impact: >
-      If too high: over-reliance on grants.
-      If too low: insufficient grant funding.
+      If too high: overstates government role in nonprofit funding. May
+      cause simulation to be too sensitive to fiscal policy changes.
+      If too low: underestimates government grants, making nonprofits
+      too dependent on private funding that may be volatile.
 
     sources:
-      - "National Center for Charitable Statistics"
-      - "Government grant data"
+      - "Urban Institute (2024). National Findings on Government Grants and Contracts."
+      - "Candid (2022). Nonprofit Sector Revenue Breakdown."
+      - "Independent Sector (2025). Health of the US Nonprofit Sector Report."
+      - "IRS Form 990 data via National Center for Charitable Statistics."
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🔴"
+    audit_note: >
+      CRITICAL: Current value 0.60 (60%) is roughly 2× the empirical average
+      of ~29%. This significantly overstates government grant dependency.
+      Should be lowered to ~0.30 to match 2022 data. The high value may
+      reflect older pre-2010 data when government funding was higher
+      relative to fee revenue.
 
   # ============================================================
   # DONATIONS
@@ -97,23 +147,48 @@ parameters:
       Employed HH donate 1.5% of income to nonprofits. US charitable
       giving is ~2% of GDP, but not all goes to nonprofits modeled here.
 
+    historical_range: [0.01, 0.025]
+    historical_range_note: >
+      US charitable giving totals ~2% of GDP (~$557B in 2023). Individual
+      giving is ~66% of total, or ~1.3% of GDP. However, only ~50-67% of
+      households donate, so average donor gives ~2-3% of income. The 1.5%
+      rate is conservative. Sources: Giving USA 2024; IRS charitable
+      deduction data; Census ACS.
+
+    tolerance: 0.005
+    tolerance_note: >
+      0.5 percentage point tolerance reflects variation across income
+      groups (higher income households give higher %).
+
     description: >
-      Donation rate as fraction of employed household income.
+      Donation rate as fraction of employed household income. Applied
+      to household wage income to calculate charitable contributions
+      to nonprofits.
 
     impact: >
-      If too low: understates charitable giving.
-      If too high: overstates donation rates.
+      If too low: understates charitable giving, reducing nonprofit
+      funding and underestimating the nonprofit sector's role in
+      redistribution.
+      If too high: overstates donation behavior. Only high-income
+      households give at >2% rates.
 
     sources:
-      - "Giving USA annual report"
-      - "IRS charitable deductions"
+      - "Giving USA (2024). Annual Report on Philanthropy."
+      - "IRS Statistics of Income. Charitable Deductions by Income Level."
+      - "Candid. Giving Statistics 2022-2024."
+      - "Urban Institute. Nonprofit Sector in Brief (annual)."
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      Value of 1.5% is reasonable and conservative. Actual donor giving
+      averages 2-3% among the ~50-67% of households who give. This rate
+      applies to all employed households, which is appropriate for the
+      simulation's aggregate approach.
 
   donation_safety_cap:
     type: Float64
@@ -126,22 +201,43 @@ parameters:
       Max donation as 5% of wealth (safety cap). Prevents excessive
       giving that would deplete household wealth.
 
+    historical_range: [0.02, 0.10]
+    historical_range_note: >
+      Wealth cap data is limited. The 5% cap is based on practical
+      considerations: annual giving >5% of net worth is extremely rare
+      except for ultra-high-net-worth philanthropists. High-net-worth
+      households (giving ~$30K avg) would need >$600K wealth to hit 5%.
+
+    tolerance: 0.03
+    tolerance_note: >
+      3 percentage point tolerance covers range from conservative
+      (2%) to generous (10%) caps.
+
     description: >
-      Maximum donation as fraction of wealth.
+      Maximum donation as fraction of wealth. This cap prevents
+      unrealistic wealth depletion from charitable giving in any
+      single period.
 
     impact: >
-      If too high: allows wealth depletion.
-      If too low: restricts charitable behavior.
+      If too high: allows unrealistic wealth depletion from donations,
+      especially for low-wealth households.
+      If too low: restricts charitable behavior, especially for
+      wealthy households who could give more.
 
     sources:
-      - "Household wealth surveys"
+      - "Bank of America Study of Philanthropy (2024). High net worth giving."
+      - "Survey of Consumer Finances. Wealth distribution data."
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟡"
+    audit_note: >
+      Limited empirical data on optimal wealth cap. Value of 5% is
+      reasonable but could be relaxed to 10% for wealthy households
+      without significant simulation issues.
 
   # ============================================================
   # TITHES
@@ -158,23 +254,46 @@ parameters:
       Religious tithing rate of 3.5% of income. Many religions recommend
       10% (tithe), but actual compliance is lower (~3-5%).
 
+    historical_range: [0.02, 0.05]
+    historical_range_note: >
+      Only 3-5% of Americans regularly tithe 10%. Average church giving
+      is 2-4.35% of income among those who give. 80% of givers donate
+      2% or less. Sources: Empty Tomb research; Barna Group; Giving USA
+      religious giving data. Rates have been stable 2000-2025.
+
+    tolerance: 0.015
+    tolerance_note: >
+      1.5 percentage point tolerance covers the range from typical
+      churchgoer (2%) to committed tither (5%).
+
     description: >
-      Tithing rate for religious households.
+      Tithing rate for religious households. Applied to income of
+      households identified as religious to calculate donations to
+      religious organizations.
 
     impact: >
-      If too low: understates religious giving.
-      If too high: overstates compliance rates.
+      If too low: understates religious giving, which represents
+      ~31% of all charitable giving (~$170B in 2023).
+      If too high: overstates compliance with the 10% biblical
+      tithe, which is rare in practice.
 
     sources:
-      - "Empty Tomb research"
-      - "Giving USA religious giving data"
+      - "Empty Tomb (2023). Christian Giving Research."
+      - "Barna Group (2021-2024). Church Giving Statistics."
+      - "Giving USA (2024). Religious Giving Trends."
+      - "ECFA (Evangelical Council for Financial Accountability)."
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      Value of 3.5% is well-calibrated. It falls in the middle of the
+      2-5% historical range and captures actual giving behavior
+      (not the aspirational 10% tithe). Religious giving is well-documented
+      and stable over time.
 
   # ============================================================
   # FEES
@@ -191,22 +310,47 @@ parameters:
       Nonprofit fees cover 25% of operating costs. Many nonprofits charge
       program fees (tuition, healthcare, etc.).
 
+    historical_range: [0.15, 0.35]
+    historical_range_note: >
+      Program fees and earned revenue comprise 18-80% of nonprofit revenue
+      depending on subsector. Aggregate is ~80% due to hospitals/universities,
+      but typical nonprofits (social services, arts) rely more on fees/grants.
+      For the average nonprofit without large hospital/university operations,
+      18-25% is more typical. Sources: Urban Institute; Independent Sector;
+      Candid sector data.
+
+    tolerance: 0.10
+    tolerance_note: >
+      10 percentage point tolerance accounts for subsector variation
+      (hospitals: high fees; social services: low fees).
+
     description: >
-      Fraction of operating costs covered by fees.
+      Fraction of operating costs covered by program fees and earned
+      revenue. This captures the commercial side of nonprofit operations
+      (tuition, healthcare fees, program fees, membership dues).
 
     impact: >
-      If too high: over-reliance on fee revenue.
-      If too low: underestimates fee income.
+      If too high: overstates nonprofit fee revenue, making sector
+      less dependent on grants/donations.
+      If too low: underestimates earned revenue, particularly from
+      universities and hospitals which are major nonprofit employers.
 
     sources:
-      - "Nonprofit revenue data"
+      - "Urban Institute (2024). Nonprofit Revenue Sources."
+      - "Independent Sector (2025). Health of the Nonprofit Sector."
+      - "Candid (2022). Nonprofit Earned Revenue Data."
+      - "BLS. Nonprofit employment by industry."
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      Value of 25% is reasonable. It's slightly above the typical 18-20%
+      for average nonprofits but captures the higher fee revenue from
+      hospitals/universities. This is a good midpoint value.
 
   # ============================================================
   # GOVERNMENT TRANSFERS
@@ -223,19 +367,47 @@ parameters:
       Government transfers target bottom 50% of households. Transfer
       programs are means-tested.
 
+    historical_range: [0.40, 0.60]
+    historical_range_note: >
+      Means-tested programs (SNAP, Medicaid, EITC, housing) primarily
+      target bottom 50% of households by income. SNAP eligibility: ≤130%
+      FPL (roughly bottom 30-40% by income). EITC: phases out up to
+      ~$53K (roughly bottom 50%). Medicaid expansion: ≤138% FPL in
+      most states. CBO data shows transfers significantly benefit
+      bottom 50%, with ~31-39% of their income coming from transfers.
+      Sources: CBO; Census Bureau; Cato Institute transfer analysis.
+
+    tolerance: 0.10
+    tolerance_note: >
+      10 percentage point tolerance reflects the range of actual
+      program eligibility (some broader, some narrower).
+
     description: >
-      Government transfers target bottom X% of households.
+      Government transfers target bottom X% of households. This
+      parameter determines the reach of means-tested transfer
+      programs in the simulation.
 
     impact: >
-      If too low: transfers not targeted to need.
-      If too high: broadens eligibility too much.
+      If too low: transfers are too narrowly targeted, missing
+      households that actually receive aid.
+      If too high: transfers become universal, losing their
+      redistributive character.
 
     sources:
-      - "Transfer program eligibility rules"
+      - "CBO (2023). The Distribution of Household Income and Federal Taxes."
+      - "Census Bureau. Income Sources and Means-Tested Transfers."
+      - "Cato Institute. Reassessing Facts About Inequality and Poverty."
+      - "EPI. Government Transfer Spending Explorer."
+      - "Benefits.gov. Program Eligibility Thresholds."
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      Value of 50% accurately reflects the reach of means-tested
+      transfer programs. While specific programs target narrower
+      populations, the aggregate effect covers roughly the bottom
+      half of households. This is well-calibrated to US reality.

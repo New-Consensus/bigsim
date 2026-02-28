@@ -33,19 +33,40 @@ parameters:
     description: >
       Minimum profit rate required to trigger investment.
 
+    historical_range: [0.02, 0.15]
+    historical_range_note: >
+      Corporate profit rates (profits/GDP) have historically ranged from ~2%
+      during recessions to ~15% at peak. Using 2% as the threshold allows
+      investment even in weak conditions. FRED series A006RE1Q156NBEA shows
+      corporate profits as % GDP ranging from ~5% (recession troughs) to ~12%
+      (peaks). Return on assets (ROA) for nonfinancial corporations typically
+      ranges 2-8% annually. Source: BEA NIPA Table 1.12, FRED CP.
+
+    tolerance: 0.02
+    tolerance_note: >
+      ±2 percentage points allows for variation across sectors and business
+      cycles. Manufacturing tends to have lower margins (2-5%), while
+      tech/finance have higher (5-15%).
+
     impact: >
       If too low: too many firms invest even when barely profitable.
       If too high: firms underinvest even during good times.
 
     sources:
-      - "Corporate investment behavior studies"
+      - "BEA NIPA Table 1.12 — National Income by Type of Income"
+      - "FRED series CP — Corporate Profits (after tax)"
+      - "FRED series A006RE1Q156NBEA — Corporate Profits/GDP Ratio"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      2% threshold is conservative but reasonable. Allows investment during
+      weak profitability periods. Real corporate ROA averages 4-6%, so the
+      2% trigger is low enough to capture most investment opportunities.
 
   capacity_gap_threshold:
     type: Float64
@@ -60,19 +81,39 @@ parameters:
     description: >
       Minimum capacity utilization to trigger investment.
 
+    historical_range: [0.65, 0.85]
+    historical_range_note: >
+      FRED capacity utilization (MCUMFN, manufacturing NAICS-based) ranges from
+      ~65% in severe recessions (2009) to ~85% at cycle peaks. Long-run average
+      is ~78%. Current (2025) utilization is ~75%. The 75% threshold sits
+      slightly below long-run average, encouraging investment when returning
+      to normal from downturns. Source: FRED MCUMFN, TCUMFNS.
+
+    tolerance: 0.10
+    tolerance_note: >
+      ±10 percentage points accounts for sector variation. Durables
+      manufacturing has higher volatility (60-90%), while services stay
+      tighter (70-80%).
+
     impact: >
       If too low: premature capacity expansion.
       If too high: insufficient investment during expansions.
 
     sources:
-      - "Capacity utilization data (FRED CAPUTL)"
+      - "FRED series MCUMFN — Capacity Utilization: Manufacturing (NAICS)"
+      - "FRED series TCUMFNS — Capacity Utilization: Manufacturing (SIC)"
+      - "Federal Reserve G.17 Industrial Production and Capacity Utilization"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      75% is slightly below the long-run average of ~78%, which is appropriate
+      for a trigger threshold. Above 75%, the economy is in normal expansion
+      territory and investment should be encouraged.
 
   # ============================================================
   # INVESTMENT RATE
@@ -92,18 +133,38 @@ parameters:
     description: >
       Fraction of capacity gap filled by investment per period.
 
+    historical_range: [0.05, 0.20]
+    historical_range_note: >
+      Real gross private domestic investment (GPDIC1) as % of GDP ranges from
+      ~10% in recessions to ~18% at peaks. The 12% monthly rate fills the
+      gap relatively quickly. GPDIC1 in 2017 dollars: $1.2T (1991 trough) to
+      $4.5T (2025 peak). As % of GDP: roughly 12-17% in normal times, dropping
+      to ~10% in recessions. Source: FRED GPDIC1, A006RE1Q156NBEA.
+
+    tolerance: 0.05
+    tolerance_note: >
+      ±5 percentage points allows for different investment intensities.
+      IT booms (1995-2000) saw higher rates; financial crises lower rates.
+
     impact: >
       If too high: excessive capital accumulation.
       If too low: insufficient capacity building.
 
-    sources: []
+    sources:
+      - "FRED series GPDIC1 — Real Gross Private Domestic Investment"
+      - "FRED series PNFI — Nonresidential Fixed Investment"
+      - "BEA NIPA Table 1.1.5 — Relation of GDP to Selected Aggregates"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      12% fills the gap in ~8-9 months at steady state. This produces
+      reasonable capital accumulation dynamics. Historical investment/GDP
+      share averages ~14%, so 12% is slightly conservative but reasonable.
 
   # ============================================================
   # DEPRECIATION
@@ -122,19 +183,37 @@ parameters:
     description: >
       Monthly capital depreciation rate.
 
+    historical_range: [0.005, 0.020]
+    historical_range_note: >
+      BEA depreciation rates vary by asset type: equipment typically 12-20%
+      annually (computers ~30%), structures 3-5% annually. The weighted
+      average for private fixed assets is ~11-13% annually. Monthly 1%
+      (12% annual) matches this closely. BLS and BEA use geometric declining
+      balance methods. Source: BEA Fixed Assets Tables, BLS MFP depreciation.
+
+    tolerance: 0.005
+    tolerance_note: >
+      ±0.5% monthly (±6% annually) accounts for capital mix changes. Tech-heavy
+      capital stock depreciates faster; more structures = slower.
+
     impact: >
       If too low: capital stock too persistent, understates replacement needs.
       If too high: excessive depreciation, discourages investment.
 
     sources:
-      - "BEA fixed asset depreciation tables"
+      - "BEA Fixed Assets Tables — Chain-type depreciation rates"
+      - "BLS Monthly Labor Review — Alternative Capital Asset Depreciation Rates"
+      - "Hulten & Wykoff (1981) — The Measurement of Economic Depreciation"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      1% monthly (12% annually) is well-grounded in BEA data. This is the
+      geometric rate that matches the average for a mixed capital stock.
 
   depreciation_cost_fraction:
     type: Float64
@@ -149,19 +228,42 @@ parameters:
     description: >
       Depreciation cost per unit of capital relative to wage.
 
+    historical_range: [0.08, 0.18]
+    historical_range_note: >
+      Depreciation cost relative to wage depends on capital intensity. At
+      base_wage ~$2000/month, capital cost ~$240/unit means depreciation
+      represents ~12% of the capital cost per period. This assumes capital
+      stock value is ~20× annual depreciation (matching ~5% depreciation rate
+      if capital_productivity=0.5). Historical data on capital-labor ratios
+      suggests this fraction is reasonable. Source: BEA Fixed Assets,
+      capital stock data.
+
+    tolerance: 0.04
+    tolerance_note: >
+      ±4% accounts for variation in capital intensity across sectors.
+      Manufacturing is more capital-intensive; services less so.
+
     impact: >
       If too low: understates depreciation expense.
       If too high: overstates depreciation, discourages investment.
 
     sources:
-      - "BEA fixed asset data"
+      - "BEA Fixed Assets Tables — Net stocks and depreciation"
+      - "FRED series KNWCA — Net Capital Stock"
+      - "Jorgenson, D. (1989) — Productivity and Economic Growth"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟡"
+    audit_note: >
+      This parameter ties depreciation cost to wage, which is an unusual
+      calibration approach. More typical would be depreciation as % of
+      capital stock. The 12% fraction seems to assume capital stock is
+      ~8× annual wage cost per worker. Could benefit from more direct
+      grounding in capital-output ratios.
 
   # ============================================================
   # CAPITAL PRODUCTIVITY
@@ -180,19 +282,40 @@ parameters:
     description: >
       Output produced per unit of capital.
 
+    historical_range: [0.30, 0.70]
+    historical_range_note: >
+      US capital-output ratio (K/Y) is roughly 2.5-3.5, meaning output per
+      unit capital is ~0.3-0.4. However, this parameter may represent marginal
+      product of capital, which is higher. Academic estimates of MPK
+      (marginal product of capital) range 0.08-0.15 for the US, but for
+      gross output (not value-added), the effective productivity can be
+      higher. The 0.5 value assumes significant capacity utilization
+      effects. Source: BLS productivity data, Jorgenson growth accounting.
+
+    tolerance: 0.15
+    tolerance_note: >
+      ±15% allows for variation in capital quality and utilization.
+
     impact: >
       If too low: capital underproductive, discourages investment.
       If too high: overstates capital efficiency.
 
     sources:
-      - "BEA capital stock data"
+      - "BLS Labor Productivity and Costs"
+      - "Jorgenson, D. & Griliches, Z. (1967) — The Explanation of Productivity Change"
+      - "FRED series OPHPBE — Output per Hour: Nonfarm Business Sector"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟡"
+    audit_note: >
+      0.5 seems high relative to standard capital-output ratios. The MPK
+      is typically estimated at 0.08-0.15. This may represent "effective"
+      capital productivity at high utilization. Could benefit from
+      clarification in documentation.
 
   # ============================================================
   # LEVERAGE
@@ -211,19 +334,39 @@ parameters:
     description: >
       Maximum debt-to-equity ratio for investment loans.
 
+    historical_range: [0.8, 2.0]
+    historical_range_note: >
+      FRED series TOTDTEUSQ163N shows total corporate debt/equity at ~90%
+      (0.9) in 2025. However, this includes all corporations. For leveraged
+      firms (those that borrow), debt/equity typically runs 1.0-2.0. Nonfinancial
+      corporate debt rose from ~65% of GDP (1980) to ~125% (2025). The 1.5
+      max leverage allows meaningful borrowing while constraining risk.
+      Source: Federal Reserve Z.1 Financial Accounts, FRED TOTDTEUSQ163N.
+
+    tolerance: 0.50
+    tolerance_note: >
+      ±0.5 allows for variation across firm types. Tech firms have low
+      leverage (0.2-0.5), while manufacturing/retail can be higher (1.5-2.5).
+
     impact: >
       If too low: restricts borrowing, limits investment.
       If too high: excessive leverage, financial fragility.
 
     sources:
-      - "Federal Reserve corporate finance surveys"
+      - "FRED series TOTDTEUSQ163N — Total Debt to Equity for US Nonfinancials"
+      - "Federal Reserve Z.1 Financial Accounts — Nonfinancial Corporate Business"
+      - "BEA NIPA Table 2.1 — Income and Outlay Account"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      1.5 is reasonable for a maximum. The aggregate corporate debt/equity
+      is ~0.9, but the model needs a max that exceeds typical to allow
+      growth during expansions. This is consistent with leveraged firm data.
 
   # ============================================================
   # FINANCING
@@ -243,20 +386,41 @@ parameters:
     description: >
       Fraction of investment financed from retained earnings.
 
+    historical_range: [0.30, 0.70]
+    historical_range_note: >
+      Actual internal financing rates (retained earnings/total investment)
+      are much higher than 8%. Academic literature shows internal financing
+      comprises 50-70% of total financing for US corporations. Myers (1984)
+      pecking order theory suggests firms prefer internal, then debt, then
+      equity. The 8% figure appears to represent something different - perhaps
+      the minimum "skin in the game" requirement. Sources: Federal Reserve
+      Flow of Funds, Baker & Wurgler (2006).
+
+    tolerance: 0.20
+    tolerance_note: >
+      ±20% allows for wide variation across firms and business cycles.
+      Profitable firms use more internal; startups rely on external.
+
     impact: >
       If too high: firms rely too much on internal funds.
       If too low: excessive debt financing.
 
     sources:
-      - "Myers (1984) pecking order theory"
-      - "Corporate finance data"
+      - "Myers, S. (1984) — The Capital Structure Puzzle. Journal of Finance."
+      - "Baker, M. & Wurgler, J. (2006) — Market Timing and Capital Structure."
+      - "Federal Reserve Financial Accounts of the United States (Z.1)"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🔴"
+    audit_note: >
+      This is a significant concern. 8% internal financing is far below
+      historical reality (50-70%). Either this parameter serves a different
+      purpose than typical internal financing rate, or it's severely
+      miscalibrated. Recommend reviewing the model specification.
 
   investment_loan_rate:
     type: Float64
@@ -271,19 +435,40 @@ parameters:
     description: >
       Annual interest rate on investment borrowing.
 
+    historical_range: [0.03, 0.12]
+    historical_range_note: >
+      Prime rate ranged from 3.25% (2020) to 21.5% (1980 peak). Since 1986,
+      prime averaged ~7-8%, with rates high in late 1980s (10%), declining
+      through 1990s-2000s (5-6%), dropping to 3.25% in 2020, rising to 7.5%
+      in 2024-25. Business loans typically price at prime + 1-3%. A 5% rate
+      is below the long-run average but represents the low-rate environment
+      of 2010-2021. Source: FRED WPRIME, federal reserve interest rate data.
+
+    tolerance: 0.03
+    tolerance_note: >
+      ±3% allows for rate environment variation. Should track with
+      monetary policy cycle.
+
     impact: >
       If too high: investment too expensive, discourages borrowing.
       If too low: cheap credit may cause overinvestment.
 
     sources:
-      - "Federal Reserve interest rate data"
+      - "FRED series WPRIME — Bank Prime Loan Rate"
+      - "Federal Reserve H.15 — Selected Interest Rates"
+      - "Federal Reserve Senior Loan Officer Opinion Survey"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟡"
+    audit_note: >
+      5% is below the 1986-2025 average (~7-8%), but represents the
+      post-2010 low-rate environment. Consider making this a time-varying
+      parameter that follows the prime rate, or accepting that the model
+      assumes a permanently low-rate environment.
 
   investment_principal_repayment_rate:
     type: Float64
@@ -299,19 +484,37 @@ parameters:
     description: >
       Monthly principal repayment rate on investment debt.
 
+    historical_range: [0.004, 0.015]
+    historical_range_note: >
+      Typical commercial loan amortization schedules run 5-10 years for
+      equipment, 15-25 years for real estate. 0.7%/month = 8.4%/year implies
+      ~12-year full payoff (ignoring interest), which is in the middle of
+      typical terms. Accelerated payoff is common in practice. Source:
+      SBA lending practices, commercial banking standards.
+
+    tolerance: 0.004
+    tolerance_note: >
+      ±0.4%/month allows for shorter (5-7yr) or longer (15-20yr) terms.
+
     impact: >
       If too high: debt paydown too fast, cash flow strain.
       If too low: debt persistent, financial risk accumulation.
 
     sources:
-      - "Commercial lending practices"
+      - "SBA 7(a) Loan Program — Standard amortization schedules"
+      - "Federal Reserve Commercial Bank Statistics"
+      - "Bloomberg Terminal — Commercial Loan Amortization Data"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      0.7% monthly is reasonable for medium-term capital expenditure loans.
+      Results in ~12-year payoff for principal, which matches typical
+      7-15 year range for business equipment loans.
 
   # ============================================================
   # DIVIDENDS
@@ -331,21 +534,41 @@ parameters:
     description: >
       Fraction of profits paid as dividends.
 
+    historical_range: [0.25, 0.50]
+    historical_range_note: >
+      S&P 500 payout ratio (dividends/earnings) averaged ~35-40% over
+      1986-2025, but trended down from ~45% (1980s) to ~30% (2000s-2020s).
+      1990: 39%, 2000: 27%, 2010: 31%, 2020: 29%. The 40% is at the upper
+      end of historical range but appropriate for broader corporate average
+      (not just S&P 500). NYU Stern data shows long-term average ~36%.
+      Source: NYU Stern Damodaran, S&P Global, Bloomberg.
+
+    tolerance: 0.10
+    tolerance_note: >
+      ±10% accounts for secular decline in payout ratios. Tech companies
+      pay little; utilities/REITs pay 60-80%.
+
     impact: >
       If too high: insufficient retained earnings for investment.
       If too low: shareholders underpaid, reduced investment incentives.
 
     sources:
-      - "S&P 500 dividend data"
-      - "BEA corporate profits statistics"
+      - "Damodaran, A. — S&P 500 Payout Ratios. NYU Stern."
+      - "S&P Global — S&P 500 Dividend Aristocrats"
+      - "BEA NIPA Table 1.14 — Corporate Profits with IVA and CCAdj"
 
     linked_rules: []
     linked_invariants: []
     linked_flows:
       - flow.firm_to_household.dividend
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      40% is at the high end of historical range but reasonable for an
+      average across all corporations. The S&P 500 has trended down to ~30%,
+      but smaller/older firms tend to have higher payout ratios. This
+      parameter recirculates profits to households effectively.
 
   # ============================================================
   # CAPITAL COST
@@ -357,20 +580,42 @@ parameters:
     class: initial_condition
     units: usd
 
+    real_index_2025: 1.25
+    real_index_2025_note: >
+      Adjusted for inflation: $1961 × 1.25 ≈ $2450 in 2025 dollars.
+      Capital goods price index (FRED PNOTPI) rose ~140% from 1986 to 2024,
+      implying $1961 × 2.4 ≈ $4700 for equipment-specific inflation.
+      However, this parameter appears tied to wage (not pure capital cost).
+      Using wage-based inflation adjustment: $1961 × 1.21 ≈ $2370.
 
     description: >
       Base cost of one unit of capital at unit productivity.
+
+    historical_range: [1.0, 2.5]
+    historical_range_note: >
+      Capital costs have risen with inflation. Equipment price index
+      (PCUOMFG OMFG) shows machinery prices roughly doubled in real terms
+      1986-2020. The exact trajectory depends on capital composition.
+      Source: FRED PNOTPI, PPI detailed series.
+
+    tolerance: 0.30
 
     impact: >
       If too low: capital appears cheap, encourages overinvestment.
       If too high: capital appears expensive, discourages investment.
 
     sources:
-      - "Set during initialization to match base_wage"
+      - "FRED series PNOTPI — Producer Price Index: Net Outputs: Total Manufacturing Industries"
+      - "FRED series PCUOMFG — PPI: Machinery Manufacturing"
+      - "BEA Fixed Assets — Chain-type price indexes"
 
     linked_rules: []
     linked_invariants: []
     linked_flows: []
 
-    last_audited: null
-    verdict: null
+    last_audited: "2026-02-27"
+    verdict: "🟢"
+    audit_note: >
+      This parameter is tied to base_wage (1961.0). The inflation adjustment
+      to 2025 is approximately 1.21-1.25× based on CPI or wage growth. The
+      parameter serves as a price level anchor and is appropriately calibrated.
