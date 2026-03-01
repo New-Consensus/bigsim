@@ -826,3 +826,38 @@ These decisions are **locked in** per Zack:
 - Age-at-independence distribution (Census CPS)
 - Immigration rate by year (DHS Yearbook of Immigration Statistics)
 - Immigrant age/education/occupation distribution (Census ACS)
+
+---
+
+## DECIDED: Firms, Banks, Foreign Sector, Government (2026-02-28)
+
+10. **Firm diversity via parameters, not subtypes** — One Firm struct with `org_type` enum: ✅ DECIDED
+    - `ForProfit` — pays corporate tax, revenue from sales, produces output
+    - `Nonprofit` — tax-exempt, grant/donation funded, employs people but may NOT produce output (think tanks, advocacy orgs)
+    - `GovernmentAgency` — funded by government budget, stable employment
+    - `Religious` — tax-exempt, donation funded, employs people, no economic output
+    - `GovContractor` — for-profit but revenue from government contracts (Head Start, WIC providers)
+    - Key parameter: `produces_output: bool` — nonprofits/religious institutions employ people and pay wages, but don't contribute to goods production
+    - Industry diversity handled by existing NAICS codes
+
+11. **Banks: 5 big + 1 community sector, no merger modeling** — ✅ DECIDED
+    - 5 individually-modeled big banks (systemic risk, TBTF dynamics)
+    - 1 aggregate community banking sector (thousands of small banks as one entity)
+    - Relative sizes calibrated to starting year
+    - No merger timeline — unnecessary historical detail
+    - Future: model credit/debt exposure to AI companies for crash scenarios
+
+12. **Foreign sector: yes, trade + capital flows** — ✅ DECIDED
+    - Trade flows: exports (fraction of production sold abroad) + imports (foreign goods consumed)
+    - Trade deficit calibrated to real BEA data (~2-5% of GDP by year)
+    - Capital inflows: FDI, portfolio investment, Treasury purchases by foreign entities
+    - Capital account surplus offsets current account deficit (why the dollar doesn't crash)
+    - Homogeneous good: foreign sector consumes and contributes to same "units" as domestic
+    - ~8-10 parameters, calibrated from BEA balance of payments (annual series from 1986)
+
+13. **One Government entity, no subnational** — ✅ DECIDED
+    - Single Government entity charges effective TOTAL tax rate (federal + state + local combined)
+    - Pays out TOTAL benefits (federal + state + local combined: Social Security, Medicare, Medicaid, SNAP, UI, etc.)
+    - Effective rates from CBO distributional analysis by income quintile
+    - No state/local government entities — complexity not worth it for national-level macro
+    - Future: could add state-level variation if regional analysis needed
