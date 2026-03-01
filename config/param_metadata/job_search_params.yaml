@@ -154,11 +154,6 @@ parameters:
       No tolerance applies — this is a structural model parameter, not an
       empirical calibration target.
 
-    sources:
-      - "Blanchard, O. & Diamond, P. (1990). The Cyclical Behavior of the Gross Flows of U.S. Workers."
-      - "Model calibration choice — no direct empirical analog."
-
-
   quit_threshold:
     type: Float64
     default: 0.08
@@ -310,12 +305,6 @@ parameters:
       ±0.5 percentage points acceptable. This captures cyclical variation
       while keeping the model anchored to normal-times turnover.
 
-    sources:
-      - "BLS JOLTS — Job Openings and Labor Turnover Survey"
-      - "FRED JTSQUR — Quits Rate (SA), monthly 2001-2025"
-      - "Shimer, R. (2005). The Cyclical Behavior of Labor Markets."
-
-
   turnover_ema_alpha:
     type: Float64
     default: 0.15
@@ -360,10 +349,6 @@ parameters:
     tolerance_note: >
       ±0.05 acceptable range for the EMA alpha. Values in the 0.1-0.3
       range are typical for this type of smoothing.
-
-    sources:
-      - "Model calibration choice — no direct empirical analog."
-
 
   raise_existing_wages:
     type: Bool
@@ -412,12 +397,6 @@ parameters:
     tolerance_note: >
       Binary parameter — either true or false. No tolerance applies.
 
-    sources:
-      - "PayScale Salary Survey — wage compression trends"
-      - "WorldAtWork — Annual Salary Increase Survey"
-      - "Bewley, T. (1999). Why Wages Don't Fall During a Recession."
-
-
   existing_wage_catch_up:
     type: Float64
     default: 0.03
@@ -465,8 +444,4 @@ parameters:
     tolerance_note: >
       ±0.02 acceptable range. Values of 0.01-0.05 represent slow to
       moderate convergence speeds.
-
-    sources:
-      - "Model calibration choice — no precise empirical anchor."
-      - "Bewley, T. (1999). Wage adjustment frequencies."
 

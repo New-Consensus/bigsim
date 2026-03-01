@@ -64,8 +64,6 @@ parameters:
     historical_range: [0.040, 0.065]
     data_kind: range_empirical
     web_verified: "2026-02-28"
-    data_kind: range_empirical
-    web_verified: "2026-02-28"
     historical_range_note: >
       CBO's estimate of the natural rate of unemployment has evolved over time.
       In the late 1980s/1990s, estimates ranged from 5.5-6.5%. By the 2000s,

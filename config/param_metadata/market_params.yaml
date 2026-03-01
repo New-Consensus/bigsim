@@ -368,17 +368,9 @@ parameters:
     verdict: "🟡"
     data_kind: range_empirical
     web_verified: "2026-02-28"
-    verdict: "🟢"
     audit_note: >
       Corrected from 0.30 to 0.10 based on web search. Empirical MPC from
       investment income is 2-15%, not 30%.
-    audit_note: >
-      Value of 0.30 is significantly higher than empirical MPC from
-      investment income (typical range 0.02-0.10). This appears to be
-      a model design choice to ensure dividend income circulates, rather
-      than an empirically calibrated parameter. May warrant revision if
-      the goal is tight calibration to empirical distributions.
-
   mpc_investment_offset:
     type: Float64
     default: 0.25

@@ -6,12 +6,14 @@ import {
   Beaker,
   FileText,
   Database,
+  Network,
 } from "lucide-react";
 
 const navItems = [
   { href: "/simulate", label: "Run the Simulator", icon: Beaker },
   { href: "/methodology", label: "Methodology", icon: FileText },
   { href: "/parameters", label: "Parameters", icon: Database },
+  { href: "/data-model", label: "Data Model", icon: Network },
 ];
 
 export function NavLinks() {

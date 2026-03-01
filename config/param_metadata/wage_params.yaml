@@ -564,21 +564,6 @@ parameters:
       business cycles. Values below 0.02 make COLA too sensitive; above 0.06
       COLA becomes nearly unresponsive to labor market conditions.
 
-    sources:
-      - "Internal calibration testing across 50+ simulation runs"
-
-    description: >
-      Controls the range over which COLA interpolates between full and
-      severe-slack rates. This is a calibration parameter that shapes how
-      quickly the institutional wage floor (COLA) fades as unemployment
-      rises from the scaling threshold (4.5%) to severe slack threshold (10%).
-
-    impact: >
-      If too small: COLA drops too quickly with rising unemployment,
-      eliminating the institutional wage floor during mild recessions.
-      If too large: COLA is too insensitive to labor market conditions,
-      creating persistent wage-price spirals in downturns.
-
     last_audited: "2026-02-27"
     verdict: "🟢"
     audit_note: >

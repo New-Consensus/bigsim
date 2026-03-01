@@ -153,7 +153,6 @@ parameters:
       ±0.3% accounts for variation across family types and years.
 
     last_audited: "2026-02-28"
-    data_kind: range_empirical
     web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >

@@ -429,8 +429,6 @@ parameters:
     linked_invariants: []
     linked_flows: []
 
-    last_audited: "2026-02-28"
-    data_kind: range_empirical
     web_verified: "2026-02-28"
     verdict: "🟢"
     audit_note: >
