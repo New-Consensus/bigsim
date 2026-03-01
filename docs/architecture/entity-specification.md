@@ -780,3 +780,49 @@ Implemented as `employment_type` flag on Individual:
 | LocalGovernment | 50K | 12 | 50K × 50B = 2.5MB |
 
 **Total:** ~8-10GB for full population — needs careful SoA optimization.
+
+---
+
+## DECIDED: Demographics & Household Formation (2026-02-28)
+
+These decisions are **locked in** per Zack:
+
+5. **Aging** — Individuals age by 1 month each step. Computationally trivial (increment a u8). ✅ DECIDED
+
+6. **Births & Deaths** — Actuarial mortality table by age (CDC data). Age-conditional fertility rate for women 20-40. Creates/removes Individuals from Households. ✅ DECIDED
+
+7. **Household formation** — Probability-based transitions calibrated from Census/CDC data: ✅ DECIDED
+   - **Leave home ~18-22**: probability ramp, creates new 1-person Household
+   - **Marriage ~24-32**: age-conditional probability, merges two Households or adds partner. Pools income, shares housing costs
+   - **Divorce**: age-conditional probability (~40-50% lifetime rate), splits Household, divides assets
+   - **Children**: age-conditional fertility, adds new Individual to Household, triggers caregiving costs
+   - **Death**: actuarial mortality by age, removes Individual, may dissolve Household
+
+8. **Immigration** — Historical annual immigration numbers from DHS (legal) + estimates (total). ~800K-1.2M/year depending on era. Immigrants enter with age/education/occupation distribution from Census data. ✅ DECIDED
+
+9. **Regional/state variation** — NOT for v1. Immigrants enter the national pool. State-level distribution is a future enhancement. ✅ DECIDED (deferred)
+
+### New Individual Fields (Demographics)
+
+| Field | Rust Type | State/Config | Default | Notes |
+|-------|-----------|--------------|---------|-------|
+| `marital_status` | `MaritalStatus` | state | single | single/married/divorced/widowed |
+| `spouse_id` | `Option<u64>` | state | None | Link to partner Individual |
+| `num_children` | `u8` | state | 0 | Number of dependent children |
+| `immigration_year` | `Option<u16>` | config | None | Null for native-born |
+
+### New Household Fields (Demographics)
+
+| Field | Rust Type | State/Config | Default | Notes |
+|-------|-----------|--------------|---------|-------|
+| `formation_year` | `u16` | config | 1986 | When this household was created |
+
+### Demographics Config Parameters (~10 params)
+
+- Marriage rate curve by age (from Census ACS)
+- Divorce rate by age/duration (CDC vital statistics)
+- Fertility rate by age (CDC NCHS)
+- Mortality table by age/sex (Social Security actuarial tables)
+- Age-at-independence distribution (Census CPS)
+- Immigration rate by year (DHS Yearbook of Immigration Statistics)
+- Immigrant age/education/occupation distribution (Census ACS)
