@@ -45,11 +45,13 @@ function extractProperties(lines: string[], startIdx: number): any[] {
     const line = lines[i];
     const trimmed = line.trim();
     
-    // Stop at next section header
-    if (trimmed.startsWith('### ') && !line.includes('|')) {
-      const entityNames = ['Individual', 'Household', 'Firm', 'Bank', 'Federal', 'Government', 'Stock', 'Housing', 'Landlord', 'Pension', 'Foreign', 'Local', 'University'];
-      const isEntity = entityNames.some(name => trimmed.includes(name));
-      if (!isEntity) break;
+    // Stop at next entity section header (### X.Y ...)
+    if (trimmed.startsWith('### ') && trimmed.match(/^### \d+\.\d+/) && i > startIdx + 2) {
+      break;
+    }
+    // Also stop at section 2/3 headers
+    if (trimmed.startsWith('## Section') || trimmed.startsWith('## Summary') || trimmed.startsWith('## DECIDED')) {
+      break;
     }
     
     if (line.includes('| Field |')) {

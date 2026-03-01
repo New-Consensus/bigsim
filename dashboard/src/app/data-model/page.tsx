@@ -213,7 +213,7 @@ export default function DataModelPage() {
                       <div className="text-sm text-gray-500 space-y-1">
                         <p>Agents: {formatNumber(entity.agentCount)}</p>
                         <p>Properties: {entity.propertyCount}</p>
-                        <p>Memory: {entity.memoryEstimateMB > 0 ? `${entity.memoryEstimateMB.toFixed(1)} GB` : "N/A"}</p>
+                        <p>Memory: {entity.memoryEstimateMB > 0 ? `${(entity.memoryEstimateMB / 1024).toFixed(1)} GB` : "N/A"}</p>
                       </div>
                     </button>
                   ))}
@@ -236,7 +236,7 @@ export default function DataModelPage() {
                           <span>Priority: <span className={priorityColors[selectedEntityData.priority].split(" ")[1]}>{selectedEntityData.priority}</span></span>
                           <span>Agents: {formatNumber(selectedEntityData.agentCount)}</span>
                           <span>Properties: {selectedEntityData.propertyCount}</span>
-                          <span>Memory: {selectedEntityData.memoryEstimateMB > 0 ? `${selectedEntityData.memoryEstimateMB.toFixed(1)} GB` : "N/A"}</span>
+                          <span>Memory: {selectedEntityData.memoryEstimateMB > 0 ? `${(selectedEntityData.memoryEstimateMB / 1024).toFixed(1)} GB` : "N/A"}</span>
                         </div>
                       </div>
                     </div>
