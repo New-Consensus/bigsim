@@ -1,0 +1,171 @@
+registry_type: parameters
+id: registry.parameters.transfer_params
+version: 0.1.0
+runtime_group: transfer
+slice: taxation
+status: mixed
+last_updated: "2026-03-02"
+source_refs:
+  - config/param_metadata/transfer_params.yaml
+  - config/param_metadata/stimulus_params.yaml
+  - .archive/julia-v1/econsim/types/government.jl
+parameters:
+  - id: param.transfer.eitc_enabled
+    name: EITC Enabled
+    type: bool
+    default: true
+    units: dimensionless
+    class: simulation_knob
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-27"
+      web_verified: "2026-02-28"
+      note: Copied from audited transfer metadata.
+    source_ref: config/param_metadata/transfer_params.yaml#eitc_enabled
+    consumed_by_rules:
+      - rule.taxation.eitc_credit
+    linked_flows:
+      - flow.government_to_individual.eitc_refund
+    evidence_ids:
+      - ev.fiscal.transfer.eitc_schedule
+
+  - id: param.transfer.eitc_income_threshold
+    name: EITC Income Threshold
+    type: float64
+    default: 0.80
+    units: fraction_of_median_wage
+    class: fixed_exogenous
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-27"
+      web_verified: "2026-02-28"
+      note: Copied from audited transfer metadata.
+    source_ref: config/param_metadata/transfer_params.yaml#eitc_income_threshold
+    consumed_by_rules:
+      - rule.taxation.eitc_credit
+    linked_flows:
+      - flow.government_to_individual.eitc_refund
+    evidence_ids:
+      - ev.fiscal.transfer.eitc_schedule
+
+  - id: param.transfer.eitc_max_benefit_rate
+    name: EITC Max Benefit Rate
+    type: float64
+    default: 0.008
+    units: fraction_of_median_wage_per_month
+    class: fixed_exogenous
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-28"
+      web_verified: "2026-02-28"
+      note: Copied from audited transfer metadata after correction pass.
+    source_ref: config/param_metadata/transfer_params.yaml#eitc_max_benefit_rate
+    consumed_by_rules:
+      - rule.taxation.eitc_credit
+    linked_flows:
+      - flow.government_to_individual.eitc_refund
+    evidence_ids:
+      - ev.fiscal.transfer.eitc_schedule
+
+  - id: param.transfer.eitc_phase_in_rate
+    name: EITC Phase-In Rate
+    type: float64
+    default: 0.30
+    units: fraction
+    class: fixed_exogenous
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-27"
+      web_verified: "2026-02-28"
+      note: Copied from audited transfer metadata.
+    source_ref: config/param_metadata/transfer_params.yaml#eitc_phase_in_rate
+    consumed_by_rules:
+      - rule.taxation.eitc_credit
+    linked_flows:
+      - flow.government_to_individual.eitc_refund
+    evidence_ids:
+      - ev.fiscal.transfer.eitc_schedule
+
+  - id: param.transfer.eitc_phase_out_start
+    name: EITC Phase-Out Start
+    type: float64
+    default: 0.40
+    units: fraction_of_median_wage
+    class: fixed_exogenous
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-27"
+      web_verified: "2026-02-28"
+      note: Copied from audited transfer metadata.
+    source_ref: config/param_metadata/transfer_params.yaml#eitc_phase_out_start
+    consumed_by_rules:
+      - rule.taxation.eitc_credit
+    linked_flows:
+      - flow.government_to_individual.eitc_refund
+    evidence_ids:
+      - ev.fiscal.transfer.eitc_schedule
+
+  - id: param.transfer.eitc_phase_out_rate
+    name: EITC Phase-Out Rate
+    type: float64
+    default: 0.20
+    units: fraction
+    class: fixed_exogenous
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-27"
+      web_verified: "2026-02-28"
+      note: Copied from audited transfer metadata.
+    source_ref: config/param_metadata/transfer_params.yaml#eitc_phase_out_rate
+    consumed_by_rules:
+      - rule.taxation.eitc_credit
+    linked_flows:
+      - flow.government_to_individual.eitc_refund
+    evidence_ids:
+      - ev.fiscal.transfer.eitc_schedule
+
+  - id: param.transfer.fica_employee_rate
+    name: FICA Employee Rate
+    type: float64
+    default: 0.0765
+    units: fraction_of_payroll
+    class: fixed_exogenous
+    status: assumption
+    audit:
+      verdict: null
+      last_audited: null
+      web_verified: null
+      note: unaudited; adapted from archived government comment (FICA ~7.65%) because current transfer metadata has no explicit FICA field.
+    source_ref: .archive/julia-v1/econsim/types/government.jl#L36
+    consumed_by_rules:
+      - rule.taxation.fica_withholding
+    linked_flows:
+      - flow.individual_to_government.fica_employee
+    evidence_ids:
+      - ev.fiscal.tax.fica_rates_assumption
+
+  - id: param.transfer.fica_employer_rate
+    name: FICA Employer Rate
+    type: float64
+    default: 0.0765
+    units: fraction_of_payroll
+    class: fixed_exogenous
+    status: assumption
+    audit:
+      verdict: null
+      last_audited: null
+      web_verified: null
+      note: unaudited; symmetric employer-side FICA assumption for first slice.
+    source_ref: .archive/julia-v1/econsim/types/government.jl#L36
+    consumed_by_rules:
+      - rule.taxation.fica_employer_match
+    linked_flows:
+      - flow.firm_to_government.fica_employer
+    evidence_ids:
+      - ev.fiscal.tax.fica_rates_assumption

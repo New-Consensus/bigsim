@@ -8,6 +8,7 @@
     "dev": "cd dashboard && bun run dev",
     "build": "cd dashboard && bun run build",
     "start": "cd dashboard && bun run start",
-    "lint": "cd dashboard && bun run lint"
+    "lint": "cd dashboard && bun run lint",
+    "registry:build-index": "node scripts/registry/build-unified-index.js"
   }
 }

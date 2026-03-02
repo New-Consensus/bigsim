@@ -1,0 +1,76 @@
+registry_type: flows
+id: registry.flows.taxes
+version: 0.1.0
+slice: taxation
+status: mixed
+last_updated: "2026-03-02"
+source_refs:
+  - .archive/julia-v1/registry/data/flows.yaml
+flows:
+  - id: flow.individual_to_government.income_tax
+    source_entity_id: entity.individual.taxpayer
+    sink_entity_id: entity.government.fiscal_authority
+    instrument: tax
+    phase_id: phase.04.taxation
+    status: assumption
+    formula_summary: taxable_labor_income * effective_income_tax_rate_or_bracket_rate
+    linked_param_ids:
+      - param.economy.income_tax_rate
+      - param.stimulus.tax_brackets
+      - param.stimulus.tax_rates
+    linked_rule_ids:
+      - rule.taxation.household_income_tax
+
+  - id: flow.individual_to_government.fica_employee
+    source_entity_id: entity.individual.taxpayer
+    sink_entity_id: entity.government.fiscal_authority
+    instrument: tax
+    phase_id: phase.04.taxation
+    status: assumption
+    formula_summary: gross_wage * (fica_employee_rate + ui_payroll_tax_rate)
+    linked_param_ids:
+      - param.transfer.fica_employee_rate
+      - param.stimulus.ui_payroll_tax_rate
+    linked_rule_ids:
+      - rule.taxation.fica_withholding
+
+  - id: flow.firm_to_government.fica_employer
+    source_entity_id: entity.firm.taxable_corporation
+    sink_entity_id: entity.government.fiscal_authority
+    instrument: tax
+    phase_id: phase.04.taxation
+    status: assumption
+    formula_summary: taxable_payroll * fica_employer_rate
+    linked_param_ids:
+      - param.transfer.fica_employer_rate
+    linked_rule_ids:
+      - rule.taxation.fica_employer_match
+
+  - id: flow.firm_to_government.corporate_tax
+    source_entity_id: entity.firm.taxable_corporation
+    sink_entity_id: entity.government.fiscal_authority
+    instrument: tax
+    phase_id: phase.04.taxation
+    status: assumption
+    formula_summary: max(0, taxable_profit) * corporate_tax_rate
+    linked_param_ids:
+      - param.economy.corporate_tax_rate
+    linked_rule_ids:
+      - rule.taxation.corporate_tax_liability
+
+  - id: flow.government_to_individual.eitc_refund
+    source_entity_id: entity.government.fiscal_authority
+    sink_entity_id: entity.individual.taxpayer
+    instrument: transfer
+    phase_id: phase.05.transfers
+    status: audited
+    formula_summary: refundable_credit(eitc_phase_in, cap, phase_out)
+    linked_param_ids:
+      - param.transfer.eitc_enabled
+      - param.transfer.eitc_income_threshold
+      - param.transfer.eitc_max_benefit_rate
+      - param.transfer.eitc_phase_in_rate
+      - param.transfer.eitc_phase_out_start
+      - param.transfer.eitc_phase_out_rate
+    linked_rule_ids:
+      - rule.taxation.eitc_credit

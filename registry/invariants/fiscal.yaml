@@ -1,0 +1,60 @@
+registry_type: invariants
+id: registry.invariants.fiscal
+version: 0.1.0
+slice: taxation
+status: assumption
+last_updated: "2026-03-02"
+invariants:
+  - id: inv.fiscal.tax.non_negative_tax_liabilities
+    scope: step
+    severity: P1
+    status: assumption
+    expression_description: All computed tax liabilities must remain >= 0 each month.
+    linked_entity_ids:
+      - entity.individual.taxpayer
+      - entity.firm.taxable_corporation
+      - entity.government.fiscal_authority
+    linked_rule_ids:
+      - rule.taxation.household_income_tax
+      - rule.taxation.fica_withholding
+      - rule.taxation.fica_employer_match
+      - rule.taxation.corporate_tax_liability
+    linked_flow_ids:
+      - flow.individual_to_government.income_tax
+      - flow.individual_to_government.fica_employee
+      - flow.firm_to_government.fica_employer
+      - flow.firm_to_government.corporate_tax
+
+  - id: inv.fiscal.tax.net_income_identity
+    scope: step
+    severity: P1
+    status: assumption
+    expression_description: net_income_after_tax = gross_wage - income_tax - employee_payroll_tax + eitc_credit.
+    linked_entity_ids:
+      - entity.individual.taxpayer
+    linked_rule_ids:
+      - rule.taxation.household_income_tax
+      - rule.taxation.fica_withholding
+      - rule.taxation.eitc_credit
+    linked_flow_ids:
+      - flow.individual_to_government.income_tax
+      - flow.individual_to_government.fica_employee
+      - flow.government_to_individual.eitc_refund
+
+  - id: inv.fiscal.tax.tax_revenue_reconciliation
+    scope: step
+    severity: P1
+    status: assumption
+    expression_description: Government tax ledger equals inbound tax flows minus EITC refund outflow for the same month.
+    linked_entity_ids:
+      - entity.government.fiscal_authority
+    linked_rule_ids:
+      - rule.taxation.corporate_tax_liability
+      - rule.taxation.eitc_credit
+      - rule.taxation.tax_ledger_close
+    linked_flow_ids:
+      - flow.individual_to_government.income_tax
+      - flow.individual_to_government.fica_employee
+      - flow.firm_to_government.fica_employer
+      - flow.firm_to_government.corporate_tax
+      - flow.government_to_individual.eitc_refund

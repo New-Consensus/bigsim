@@ -7,6 +7,7 @@ import {
   FileText,
   Database,
   Network,
+  FolderTree,
 } from "lucide-react";
 
 const navItems = [
@@ -14,6 +15,7 @@ const navItems = [
   { href: "/methodology", label: "Methodology", icon: FileText },
   { href: "/parameters", label: "Parameters", icon: Database },
   { href: "/data-model", label: "Data Model", icon: Network },
+  { href: "/registry", label: "Registry", icon: FolderTree },
 ];
 
 export function NavLinks() {

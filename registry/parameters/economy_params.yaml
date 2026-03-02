@@ -1,0 +1,154 @@
+registry_type: parameters
+id: registry.parameters.economy_params
+version: 0.1.0
+runtime_group: economy
+slice: taxation
+status: mixed
+last_updated: "2026-03-02"
+source_refs:
+  - config/param_metadata/economy_params.yaml
+  - config/param_metadata/sector_params.yaml
+  - config/param_metadata/stimulus_params.yaml
+  - .archive/julia-v1/econsim/types/government.jl
+parameters:
+  - id: param.economy.income_tax_rate
+    name: Effective Income Tax Rate
+    type: float64
+    default: 0.22
+    units: fraction
+    class: fixed_exogenous
+    status: assumption
+    audit:
+      verdict: null
+      last_audited: null
+      web_verified: null
+      note: unaudited; inherited from archived Government default for effective combined burden.
+    source_ref: .archive/julia-v1/econsim/types/government.jl#L36
+    consumed_by_rules:
+      - rule.taxation.household_income_tax
+    linked_flows:
+      - flow.individual_to_government.income_tax
+    evidence_ids:
+      - ev.fiscal.tax.federal_rate_path_1986_2026
+
+  - id: param.economy.corporate_tax_rate
+    name: Effective Corporate Tax Rate
+    type: float64
+    default: 0.12
+    units: fraction
+    class: fixed_exogenous
+    status: assumption
+    audit:
+      verdict: null
+      last_audited: null
+      web_verified: null
+      note: unaudited; inherited from archived Government default effective corporate burden.
+    source_ref: .archive/julia-v1/econsim/types/government.jl#L37
+    consumed_by_rules:
+      - rule.taxation.corporate_tax_liability
+    linked_flows:
+      - flow.firm_to_government.corporate_tax
+    evidence_ids:
+      - ev.fiscal.tax.corporate_rate_path_1986_2026
+
+  - id: param.stimulus.tax_brackets
+    name: Progressive Tax Brackets
+    type: vector_float64
+    default:
+      - 2500.0
+      - 8333.0
+      - 16667.0
+    units: usd_per_month
+    class: time_varying_exogenous
+    interpolation: step
+    schedule:
+      "1986-01": [625.0, 2083.0, 4167.0]
+      "1993-01": [1041.0, 3472.0, 6944.0]
+      "2001-01": [1166.0, 3888.0, 7778.0]
+      "2002-01": [1333.0, 4444.0, 8889.0]
+      "2003-01": [1383.0, 4611.0, 9222.0]
+      "2018-01": [1525.0, 5083.0, 10167.0]
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-27"
+      web_verified: "2026-02-28"
+      note: Copied from audited stimulus metadata.
+    source_ref: config/param_metadata/stimulus_params.yaml#tax_brackets
+    consumed_by_rules:
+      - rule.taxation.household_income_tax
+    linked_flows:
+      - flow.individual_to_government.income_tax
+    evidence_ids:
+      - ev.fiscal.tax.federal_rate_path_1986_2026
+
+  - id: param.stimulus.tax_rates
+    name: Progressive Tax Rates
+    type: vector_float64
+    default:
+      - 0.10
+      - 0.22
+      - 0.32
+      - 0.37
+    units: fraction
+    class: time_varying_exogenous
+    interpolation: step
+    schedule:
+      "1986-01": [0.11, 0.12, 0.22, 0.28]
+      "1993-01": [0.15, 0.28, 0.31, 0.36]
+      "2001-01": [0.10, 0.27, 0.30, 0.35]
+      "2003-01": [0.10, 0.25, 0.28, 0.35]
+      "2018-01": [0.10, 0.22, 0.24, 0.37]
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-27"
+      web_verified: "2026-02-28"
+      note: Copied from audited stimulus metadata.
+    source_ref: config/param_metadata/stimulus_params.yaml#tax_rates
+    consumed_by_rules:
+      - rule.taxation.household_income_tax
+    linked_flows:
+      - flow.individual_to_government.income_tax
+    evidence_ids:
+      - ev.fiscal.tax.federal_rate_path_1986_2026
+
+  - id: param.stimulus.ui_payroll_tax_rate
+    name: UI Payroll Tax Rate (FUTA)
+    type: float64
+    default: 0.006
+    units: fraction
+    class: fixed_exogenous
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-27"
+      web_verified: "2026-02-28"
+      note: Copied from audited stimulus metadata.
+    source_ref: config/param_metadata/stimulus_params.yaml#ui_payroll_tax_rate
+    consumed_by_rules:
+      - rule.taxation.fica_withholding
+    linked_flows:
+      - flow.individual_to_government.fica_employee
+    evidence_ids:
+      - ev.fiscal.tax.futa_payroll_rate
+
+  - id: param.economy.sector_params.govt_transfers_share
+    name: Government Transfers Share
+    type: float64
+    default: 0.10
+    units: fraction
+    class: fixed_exogenous
+    status: audited
+    audit:
+      verdict: "🟢"
+      last_audited: "2026-02-24"
+      web_verified: null
+      note: Copied from audited sector metadata; needed for tax-to-transfer channel accounting.
+    source_ref: config/param_metadata/sector_params.yaml#govt_transfers_share
+    consumed_by_rules:
+      - rule.taxation.tax_ledger_close
+    linked_flows:
+      - flow.government_to_individual.eitc_refund
+    evidence_ids:
+      - ev.fiscal.tax.federal_rate_path_1986_2026

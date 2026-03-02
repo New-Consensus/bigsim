@@ -1,0 +1,48 @@
+registry_type: entities
+id: registry.entities.government
+version: 0.1.0
+slice: taxation
+status: assumption
+last_updated: "2026-03-02"
+source_refs:
+  - .archive/julia-v1/econsim/types/government.jl
+  - .archive/julia-v1/econsim/step_phases.jl
+entities:
+  - id: entity.government.fiscal_authority
+    name: Fiscal Authority
+    class: government
+    description: Government tax and transfer ledger required for taxation flows.
+    status: assumption
+    fields:
+      - id: field.government.income_tax_revenue
+        type: float64
+        units: usd_per_month
+        role: revenue
+      - id: field.government.fica_revenue
+        type: float64
+        units: usd_per_month
+        role: revenue
+      - id: field.government.corporate_tax_revenue
+        type: float64
+        units: usd_per_month
+        role: revenue
+      - id: field.government.eitc_outlays
+        type: float64
+        units: usd_per_month
+        role: expenditure
+      - id: field.government.tax_balance
+        type: float64
+        units: usd_per_month
+        role: accounting
+      - id: field.government.debt_stock
+        type: float64
+        units: usd
+        role: stock
+    linked_rules:
+      - rule.taxation.tax_ledger_close
+    linked_flows:
+      - flow.individual_to_government.income_tax
+      - flow.individual_to_government.fica_employee
+      - flow.firm_to_government.fica_employer
+      - flow.firm_to_government.corporate_tax
+      - flow.government_to_individual.eitc_refund

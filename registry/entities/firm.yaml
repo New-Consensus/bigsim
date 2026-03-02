@@ -1,0 +1,42 @@
+registry_type: entities
+id: registry.entities.firm
+version: 0.1.0
+slice: taxation
+status: assumption
+last_updated: "2026-03-02"
+source_refs:
+  - .archive/julia-v1/econsim/types/firm.jl
+  - .archive/julia-v1/econsim/step_phases.jl
+entities:
+  - id: entity.firm.taxable_corporation
+    name: Taxable Corporation
+    class: firm
+    description: Minimal firm state required for corporate and employer payroll tax.
+    status: assumption
+    fields:
+      - id: field.firm.profit_before_tax
+        type: float64
+        units: usd_per_month
+        role: tax_base
+      - id: field.firm.taxable_profit
+        type: float64
+        units: usd_per_month
+        role: derived
+      - id: field.firm.corporate_tax_due
+        type: float64
+        units: usd_per_month
+        role: liability
+      - id: field.firm.fica_employer_tax_due
+        type: float64
+        units: usd_per_month
+        role: liability
+      - id: field.firm.cash_after_tax
+        type: float64
+        units: usd_per_month
+        role: accounting
+    linked_rules:
+      - rule.taxation.corporate_tax_liability
+      - rule.taxation.fica_employer_match
+    linked_flows:
+      - flow.firm_to_government.corporate_tax
+      - flow.firm_to_government.fica_employer

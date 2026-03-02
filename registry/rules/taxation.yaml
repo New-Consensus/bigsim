@@ -1,0 +1,142 @@
+registry_type: rules
+id: registry.rules.taxation
+version: 0.1.0
+slice: taxation
+status: mixed
+last_updated: "2026-03-02"
+source_refs:
+  - .archive/julia-v1/econsim/step_phases.jl
+  - .archive/julia-v1/econsim/step.jl
+rules:
+  - id: rule.taxation.household_income_tax
+    name: Household Income Tax
+    phase_id: phase.04.taxation
+    status: assumption
+    intent: Compute wage-based household income tax liability with effective or bracket schedule rates.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::fiscal_phase!
+    reads_params:
+      - param.economy.income_tax_rate
+      - param.stimulus.tax_brackets
+      - param.stimulus.tax_rates
+    reads_entities:
+      - entity.individual.taxpayer
+    writes_entities:
+      - entity.individual.taxpayer
+      - entity.government.fiscal_authority
+    emits_flows:
+      - flow.individual_to_government.income_tax
+    evidence_ids:
+      - ev.fiscal.tax.federal_rate_path_1986_2026
+    invariant_ids:
+      - inv.fiscal.tax.non_negative_tax_liabilities
+      - inv.fiscal.tax.net_income_identity
+
+  - id: rule.taxation.fica_withholding
+    name: Employee Payroll (FICA/FUTA) Withholding
+    phase_id: phase.04.taxation
+    status: assumption
+    intent: Withhold employee payroll tax from wages for social insurance funding channels.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::stabilizer_and_accounting_phase!
+    reads_params:
+      - param.transfer.fica_employee_rate
+      - param.stimulus.ui_payroll_tax_rate
+    reads_entities:
+      - entity.individual.taxpayer
+    writes_entities:
+      - entity.individual.taxpayer
+      - entity.government.fiscal_authority
+    emits_flows:
+      - flow.individual_to_government.fica_employee
+    evidence_ids:
+      - ev.fiscal.tax.futa_payroll_rate
+      - ev.fiscal.tax.fica_rates_assumption
+    invariant_ids:
+      - inv.fiscal.tax.non_negative_tax_liabilities
+      - inv.fiscal.tax.net_income_identity
+
+  - id: rule.taxation.fica_employer_match
+    name: Employer Payroll Tax Match
+    phase_id: phase.04.taxation
+    status: assumption
+    intent: Apply employer payroll tax on firm wage bill and book government payroll-tax revenue.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::fiscal_phase!
+    reads_params:
+      - param.transfer.fica_employer_rate
+    reads_entities:
+      - entity.firm.taxable_corporation
+    writes_entities:
+      - entity.firm.taxable_corporation
+      - entity.government.fiscal_authority
+    emits_flows:
+      - flow.firm_to_government.fica_employer
+    evidence_ids:
+      - ev.fiscal.tax.fica_rates_assumption
+    invariant_ids:
+      - inv.fiscal.tax.non_negative_tax_liabilities
+
+  - id: rule.taxation.corporate_tax_liability
+    name: Corporate Tax Liability
+    phase_id: phase.04.taxation
+    status: assumption
+    intent: Tax positive firm profits and transfer corporate tax receipts to the fiscal authority.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::fiscal_phase!
+    reads_params:
+      - param.economy.corporate_tax_rate
+    reads_entities:
+      - entity.firm.taxable_corporation
+    writes_entities:
+      - entity.firm.taxable_corporation
+      - entity.government.fiscal_authority
+    emits_flows:
+      - flow.firm_to_government.corporate_tax
+    evidence_ids:
+      - ev.fiscal.tax.corporate_rate_path_1986_2026
+    invariant_ids:
+      - inv.fiscal.tax.non_negative_tax_liabilities
+      - inv.fiscal.tax.tax_revenue_reconciliation
+
+  - id: rule.taxation.eitc_credit
+    name: EITC Credit Computation
+    phase_id: phase.05.transfers
+    status: audited
+    intent: Compute refundable EITC based on phase-in, cap, and phase-out settings.
+    function_path: .archive/julia-v1/econsim/step.jl::process_government_transfers!
+    reads_params:
+      - param.transfer.eitc_enabled
+      - param.transfer.eitc_income_threshold
+      - param.transfer.eitc_max_benefit_rate
+      - param.transfer.eitc_phase_in_rate
+      - param.transfer.eitc_phase_out_start
+      - param.transfer.eitc_phase_out_rate
+      - param.economy.sector_params.govt_transfers_share
+    reads_entities:
+      - entity.individual.taxpayer
+      - entity.government.fiscal_authority
+    writes_entities:
+      - entity.individual.taxpayer
+      - entity.government.fiscal_authority
+    emits_flows:
+      - flow.government_to_individual.eitc_refund
+    evidence_ids:
+      - ev.fiscal.transfer.eitc_schedule
+    invariant_ids:
+      - inv.fiscal.tax.net_income_identity
+      - inv.fiscal.tax.tax_revenue_reconciliation
+
+  - id: rule.taxation.tax_ledger_close
+    name: Tax Ledger Close
+    phase_id: phase.08.accounting_close
+    status: assumption
+    intent: Reconcile tax in/out flows and update monthly fiscal tax balance.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::stabilizer_and_accounting_phase!
+    reads_params:
+      - param.economy.sector_params.govt_transfers_share
+    reads_entities:
+      - entity.government.fiscal_authority
+    writes_entities:
+      - entity.government.fiscal_authority
+    emits_flows: []
+    evidence_ids:
+      - ev.fiscal.tax.federal_rate_path_1986_2026
+    invariant_ids:
+      - inv.fiscal.tax.tax_revenue_reconciliation

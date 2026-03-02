@@ -1,0 +1,102 @@
+registry_type: evidence
+id: registry.evidence.fiscal
+version: 0.1.0
+slice: taxation
+status: mixed
+last_updated: "2026-03-02"
+evidence:
+  - id: ev.fiscal.transfer.eitc_schedule
+    title: EITC schedule and benefit-level anchors
+    source_type: government_report
+    confidence: medium
+    status: audited
+    citation: IRS Publication 596, Tax Policy Center EITC brief, and CBO EITC analysis.
+    geography: US
+    era_start: 1986
+    era_end: 2025
+    measurement_definition: EITC phase-in, phase-out, and max-credit envelopes used in the model.
+    mapped_param_ids:
+      - param.transfer.eitc_enabled
+      - param.transfer.eitc_income_threshold
+      - param.transfer.eitc_max_benefit_rate
+      - param.transfer.eitc_phase_in_rate
+      - param.transfer.eitc_phase_out_start
+      - param.transfer.eitc_phase_out_rate
+    mapped_rule_ids:
+      - rule.taxation.eitc_credit
+    mapped_flow_ids:
+      - flow.government_to_individual.eitc_refund
+
+  - id: ev.fiscal.tax.futa_payroll_rate
+    title: Federal unemployment payroll tax anchor (FUTA)
+    source_type: government_report
+    confidence: high
+    status: audited
+    citation: IRS Form 940 instructions and CRS FUTA documentation.
+    geography: US
+    era_start: 1983
+    era_end: 2025
+    measurement_definition: Effective FUTA rate used for payroll tax contribution baseline.
+    mapped_param_ids:
+      - param.stimulus.ui_payroll_tax_rate
+    mapped_rule_ids:
+      - rule.taxation.fica_withholding
+    mapped_flow_ids:
+      - flow.individual_to_government.fica_employee
+
+  - id: ev.fiscal.tax.federal_rate_path_1986_2026
+    title: Federal individual tax bracket and rate path
+    source_type: government_report
+    confidence: medium
+    status: audited
+    citation: IRS historical rate schedules and Tax Foundation historical summaries.
+    geography: US
+    era_start: 1986
+    era_end: 2026
+    measurement_definition: Time-varying bracket and marginal-rate path used for policy events and baseline tax logic.
+    mapped_param_ids:
+      - param.economy.income_tax_rate
+      - param.stimulus.tax_brackets
+      - param.stimulus.tax_rates
+    mapped_rule_ids:
+      - rule.taxation.household_income_tax
+      - rule.taxation.tax_ledger_close
+    mapped_flow_ids:
+      - flow.individual_to_government.income_tax
+
+  - id: ev.fiscal.tax.corporate_rate_path_1986_2026
+    title: Corporate tax rate path anchor (1986 to TCJA)
+    source_type: government_report
+    confidence: low
+    status: assumption
+    citation: Cartographer note on 1986 and 2018 statutory anchors plus archived default effective rate.
+    geography: US
+    era_start: 1986
+    era_end: 2026
+    measurement_definition: "Stylized corporate tax path for first slice: effective baseline plus TCJA event shock."
+    mapped_param_ids:
+      - param.economy.corporate_tax_rate
+    mapped_rule_ids:
+      - rule.taxation.corporate_tax_liability
+    mapped_flow_ids:
+      - flow.firm_to_government.corporate_tax
+
+  - id: ev.fiscal.tax.fica_rates_assumption
+    title: FICA employee/employer combined-rate assumption
+    source_type: archival_code_comment
+    confidence: low
+    status: assumption
+    citation: Archived Government struct comment (22% effective income burden includes 7.65% FICA).
+    geography: US
+    era_start: 1986
+    era_end: 2026
+    measurement_definition: Placeholder 7.65% employee and 7.65% employer rates until explicit audited payroll-tax metadata is ported.
+    mapped_param_ids:
+      - param.transfer.fica_employee_rate
+      - param.transfer.fica_employer_rate
+    mapped_rule_ids:
+      - rule.taxation.fica_withholding
+      - rule.taxation.fica_employer_match
+    mapped_flow_ids:
+      - flow.individual_to_government.fica_employee
+      - flow.firm_to_government.fica_employer

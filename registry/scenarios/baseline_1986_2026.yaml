@@ -1,0 +1,30 @@
+registry_type: scenarios
+id: registry.scenarios.baseline_1986_2026
+version: 0.1.0
+slice: taxation
+status: assumption
+last_updated: "2026-03-02"
+scenarios:
+  - id: scenario.baseline.1986_2026
+    name: Baseline 1986-2026 Taxation Slice
+    status: assumption
+    description: Baseline policy path for taxation-focused vertical slice with TRA86 and TCJA events.
+    timeline:
+      start_date: "1986-01-01"
+      end_date: "2026-12-01"
+      cadence: monthly
+    phases_ref: registry/phases.yaml
+    included_events:
+      - event.tax.1986.tra86
+      - event.tax.2017.tcja
+    enabled_rules:
+      - rule.taxation.household_income_tax
+      - rule.taxation.fica_withholding
+      - rule.taxation.fica_employer_match
+      - rule.taxation.corporate_tax_liability
+      - rule.taxation.eitc_credit
+      - rule.taxation.tax_ledger_close
+    tracked_invariants:
+      - inv.fiscal.tax.non_negative_tax_liabilities
+      - inv.fiscal.tax.net_income_identity
+      - inv.fiscal.tax.tax_revenue_reconciliation

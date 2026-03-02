@@ -1,0 +1,48 @@
+registry_type: entities
+id: registry.entities.individual
+version: 0.1.0
+slice: taxation
+status: assumption
+last_updated: "2026-03-02"
+source_refs:
+  - docs/architecture/entity-specification.md
+  - .archive/julia-v1/econsim/step_phases.jl
+entities:
+  - id: entity.individual.taxpayer
+    name: Individual Taxpayer
+    class: individual
+    description: Minimal per-person tax state used by the taxation slice.
+    status: assumption
+    fields:
+      - id: field.individual.gross_wage
+        type: float64
+        units: usd_per_month
+        role: tax_base
+      - id: field.individual.taxable_labor_income
+        type: float64
+        units: usd_per_month
+        role: derived
+      - id: field.individual.federal_income_tax_due
+        type: float64
+        units: usd_per_month
+        role: liability
+      - id: field.individual.fica_employee_tax_due
+        type: float64
+        units: usd_per_month
+        role: liability
+      - id: field.individual.eitc_credit_received
+        type: float64
+        units: usd_per_month
+        role: transfer
+      - id: field.individual.net_income_after_tax
+        type: float64
+        units: usd_per_month
+        role: accounting
+    linked_rules:
+      - rule.taxation.household_income_tax
+      - rule.taxation.fica_withholding
+      - rule.taxation.eitc_credit
+    linked_flows:
+      - flow.individual_to_government.income_tax
+      - flow.individual_to_government.fica_employee
+      - flow.government_to_individual.eitc_refund

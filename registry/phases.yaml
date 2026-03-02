@@ -1,0 +1,75 @@
+registry_type: phases
+id: registry.phases.monthly_pipeline
+version: 0.1.0
+slice: taxation
+status: mixed
+last_updated: "2026-03-02"
+phases:
+  - id: phase.01.banking
+    order: 1
+    cadence: monthly
+    legacy_step: Step 1-2b Banking
+    status: audited
+    rules:
+      - rule.backbone.banking_phase
+
+  - id: phase.02.production
+    order: 2
+    cadence: monthly
+    legacy_step: Step 3-5f Production
+    status: audited
+    rules:
+      - rule.backbone.production_phase
+
+  - id: phase.03.wage_labor
+    order: 3
+    cadence: monthly
+    legacy_step: Step 6-7b Wage/Labor
+    status: audited
+    rules:
+      - rule.backbone.wage_labor_phase
+
+  - id: phase.04.taxation
+    order: 4
+    cadence: monthly
+    legacy_step: Step 8-9a3 Fiscal (tax collection sub-phase)
+    status: assumption
+    rules:
+      - rule.taxation.household_income_tax
+      - rule.taxation.fica_withholding
+      - rule.taxation.fica_employer_match
+      - rule.taxation.corporate_tax_liability
+
+  - id: phase.05.transfers
+    order: 5
+    cadence: monthly
+    legacy_step: Step 8-9a3 Fiscal (transfer sub-phase)
+    status: audited
+    rules:
+      - rule.taxation.eitc_credit
+      - rule.fiscal.means_tested_transfers
+
+  - id: phase.06.housing_goods
+    order: 6
+    cadence: monthly
+    legacy_step: Step 9b-12 Housing/Goods
+    status: audited
+    rules:
+      - rule.backbone.housing_goods_phase
+
+  - id: phase.07.profit_investment
+    order: 7
+    cadence: monthly
+    legacy_step: Step 13-14 Profit/Investment
+    status: audited
+    rules:
+      - rule.backbone.profit_investment_phase
+
+  - id: phase.08.accounting_close
+    order: 8
+    cadence: monthly
+    legacy_step: Step 15-17 Stabilizer/Accounting
+    status: assumption
+    rules:
+      - rule.taxation.tax_ledger_close
+      - rule.backbone.stabilizer_accounting_phase

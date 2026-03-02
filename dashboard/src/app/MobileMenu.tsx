@@ -9,6 +9,7 @@ import {
   Beaker,
   FileText,
   Database,
+  FolderTree,
   Github,
   ExternalLink,
 } from "lucide-react";
@@ -17,6 +18,7 @@ const navItems = [
   { href: "/simulate", label: "Run the Simulator", icon: Beaker },
   { href: "/methodology", label: "Methodology", icon: FileText },
   { href: "/parameters", label: "Parameters", icon: Database },
+  { href: "/registry", label: "Registry", icon: FolderTree },
 ];
 
 export function MobileMenu() {

@@ -1,0 +1,1896 @@
+{
+  "generated_at": "2026-03-02T16:59:18.464Z",
+  "source_root": "registry",
+  "default_trace_parameter_id": "param.transfer.eitc_max_benefit_rate",
+  "counts": {
+    "artifact_files": 12,
+    "entities": 3,
+    "parameters": 14,
+    "rules": 6,
+    "phases": 8,
+    "flows": 5,
+    "evidence": 5,
+    "invariants": 3,
+    "events": 2,
+    "scenarios": 1
+  },
+  "artifacts": [
+    {
+      "file": "registry/entities/firm.yaml",
+      "registry_type": "entities",
+      "id": "registry.entities.firm",
+      "status": "assumption",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/entities/government.yaml",
+      "registry_type": "entities",
+      "id": "registry.entities.government",
+      "status": "assumption",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/entities/individual.yaml",
+      "registry_type": "entities",
+      "id": "registry.entities.individual",
+      "status": "assumption",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/events/policy_tax_changes.yaml",
+      "registry_type": "events",
+      "id": "registry.events.policy_tax_changes",
+      "status": "mixed",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/evidence/fiscal.yaml",
+      "registry_type": "evidence",
+      "id": "registry.evidence.fiscal",
+      "status": "mixed",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/flows/taxes.yaml",
+      "registry_type": "flows",
+      "id": "registry.flows.taxes",
+      "status": "mixed",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/invariants/fiscal.yaml",
+      "registry_type": "invariants",
+      "id": "registry.invariants.fiscal",
+      "status": "assumption",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/parameters/economy_params.yaml",
+      "registry_type": "parameters",
+      "id": "registry.parameters.economy_params",
+      "status": "mixed",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/parameters/transfer_params.yaml",
+      "registry_type": "parameters",
+      "id": "registry.parameters.transfer_params",
+      "status": "mixed",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/phases.yaml",
+      "registry_type": "phases",
+      "id": "registry.phases.monthly_pipeline",
+      "status": "mixed",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/rules/taxation.yaml",
+      "registry_type": "rules",
+      "id": "registry.rules.taxation",
+      "status": "mixed",
+      "version": "0.1.0"
+    },
+    {
+      "file": "registry/scenarios/baseline_1986_2026.yaml",
+      "registry_type": "scenarios",
+      "id": "registry.scenarios.baseline_1986_2026",
+      "status": "assumption",
+      "version": "0.1.0"
+    }
+  ],
+  "entities": [
+    {
+      "id": "entity.firm.taxable_corporation",
+      "name": "Taxable Corporation",
+      "class": "firm",
+      "description": "Minimal firm state required for corporate and employer payroll tax.",
+      "status": "assumption",
+      "fields": [
+        {
+          "id": "field.firm.profit_before_tax",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "tax_base"
+        },
+        {
+          "id": "field.firm.taxable_profit",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "derived"
+        },
+        {
+          "id": "field.firm.corporate_tax_due",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "liability"
+        },
+        {
+          "id": "field.firm.fica_employer_tax_due",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "liability"
+        },
+        {
+          "id": "field.firm.cash_after_tax",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "accounting"
+        }
+      ],
+      "linked_rules": [
+        "rule.taxation.corporate_tax_liability",
+        "rule.taxation.fica_employer_match"
+      ],
+      "linked_flows": [
+        "flow.firm_to_government.corporate_tax",
+        "flow.firm_to_government.fica_employer"
+      ],
+      "_source_file": "registry/entities/firm.yaml"
+    },
+    {
+      "id": "entity.government.fiscal_authority",
+      "name": "Fiscal Authority",
+      "class": "government",
+      "description": "Government tax and transfer ledger required for taxation flows.",
+      "status": "assumption",
+      "fields": [
+        {
+          "id": "field.government.income_tax_revenue",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "revenue"
+        },
+        {
+          "id": "field.government.fica_revenue",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "revenue"
+        },
+        {
+          "id": "field.government.corporate_tax_revenue",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "revenue"
+        },
+        {
+          "id": "field.government.eitc_outlays",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "expenditure"
+        },
+        {
+          "id": "field.government.tax_balance",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "accounting"
+        },
+        {
+          "id": "field.government.debt_stock",
+          "type": "float64",
+          "units": "usd",
+          "role": "stock"
+        }
+      ],
+      "linked_rules": [
+        "rule.taxation.tax_ledger_close"
+      ],
+      "linked_flows": [
+        "flow.individual_to_government.income_tax",
+        "flow.individual_to_government.fica_employee",
+        "flow.firm_to_government.fica_employer",
+        "flow.firm_to_government.corporate_tax",
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "_source_file": "registry/entities/government.yaml"
+    },
+    {
+      "id": "entity.individual.taxpayer",
+      "name": "Individual Taxpayer",
+      "class": "individual",
+      "description": "Minimal per-person tax state used by the taxation slice.",
+      "status": "assumption",
+      "fields": [
+        {
+          "id": "field.individual.gross_wage",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "tax_base"
+        },
+        {
+          "id": "field.individual.taxable_labor_income",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "derived"
+        },
+        {
+          "id": "field.individual.federal_income_tax_due",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "liability"
+        },
+        {
+          "id": "field.individual.fica_employee_tax_due",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "liability"
+        },
+        {
+          "id": "field.individual.eitc_credit_received",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "transfer"
+        },
+        {
+          "id": "field.individual.net_income_after_tax",
+          "type": "float64",
+          "units": "usd_per_month",
+          "role": "accounting"
+        }
+      ],
+      "linked_rules": [
+        "rule.taxation.household_income_tax",
+        "rule.taxation.fica_withholding",
+        "rule.taxation.eitc_credit"
+      ],
+      "linked_flows": [
+        "flow.individual_to_government.income_tax",
+        "flow.individual_to_government.fica_employee",
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "_source_file": "registry/entities/individual.yaml"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "param.economy.corporate_tax_rate",
+      "name": "Effective Corporate Tax Rate",
+      "type": "float64",
+      "default": 0.12,
+      "units": "fraction",
+      "class": "fixed_exogenous",
+      "status": "assumption",
+      "audit": {
+        "verdict": null,
+        "last_audited": null,
+        "web_verified": null,
+        "note": "unaudited; inherited from archived Government default effective corporate burden."
+      },
+      "source_ref": ".archive/julia-v1/econsim/types/government.jl#L37",
+      "consumed_by_rules": [
+        "rule.taxation.corporate_tax_liability"
+      ],
+      "linked_flows": [
+        "flow.firm_to_government.corporate_tax"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.corporate_rate_path_1986_2026"
+      ],
+      "_source_file": "registry/parameters/economy_params.yaml"
+    },
+    {
+      "id": "param.economy.income_tax_rate",
+      "name": "Effective Income Tax Rate",
+      "type": "float64",
+      "default": 0.22,
+      "units": "fraction",
+      "class": "fixed_exogenous",
+      "status": "assumption",
+      "audit": {
+        "verdict": null,
+        "last_audited": null,
+        "web_verified": null,
+        "note": "unaudited; inherited from archived Government default for effective combined burden."
+      },
+      "source_ref": ".archive/julia-v1/econsim/types/government.jl#L36",
+      "consumed_by_rules": [
+        "rule.taxation.household_income_tax"
+      ],
+      "linked_flows": [
+        "flow.individual_to_government.income_tax"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.federal_rate_path_1986_2026"
+      ],
+      "_source_file": "registry/parameters/economy_params.yaml"
+    },
+    {
+      "id": "param.economy.sector_params.govt_transfers_share",
+      "name": "Government Transfers Share",
+      "type": "float64",
+      "default": 0.1,
+      "units": "fraction",
+      "class": "fixed_exogenous",
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-24",
+        "web_verified": null,
+        "note": "Copied from audited sector metadata; needed for tax-to-transfer channel accounting."
+      },
+      "source_ref": "config/param_metadata/sector_params.yaml#govt_transfers_share",
+      "consumed_by_rules": [
+        "rule.taxation.tax_ledger_close"
+      ],
+      "linked_flows": [
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.federal_rate_path_1986_2026"
+      ],
+      "_source_file": "registry/parameters/economy_params.yaml"
+    },
+    {
+      "id": "param.stimulus.tax_brackets",
+      "name": "Progressive Tax Brackets",
+      "type": "vector_float64",
+      "default": [
+        2500,
+        8333,
+        16667
+      ],
+      "units": "usd_per_month",
+      "class": "time_varying_exogenous",
+      "interpolation": "step",
+      "schedule": {
+        "1986-01": [
+          625,
+          2083,
+          4167
+        ],
+        "1993-01": [
+          1041,
+          3472,
+          6944
+        ],
+        "2001-01": [
+          1166,
+          3888,
+          7778
+        ],
+        "2002-01": [
+          1333,
+          4444,
+          8889
+        ],
+        "2003-01": [
+          1383,
+          4611,
+          9222
+        ],
+        "2018-01": [
+          1525,
+          5083,
+          10167
+        ]
+      },
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-27",
+        "web_verified": "2026-02-28",
+        "note": "Copied from audited stimulus metadata."
+      },
+      "source_ref": "config/param_metadata/stimulus_params.yaml#tax_brackets",
+      "consumed_by_rules": [
+        "rule.taxation.household_income_tax"
+      ],
+      "linked_flows": [
+        "flow.individual_to_government.income_tax"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.federal_rate_path_1986_2026"
+      ],
+      "_source_file": "registry/parameters/economy_params.yaml"
+    },
+    {
+      "id": "param.stimulus.tax_rates",
+      "name": "Progressive Tax Rates",
+      "type": "vector_float64",
+      "default": [
+        0.1,
+        0.22,
+        0.32,
+        0.37
+      ],
+      "units": "fraction",
+      "class": "time_varying_exogenous",
+      "interpolation": "step",
+      "schedule": {
+        "1986-01": [
+          0.11,
+          0.12,
+          0.22,
+          0.28
+        ],
+        "1993-01": [
+          0.15,
+          0.28,
+          0.31,
+          0.36
+        ],
+        "2001-01": [
+          0.1,
+          0.27,
+          0.3,
+          0.35
+        ],
+        "2003-01": [
+          0.1,
+          0.25,
+          0.28,
+          0.35
+        ],
+        "2018-01": [
+          0.1,
+          0.22,
+          0.24,
+          0.37
+        ]
+      },
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-27",
+        "web_verified": "2026-02-28",
+        "note": "Copied from audited stimulus metadata."
+      },
+      "source_ref": "config/param_metadata/stimulus_params.yaml#tax_rates",
+      "consumed_by_rules": [
+        "rule.taxation.household_income_tax"
+      ],
+      "linked_flows": [
+        "flow.individual_to_government.income_tax"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.federal_rate_path_1986_2026"
+      ],
+      "_source_file": "registry/parameters/economy_params.yaml"
+    },
+    {
+      "id": "param.stimulus.ui_payroll_tax_rate",
+      "name": "UI Payroll Tax Rate (FUTA)",
+      "type": "float64",
+      "default": 0.006,
+      "units": "fraction",
+      "class": "fixed_exogenous",
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-27",
+        "web_verified": "2026-02-28",
+        "note": "Copied from audited stimulus metadata."
+      },
+      "source_ref": "config/param_metadata/stimulus_params.yaml#ui_payroll_tax_rate",
+      "consumed_by_rules": [
+        "rule.taxation.fica_withholding"
+      ],
+      "linked_flows": [
+        "flow.individual_to_government.fica_employee"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.futa_payroll_rate"
+      ],
+      "_source_file": "registry/parameters/economy_params.yaml"
+    },
+    {
+      "id": "param.transfer.eitc_enabled",
+      "name": "EITC Enabled",
+      "type": "bool",
+      "default": true,
+      "units": "dimensionless",
+      "class": "simulation_knob",
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-27",
+        "web_verified": "2026-02-28",
+        "note": "Copied from audited transfer metadata."
+      },
+      "source_ref": "config/param_metadata/transfer_params.yaml#eitc_enabled",
+      "consumed_by_rules": [
+        "rule.taxation.eitc_credit"
+      ],
+      "linked_flows": [
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.transfer.eitc_schedule"
+      ],
+      "_source_file": "registry/parameters/transfer_params.yaml"
+    },
+    {
+      "id": "param.transfer.eitc_income_threshold",
+      "name": "EITC Income Threshold",
+      "type": "float64",
+      "default": 0.8,
+      "units": "fraction_of_median_wage",
+      "class": "fixed_exogenous",
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-27",
+        "web_verified": "2026-02-28",
+        "note": "Copied from audited transfer metadata."
+      },
+      "source_ref": "config/param_metadata/transfer_params.yaml#eitc_income_threshold",
+      "consumed_by_rules": [
+        "rule.taxation.eitc_credit"
+      ],
+      "linked_flows": [
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.transfer.eitc_schedule"
+      ],
+      "_source_file": "registry/parameters/transfer_params.yaml"
+    },
+    {
+      "id": "param.transfer.eitc_max_benefit_rate",
+      "name": "EITC Max Benefit Rate",
+      "type": "float64",
+      "default": 0.008,
+      "units": "fraction_of_median_wage_per_month",
+      "class": "fixed_exogenous",
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-28",
+        "web_verified": "2026-02-28",
+        "note": "Copied from audited transfer metadata after correction pass."
+      },
+      "source_ref": "config/param_metadata/transfer_params.yaml#eitc_max_benefit_rate",
+      "consumed_by_rules": [
+        "rule.taxation.eitc_credit"
+      ],
+      "linked_flows": [
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.transfer.eitc_schedule"
+      ],
+      "_source_file": "registry/parameters/transfer_params.yaml"
+    },
+    {
+      "id": "param.transfer.eitc_phase_in_rate",
+      "name": "EITC Phase-In Rate",
+      "type": "float64",
+      "default": 0.3,
+      "units": "fraction",
+      "class": "fixed_exogenous",
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-27",
+        "web_verified": "2026-02-28",
+        "note": "Copied from audited transfer metadata."
+      },
+      "source_ref": "config/param_metadata/transfer_params.yaml#eitc_phase_in_rate",
+      "consumed_by_rules": [
+        "rule.taxation.eitc_credit"
+      ],
+      "linked_flows": [
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.transfer.eitc_schedule"
+      ],
+      "_source_file": "registry/parameters/transfer_params.yaml"
+    },
+    {
+      "id": "param.transfer.eitc_phase_out_rate",
+      "name": "EITC Phase-Out Rate",
+      "type": "float64",
+      "default": 0.2,
+      "units": "fraction",
+      "class": "fixed_exogenous",
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-27",
+        "web_verified": "2026-02-28",
+        "note": "Copied from audited transfer metadata."
+      },
+      "source_ref": "config/param_metadata/transfer_params.yaml#eitc_phase_out_rate",
+      "consumed_by_rules": [
+        "rule.taxation.eitc_credit"
+      ],
+      "linked_flows": [
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.transfer.eitc_schedule"
+      ],
+      "_source_file": "registry/parameters/transfer_params.yaml"
+    },
+    {
+      "id": "param.transfer.eitc_phase_out_start",
+      "name": "EITC Phase-Out Start",
+      "type": "float64",
+      "default": 0.4,
+      "units": "fraction_of_median_wage",
+      "class": "fixed_exogenous",
+      "status": "audited",
+      "audit": {
+        "verdict": "🟢",
+        "last_audited": "2026-02-27",
+        "web_verified": "2026-02-28",
+        "note": "Copied from audited transfer metadata."
+      },
+      "source_ref": "config/param_metadata/transfer_params.yaml#eitc_phase_out_start",
+      "consumed_by_rules": [
+        "rule.taxation.eitc_credit"
+      ],
+      "linked_flows": [
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.transfer.eitc_schedule"
+      ],
+      "_source_file": "registry/parameters/transfer_params.yaml"
+    },
+    {
+      "id": "param.transfer.fica_employee_rate",
+      "name": "FICA Employee Rate",
+      "type": "float64",
+      "default": 0.0765,
+      "units": "fraction_of_payroll",
+      "class": "fixed_exogenous",
+      "status": "assumption",
+      "audit": {
+        "verdict": null,
+        "last_audited": null,
+        "web_verified": null,
+        "note": "unaudited; adapted from archived government comment (FICA ~7.65%) because current transfer metadata has no explicit FICA field."
+      },
+      "source_ref": ".archive/julia-v1/econsim/types/government.jl#L36",
+      "consumed_by_rules": [
+        "rule.taxation.fica_withholding"
+      ],
+      "linked_flows": [
+        "flow.individual_to_government.fica_employee"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.fica_rates_assumption"
+      ],
+      "_source_file": "registry/parameters/transfer_params.yaml"
+    },
+    {
+      "id": "param.transfer.fica_employer_rate",
+      "name": "FICA Employer Rate",
+      "type": "float64",
+      "default": 0.0765,
+      "units": "fraction_of_payroll",
+      "class": "fixed_exogenous",
+      "status": "assumption",
+      "audit": {
+        "verdict": null,
+        "last_audited": null,
+        "web_verified": null,
+        "note": "unaudited; symmetric employer-side FICA assumption for first slice."
+      },
+      "source_ref": ".archive/julia-v1/econsim/types/government.jl#L36",
+      "consumed_by_rules": [
+        "rule.taxation.fica_employer_match"
+      ],
+      "linked_flows": [
+        "flow.firm_to_government.fica_employer"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.fica_rates_assumption"
+      ],
+      "_source_file": "registry/parameters/transfer_params.yaml"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.taxation.corporate_tax_liability",
+      "name": "Corporate Tax Liability",
+      "phase_id": "phase.04.taxation",
+      "status": "assumption",
+      "intent": "Tax positive firm profits and transfer corporate tax receipts to the fiscal authority.",
+      "function_path": ".archive/julia-v1/econsim/step_phases.jl::fiscal_phase!",
+      "reads_params": [
+        "param.economy.corporate_tax_rate"
+      ],
+      "reads_entities": [
+        "entity.firm.taxable_corporation"
+      ],
+      "writes_entities": [
+        "entity.firm.taxable_corporation",
+        "entity.government.fiscal_authority"
+      ],
+      "emits_flows": [
+        "flow.firm_to_government.corporate_tax"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.corporate_rate_path_1986_2026"
+      ],
+      "invariant_ids": [
+        "inv.fiscal.tax.non_negative_tax_liabilities",
+        "inv.fiscal.tax.tax_revenue_reconciliation"
+      ],
+      "_source_file": "registry/rules/taxation.yaml"
+    },
+    {
+      "id": "rule.taxation.eitc_credit",
+      "name": "EITC Credit Computation",
+      "phase_id": "phase.05.transfers",
+      "status": "audited",
+      "intent": "Compute refundable EITC based on phase-in, cap, and phase-out settings.",
+      "function_path": ".archive/julia-v1/econsim/step.jl::process_government_transfers!",
+      "reads_params": [
+        "param.transfer.eitc_enabled",
+        "param.transfer.eitc_income_threshold",
+        "param.transfer.eitc_max_benefit_rate",
+        "param.transfer.eitc_phase_in_rate",
+        "param.transfer.eitc_phase_out_start",
+        "param.transfer.eitc_phase_out_rate",
+        "param.economy.sector_params.govt_transfers_share"
+      ],
+      "reads_entities": [
+        "entity.individual.taxpayer",
+        "entity.government.fiscal_authority"
+      ],
+      "writes_entities": [
+        "entity.individual.taxpayer",
+        "entity.government.fiscal_authority"
+      ],
+      "emits_flows": [
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.transfer.eitc_schedule"
+      ],
+      "invariant_ids": [
+        "inv.fiscal.tax.net_income_identity",
+        "inv.fiscal.tax.tax_revenue_reconciliation"
+      ],
+      "_source_file": "registry/rules/taxation.yaml"
+    },
+    {
+      "id": "rule.taxation.fica_employer_match",
+      "name": "Employer Payroll Tax Match",
+      "phase_id": "phase.04.taxation",
+      "status": "assumption",
+      "intent": "Apply employer payroll tax on firm wage bill and book government payroll-tax revenue.",
+      "function_path": ".archive/julia-v1/econsim/step_phases.jl::fiscal_phase!",
+      "reads_params": [
+        "param.transfer.fica_employer_rate"
+      ],
+      "reads_entities": [
+        "entity.firm.taxable_corporation"
+      ],
+      "writes_entities": [
+        "entity.firm.taxable_corporation",
+        "entity.government.fiscal_authority"
+      ],
+      "emits_flows": [
+        "flow.firm_to_government.fica_employer"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.fica_rates_assumption"
+      ],
+      "invariant_ids": [
+        "inv.fiscal.tax.non_negative_tax_liabilities"
+      ],
+      "_source_file": "registry/rules/taxation.yaml"
+    },
+    {
+      "id": "rule.taxation.fica_withholding",
+      "name": "Employee Payroll (FICA/FUTA) Withholding",
+      "phase_id": "phase.04.taxation",
+      "status": "assumption",
+      "intent": "Withhold employee payroll tax from wages for social insurance funding channels.",
+      "function_path": ".archive/julia-v1/econsim/step_phases.jl::stabilizer_and_accounting_phase!",
+      "reads_params": [
+        "param.transfer.fica_employee_rate",
+        "param.stimulus.ui_payroll_tax_rate"
+      ],
+      "reads_entities": [
+        "entity.individual.taxpayer"
+      ],
+      "writes_entities": [
+        "entity.individual.taxpayer",
+        "entity.government.fiscal_authority"
+      ],
+      "emits_flows": [
+        "flow.individual_to_government.fica_employee"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.futa_payroll_rate",
+        "ev.fiscal.tax.fica_rates_assumption"
+      ],
+      "invariant_ids": [
+        "inv.fiscal.tax.non_negative_tax_liabilities",
+        "inv.fiscal.tax.net_income_identity"
+      ],
+      "_source_file": "registry/rules/taxation.yaml"
+    },
+    {
+      "id": "rule.taxation.household_income_tax",
+      "name": "Household Income Tax",
+      "phase_id": "phase.04.taxation",
+      "status": "assumption",
+      "intent": "Compute wage-based household income tax liability with effective or bracket schedule rates.",
+      "function_path": ".archive/julia-v1/econsim/step_phases.jl::fiscal_phase!",
+      "reads_params": [
+        "param.economy.income_tax_rate",
+        "param.stimulus.tax_brackets",
+        "param.stimulus.tax_rates"
+      ],
+      "reads_entities": [
+        "entity.individual.taxpayer"
+      ],
+      "writes_entities": [
+        "entity.individual.taxpayer",
+        "entity.government.fiscal_authority"
+      ],
+      "emits_flows": [
+        "flow.individual_to_government.income_tax"
+      ],
+      "evidence_ids": [
+        "ev.fiscal.tax.federal_rate_path_1986_2026"
+      ],
+      "invariant_ids": [
+        "inv.fiscal.tax.non_negative_tax_liabilities",
+        "inv.fiscal.tax.net_income_identity"
+      ],
+      "_source_file": "registry/rules/taxation.yaml"
+    },
+    {
+      "id": "rule.taxation.tax_ledger_close",
+      "name": "Tax Ledger Close",
+      "phase_id": "phase.08.accounting_close",
+      "status": "assumption",
+      "intent": "Reconcile tax in/out flows and update monthly fiscal tax balance.",
+      "function_path": ".archive/julia-v1/econsim/step_phases.jl::stabilizer_and_accounting_phase!",
+      "reads_params": [
+        "param.economy.sector_params.govt_transfers_share"
+      ],
+      "reads_entities": [
+        "entity.government.fiscal_authority"
+      ],
+      "writes_entities": [
+        "entity.government.fiscal_authority"
+      ],
+      "emits_flows": [],
+      "evidence_ids": [
+        "ev.fiscal.tax.federal_rate_path_1986_2026"
+      ],
+      "invariant_ids": [
+        "inv.fiscal.tax.tax_revenue_reconciliation"
+      ],
+      "_source_file": "registry/rules/taxation.yaml"
+    }
+  ],
+  "phases": [
+    {
+      "id": "phase.01.banking",
+      "order": 1,
+      "cadence": "monthly",
+      "legacy_step": "Step 1-2b Banking",
+      "status": "audited",
+      "rules": [
+        "rule.backbone.banking_phase"
+      ],
+      "_source_file": "registry/phases.yaml"
+    },
+    {
+      "id": "phase.02.production",
+      "order": 2,
+      "cadence": "monthly",
+      "legacy_step": "Step 3-5f Production",
+      "status": "audited",
+      "rules": [
+        "rule.backbone.production_phase"
+      ],
+      "_source_file": "registry/phases.yaml"
+    },
+    {
+      "id": "phase.03.wage_labor",
+      "order": 3,
+      "cadence": "monthly",
+      "legacy_step": "Step 6-7b Wage/Labor",
+      "status": "audited",
+      "rules": [
+        "rule.backbone.wage_labor_phase"
+      ],
+      "_source_file": "registry/phases.yaml"
+    },
+    {
+      "id": "phase.04.taxation",
+      "order": 4,
+      "cadence": "monthly",
+      "legacy_step": "Step 8-9a3 Fiscal (tax collection sub-phase)",
+      "status": "assumption",
+      "rules": [
+        "rule.taxation.household_income_tax",
+        "rule.taxation.fica_withholding",
+        "rule.taxation.fica_employer_match",
+        "rule.taxation.corporate_tax_liability"
+      ],
+      "_source_file": "registry/phases.yaml"
+    },
+    {
+      "id": "phase.05.transfers",
+      "order": 5,
+      "cadence": "monthly",
+      "legacy_step": "Step 8-9a3 Fiscal (transfer sub-phase)",
+      "status": "audited",
+      "rules": [
+        "rule.taxation.eitc_credit",
+        "rule.fiscal.means_tested_transfers"
+      ],
+      "_source_file": "registry/phases.yaml"
+    },
+    {
+      "id": "phase.06.housing_goods",
+      "order": 6,
+      "cadence": "monthly",
+      "legacy_step": "Step 9b-12 Housing/Goods",
+      "status": "audited",
+      "rules": [
+        "rule.backbone.housing_goods_phase"
+      ],
+      "_source_file": "registry/phases.yaml"
+    },
+    {
+      "id": "phase.07.profit_investment",
+      "order": 7,
+      "cadence": "monthly",
+      "legacy_step": "Step 13-14 Profit/Investment",
+      "status": "audited",
+      "rules": [
+        "rule.backbone.profit_investment_phase"
+      ],
+      "_source_file": "registry/phases.yaml"
+    },
+    {
+      "id": "phase.08.accounting_close",
+      "order": 8,
+      "cadence": "monthly",
+      "legacy_step": "Step 15-17 Stabilizer/Accounting",
+      "status": "assumption",
+      "rules": [
+        "rule.taxation.tax_ledger_close",
+        "rule.backbone.stabilizer_accounting_phase"
+      ],
+      "_source_file": "registry/phases.yaml"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow.firm_to_government.corporate_tax",
+      "source_entity_id": "entity.firm.taxable_corporation",
+      "sink_entity_id": "entity.government.fiscal_authority",
+      "instrument": "tax",
+      "phase_id": "phase.04.taxation",
+      "status": "assumption",
+      "formula_summary": "max(0, taxable_profit) * corporate_tax_rate",
+      "linked_param_ids": [
+        "param.economy.corporate_tax_rate"
+      ],
+      "linked_rule_ids": [
+        "rule.taxation.corporate_tax_liability"
+      ],
+      "_source_file": "registry/flows/taxes.yaml"
+    },
+    {
+      "id": "flow.firm_to_government.fica_employer",
+      "source_entity_id": "entity.firm.taxable_corporation",
+      "sink_entity_id": "entity.government.fiscal_authority",
+      "instrument": "tax",
+      "phase_id": "phase.04.taxation",
+      "status": "assumption",
+      "formula_summary": "taxable_payroll * fica_employer_rate",
+      "linked_param_ids": [
+        "param.transfer.fica_employer_rate"
+      ],
+      "linked_rule_ids": [
+        "rule.taxation.fica_employer_match"
+      ],
+      "_source_file": "registry/flows/taxes.yaml"
+    },
+    {
+      "id": "flow.government_to_individual.eitc_refund",
+      "source_entity_id": "entity.government.fiscal_authority",
+      "sink_entity_id": "entity.individual.taxpayer",
+      "instrument": "transfer",
+      "phase_id": "phase.05.transfers",
+      "status": "audited",
+      "formula_summary": "refundable_credit(eitc_phase_in, cap, phase_out)",
+      "linked_param_ids": [
+        "param.transfer.eitc_enabled",
+        "param.transfer.eitc_income_threshold",
+        "param.transfer.eitc_max_benefit_rate",
+        "param.transfer.eitc_phase_in_rate",
+        "param.transfer.eitc_phase_out_start",
+        "param.transfer.eitc_phase_out_rate"
+      ],
+      "linked_rule_ids": [
+        "rule.taxation.eitc_credit"
+      ],
+      "_source_file": "registry/flows/taxes.yaml"
+    },
+    {
+      "id": "flow.individual_to_government.fica_employee",
+      "source_entity_id": "entity.individual.taxpayer",
+      "sink_entity_id": "entity.government.fiscal_authority",
+      "instrument": "tax",
+      "phase_id": "phase.04.taxation",
+      "status": "assumption",
+      "formula_summary": "gross_wage * (fica_employee_rate + ui_payroll_tax_rate)",
+      "linked_param_ids": [
+        "param.transfer.fica_employee_rate",
+        "param.stimulus.ui_payroll_tax_rate"
+      ],
+      "linked_rule_ids": [
+        "rule.taxation.fica_withholding"
+      ],
+      "_source_file": "registry/flows/taxes.yaml"
+    },
+    {
+      "id": "flow.individual_to_government.income_tax",
+      "source_entity_id": "entity.individual.taxpayer",
+      "sink_entity_id": "entity.government.fiscal_authority",
+      "instrument": "tax",
+      "phase_id": "phase.04.taxation",
+      "status": "assumption",
+      "formula_summary": "taxable_labor_income * effective_income_tax_rate_or_bracket_rate",
+      "linked_param_ids": [
+        "param.economy.income_tax_rate",
+        "param.stimulus.tax_brackets",
+        "param.stimulus.tax_rates"
+      ],
+      "linked_rule_ids": [
+        "rule.taxation.household_income_tax"
+      ],
+      "_source_file": "registry/flows/taxes.yaml"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev.fiscal.tax.corporate_rate_path_1986_2026",
+      "title": "Corporate tax rate path anchor (1986 to TCJA)",
+      "source_type": "government_report",
+      "confidence": "low",
+      "status": "assumption",
+      "citation": "Cartographer note on 1986 and 2018 statutory anchors plus archived default effective rate.",
+      "geography": "US",
+      "era_start": 1986,
+      "era_end": 2026,
+      "measurement_definition": "Stylized corporate tax path for first slice: effective baseline plus TCJA event shock.",
+      "mapped_param_ids": [
+        "param.economy.corporate_tax_rate"
+      ],
+      "mapped_rule_ids": [
+        "rule.taxation.corporate_tax_liability"
+      ],
+      "mapped_flow_ids": [
+        "flow.firm_to_government.corporate_tax"
+      ],
+      "_source_file": "registry/evidence/fiscal.yaml"
+    },
+    {
+      "id": "ev.fiscal.tax.federal_rate_path_1986_2026",
+      "title": "Federal individual tax bracket and rate path",
+      "source_type": "government_report",
+      "confidence": "medium",
+      "status": "audited",
+      "citation": "IRS historical rate schedules and Tax Foundation historical summaries.",
+      "geography": "US",
+      "era_start": 1986,
+      "era_end": 2026,
+      "measurement_definition": "Time-varying bracket and marginal-rate path used for policy events and baseline tax logic.",
+      "mapped_param_ids": [
+        "param.economy.income_tax_rate",
+        "param.stimulus.tax_brackets",
+        "param.stimulus.tax_rates"
+      ],
+      "mapped_rule_ids": [
+        "rule.taxation.household_income_tax",
+        "rule.taxation.tax_ledger_close"
+      ],
+      "mapped_flow_ids": [
+        "flow.individual_to_government.income_tax"
+      ],
+      "_source_file": "registry/evidence/fiscal.yaml"
+    },
+    {
+      "id": "ev.fiscal.tax.fica_rates_assumption",
+      "title": "FICA employee/employer combined-rate assumption",
+      "source_type": "archival_code_comment",
+      "confidence": "low",
+      "status": "assumption",
+      "citation": "Archived Government struct comment (22% effective income burden includes 7.65% FICA).",
+      "geography": "US",
+      "era_start": 1986,
+      "era_end": 2026,
+      "measurement_definition": "Placeholder 7.65% employee and 7.65% employer rates until explicit audited payroll-tax metadata is ported.",
+      "mapped_param_ids": [
+        "param.transfer.fica_employee_rate",
+        "param.transfer.fica_employer_rate"
+      ],
+      "mapped_rule_ids": [
+        "rule.taxation.fica_withholding",
+        "rule.taxation.fica_employer_match"
+      ],
+      "mapped_flow_ids": [
+        "flow.individual_to_government.fica_employee",
+        "flow.firm_to_government.fica_employer"
+      ],
+      "_source_file": "registry/evidence/fiscal.yaml"
+    },
+    {
+      "id": "ev.fiscal.tax.futa_payroll_rate",
+      "title": "Federal unemployment payroll tax anchor (FUTA)",
+      "source_type": "government_report",
+      "confidence": "high",
+      "status": "audited",
+      "citation": "IRS Form 940 instructions and CRS FUTA documentation.",
+      "geography": "US",
+      "era_start": 1983,
+      "era_end": 2025,
+      "measurement_definition": "Effective FUTA rate used for payroll tax contribution baseline.",
+      "mapped_param_ids": [
+        "param.stimulus.ui_payroll_tax_rate"
+      ],
+      "mapped_rule_ids": [
+        "rule.taxation.fica_withholding"
+      ],
+      "mapped_flow_ids": [
+        "flow.individual_to_government.fica_employee"
+      ],
+      "_source_file": "registry/evidence/fiscal.yaml"
+    },
+    {
+      "id": "ev.fiscal.transfer.eitc_schedule",
+      "title": "EITC schedule and benefit-level anchors",
+      "source_type": "government_report",
+      "confidence": "medium",
+      "status": "audited",
+      "citation": "IRS Publication 596, Tax Policy Center EITC brief, and CBO EITC analysis.",
+      "geography": "US",
+      "era_start": 1986,
+      "era_end": 2025,
+      "measurement_definition": "EITC phase-in, phase-out, and max-credit envelopes used in the model.",
+      "mapped_param_ids": [
+        "param.transfer.eitc_enabled",
+        "param.transfer.eitc_income_threshold",
+        "param.transfer.eitc_max_benefit_rate",
+        "param.transfer.eitc_phase_in_rate",
+        "param.transfer.eitc_phase_out_start",
+        "param.transfer.eitc_phase_out_rate"
+      ],
+      "mapped_rule_ids": [
+        "rule.taxation.eitc_credit"
+      ],
+      "mapped_flow_ids": [
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "_source_file": "registry/evidence/fiscal.yaml"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "inv.fiscal.tax.net_income_identity",
+      "scope": "step",
+      "severity": "P1",
+      "status": "assumption",
+      "expression_description": "net_income_after_tax = gross_wage - income_tax - employee_payroll_tax + eitc_credit.",
+      "linked_entity_ids": [
+        "entity.individual.taxpayer"
+      ],
+      "linked_rule_ids": [
+        "rule.taxation.household_income_tax",
+        "rule.taxation.fica_withholding",
+        "rule.taxation.eitc_credit"
+      ],
+      "linked_flow_ids": [
+        "flow.individual_to_government.income_tax",
+        "flow.individual_to_government.fica_employee",
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "_source_file": "registry/invariants/fiscal.yaml"
+    },
+    {
+      "id": "inv.fiscal.tax.non_negative_tax_liabilities",
+      "scope": "step",
+      "severity": "P1",
+      "status": "assumption",
+      "expression_description": "All computed tax liabilities must remain >= 0 each month.",
+      "linked_entity_ids": [
+        "entity.individual.taxpayer",
+        "entity.firm.taxable_corporation",
+        "entity.government.fiscal_authority"
+      ],
+      "linked_rule_ids": [
+        "rule.taxation.household_income_tax",
+        "rule.taxation.fica_withholding",
+        "rule.taxation.fica_employer_match",
+        "rule.taxation.corporate_tax_liability"
+      ],
+      "linked_flow_ids": [
+        "flow.individual_to_government.income_tax",
+        "flow.individual_to_government.fica_employee",
+        "flow.firm_to_government.fica_employer",
+        "flow.firm_to_government.corporate_tax"
+      ],
+      "_source_file": "registry/invariants/fiscal.yaml"
+    },
+    {
+      "id": "inv.fiscal.tax.tax_revenue_reconciliation",
+      "scope": "step",
+      "severity": "P1",
+      "status": "assumption",
+      "expression_description": "Government tax ledger equals inbound tax flows minus EITC refund outflow for the same month.",
+      "linked_entity_ids": [
+        "entity.government.fiscal_authority"
+      ],
+      "linked_rule_ids": [
+        "rule.taxation.corporate_tax_liability",
+        "rule.taxation.eitc_credit",
+        "rule.taxation.tax_ledger_close"
+      ],
+      "linked_flow_ids": [
+        "flow.individual_to_government.income_tax",
+        "flow.individual_to_government.fica_employee",
+        "flow.firm_to_government.fica_employer",
+        "flow.firm_to_government.corporate_tax",
+        "flow.government_to_individual.eitc_refund"
+      ],
+      "_source_file": "registry/invariants/fiscal.yaml"
+    }
+  ],
+  "events": [
+    {
+      "id": "event.tax.1986.tra86",
+      "name": "Tax Reform Act of 1986",
+      "category": "policy_tax_change",
+      "enacted_date": "1986-10-22",
+      "effective_date": "1987-01-01",
+      "status": "mixed",
+      "description": "Simplifies federal brackets and expands EITC coverage compared with early-1980s policy design.",
+      "evidence_ids": [
+        "ev.fiscal.tax.federal_rate_path_1986_2026",
+        "ev.fiscal.transfer.eitc_schedule"
+      ],
+      "effects": [
+        {
+          "id": "effect.event.tax.1986.tra86.individual_rates",
+          "parameter_id": "param.stimulus.tax_rates",
+          "field": "schedule.1986-01",
+          "before": [
+            0.14,
+            0.15,
+            0.28,
+            0.5
+          ],
+          "after": [
+            0.11,
+            0.12,
+            0.22,
+            0.28
+          ],
+          "status": "assumption",
+          "note": "pre-change vector is inferred for first-slice lineage; post-change vector is from audited metadata."
+        },
+        {
+          "id": "effect.event.tax.1986.tra86.eitc_expansion",
+          "parameter_id": "param.transfer.eitc_max_benefit_rate",
+          "field": "default",
+          "before": 0.003,
+          "after": 0.008,
+          "status": "audited",
+          "note": "derived from audited EITC historical range and correction notes."
+        }
+      ],
+      "_source_file": "registry/events/policy_tax_changes.yaml"
+    },
+    {
+      "id": "event.tax.2017.tcja",
+      "name": "Tax Cuts and Jobs Act (TCJA)",
+      "category": "policy_tax_change",
+      "enacted_date": "2017-12-22",
+      "effective_date": "2018-01-01",
+      "status": "mixed",
+      "description": "Reduces corporate tax rate and updates individual tax schedule beginning in 2018.",
+      "evidence_ids": [
+        "ev.fiscal.tax.federal_rate_path_1986_2026",
+        "ev.fiscal.tax.corporate_rate_path_1986_2026"
+      ],
+      "effects": [
+        {
+          "id": "effect.event.tax.2017.tcja.individual_rates",
+          "parameter_id": "param.stimulus.tax_rates",
+          "field": "schedule.2018-01",
+          "before": [
+            0.1,
+            0.25,
+            0.28,
+            0.35
+          ],
+          "after": [
+            0.1,
+            0.22,
+            0.24,
+            0.37
+          ],
+          "status": "audited",
+          "note": "copied from audited stimulus parameter schedule."
+        },
+        {
+          "id": "effect.event.tax.2017.tcja.brackets",
+          "parameter_id": "param.stimulus.tax_brackets",
+          "field": "schedule.2018-01",
+          "before": [
+            1383,
+            4611,
+            9222
+          ],
+          "after": [
+            1525,
+            5083,
+            10167
+          ],
+          "status": "audited",
+          "note": "copied from audited stimulus parameter schedule."
+        },
+        {
+          "id": "effect.event.tax.2017.tcja.corporate_rate",
+          "parameter_id": "param.economy.corporate_tax_rate",
+          "field": "default",
+          "before": 0.34,
+          "after": 0.21,
+          "status": "assumption",
+          "note": "statutory path marker; runtime currently uses simplified effective rate and still needs a full audited schedule port."
+        }
+      ],
+      "_source_file": "registry/events/policy_tax_changes.yaml"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "scenario.baseline.1986_2026",
+      "name": "Baseline 1986-2026 Taxation Slice",
+      "status": "assumption",
+      "description": "Baseline policy path for taxation-focused vertical slice with TRA86 and TCJA events.",
+      "timeline": {
+        "start_date": "1986-01-01",
+        "end_date": "2026-12-01",
+        "cadence": "monthly"
+      },
+      "phases_ref": "registry/phases.yaml",
+      "included_events": [
+        "event.tax.1986.tra86",
+        "event.tax.2017.tcja"
+      ],
+      "enabled_rules": [
+        "rule.taxation.household_income_tax",
+        "rule.taxation.fica_withholding",
+        "rule.taxation.fica_employer_match",
+        "rule.taxation.corporate_tax_liability",
+        "rule.taxation.eitc_credit",
+        "rule.taxation.tax_ledger_close"
+      ],
+      "tracked_invariants": [
+        "inv.fiscal.tax.non_negative_tax_liabilities",
+        "inv.fiscal.tax.net_income_identity",
+        "inv.fiscal.tax.tax_revenue_reconciliation"
+      ],
+      "_source_file": "registry/scenarios/baseline_1986_2026.yaml"
+    }
+  ],
+  "links": {
+    "parameters_to_rules": [
+      {
+        "parameter_id": "param.economy.corporate_tax_rate",
+        "rule_id": "rule.taxation.corporate_tax_liability",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.economy.income_tax_rate",
+        "rule_id": "rule.taxation.household_income_tax",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.economy.sector_params.govt_transfers_share",
+        "rule_id": "rule.taxation.eitc_credit",
+        "source": "rule.reads_params"
+      },
+      {
+        "parameter_id": "param.economy.sector_params.govt_transfers_share",
+        "rule_id": "rule.taxation.tax_ledger_close",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.stimulus.tax_brackets",
+        "rule_id": "rule.taxation.household_income_tax",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.stimulus.tax_rates",
+        "rule_id": "rule.taxation.household_income_tax",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.stimulus.ui_payroll_tax_rate",
+        "rule_id": "rule.taxation.fica_withholding",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.transfer.eitc_enabled",
+        "rule_id": "rule.taxation.eitc_credit",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.transfer.eitc_income_threshold",
+        "rule_id": "rule.taxation.eitc_credit",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.transfer.eitc_max_benefit_rate",
+        "rule_id": "rule.taxation.eitc_credit",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.transfer.eitc_phase_in_rate",
+        "rule_id": "rule.taxation.eitc_credit",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.transfer.eitc_phase_out_rate",
+        "rule_id": "rule.taxation.eitc_credit",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.transfer.eitc_phase_out_start",
+        "rule_id": "rule.taxation.eitc_credit",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.transfer.fica_employee_rate",
+        "rule_id": "rule.taxation.fica_withholding",
+        "source": "parameter.consumed_by_rules"
+      },
+      {
+        "parameter_id": "param.transfer.fica_employer_rate",
+        "rule_id": "rule.taxation.fica_employer_match",
+        "source": "parameter.consumed_by_rules"
+      }
+    ],
+    "rules_to_flows": [
+      {
+        "rule_id": "rule.taxation.corporate_tax_liability",
+        "flow_id": "flow.firm_to_government.corporate_tax",
+        "source": "rule.emits_or_touched_flows"
+      },
+      {
+        "rule_id": "rule.taxation.eitc_credit",
+        "flow_id": "flow.government_to_individual.eitc_refund",
+        "source": "rule.emits_or_touched_flows"
+      },
+      {
+        "rule_id": "rule.taxation.fica_employer_match",
+        "flow_id": "flow.firm_to_government.fica_employer",
+        "source": "rule.emits_or_touched_flows"
+      },
+      {
+        "rule_id": "rule.taxation.fica_withholding",
+        "flow_id": "flow.individual_to_government.fica_employee",
+        "source": "rule.emits_or_touched_flows"
+      },
+      {
+        "rule_id": "rule.taxation.household_income_tax",
+        "flow_id": "flow.individual_to_government.income_tax",
+        "source": "rule.emits_or_touched_flows"
+      }
+    ],
+    "evidence_to_targets": [
+      {
+        "evidence_id": "ev.fiscal.tax.corporate_rate_path_1986_2026",
+        "target_type": "flow",
+        "target_id": "flow.firm_to_government.corporate_tax"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.corporate_rate_path_1986_2026",
+        "target_type": "parameter",
+        "target_id": "param.economy.corporate_tax_rate"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.corporate_rate_path_1986_2026",
+        "target_type": "rule",
+        "target_id": "rule.taxation.corporate_tax_liability"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.federal_rate_path_1986_2026",
+        "target_type": "flow",
+        "target_id": "flow.individual_to_government.income_tax"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.federal_rate_path_1986_2026",
+        "target_type": "parameter",
+        "target_id": "param.economy.income_tax_rate"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.federal_rate_path_1986_2026",
+        "target_type": "parameter",
+        "target_id": "param.stimulus.tax_brackets"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.federal_rate_path_1986_2026",
+        "target_type": "parameter",
+        "target_id": "param.stimulus.tax_rates"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.federal_rate_path_1986_2026",
+        "target_type": "rule",
+        "target_id": "rule.taxation.household_income_tax"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.federal_rate_path_1986_2026",
+        "target_type": "rule",
+        "target_id": "rule.taxation.tax_ledger_close"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.fica_rates_assumption",
+        "target_type": "flow",
+        "target_id": "flow.firm_to_government.fica_employer"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.fica_rates_assumption",
+        "target_type": "flow",
+        "target_id": "flow.individual_to_government.fica_employee"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.fica_rates_assumption",
+        "target_type": "parameter",
+        "target_id": "param.transfer.fica_employee_rate"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.fica_rates_assumption",
+        "target_type": "parameter",
+        "target_id": "param.transfer.fica_employer_rate"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.fica_rates_assumption",
+        "target_type": "rule",
+        "target_id": "rule.taxation.fica_employer_match"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.fica_rates_assumption",
+        "target_type": "rule",
+        "target_id": "rule.taxation.fica_withholding"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.futa_payroll_rate",
+        "target_type": "flow",
+        "target_id": "flow.individual_to_government.fica_employee"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.futa_payroll_rate",
+        "target_type": "parameter",
+        "target_id": "param.stimulus.ui_payroll_tax_rate"
+      },
+      {
+        "evidence_id": "ev.fiscal.tax.futa_payroll_rate",
+        "target_type": "rule",
+        "target_id": "rule.taxation.fica_withholding"
+      },
+      {
+        "evidence_id": "ev.fiscal.transfer.eitc_schedule",
+        "target_type": "flow",
+        "target_id": "flow.government_to_individual.eitc_refund"
+      },
+      {
+        "evidence_id": "ev.fiscal.transfer.eitc_schedule",
+        "target_type": "parameter",
+        "target_id": "param.transfer.eitc_enabled"
+      },
+      {
+        "evidence_id": "ev.fiscal.transfer.eitc_schedule",
+        "target_type": "parameter",
+        "target_id": "param.transfer.eitc_income_threshold"
+      },
+      {
+        "evidence_id": "ev.fiscal.transfer.eitc_schedule",
+        "target_type": "parameter",
+        "target_id": "param.transfer.eitc_max_benefit_rate"
+      },
+      {
+        "evidence_id": "ev.fiscal.transfer.eitc_schedule",
+        "target_type": "parameter",
+        "target_id": "param.transfer.eitc_phase_in_rate"
+      },
+      {
+        "evidence_id": "ev.fiscal.transfer.eitc_schedule",
+        "target_type": "parameter",
+        "target_id": "param.transfer.eitc_phase_out_rate"
+      },
+      {
+        "evidence_id": "ev.fiscal.transfer.eitc_schedule",
+        "target_type": "parameter",
+        "target_id": "param.transfer.eitc_phase_out_start"
+      },
+      {
+        "evidence_id": "ev.fiscal.transfer.eitc_schedule",
+        "target_type": "rule",
+        "target_id": "rule.taxation.eitc_credit"
+      }
+    ],
+    "events_to_effects": [
+      {
+        "event_id": "event.tax.1986.tra86",
+        "effect_id": "effect.event.tax.1986.tra86.individual_rates",
+        "parameter_id": "param.stimulus.tax_rates",
+        "field": "schedule.1986-01",
+        "before": [
+          0.14,
+          0.15,
+          0.28,
+          0.5
+        ],
+        "after": [
+          0.11,
+          0.12,
+          0.22,
+          0.28
+        ],
+        "status": "assumption"
+      },
+      {
+        "event_id": "event.tax.1986.tra86",
+        "effect_id": "effect.event.tax.1986.tra86.eitc_expansion",
+        "parameter_id": "param.transfer.eitc_max_benefit_rate",
+        "field": "default",
+        "before": 0.003,
+        "after": 0.008,
+        "status": "audited"
+      },
+      {
+        "event_id": "event.tax.2017.tcja",
+        "effect_id": "effect.event.tax.2017.tcja.corporate_rate",
+        "parameter_id": "param.economy.corporate_tax_rate",
+        "field": "default",
+        "before": 0.34,
+        "after": 0.21,
+        "status": "assumption"
+      },
+      {
+        "event_id": "event.tax.2017.tcja",
+        "effect_id": "effect.event.tax.2017.tcja.brackets",
+        "parameter_id": "param.stimulus.tax_brackets",
+        "field": "schedule.2018-01",
+        "before": [
+          1383,
+          4611,
+          9222
+        ],
+        "after": [
+          1525,
+          5083,
+          10167
+        ],
+        "status": "audited"
+      },
+      {
+        "event_id": "event.tax.2017.tcja",
+        "effect_id": "effect.event.tax.2017.tcja.individual_rates",
+        "parameter_id": "param.stimulus.tax_rates",
+        "field": "schedule.2018-01",
+        "before": [
+          0.1,
+          0.25,
+          0.28,
+          0.35
+        ],
+        "after": [
+          0.1,
+          0.22,
+          0.24,
+          0.37
+        ],
+        "status": "audited"
+      }
+    ]
+  },
+  "traces": {
+    "param.transfer.eitc_max_benefit_rate": {
+      "parameter": {
+        "id": "param.transfer.eitc_max_benefit_rate",
+        "name": "EITC Max Benefit Rate",
+        "type": "float64",
+        "default": 0.008,
+        "units": "fraction_of_median_wage_per_month",
+        "class": "fixed_exogenous",
+        "status": "audited",
+        "audit": {
+          "verdict": "🟢",
+          "last_audited": "2026-02-28",
+          "web_verified": "2026-02-28",
+          "note": "Copied from audited transfer metadata after correction pass."
+        },
+        "source_ref": "config/param_metadata/transfer_params.yaml#eitc_max_benefit_rate",
+        "consumed_by_rules": [
+          "rule.taxation.eitc_credit"
+        ],
+        "linked_flows": [
+          "flow.government_to_individual.eitc_refund"
+        ],
+        "evidence_ids": [
+          "ev.fiscal.transfer.eitc_schedule"
+        ],
+        "_source_file": "registry/parameters/transfer_params.yaml"
+      },
+      "rules": [
+        {
+          "id": "rule.taxation.eitc_credit",
+          "name": "EITC Credit Computation",
+          "phase_id": "phase.05.transfers",
+          "status": "audited",
+          "intent": "Compute refundable EITC based on phase-in, cap, and phase-out settings.",
+          "function_path": ".archive/julia-v1/econsim/step.jl::process_government_transfers!",
+          "reads_params": [
+            "param.transfer.eitc_enabled",
+            "param.transfer.eitc_income_threshold",
+            "param.transfer.eitc_max_benefit_rate",
+            "param.transfer.eitc_phase_in_rate",
+            "param.transfer.eitc_phase_out_start",
+            "param.transfer.eitc_phase_out_rate",
+            "param.economy.sector_params.govt_transfers_share"
+          ],
+          "reads_entities": [
+            "entity.individual.taxpayer",
+            "entity.government.fiscal_authority"
+          ],
+          "writes_entities": [
+            "entity.individual.taxpayer",
+            "entity.government.fiscal_authority"
+          ],
+          "emits_flows": [
+            "flow.government_to_individual.eitc_refund"
+          ],
+          "evidence_ids": [
+            "ev.fiscal.transfer.eitc_schedule"
+          ],
+          "invariant_ids": [
+            "inv.fiscal.tax.net_income_identity",
+            "inv.fiscal.tax.tax_revenue_reconciliation"
+          ],
+          "_source_file": "registry/rules/taxation.yaml"
+        }
+      ],
+      "flows": [
+        {
+          "id": "flow.government_to_individual.eitc_refund",
+          "source_entity_id": "entity.government.fiscal_authority",
+          "sink_entity_id": "entity.individual.taxpayer",
+          "instrument": "transfer",
+          "phase_id": "phase.05.transfers",
+          "status": "audited",
+          "formula_summary": "refundable_credit(eitc_phase_in, cap, phase_out)",
+          "linked_param_ids": [
+            "param.transfer.eitc_enabled",
+            "param.transfer.eitc_income_threshold",
+            "param.transfer.eitc_max_benefit_rate",
+            "param.transfer.eitc_phase_in_rate",
+            "param.transfer.eitc_phase_out_start",
+            "param.transfer.eitc_phase_out_rate"
+          ],
+          "linked_rule_ids": [
+            "rule.taxation.eitc_credit"
+          ],
+          "_source_file": "registry/flows/taxes.yaml"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "ev.fiscal.transfer.eitc_schedule",
+          "title": "EITC schedule and benefit-level anchors",
+          "source_type": "government_report",
+          "confidence": "medium",
+          "status": "audited",
+          "citation": "IRS Publication 596, Tax Policy Center EITC brief, and CBO EITC analysis.",
+          "geography": "US",
+          "era_start": 1986,
+          "era_end": 2025,
+          "measurement_definition": "EITC phase-in, phase-out, and max-credit envelopes used in the model.",
+          "mapped_param_ids": [
+            "param.transfer.eitc_enabled",
+            "param.transfer.eitc_income_threshold",
+            "param.transfer.eitc_max_benefit_rate",
+            "param.transfer.eitc_phase_in_rate",
+            "param.transfer.eitc_phase_out_start",
+            "param.transfer.eitc_phase_out_rate"
+          ],
+          "mapped_rule_ids": [
+            "rule.taxation.eitc_credit"
+          ],
+          "mapped_flow_ids": [
+            "flow.government_to_individual.eitc_refund"
+          ],
+          "_source_file": "registry/evidence/fiscal.yaml"
+        }
+      ],
+      "events": [
+        {
+          "id": "event.tax.1986.tra86",
+          "name": "Tax Reform Act of 1986",
+          "category": "policy_tax_change",
+          "enacted_date": "1986-10-22",
+          "effective_date": "1987-01-01",
+          "status": "mixed",
+          "description": "Simplifies federal brackets and expands EITC coverage compared with early-1980s policy design.",
+          "evidence_ids": [
+            "ev.fiscal.tax.federal_rate_path_1986_2026",
+            "ev.fiscal.transfer.eitc_schedule"
+          ],
+          "effects": [
+            {
+              "id": "effect.event.tax.1986.tra86.individual_rates",
+              "parameter_id": "param.stimulus.tax_rates",
+              "field": "schedule.1986-01",
+              "before": [
+                0.14,
+                0.15,
+                0.28,
+                0.5
+              ],
+              "after": [
+                0.11,
+                0.12,
+                0.22,
+                0.28
+              ],
+              "status": "assumption",
+              "note": "pre-change vector is inferred for first-slice lineage; post-change vector is from audited metadata."
+            },
+            {
+              "id": "effect.event.tax.1986.tra86.eitc_expansion",
+              "parameter_id": "param.transfer.eitc_max_benefit_rate",
+              "field": "default",
+              "before": 0.003,
+              "after": 0.008,
+              "status": "audited",
+              "note": "derived from audited EITC historical range and correction notes."
+            }
+          ],
+          "_source_file": "registry/events/policy_tax_changes.yaml"
+        }
+      ],
+      "event_effects": [
+        {
+          "event_id": "event.tax.1986.tra86",
+          "effect_id": "effect.event.tax.1986.tra86.eitc_expansion",
+          "parameter_id": "param.transfer.eitc_max_benefit_rate",
+          "field": "default",
+          "before": 0.003,
+          "after": 0.008,
+          "status": "audited"
+        }
+      ]
+    }
+  }
+}

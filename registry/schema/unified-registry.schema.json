@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beforeit-sim.local/registry/schema/unified-registry.schema.json",
+  "title": "Unified Registry Artifact",
+  "description": "Lightweight schema for unified 9-registry YAML artifacts.",
+  "type": "object",
+  "required": ["registry_type", "version"],
+  "properties": {
+    "registry_type": {
+      "type": "string",
+      "enum": [
+        "entities",
+        "parameters",
+        "rules",
+        "phases",
+        "flows",
+        "evidence",
+        "invariants",
+        "events",
+        "scenarios"
+      ]
+    },
+    "id": { "type": "string" },
+    "version": { "type": "string" },
+    "slice": { "type": "string" },
+    "status": { "type": "string" },
+    "last_updated": { "type": "string" }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "registry_type": { "const": "entities" },
+        "entities": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/entityRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "entities"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "parameters" },
+        "runtime_group": { "type": "string" },
+        "parameters": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/parameterRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "runtime_group", "parameters"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "rules" },
+        "rules": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ruleRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "rules"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "phases" },
+        "phases": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/phaseRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "phases"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "flows" },
+        "flows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/flowRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "flows"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "evidence" },
+        "evidence": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/evidenceRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "evidence"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "invariants" },
+        "invariants": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/invariantRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "invariants"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "events" },
+        "events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/eventRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "events"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "scenarios" },
+        "scenarios": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/scenarioRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "scenarios"]
+    }
+  ],
+  "$defs": {
+    "idString": {
+      "type": "string",
+      "pattern": "^(param|rule|flow|ev|inv|event|scenario|entity|field|phase)\\."
+    },
+    "entityRecord": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idString" },
+        "name": { "type": "string" },
+        "class": { "type": "string" },
+        "description": { "type": "string" },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "type"],
+            "properties": {
+              "id": { "$ref": "#/$defs/idString" },
+              "type": { "type": "string" },
+              "units": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "parameterRecord": {
+      "type": "object",
+      "required": ["id", "name", "type", "default", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idString" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "default": {},
+        "status": { "type": "string" },
+        "consumed_by_rules": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        },
+        "linked_flows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        }
+      }
+    },
+    "ruleRecord": {
+      "type": "object",
+      "required": ["id", "name", "phase_id", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idString" },
+        "name": { "type": "string" },
+        "phase_id": { "$ref": "#/$defs/idString" },
+        "status": { "type": "string" },
+        "reads_params": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        },
+        "emits_flows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        }
+      }
+    },
+    "phaseRecord": {
+      "type": "object",
+      "required": ["id", "order", "rules"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idString" },
+        "order": { "type": "integer" },
+        "legacy_step": { "type": "string" },
+        "rules": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        }
+      }
+    },
+    "flowRecord": {
+      "type": "object",
+      "required": ["id", "source_entity_id", "sink_entity_id", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idString" },
+        "source_entity_id": { "$ref": "#/$defs/idString" },
+        "sink_entity_id": { "$ref": "#/$defs/idString" },
+        "linked_param_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        },
+        "linked_rule_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        },
+        "status": { "type": "string" }
+      }
+    },
+    "evidenceRecord": {
+      "type": "object",
+      "required": ["id", "title", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idString" },
+        "title": { "type": "string" },
+        "status": { "type": "string" },
+        "mapped_param_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        },
+        "mapped_rule_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        },
+        "mapped_flow_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        }
+      }
+    },
+    "invariantRecord": {
+      "type": "object",
+      "required": ["id", "scope", "severity", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idString" },
+        "scope": { "type": "string" },
+        "severity": { "type": "string" },
+        "status": { "type": "string" },
+        "linked_rule_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        },
+        "linked_flow_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        }
+      }
+    },
+    "eventRecord": {
+      "type": "object",
+      "required": ["id", "name", "effects"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idString" },
+        "name": { "type": "string" },
+        "effective_date": { "type": "string" },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["parameter_id", "field", "after", "status"],
+            "properties": {
+              "id": { "$ref": "#/$defs/idString" },
+              "parameter_id": { "$ref": "#/$defs/idString" },
+              "field": { "type": "string" },
+              "before": {},
+              "after": {},
+              "status": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "scenarioRecord": {
+      "type": "object",
+      "required": ["id", "name", "timeline"],
+      "properties": {
+        "id": { "$ref": "#/$defs/idString" },
+        "name": { "type": "string" },
+        "timeline": {
+          "type": "object",
+          "required": ["start_date", "end_date"],
+          "properties": {
+            "start_date": { "type": "string" },
+            "end_date": { "type": "string" },
+            "cadence": { "type": "string" }
+          }
+        },
+        "included_events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/idString" }
+        }
+      }
+    }
+  }
+}
