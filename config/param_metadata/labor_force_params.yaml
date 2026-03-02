@@ -6,7 +6,6 @@
 # Created: 2026-02-26
 
 struct: LaborForceParams
-source_file: src/econsim/types/economy.jl
 runtime_key: labor_force_params
 description: >
   Parameters controlling who counts as employed, unemployed, or out of the

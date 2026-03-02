@@ -4,7 +4,6 @@
 # Follows the Parameter Metadata System Spec.
 
 struct: QEParams
-source_file: src/econsim/types/federal_reserve.jl
 runtime_key: qe_params
 description: >
   Parameters controlling the Federal Reserve's Quantitative Easing (QE)

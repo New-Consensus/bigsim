@@ -4,7 +4,6 @@
 # Follows the Parameter Metadata System Spec.
 
 struct: BailoutParams
-source_file: src/econsim/types/federal_reserve.jl
 runtime_key: bailout_params
 description: >
   Parameters controlling government bailouts of banks and (optionally)

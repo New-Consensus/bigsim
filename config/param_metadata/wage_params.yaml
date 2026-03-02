@@ -6,7 +6,6 @@
 # Created: 2026-02-26
 
 struct: WageParams
-source_file: src/econsim/types/economy.jl
 runtime_key: wage_params
 description: >
   Parameters controlling wage dynamics and labor market adjustment.

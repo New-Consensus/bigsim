@@ -755,12 +755,13 @@ Implemented as `employment_type` flag on Individual:
 | **P0 (must)** | Government | Fiscal policy |
 | **P0 (must)** | StockMarket | Wealth effects |
 | **P0 (must)** | HousingMarket | Housing dynamics |
-| **P1 (should)** | PensionFund | Demographics |
+| **P1 (should)** | Landlord/REIT | Rent cascade central to AI job loss → housing crisis (upgraded from P2) |
+| **P1 (should)** | RetirementFund | $44T assets; wealth effect amplifier; DB→DC shift (expanded from PensionFund) |
+| **P1 (should)** | MBSPool | Mortgage securitization; default cascade channel (NEW) |
+| **P1 (should)** | University/Education | Degree friction + student debt constrains displaced workers (upgraded from P3) |
 | **P1 (should)** | LocalGovernment | Property tax |
-| **P2 (nice)** | Landlord | Rent dynamics |
+| **P2 (nice)** | GigEconomy | Shock absorber for displaced workers (upgraded from P3) |
 | **P2 (nice)** | ForeignSector | Trade |
-| **P3 (optional)** | University | Student debt |
-| **P3 (optional)** | GigWorker | Platform economy |
 
 ---
 

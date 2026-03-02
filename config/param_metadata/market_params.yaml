@@ -6,7 +6,6 @@
 # Created: 2026-02-26
 
 struct: MarketParams
-source_file: src/econsim/types/economy.jl
 runtime_key: market_params
 description: >
   Parameters for goods market clearing mechanism. These control how

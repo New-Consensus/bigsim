@@ -4,7 +4,6 @@
 # Follows the Parameter Metadata System Spec.
 
 struct: StimulusParams
-source_file: src/econsim/types/fiscal_stimulus.jl
 runtime_key: stimulus_params
 description: >
   Parameters controlling automatic fiscal stabilizers (unemployment

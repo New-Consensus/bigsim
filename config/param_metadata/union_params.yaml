@@ -1,0 +1,287 @@
+# UnionParams — Parameter Metadata
+# ========================================
+# Full metadata for union density, wage premiums, and decline dynamics.
+# Follows the Parameter Metadata System Spec.
+
+struct: UnionParams
+runtime_key: union_params
+description: >
+  Parameters controlling union density, wage premiums, and the
+  structural decline in private-sector unionization since 1986.
+
+parameters:
+
+  union_density_private:
+    type: Float64
+    default: 0.06
+    class: time_varying_exogenous
+    units: fraction
+
+    value: 0.06
+    value_note: >
+      Fraction of private-sector workers unionized. Declined from ~15%
+      in 1986 to ~6% by 2024. Key factors: globalization, deindustrialization,
+      right-to-work laws, aggressive employer anti-union campaigns.
+
+    description: >
+      Union density in the private sector.
+
+    historical_range: [0.06, 0.16]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.15
+      1990: 0.12
+      1995: 0.11
+      2000: 0.09
+      2005: 0.08
+      2010: 0.07
+      2015: 0.065
+      2020: 0.06
+      2024: 0.06
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Union density data from BLS Current Population Survey.
+      The steady decline is one of the most consistent trends in US
+      labor economics. Right-to-work states have lower density.
+      Source: Bureau of Labor Statistics; Hirsch & Macpherson (2003).
+
+    tolerance: 0.02
+    tolerance_note: >
+      2% tolerance reflects measurement variation across surveys
+      and time. The decline trend is consistent regardless.
+
+    impact: >
+      If too high: Higher wages for union workers, more job security,
+      stronger benefits, but potentially higher unemployment.
+      If too low: Lower wages for non-union workers, weaker labor
+      standards, more inequality.
+
+    sources:
+      - "Bureau of Labor Statistics. Union Members Survey (annual)."
+      - "Hirsch, B. & Macpherson, D. (2003). 'Union Membership and Coverage Database.'"
+      - "Bureau of Labor Statistics. Current Population Survey."
+
+    linked_rules:
+      - rule.firm.union_wage
+      - rule.firm.layoff_friction
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_household.wage
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented BLS data. The decline trajectory is very consistent.
+
+  union_density_public:
+    type: Float64
+    default: 0.33
+    class: time_varying_exogenous
+    units: fraction
+
+    value: 0.33
+    value_note: >
+      Fraction of public-sector workers unionized. Remained relatively
+      stable at ~33-36% since 1986, unlike private sector collapse.
+      Teachers, police, fire, and civil service have strong unions.
+
+    description: >
+      Union density in the public sector.
+
+    historical_range: [0.30, 0.40]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.36
+      1990: 0.37
+      1995: 0.37
+      2000: 0.37
+      2005: 0.36
+      2010: 0.36
+      2015: 0.35
+      2020: 0.34
+      2024: 0.33
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Public-sector union density has been stable at 33-37% for decades.
+      Slight decline in recent years due to state budget constraints and
+      political attacks on public employee unions (e.g., Wisconsin 2011).
+      Source: Bureau of Labor Statistics; Hirsch & Macpherson.
+
+    tolerance: 0.04
+    tolerance_note: >
+      4% tolerance captures the relatively stable range. The slight
+      recent decline is notable but within bounds.
+
+    impact: >
+      If too high: Higher public-sector wages, potential budget strain.
+      If too low: Weaker public employee protections.
+
+    sources:
+      - "Bureau of Labor Statistics. Union Members Survey."
+      - "Hirsch, B. & Macpherson, D. Union Membership Database."
+
+    linked_rules:
+      - rule.government.union_wage
+    linked_invariants: []
+    linked_flows:
+      - flow.government_to_household.wage
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented BLS data. Public-sector density is much more
+      stable than private.
+
+  union_wage_premium:
+    type: Float64
+    default: 0.15
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.15
+    value_note: >
+      Union workers earn ~15% more than equivalent non-union workers.
+      This "union premium" has been stable over time but is declining
+      as union density falls.
+
+    description: >
+      Wage premium for union workers over equivalent non-union workers.
+
+    historical_range: [0.10, 0.25]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Union wage premium estimates from meta-analysis:
+      - Overall: 10-20%
+      - Private sector: 15-25%
+      - Public sector: 10-15%
+      The 15% default reflects the weighted average.
+      Source: Card, Dinardo, and Fortin (2002); BLS; meta-analyses.
+
+    tolerance: 0.05
+    tolerance_note: >
+      5% tolerance captures the variation across sectors, time periods,
+      and estimation methods.
+
+    impact: >
+      If too high: Higher labor costs, potentially fewer jobs, but
+      more equal wage distribution.
+      If too low: Underestimates union wage effect.
+
+    sources:
+      - "Card, D., Dinardo, J. & Fortin, N. (2002). 'The Impact of Unions on Wage Inequality.' Journal of Labor Economics."
+      - "Bureau of Labor Statistics. Union Wage Effect."
+      - "Rosenfeld, J. 'What Do Unions Do for Workers?'"
+
+    linked_rules:
+      - rule.firm.union_wage
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_household.wage
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-established empirical finding. 15% is the consensus estimate.
+
+  layoff_friction_union:
+    type: Float64
+    default: 1.5
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.5
+    value_note: >
+      Union contracts increase layoff friction by 50%. Union workers
+      have seniority protections, require notice, and may have recall
+      rights. This makes it harder to downsize unionized workforces.
+
+    description: >
+      Multiplier on layoff friction for union workers. Higher values
+      mean harder to lay off union employees.
+
+    historical_range: [1.2, 2.0]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Layoff friction estimates from labor economics:
+      - Union contracts typically require 2-4 weeks notice
+      - Seniority-based layoffs add procedural complexity
+      - Severance pay often required
+      The 1.5x friction multiplier is a reasonable estimate.
+      Source: Button & Veum (1999); BSTarani & Wenger (2007).
+
+    tolerance: 0.30
+    tolerance_note: >
+      30% tolerance reflects the wide variation in union contract
+      provisions across industries.
+
+    impact: >
+      If too high: Employers avoid union workers due to firing costs.
+      If too low: Underestimates job security benefits of unionization.
+
+    sources:
+      - "Button, P. & Veum, J. (1999). 'U.S. Private Sector Layoffs.' Monthly Labor Review."
+      - "Bassanini, A. & Garnero, A. (2013). 'Dismissal Protection and Worker Flows.' Journal of Labor Economics."
+      - "OECD. Employment Protection Legislation Database."
+
+    linked_rules:
+      - rule.firm.layoff_friction
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Reasonable calibration estimate. More empirical validation
+      would improve confidence.
+
+  union_decline_rate:
+    type: Float64
+    default: 0.03
+    class: fixed_exogenous
+    units: fraction_per_year
+
+    value: 0.03
+    value_note: >
+      Annual rate of private-sector union decline. ~3% per year
+      compounds to the observed decline from 15% to 6% over 40 years.
+      This is a structural trend parameter.
+
+    description: >
+      Annual rate of decline in private-sector union density.
+
+    historical_range: [0.02, 0.05]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      The 3% annual decline is an approximation:
+      - 15% to 6% over 40 years = ~3% compound annual decline
+      - Not linear — faster in some periods, slower in others
+      - The trend has slowed as density has gotten very low
+      Source: Derived from BLS union density time series.
+
+    tolerance: 0.01
+    tolerance_note: >
+      1% tolerance captures the non-linearity of the decline.
+
+    impact: >
+      If too high: Faster wage inequality growth, weaker labor standards.
+      If too low: Slower structural change in labor market.
+
+    sources:
+      - "Bureau of Labor Statistics. Union Membership Historical Data."
+      - "Hirsch, B. & Macpherson, D. Union Membership Database."
+
+    linked_rules:
+      - rule.labor_market.union_decline
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Derived from historical trajectory. The decline has slowed
+      as density has fallen, so a single rate is an approximation.

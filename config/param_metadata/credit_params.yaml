@@ -7,7 +7,6 @@
 # Audited: 2026-02-27
 
 struct: CreditParams
-source_file: src/econsim/types/economy.jl
 runtime_key: credit_params
 description: >
   Parameters for central bank lending (lender of last resort) and commercial

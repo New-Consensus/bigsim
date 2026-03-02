@@ -6,7 +6,6 @@
 # Created: 2026-02-26
 
 struct: ProductivityParams
-source_file: src/econsim/types/economy.jl
 runtime_key: productivity_params
 description: >
   Parameters for productivity growth dynamics. These control the long-run

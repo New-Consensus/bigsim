@@ -3,12 +3,11 @@
 # Full metadata for government transfer programs (EITC, SNAP, Medicaid).
 # Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
 #
-# Struct Source: src/econsim/types/economy.jl
+# Originally from Julia codebase (archived)
 # Field Count: 15
 # Audited: 2026-02-27
 
 struct: TransferParams
-source_file: src/econsim/types/economy.jl
 runtime_key: transfer_params
 description: >
   Parameters for government transfer programs: EITC, SNAP, Medicaid.

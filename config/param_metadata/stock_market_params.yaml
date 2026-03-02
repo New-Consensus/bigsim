@@ -6,7 +6,6 @@
 # Created: 2026-02-26 (DEP-01: Stock Market & Financial Wealth Effects)
 
 struct: StockMarketParams
-source_file: src/econsim/types/stock_market.jl
 runtime_key: stock_market_params
 description: >
   Parameters controlling stock market dynamics, bubble/crash mechanics,

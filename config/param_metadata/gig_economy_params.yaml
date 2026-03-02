@@ -1,0 +1,235 @@
+# GigEconomyParams — Parameter Metadata
+# ========================================
+# Full metadata for gig economy platform availability and dynamics.
+# Follows the Parameter Metadata System Spec.
+
+struct: GigEconomyParams
+runtime_key: gig_economy_params
+description: >
+  Parameters controlling gig platform availability, wages, saturation,
+  and benefits coverage. The gig economy emerged 2010-2020 as a
+  major labor market force.
+
+parameters:
+
+  platform_availability:
+    type: Float64
+    default: 1.0
+    class: time_varying_exogenous
+    units: fraction
+
+    value: 1.0
+    value_note: >
+      Gig platform availability as fraction of full saturation.
+      Platforms didn't exist before 2010; reached full availability
+      (~1.0) by 2020. This is the key time-varying parameter.
+
+    description: >
+      Availability of gig platforms (0 = none, 1 = fully available).
+
+    historical_range: [0.0, 1.0]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.0
+      1990: 0.0
+      1995: 0.0
+      2000: 0.0
+      2005: 0.0
+      2010: 0.05
+      2012: 0.10
+      2015: 0.30
+      2017: 0.50
+      2019: 0.70
+      2020: 1.0
+      2024: 1.0
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Platform availability ramp based on gig platform launch dates:
+      - Uber/Lyft: 2012
+      - DoorDash/Instacart: 2013-2015
+      - TaskRabbit/Fiverr: ~2010
+      The ramp reflects scaling from launch to market saturation.
+      Source: Company founding dates; industry reports; BLS.
+
+    tolerance: 0.15
+    tolerance_note: >
+      15% tolerance captures the gradual scaling and geographic
+      variation in platform availability.
+
+    impact: >
+      If too high: Overstates gig economy's ability to absorb
+      displaced workers.
+      If too low: Understates the shock absorber effect.
+
+    sources:
+      - "Uber Technologies Inc. SEC Filings and Annual Reports."
+      - "BLS. Contingent Worker Survey."
+      - "Katz, L. & Krueger, A. (2019). 'The Rise and Nature of Alternative Work Arrangements.'"
+
+    linked_rules:
+      - rule.individual.gig_entry
+    linked_invariants: []
+    linked_flows:
+      - flow.individual_to_individual.gig_income
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Reasonable trajectory based on platform launch dates. More
+      granular geographic variation would improve accuracy.
+
+  gig_wage_ratio:
+    type: Float64
+    default: 0.60
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.60
+    value_note: >
+      Gig worker income as fraction of equivalent W-2 employment.
+      Typically 50-70% due to no benefits, variable hours, and
+      platform commissions (20-30%).
+
+    description: >
+      Gig income relative to equivalent full-time W-2 wage.
+
+    historical_range: [0.40, 0.75]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Gig wage data from multiple sources:
+      - Uber/Lyft drivers: ~50-60% of equivalent driving job
+      - TaskRabbit: 60-80% of equivalent hourly
+      - DoorDash: 55-70%
+      - After platform commissions (20-30%), net is lower
+      The 60% default is a weighted average.
+      Source: Uber Driver Insights; Gig Economy Data Hub; BLS.
+
+    tolerance: 0.15
+    tolerance_note: >
+      15% tolerance captures wide variation across platforms,
+      markets, and hours.
+
+    impact: >
+      If too high: Overstates gig income, understates precarity.
+      If too low: May discourage gig entry modeling.
+
+    sources:
+      - "Uber. Driver Earnings Report."
+      - "Gig Economy Data Hub. Worker Earnings Analysis."
+      - "BLS. Journal of Labor Economics — Alternative Work Arrangements."
+
+    linked_rules:
+      - rule.individual.gig_income
+    linked_invariants: []
+    linked_flows:
+      - flow.individual_to_individual.gig_income
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Reasonable estimate based on available earnings data.
+      The 60% is conservative relative to some studies.
+
+  gig_saturation_factor:
+    type: Float64
+    default: 1.0
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.0
+    value_note: >
+      Supply/demand balance in gig markets. At 1.0, market is balanced.
+      Below 1.0, too many workers chasing too few gigs (saturation).
+      Above 1.0, labor shortage in gig sector.
+
+    description: >
+      Saturation multiplier for gig labor market.
+
+    historical_range: [0.5, 1.5]
+    data_kind: calibration
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      This is a calibration parameter. During normal times,
+      gig markets are roughly balanced (1.0). During mass layoffs,
+      saturation can drop to 0.5-0.7 as many workers enter gig.
+      The default 1.0 represents equilibrium.
+      Source: Calibration based on gig platform earnings data.
+
+    tolerance: 0.25
+    tolerance_note: >
+      25% tolerance reflects the significant variation during
+      economic fluctuations.
+
+    impact: >
+      If too high: Understates gig worker competition during downturns.
+      If too low: Overstates the shock absorber effect during crises.
+
+    sources:
+      - "Calibration based on gig platform data."
+      - "Gig Economy Data Hub. Supply/Demand Analysis."
+
+    linked_rules:
+      - rule.individual.gig_earnings
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Calibration parameter. Needs validation against specific
+      recession episodes.
+
+  gig_benefits_coverage:
+    type: Float64
+    default: 0.0
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.0
+    value_note: >
+      Fraction of gig workers with employer-provided benefits.
+      Currently ~0% since most gig workers are independent
+      contractors. This is a major difference from W-2 employment.
+
+    description: >
+      Share of gig workers with employer-provided benefits.
+
+    historical_range: [0.0, 0.15]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Benefits coverage for gig workers:
+      - Health insurance: ~0% (independent contractors)
+      - 401(k) match: ~0%
+      - Paid leave: ~0%
+      - Some platforms offer limited benefits (Uber Pro, etc.)
+      The 0% default is accurate for pure gig work.
+      Source: BLS; Kaplan & Walls (2019); platform disclosures.
+
+    tolerance: 0.05
+    tolerance_note: >
+      5% tolerance captures any limited benefits programs
+      that may exist.
+
+    impact: >
+      If too high: Understates the benefits gap between gig
+      and W-2 work.
+      If too low: Would incorrectly model gig workers having benefits.
+
+    sources:
+      - "BLS. Contingent Worker Supplement."
+      - "Kaplan, D. & Walls, M. (2019). 'The Rise of Independent Work.' Indeed."
+      - "Platform company disclosures."
+
+    linked_rules:
+      - rule.individual.benefits
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented that gig workers are independent contractors
+      with essentially no benefits.

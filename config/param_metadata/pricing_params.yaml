@@ -3,11 +3,10 @@
 # Full metadata for dynamic markup/pricing behavior.
 # Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
 #
-# Struct Source: src/econsim/types/economy.jl
+# Originally from Julia codebase (archived)
 # Field Count: 13
 
 struct: PricingParams
-source_file: src/econsim/types/economy.jl
 runtime_key: pricing_params
 description: >
   Parameters controlling firm pricing dynamics, markup adjustment, and price stickiness.

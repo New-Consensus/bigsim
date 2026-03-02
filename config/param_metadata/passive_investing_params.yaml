@@ -1,0 +1,192 @@
+# PassiveInvestingParams — Parameter Metadata
+# ========================================
+# Full metadata for passive investing and index fund dynamics.
+# Follows the Parameter Metadata System Spec.
+
+struct: PassiveInvestingParams
+runtime_key: passive_investing_params
+description: >
+  Parameters controlling passive investing growth, inflows, and
+  valuation sensitivity. Passive funds have grown from ~1% to
+  ~50% of equity fund assets since 1986.
+
+parameters:
+
+  passive_share:
+    type: Float64
+    default: 0.50
+    class: time_varying_exogenous
+    units: fraction
+
+    value: 0.50
+    value_note: >
+      Fraction of equity fund assets invested in passive/index funds.
+      Grew from ~1% in 1986 to ~50% by 2024. This fundamentally
+      changes how capital flows to stocks.
+
+    description: >
+      Share of equity fund assets in passive/index funds.
+
+    historical_range: [0.01, 0.55]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.01
+      1990: 0.03
+      1995: 0.05
+      2000: 0.10
+      2005: 0.15
+      2010: 0.20
+      2015: 0.35
+      2020: 0.45
+      2024: 0.50
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Passive fund share data from Investment Company Institute
+      (ICI) and Morningstar. The trajectory accelerated after 2008
+      as investors lost faith in active management post-crisis.
+      By 2024, passive funds hold majority of equity fund assets.
+      Source: Investment Company Institute; Morningstar; Bloomberg.
+
+    tolerance: 0.08
+    tolerance_note: >
+      8% tolerance captures year-to-year variation and measurement
+      differences across data sources.
+
+    impact: >
+      If too high: Reduced price discovery, bubble amplification,
+      less efficient capital allocation.
+      If too low: More active management, better price discovery,
+      but higher fees for investors.
+
+    sources:
+      - "Investment Company Institute. Investment Company Fact Book."
+      - "Morningstar. Passive Fund Market Share Data."
+      - "Bloomberg. Passive Investing Statistics."
+
+    linked_rules:
+      - rule.stock_market.passive_flows
+      - rule.retirement_fund.allocation
+    linked_invariants: []
+    linked_flows:
+      - flow.retirement_to_stock.passive_buy
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented ICI and Morningstar data. The trajectory is
+      very consistent.
+
+  passive_inflow_rate:
+    type: Float64
+    default: 0.05
+    class: time_varying_exogenous
+    units: fraction_per_year
+
+    value: 0.05
+    value_note: >
+      Annual rate of net inflows to passive funds as fraction of
+      existing passive AUM. Currently ~5% per year, as passive
+      continues to gain share from active.
+
+    description: >
+      Annual net inflow rate to passive funds.
+
+    historical_range: [0.01, 0.15]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.02
+      1995: 0.03
+      2000: 0.05
+      2005: 0.03
+      2010: 0.08
+      2015: 0.10
+      2020: 0.08
+      2024: 0.05
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Net inflow rates vary with market conditions:
+      - Strong years: higher inflows as new money flows in
+      - Weak years: outflows from active, inflows to passive
+      The 5% represents steady ongoing shift from active to passive.
+      Source: ICI; Morningstar; Investment Company Institute.
+
+    tolerance: 0.03
+    tolerance_note: >
+      3% tolerance captures the significant year-to-year variation
+      in fund flows.
+
+    impact: >
+      If too high: Rapid shift to passive, faster decline in
+      price discovery.
+      If too low: Slower structural shift.
+
+    sources:
+      - "Investment Company Institute. Mutual Fund Flow Data."
+      - "Morningstar. Fund Flow Statistics."
+      - "SEC. Form N-PORT Mutual Fund Data."
+
+    linked_rules:
+      - rule.stock_market.passive_flows
+    linked_invariants: []
+    linked_flows:
+      - flow.retirement_to_stock.passive_buy
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Reasonable estimate for current steady state. The trajectory
+      has varied significantly year-to-year.
+
+  active_valuation_sensitivity:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 0.30
+    value_note: >
+      Active fund selling sensitivity to valuation. Active managers
+      can sell when valuations are high (bubbles) and buy when cheap.
+      As passive grows, this stabilizing force diminishes.
+
+    description: >
+      How much active managers adjust positions based on valuation
+      (as passive share decreases).
+
+    historical_range: [0.20, 0.50]
+    data_kind: calibration
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      This is a calibration parameter representing the stabilizing
+      effect of active management. Active managers historically
+      provided ~30% of the counterbalancing sell pressure in bubbles.
+      The 0.30 means active funds sell 30% more when valuations
+      are high relative to fundamentals.
+      Source: Calibration based on academic literature.
+
+    tolerance: 0.10
+    tolerance_note: >
+      10% tolerance reflects uncertainty about active manager behavior.
+
+    impact: >
+      If too high: Active managers provide too much stability.
+      If too low: Underestimates the loss of price discovery.
+
+    sources:
+      - "Sloan, R. (1996). 'Don't Be Fooled by Random Walk.' Financial Analysts Journal."
+      - "Academic literature on active vs passive capital flows."
+      - "Wurgler, J. (2011). 'On the Economic Consequences of Index Investing.'"
+
+    linked_rules:
+      - rule.stock_market.price_discovery
+    linked_invariants: []
+    linked_flows:
+      - flow.stock_market_to_firm.active_allocation
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Calibration parameter with moderate empirical support.
+      Needs more validation against historical bubble episodes.

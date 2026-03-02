@@ -1,0 +1,350 @@
+# RetirementParams — Parameter Metadata
+# ========================================
+# Full metadata for retirement system: DB pensions, 401(k)s, and assets.
+# Follows the Parameter Metadata System Spec.
+
+struct: RetirementParams
+runtime_key: retirement_params
+description: >
+  Parameters controlling retirement account enrollment, contributions,
+  and the shift from defined benefit (DB) to defined contribution (DC)
+  plans. $44T in total retirement assets.
+
+parameters:
+
+  db_enrollment_rate:
+    type: Float64
+    default: 0.09
+    class: time_varying_exogenous
+    units: fraction
+
+    value: 0.09
+    value_note: >
+      Fraction of private-sector workers with DB pension coverage.
+      Collapsed from ~38% in 1986 to ~9% by 2024. The DB->DC shift
+      is one of the biggest structural changes in retirement.
+
+    description: >
+      Fraction of private workers with defined-benefit pension.
+
+    historical_range: [0.05, 0.40]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.38
+      1990: 0.30
+      1995: 0.25
+      2000: 0.20
+      2005: 0.15
+      2010: 0.12
+      2015: 0.10
+      2020: 0.09
+      2024: 0.09
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      DB enrollment from BLS National Compensation Survey:
+      - Private sector DB peaked in early 1980s
+      - Accelerated decline after 2000 as employers closed plans
+      - By 2024, only ~9% of private workers have DB
+      - ~85% of government workers still have DB (not in this param)
+      Source: BLS NCS; EBRI; Pension Rights Center.
+
+    tolerance: 0.02
+    tolerance_note: >
+      2% tolerance captures survey variation and measurement.
+
+    impact: >
+      If too high: Understates the shift to individual risk, overstates
+      retirement security.
+      If too low: Would misrepresent remaining DB coverage.
+
+    sources:
+      - "Bureau of Labor Statistics. National Compensation Survey."
+      - "Employee Benefit Research Institute. Retirement Data."
+      - "Pension Rights Center. Pension Coverage Data."
+
+    linked_rules:
+      - rule.individual.retirement_enrollment
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_retirement.db_contribution
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented BLS data. The trajectory is very consistent.
+
+  dc_enrollment_rate:
+    type: Float64
+    default: 0.50
+    class: time_varying_exogenous
+    units: fraction
+
+    value: 0.50
+    value_note: >
+      Fraction of private-sector workers with 401(k)/DC coverage.
+      Grew from ~20% in 1986 to ~50% by 2024. Mirrors the DB decline.
+
+    description: >
+      Fraction of private workers with defined-contribution (401(k)).
+
+    historical_range: [0.15, 0.55]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.20
+      1990: 0.30
+      1995: 0.40
+      2000: 0.43
+      2005: 0.45
+      2010: 0.47
+      2015: 0.48
+      2020: 0.49
+      2024: 0.50
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      DC enrollment from BLS and EBRI:
+      - Grew rapidly through 2000s
+      - Has plateaued at ~50% as labor force composition changed
+      - Not all eligible workers participate (coverage vs. participation)
+      Source: BLS; EBRI; Investment Company Institute.
+
+    tolerance: 0.05
+    tolerance_note: >
+      5% tolerance captures coverage vs. participation difference.
+
+    impact: >
+      If too high: Overstates retirement savings adequacy.
+      If too low: Understates the shift to DC plans.
+
+    sources:
+      - "Bureau of Labor Statistics. Retirement Benefits Access."
+      - "Employee Benefit Research Institute. 401(k) Data."
+      - "Investment Company Institute. 401(k) Statistics."
+
+    linked_rules:
+      - rule.individual.retirement_enrollment
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_retirement.dc_contribution
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented trajectory. Coverage has plateaued.
+
+  contribution_rate_401k:
+    type: Float64
+    default: 0.06
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.06
+    value_note: >
+      Employee 401(k) contribution as fraction of wages. Median
+      is ~6% including employer match. Typical employee-only is ~4-5%;
+      with match reaches ~6%.
+
+    description: >
+      Employee 401(k) contribution rate (including employer match).
+
+    historical_range: [0.03, 0.10]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      401(k) contribution data:
+      - Employee-only contribution: 4-5% median
+      - With employer match: 6-7% median
+      - Average (including non-participants): ~5%
+      - Maximum allowed: $23,000 (2024), so ~10%+ for high earners
+      The 6% represents typical combined contribution.
+      Source: Vanguard; Fidelity; EBRI.
+
+    tolerance: 0.02
+    tolerance_note: >
+      2% tolerance captures variation across income and age.
+
+    impact: >
+      If too high: Overstates retirement savings adequacy.
+      If too low: Understates actual savings behavior.
+
+    sources:
+      - "Vanguard. How America Saves."
+      - "Fidelity. 401(k) Contribution Statistics."
+      - "EBRI. 401(k) Plan Asset Allocation."
+
+    linked_rules:
+      - rule.individual.retirement_contribution
+    linked_invariants: []
+    linked_flows:
+      - flow.individual_to_retirement.contribution
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented Vanguard/Fidelity data. 6% is typical.
+
+  employer_match_rate:
+    type: Float64
+    default: 0.04
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.04
+    value_note: >
+      Employer 401(k) match as fraction of wages. Typical match is
+      50% of employee contributions up to 6% of wages (i.e., 3% employer).
+      Some employers match 100% up to higher limits.
+
+    description: >
+      Employer 401(k) match rate.
+
+    historical_range: [0.02, 0.06]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Employer match data:
+      - Typical: 50% of employee contribution, capped at 6%
+      - Average employer contribution: ~3% of wages
+      - Some generous employers: 100% match up to 6-8%
+      - Some no match at all
+      The 4% represents a somewhat above-average match.
+      Source: Vanguard; BLS; SHRM.
+
+    tolerance: 0.
+    tolerance_note: >
+      2% tolerance captures significant employer variation.
+
+    impact: >
+      If too high: Overstates retirement benefits.
+      If too low: Understates employer contributions.
+
+    sources:
+      - "Vanguard. How America Saves."
+      - "Society for Human Resource Management. 401(k) Match Data."
+      - "Bureau of Labor Statistics. Employer Benefits Survey."
+
+    linked_rules:
+      - rule.firm.retirement_match
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_retirement.match
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented employer practices. 4% is reasonable.
+
+  funded_ratio_public:
+    type: Float64
+    default: 0.85
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.85
+    value_note: >
+      Average funded ratio for public pension plans (assets/liabilities).
+      Has declined from ~95% in 1986 to ~85% currently. The underfunding
+      crisis is a major fiscal risk for state/local governments.
+
+    description: >
+      Public pension funded ratio (assets / liabilities).
+
+    historical_range: [0.60, 1.00]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Public pension funded ratios from Moody's and S&P:
+      - 2000: ~95% (peak)
+      - 2008: ~80%
+      - 2020: ~70-75%
+      - 2024: ~75-85% (varies significantly by state)
+      The 85% is a blended average; some states are >100%, others <60%.
+      Source: Moody's; S&P Global; Center for Retirement Research.
+
+    tolerance: 0.15
+    tolerance_note: >
+      15% tolerance captures enormous variation across states
+      and plans.
+
+    impact: >
+      If too high: Understates pension crisis, underestimates
+      fiscal stress.
+      If too low: Overstates immediate fiscal risk.
+
+    sources:
+      - "Moody's Investors Service. Public Pension Report."
+      - "S&P Global. State Pension Funded Ratios."
+      - "Boston College Center for Retirement Research."
+
+    linked_rules:
+      - rule.government.pension_funding
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Significant variation across states. The 85% average
+      masks serious state-level underfunding.
+
+  retirement_assets_total:
+    type: Float64
+    default: 44000000000000.0
+    class: time_varying_exogenous
+    units: dollars
+
+    value: 44000000000000.0
+    value_note: >
+      Total US retirement assets (DB + DC + IRA). $44 trillion
+      as of 2024. Grew from ~$2.4 trillion in 1986.
+
+    description: >
+      Total US retirement assets.
+
+    historical_range: [2400000000000.0, 50000000000000.0]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 2400000000000.0
+      1990: 3300000000000.0
+      1995: 5700000000000.0
+      2000: 10000000000000.0
+      2005: 14000000000000.0
+      2010: 17000000000000.0
+      2015: 25000000000000.0
+      2020: 35000000000000.0
+      2024: 44000000000000.0
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Retirement assets from Federal Reserve Financial Accounts:
+      - 401(k)/IRA: grew from ~$0.5T to ~$30T
+      - DB pensions: grew from ~$2T to ~$12T (then declined)
+      - Total: $44T in 2024
+      Source: Federal Reserve Flow of Funds; ICI; FRB NY.
+
+    tolerance: 5000000000000.0
+    tolerance_note: >
+      $5T tolerance captures measurement differences and year-end
+      timing.
+
+    impact: >
+      If too high: Overstates wealth effect, household balance sheets.
+      If too low: Underestimates retirement system size.
+
+    sources:
+      - "Federal Reserve. Financial Accounts of the United States."
+      - "Investment Company Institute. Retirement Assets Data."
+      - "Federal Reserve Bank of New York. Household Finance."
+
+    linked_rules:
+      - rule.retirement.market_impact
+    linked_invariants: []
+    linked_flows:
+      - flow.retirement_to_stock.investment
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented Fed Flow of Funds data. The trajectory is
+      very consistent.

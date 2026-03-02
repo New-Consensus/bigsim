@@ -4,7 +4,6 @@
 # Follows the Parameter Metadata System Spec.
 
 struct: FiscalLaborStabilizerParams
-source_file: src/econsim/types/economy.jl
 runtime_key: fiscal_labor_stabilizer_params
 description: >
   Parameters controlling automatic fiscal stabilizers — the

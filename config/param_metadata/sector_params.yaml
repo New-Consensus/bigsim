@@ -3,11 +3,10 @@
 # Full metadata for multi-sector economy parameters.
 # Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
 #
-# Struct Source: src/econsim/types/economy.jl
+# Originally from Julia codebase (archived)
 # Field Count: 42
 
 struct: SectorParams
-source_file: src/econsim/types/economy.jl
 runtime_key: sector_params
 description: >
   Parameters for multi-sector economy (private, contractor, nonprofit, government, religious, self_employed).

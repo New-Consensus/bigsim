@@ -6,7 +6,6 @@
 # Created: 2026-02-26
 
 struct: EconomyParams
-source_file: src/econsim/types/economy.jl
 runtime_key: economy_params
 description: >
   Core parameters for economy initialization and simulation. These set the

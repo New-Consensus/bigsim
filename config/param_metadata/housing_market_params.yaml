@@ -8,7 +8,6 @@
 # Web-Verified: 2026-02-28 (live web search against FRED, BLS, Case-Shiller, etc.)
 
 struct: HousingMarketParams
-source_file: src/econsim/types/housing_market.jl
 runtime_key: housing_market_params
 description: >
   Parameters controlling housing market valuation, bubble detection,

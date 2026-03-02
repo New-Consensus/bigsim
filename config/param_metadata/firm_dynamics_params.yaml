@@ -3,11 +3,10 @@
 # Full metadata for firm entry and exit dynamics.
 # Follows the Parameter Metadata System Spec (docs/PARAMETER_METADATA_SYSTEM_SPEC.md).
 #
-# Struct Source: src/econsim/types/economy.jl
+# Originally from Julia codebase (archived)
 # Field Count: 20
 
 struct: FirmDynamicsParams
-source_file: src/econsim/types/economy.jl
 runtime_key: firm_dynamics_params
 description: >
   Parameters controlling firm entry, exit, and population dynamics.

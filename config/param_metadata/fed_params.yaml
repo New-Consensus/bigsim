@@ -4,7 +4,6 @@
 # Follows the Parameter Metadata System Spec.
 
 struct: FedParams
-source_file: src/econsim/types/federal_reserve.jl
 runtime_key: fed_params
 description: >
   Parameters controlling Federal Reserve monetary policy, including

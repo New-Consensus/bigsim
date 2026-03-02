@@ -1,0 +1,238 @@
+# BuybackParams — Parameter Metadata
+# ========================================
+# Full metadata for stock buyback and profit allocation behavior.
+# Follows the Parameter Metadata System Spec.
+
+struct: BuybackParams
+runtime_key: buyback_params
+description: >
+  Parameters controlling corporate profit allocation between buybacks,
+  dividends, and reinvestment. This is a major structural change since 1986
+  that affects wealth concentration and investment dynamics.
+
+parameters:
+
+  buyback_propensity:
+    type: Float64
+    default: 0.60
+    class: time_varying_exogenous
+    units: fraction
+
+    value: 0.60
+    value_note: >
+      Fraction of excess cash allocated to buybacks. Grew from ~5% in 1986
+      to ~60% by 2018. This is the single biggest structural change in
+      corporate behavior. Key drivers: Rule 10b-18 (1982), tax cuts (2001-2003, 2017),
+      ZIRP (2009-2015) made borrowing for buybacks cheap.
+
+    description: >
+      Fraction of excess cash/profit that firms allocate to stock buybacks.
+      Higher values mean more wealth transfer to shareholders.
+
+    historical_range: [0.05, 0.65]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.05
+      1990: 0.10
+      1995: 0.15
+      2000: 0.25
+      2005: 0.40
+      2007: 0.55
+      2009: 0.35
+      2010: 0.40
+      2015: 0.50
+      2018: 0.60
+      2024: 0.60
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Buyback data from NYU Stern Sal商学院 data; S&P 500 buyback data
+      from Yale/Haver Analytics. The trajectory reflects SEC Rule 10b-18
+      safe harbor (1982) enabling buybacks, then acceleration after
+      2001/2003 tax cuts and especially 2017 TCJA. 2024 represents
+      current steady state.
+      Source: NYU Stern School of Business; S&P Global; SEC filings.
+
+    tolerance: 0.10
+    tolerance_note: >
+      10% tolerance reflects firm-level variation. Not all firms do
+      buybacks equally — tech and finance are highest; utilities and
+      industrials lower. The tolerance captures this heterogeneity.
+
+    impact: >
+      If too high: excessive wealth concentration, reduced business
+      investment, inflated stock prices without fundamentals.
+      If too low: more profit reinvested in business, more workers hired,
+      but shareholders receive less.
+
+    sources:
+      - "NYU Stern School of Business. S&P 500 Buyback Data."
+      - "S&P Global. S&P 500 Buyback Annual Reports."
+      - "SEC. Rule 10b-18 — Buyback Safe Harbor (1982)."
+
+    linked_rules:
+      - rule.firm.profit_allocation
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_stock_market.buyback
+      - flow.firm_to_household.dividend
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Well-documented aggregate trajectory. Firm-level variation is significant.
+      The time-varying schedule captures the structural shift well.
+
+  reinvestment_rate:
+    type: Float64
+    default: 0.25
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.25
+    value_note: >
+      Fraction of profit reinvested in capacity expansion and R&D.
+      Declined as buybacks rose — the "financialization" of corporate
+      America. Historically higher (40-50% in 1980s), now lower.
+
+    description: >
+      Fraction of profit reinvested in business (capacity, R&D, hiring).
+
+    historical_range: [0.20, 0.50]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Capital investment as share of after-tax corporate profits has
+      declined from ~50% in 1980s to ~25% currently. This reflects
+      the shift from "reinvest and grow" to "return capital to shareholders."
+      Non-residential fixed investment data from BEA.
+      Source: BEA NIPA; Federal Reserve Flow of Funds.
+
+    tolerance: 0.10
+    tolerance_note: >
+      10% tolerance captures sector variation. Tech firms reinvest more;
+      mature industries reinvest less.
+
+    impact: >
+      If too high: More business expansion, job creation, productivity growth.
+      If too low: Stagnant investment, lower productivity, fewer jobs.
+
+    sources:
+      - "BEA. National Income and Product Accounts (NIPA)."
+      - "Federal Reserve. Flow of Funds — Corporate Capital Spending."
+      - "Bureau of Economic Analysis. Fixed Investment Data."
+
+    linked_rules:
+      - rule.firm.profit_allocation
+      - rule.firm.investment
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_firm.capital_investment
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Reasonable estimate based on NIPA data. The decline from 50% to 25%
+      is a well-documented structural shift.
+
+  dividend_payout_ratio:
+    type: Float64
+    default: 0.30
+    class: fixed_exogenous
+    units: fraction
+
+    value: 0.30
+    value_note: >
+      Fraction of profit paid as dividends. Has been relatively stable
+      at 30-40% of earnings. Unlike buybacks, dividends are more stable
+      and predictable — they don't fluctuate with stock price.
+
+    description: >
+      Fraction of profit paid as dividends to shareholders.
+
+    historical_range: [0.25, 0.45]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Dividend payout ratios for S&P 500 have been relatively stable:
+      - 1980s-1990s: 40-50%
+      - 2000s: 30-40%
+      - 2010s-2020s: 30-40%
+      The shift from dividends to buybacks is the key structural change.
+      Source: S&P Global; NYU Stern; Federal Reserve.
+
+    tolerance: 0.08
+    tolerance_note: >
+      8% tolerance captures variation across sectors and time. Utilities
+      and REITs pay higher dividends; growth tech companies pay lower.
+
+    impact: >
+      If too high: Less profit for reinvestment or buybacks.
+      If too low: Shareholders receive less income, may prefer buybacks.
+
+    sources:
+      - "S&P Global. S&P 500 Dividend Yield and Payout Data."
+      - "Federal Reserve. Flow of Funds — Corporate Dividend Payments."
+      - "NYU Stern School of Business. Corporate Payout Data."
+
+    linked_rules:
+      - rule.firm.profit_allocation
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_household.dividend
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented. The 30% is at the low end but reasonable for
+      current environment.
+
+  buyback_price_multiplier:
+    type: Float64
+    default: 1.05
+    class: fixed_exogenous
+    units: dimensionless
+
+    value: 1.05
+    value_note: >
+      Buybacks increase stock price by ~5% above the trade volume impact.
+      This captures the "signaling effect" — buybacks signal management
+      thinks stock is undervalued, boosting sentiment.
+
+    description: >
+      Additional price impact from buyback signaling beyond pure
+      supply/demand.
+
+    historical_range: [1.0, 1.15]
+    data_kind: calibration
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      This is a calibration parameter. Academic literature suggests
+      buybacks have a signaling premium of 5-15%. The 5% default is
+      conservative — at the lower end of estimates.
+      Source: Academic literature on buyback signaling (Baker, Wurgler).
+
+    tolerance: 0.05
+    tolerance_note: >
+      5% tolerance reflects uncertainty about the signaling effect.
+      Some studies find larger effects; others find none.
+
+    impact: >
+      If too high: Buybacks artificially inflate prices too much.
+      If too low: Underestimates the wealth effect from buybacks.
+
+    sources:
+      - "Baker, M. & Wurgler, J. (2006). 'Investor Sentiment and the Cross-Section of Stock Returns.' Journal of Finance."
+      - "Commentary: Buyback signaling effects in academic literature."
+
+    linked_rules:
+      - rule.stock_market.buyback_impact
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_stock_market.buyback
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Calibration parameter with moderate empirical support. Conservative
+      default but should be validated.

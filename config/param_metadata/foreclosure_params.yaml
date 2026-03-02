@@ -4,7 +4,6 @@
 # Follows the Parameter Metadata System Spec.
 
 struct: ForeclosureParams
-source_file: src/econsim/types/federal_reserve.jl
 runtime_key: foreclosure_params
 description: >
   Parameters controlling foreclosure cascade dynamics and fire sale

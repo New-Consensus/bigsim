@@ -4,7 +4,6 @@
 # Follows the Parameter Metadata System Spec.
 
 struct: BankingParams
-source_file: src/econsim/types/banking_sector.jl
 runtime_key: banking_params
 description: >
   Parameters controlling individual bank balance sheets, capital

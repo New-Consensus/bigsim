@@ -6,7 +6,6 @@
 # Created: 2026-02-26
 
 struct: JobSearchParams
-source_file: src/econsim/types/economy.jl
 runtime_key: job_search_params
 description: >
   Parameters controlling how workers search for jobs and how firms set wages.

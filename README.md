@@ -1,183 +1,113 @@
-# EconSim
+# BigSim
 
-Agent-based macroeconomic simulation for modeling AI-driven economic transitions.
+Agent-based macroeconomic simulation for modeling AI-driven economic transitions (1986–2040+).
 
 ## Goal
 
-Simulate what happens when AI causes mass layoffs:
+Model the full cascade of what happens when AI transforms the labor market:
 1. The demand spiral when workers lose income
-2. Why "tax workerless companies for UBI" may not work mathematically  
-3. Policy interventions (UBI, job guarantee, public AI services)
-4. Path to a post-scarcity economy
+2. Housing/rent crises from mass displacement
+3. Financial contagion through MBS, pension funds, stock markets
+4. Why "tax workerless companies for UBI" may not work mathematically
+5. Policy interventions and counterfactual analysis
+6. Path to a post-scarcity economy
 
-## Architecture
+## Current Status: Model Design Phase
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        EconSim Core                             │
-├─────────────────────────────────────────────────────────────────┤
-│  AGENTS                                                         │
-│  • Households (1000) — workers, consumers, landlords            │
-│  • Firms (100) — producers, employers                           │
-│  • Government — taxes, spending, debt, employment               │
-│  • Central Bank — working capital loans                         │
-│  • Commercial Bank — investment loans, deposits                 │
-│  • Housing Sector — rent, construction, landlord profits        │
-├─────────────────────────────────────────────────────────────────┤
-│  MARKETS                                                        │
-│  • Labor — hiring, firing, job search, wage dynamics            │
-│  • Goods — consumption, government purchases, investment        │
-│  • Credit — working capital, investment loans, bad debt         │
-├─────────────────────────────────────────────────────────────────┤
-│  STABILIZERS                                                    │
-│  • Unemployment Fund — contributions from payroll, benefits     │
-│  • Counter-cyclical Spending — rises when GDP falls             │
-│  • Bank Recapitalization — govt backstop prevents credit crunch │
-│  • Debt Ceiling — tiered brake (80-200%), hard cap @ 300%       │
-│  • Government Employment — up to 30% workforce cap              │
-└─────────────────────────────────────────────────────────────────┘
-                              │
-                    Monthly Step Function
-                       (18 phases)
-                              │
-┌─────────────────────────────────────────────────────────────────┐
-│                      Dashboard + API                            │
-│              localhost:3876 (dashboard) / :8181 (api)           │
-└─────────────────────────────────────────────────────────────────┘
-```
+**The Julia simulation codebase has been archived** (`.archive/julia-v1/`). The model design has evolved far beyond what that code supported. We're now focused on getting the model *right* before building new infrastructure.
 
-## Current Status
+### What We Have
 
-**Phase 2 Complete:**
-- ✅ Multi-agent simulation (households, firms, government, banks)
-- ✅ Labor market with wage dynamics and smoothing
-- ✅ Investment system with capacity triggers
-- ✅ Commercial bank lending
-- ✅ 50+ year stable simulations
-- ✅ Live dashboard with policy controls
+**376 audited parameters** across 25 domains — each with real-world calibration data, sources, historical ranges, and audit verdicts. These YAML files (`config/param_metadata/`) are the primary work product.
 
-**Metrics (typical run):**
-- Unemployment: 2-6%
-- GDP growth: 1-3% annual
-- Stable price levels
+**15 entity types** with detailed specifications:
+- P0 (core): Individual, Household, Firm, CommercialBank, FederalReserve, Government, StockMarket, HousingMarket
+- P1 (essential): Landlord/REIT, RetirementFund, MBSPool, University/Education, LocalGovernment
+- P2 (important): GigEconomy, ForeignSector
 
-## Quick Start
+**38 money flows** connecting all entities, plus 13 new flows from the expansion.
 
-```bash
-# Run simulation
-julia --project=. -e 'include("test_stability.jl")'
+**17 historical events** (1986–2024) with behavioral transmission rules and toggle modes for counterfactual analysis.
 
-# Start API server (port 8181)
-julia --project=. src/econsim_server.jl
+**12 structural trends** with parameter trajectories: buyback rise, union decline, market concentration, healthcare costs, passive investing, housing supply constraints, and more.
 
-# Start dashboard
-cd dashboard && npm run dev
-```
+**Interactive dashboard** (Next.js) for exploring the model: entities, parameters, flows, occupations, industries, regime events, structural trends, and counterfactual scenarios.
+
+### Architecture Direction
+
+The model (entities, rules, parameters, events) lives in data files. The engine is just the thing that runs the model.
+
+1. Declarative entity definitions (YAML/TOML)
+2. Rules as separate, auditable units
+3. Execution engine reads definitions, builds dependency graph, runs rules
+4. Regime events as first-class data — toggleable, with behavioral transmissions
+5. Invariant checking after each rule
 
 ## Project Structure
 
 ```
-src/
-  econsim/
-    EconSim.jl          # Main module
-    types/              # Agent definitions
-    dynamics/           # Wage, inventory, investment
-    markets/            # Labor, goods, credit
-    step.jl             # Monthly simulation step
-    initialize.jl       # Economy initialization
-  econsim_server.jl     # HTTP API server
+config/
+  param_metadata/        # 376+ parameters across 25+ YAML files (THE asset)
+  regimes/               # Historical regime definitions
+  dimensions/            # Occupation/industry dimensions
 
-dashboard/              # Next.js visualization
-test/                   # Unit + validation tests
-docs/                   # Diagrams and analysis
+docs/
+  architecture/          # Entity specs, regime events, expansion docs
+    entity-specification.md
+    entity-spec-expansion-v2.md
+    regime-event-system.md
+    SESSION-HANDOFF-2026-03-01.md
 
-.archive/               # Old BeforeIT-based experiments
+dashboard/               # Next.js visualization & model explorer
+  public/data/           # Built JSON data files
+  scripts/               # Build scripts (param JSON, data model JSON)
+  src/app/               # Pages: home, data-model, parameters, methodology, simulate
+
+data/
+  calibration/processed/ # Occupations, industries, industry-occupation mix CSVs
+
+.archive/
+  julia-v1/              # Archived Julia codebase (58K lines)
 ```
 
-## Realism Registry
-
-This repo includes a machine-readable **Realism Registry** that keeps model semantics, accounting rules, and evidence links explicit and testable.
-
-Truth model:
-- Code is the source of truth for runtime defaults and implemented behavior.
-- Registry files are the source of truth for units, plausible bounds, entity-flow accounting, invariants, and evidence links.
-
-Registry object files:
-
-| Object type | Purpose | File |
-|---|---|---|
-| Parameters | Tunable controls with units, ranges, scaling class, and links | `docs/registry/data/parameters.yaml` |
-| Rules | Behavioral logic rows mapped to Julia function paths | `docs/registry/data/rules.yaml` |
-| Entities | Economic actors with stocks, constraints, and allowed flows | `docs/registry/data/entities.yaml` |
-| Flows | Money/value movements between entities | `docs/registry/data/flows.yaml` |
-| Invariants | Executable realism/accounting checks | `docs/registry/data/invariants.yaml` |
-| Evidence | Data sources and assumption tags linked to params/rules | `docs/registry/data/evidence.yaml` |
-
-Supporting files:
-- Schemas: `docs/registry/schemas/`
-- Tooling: `scripts/registry/`
-- Generated registry docs:
-  - `docs/registry/REGISTRY_REFERENCE.md`
-  - `docs/registry/REALISM_AUDIT_DASHBOARD.md`
-
-Common commands:
+## Dashboard
 
 ```bash
-# Sync parameter rows from runtime code
-julia --project=. scripts/registry/sync_parameters.jl
-
-# Validate schema + cross-links
-julia --project=. scripts/registry/validate_registries.jl --strict-data
-
-# Verify 100% runtime parameter coverage
-julia --project=. scripts/registry/check_registry_coverage.jl
-
-# Run executable realism checks
-julia --project=. test/test_registry_invariants.jl
-julia --project=. test/test_registry_directionality.jl
-
-# Generate docs and check freshness
-julia --project=. scripts/registry/generate_registry_docs.jl
-CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl
+cd dashboard && npm run dev
 ```
 
-## Contributing Realism Changes
+The dashboard shows:
+- **Data Model** — entities, flows, occupations, industries, regime events, structural trends, counterfactuals
+- **Parameters** — full explorer with search, audit status, domain filtering
+- **Methodology** — design principles and model documentation
+- **Simulate** — (coming: run scenarios against the model)
 
-Use this flow for any calibration or mechanism change.
+## Parameter System
 
-1. Update runtime code if behavior or defaults need to change.
-2. Sync and edit registry rows linked to your change.
-3. Run validation and required tests before opening a PR.
-4. Regenerate docs and ensure freshness checks pass.
-5. Include a short realism impact note in your PR description:
-   - what changed
-   - which registry objects changed
-   - which invariants/directionality checks protect it
-   - which evidence rows support it (or explicit assumption note)
+Each parameter in `config/param_metadata/*.yaml` includes:
+- Type, default, class (initial condition / fixed / time-varying / simulation knob)
+- Units, historical range, tolerance
+- Description, impact analysis, sensitivity notes
+- Real-world sources with citations
+- Linked rules, invariants, and flows
+- Audit verdict (🟢 correct / 🟡 roughly right / 🔴 wrong)
 
-PR checklist:
-- [ ] Runtime change is reflected in linked registry rows.
-- [ ] `julia --project=. scripts/registry/validate_registries.jl --strict-data` passes.
-- [ ] `julia --project=. scripts/registry/check_registry_coverage.jl` passes.
-- [ ] `julia --project=. test/test_registry_sync.jl` passes.
-- [ ] `julia --project=. test/test_registry_schema.jl` passes.
-- [ ] `julia --project=. test/test_registry_invariants.jl` passes.
-- [ ] `julia --project=. test/test_registry_directionality.jl` passes.
-- [ ] `julia --project=. test/test_runtime_parameters.jl` passes.
-- [ ] `julia --project=. test/test_baseline_regression.jl` passes.
-- [ ] `julia --project=. scripts/scenarios/test_phase1_quick.jl` passes.
-- [ ] `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl` passes.
-- [ ] `CHECK=1 julia --project=. scripts/registry/generate_registry_docs.jl` passes.
-- [ ] `scripts/ci/check_generated_docs.sh` passes.
+**Audit results:** 298 correct, 72 roughly right, 6 wrong (across original 376 params).
 
 ## Next Steps
 
-- [ ] Phase 3: AI shocks (productivity jumps, mass layoffs)
-- [ ] Phase 4: Policy interventions (UBI, job guarantee)
-- [ ] LLM policy agents for autonomous stabilization
+1. ~~Archive Julia code~~ ✅
+2. ~~Decouple parameter YAMLs from Julia references~~ ✅
+3. ~~Update entity priorities~~ ✅
+4. Add new parameter YAML files for expanded domains (in progress)
+5. Update dashboard with regime events & structural trends tabs (in progress)
+6. Socialize the dashboard — share with partners for feedback
+7. Settle the model design through iteration
+8. Build — prototype engine (Julia or Rust)
 
 ## See Also
 
-- [SIMULATION_SPEC.md](SIMULATION_SPEC.md) — Full design specification
-- [STABILIZATION_PLAN.md](STABILIZATION_PLAN.md) — Current tuning work
-- [docs/](docs/) — Flow diagrams and analysis
+- [Entity Specification](docs/architecture/entity-specification.md)
+- [Entity Expansion v2](docs/architecture/entity-spec-expansion-v2.md)
+- [Regime & Event System](docs/architecture/regime-event-system.md)
+- [Session Handoff (2026-03-01)](docs/architecture/SESSION-HANDOFF-2026-03-01.md)

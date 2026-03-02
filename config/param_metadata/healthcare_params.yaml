@@ -1,0 +1,251 @@
+# HealthcareParams — Parameter Metadata
+# ========================================
+# Full metadata for healthcare costs and coverage dynamics.
+# Follows the Parameter Metadata System Spec.
+
+struct: HealthcareParams
+runtime_key: healthcare_params
+description: >
+  Parameters controlling healthcare costs, employer coverage, and
+  the individual insurance market. Healthcare costs have grown
+  from 10% to 18% of GDP since 1986.
+
+parameters:
+
+  healthcare_cost_share:
+    type: Float64
+    default: 0.18
+    class: time_varying_exogenous
+    units: fraction
+
+    value: 0.18
+    value_note: >
+      Fraction of household income going to healthcare (premiums,
+      out-of-pocket, insurance). Grew from ~10% in 1986 to ~18% by 2024.
+      This is a major burden on household budgets.
+
+    description: >
+      Share of household income spent on healthcare.
+
+    historical_range: [0.10, 0.20]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.10
+      1990: 0.12
+      1995: 0.13
+      2000: 0.14
+      2005: 0.15
+      2010: 0.17
+      2015: 0.175
+      2020: 0.18
+      2024: 0.18
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Healthcare share of GDP from CMS National Health Expenditures.
+      Household out-of-pocket costs have grown even faster than GDP share
+      due to deductible growth. The 18% figure is total healthcare
+      spending as % of GDP.
+      Source: CMS National Health Expenditures; Kaiser Family Foundation.
+
+    tolerance: 0.02
+    tolerance_note: >
+      2% tolerance captures year-to-year variation and measurement
+      differences.
+
+    impact: >
+      If too high: Households have less disposable income for consumption.
+      If too low: Underestimates healthcare burden on households.
+
+    sources:
+      - "CMS. National Health Expenditures (historical)."
+      - "Kaiser Family Foundation. Employer Health Benefits Survey."
+      - "Bureau of Economic Analysis. NIPA Healthcare Data."
+
+    linked_rules:
+      - rule.household.budget
+    linked_invariants: []
+    linked_flows:
+      - flow.household_to_healthcare.provider
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented CMS data. The trajectory is consistent
+      and well-measured.
+
+  employer_health_cost:
+    type: Float64
+    default: 15000.0
+    class: time_varying_exogenous
+    units: dollars_per_year
+
+    value: 15000.0
+    value_note: >
+      Annual employer cost per employee for family health coverage.
+      Grew from ~$2,000 in 1986 to ~$15,000 in 2024. This is a
+      major component of total compensation.
+
+    description: >
+      Annual employer cost per worker for health insurance.
+
+    historical_range: [2000.0, 22000.0]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 2000.0
+      1990: 3500.0
+      1995: 5500.0
+      2000: 7000.0
+      2005: 10500.0
+      2010: 13500.0
+      2015: 14500.0
+      2020: 15000.0
+      2024: 15000.0
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Employer family premium data from Kaiser Family Foundation
+      Annual Employer Health Benefits Survey. Premiums have grown
+      ~5% per year on average, outpacing inflation.
+      Source: Kaiser Family Foundation; Medicare Trustees Report.
+
+    tolerance: 2000.0
+    tolerance_note: >
+      $2,000 tolerance captures year-to-year variation and family
+      vs. individual coverage differences.
+
+    impact: >
+      If too high: Higher labor costs, potentially fewer jobs.
+      If too low: Underestimates employer healthcare burden.
+
+    sources:
+      - "Kaiser Family Foundation. 2024 Employer Health Benefits Survey."
+      - "Medicare Trustees Annual Report."
+      - "CMS. National Health Expenditures Accounts."
+
+    linked_rules:
+      - rule.firm.labor_cost
+    linked_invariants: []
+    linked_flows:
+      - flow.firm_to_healthcare.provider
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented KFF data. The trajectory is consistent.
+
+  uninsured_rate:
+    type: Float64
+    default: 0.08
+    class: time_varying_exogenous
+    units: fraction
+
+    value: 0.08
+    value_note: >
+      Fraction of non-elderly adults without health insurance.
+      Dropped from ~15% pre-ACA to ~8% post-ACA, then stabilized.
+      The ACA (2010) was the major policy intervention.
+
+    description: >
+      Uninsured rate among working-age adults.
+
+    historical_range: [0.08, 0.18]
+    data_kind: range_empirical
+    time_varying: true
+    time_varying_schedule:
+      1986: 0.14
+      1990: 0.15
+      1995: 0.16
+      2000: 0.15
+      2005: 0.16
+      2007: 0.15
+      2010: 0.15
+      2015: 0.09
+      2017: 0.10
+      2020: 0.09
+      2024: 0.08
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Uninsured rates from Census Bureau Current Population Survey
+      and Kaiser Family Foundation. The ACA (2010) caused a sharp
+      drop from 15% to ~9%. Recent slight increases due to policy
+      changes and cost growth.
+      Source: Census Bureau; Kaiser Family Foundation; CDC NHIS.
+
+    tolerance: 0.02
+    tolerance_note: >
+      2% tolerance captures survey variation and measurement differences.
+
+    impact: >
+      If too high: More financial hardship from medical costs, worse
+      health outcomes, uncompensated care.
+      If too low: Underestimates coverage gaps.
+
+    sources:
+      - "Census Bureau. Current Population Survey, Health Insurance."
+      - "Kaiser Family Foundation. Uninsured Rates by State."
+      - "CDC. National Health Interview Survey."
+
+    linked_rules:
+      - rule.individual.coverage
+    linked_invariants: []
+    linked_flows: []
+
+    last_audited: "2026-03-01"
+    verdict: "🟢"
+    audit_note: >
+      Well-documented Census data. The ACA impact is clearly visible
+      in the trajectory.
+
+  individual_market_premium_ratio:
+    type: Float64
+    default: 1.5
+    class: fixed_exogenous
+    units: ratio
+
+    value: 1.5
+    value_note: >
+      Individual market premiums are ~50% higher than employer-sponsored
+      coverage per equivalent benefits. This is due to adverse selection,
+      administrative costs, and lack of group purchasing power.
+
+    description: >
+      Ratio of individual market premium to employer premium for
+      equivalent coverage.
+
+    historical_range: [1.2, 2.0]
+    data_kind: range_empirical
+    web_verified: "2026-03-01"
+    historical_range_note: >
+      Individual market premiums are significantly higher:
+      - Pre-ACA: 2x or more (due to pre-existing conditions)
+      - Post-ACA: 1.3-1.6x for comparable coverage
+      - The 1.5x default reflects post-ACA individual market
+      Source: eHealth; Kaiser Family Foundation; ACA exchange data.
+
+    tolerance: 0.25
+    tolerance_note: >
+      25% tolerance captures variation across states, plans, and
+      subsidies.
+
+    impact: >
+      If too high: Disincentivizes individual market enrollment,
+      leads to coverage gaps.
+      If too low: Underestimates individual market cost disadvantage.
+
+    sources:
+      - "eHealth. Individual Health Insurance Price Index."
+      - "Kaiser Family Foundation. ACA Marketplace Premiums."
+      - "ACA Exchange Issuer county-level data."
+
+    linked_rules:
+      - rule.individual.coverage
+    linked_invariants: []
+    linked_flows:
+      - flow.individual_to_healthcare.provider
+
+    last_audited: "2026-03-01"
+    verdict: "🟡"
+    audit_note: >
+      Reasonable estimate based on exchange data. More granular
+      state-level calibration would improve accuracy.

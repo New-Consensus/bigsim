@@ -20,8 +20,48 @@ import {
   CheckCircle2,
   Circle,
   AlertTriangle,
-  Info
+  Info,
+  Clock,
+  GitBranch,
+  Sparkles,
+  Activity,
+  Target,
+  Calendar,
+  ArrowDown,
+  ArrowUp,
+  X
 } from "lucide-react";
+
+interface RegimeEvent {
+  id: string;
+  name: string;
+  category: string;
+  startYear: number;
+  startMonth: number;
+  endYear: number | null;
+  endMonth: number | null;
+  description: string;
+  counterfactualDescription: string;
+  transmissions: { target: string; field: string; effect: string; detail: string }[];
+}
+
+interface StructuralTrend {
+  id: string;
+  name: string;
+  parameter: string;
+  keyframes: { year: number; value: number }[];
+  counterfactualDescription: string;
+}
+
+interface CounterfactualScenario {
+  id: string;
+  title: string;
+  description: string;
+  branchYear: number;
+  branchMonth: number;
+  modifiedEvents: string[];
+  expectedImpact: string;
+}
 
 interface DataModelData {
   principles: string[];
@@ -40,6 +80,10 @@ interface DataModelData {
   industries: { code: number; name: string; employmentThousands: number; firmCountThousands: number; avgAnnualWage: number; gdpShare: number }[];
   industryOccupationMix: { industryCode: number; industryName: string; occupationMix: Record<string, number> }[];
   parameters: { totalParams: number; byDomain: Record<string, number>; byVerdict: { green: number; yellow: number; red: number }; redFlagged: { name: string; struct: string; issue: string }[]; structCount: number };
+  regimeEvents: RegimeEvent[];
+  structuralTrends: StructuralTrend[];
+  counterfactualScenarios: CounterfactualScenario[];
+  expansionEntities?: { name: string; priority: string; agentCount: number; propertyCount: number; memoryEstimateMB: number; properties: { field: string; type: string; stateConfig: string; default: string; notes: string; isNew: boolean }[] }[];
 }
 
 const priorityColors: Record<string, string> = {
@@ -47,6 +91,16 @@ const priorityColors: Record<string, string> = {
   P1: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
   P2: "bg-blue-500/20 text-blue-400 border-blue-500/30",
   P3: "bg-gray-500/20 text-gray-400 border-gray-500/30",
+};
+
+const categoryColors: Record<string, string> = {
+  TaxPolicy: "bg-green-500/20 text-green-400 border-green-500/30",
+  MonetaryPolicy: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  CrisisResponse: "bg-red-500/20 text-red-400 border-red-500/30",
+  TradePolicy: "bg-purple-500/20 text-purple-400 border-purple-500/30",
+  FinancialRegulation: "bg-orange-500/20 text-orange-400 border-orange-500/30",
+  HousingPolicy: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
+  TechShock: "bg-pink-500/20 text-pink-400 border-pink-500/30",
 };
 
 const entityIcons: Record<string, React.ReactNode> = {
@@ -76,6 +130,9 @@ export default function DataModelPage() {
   const [data, setData] = useState<DataModelData | null>(null);
   const [activeTab, setActiveTab] = useState("entities");
   const [selectedEntity, setSelectedEntity] = useState<string | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
+  const [selectedTrend, setSelectedTrend] = useState<string | null>(null);
+  const [selectedScenario, setSelectedScenario] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
@@ -87,8 +144,9 @@ export default function DataModelPage() {
 
   const filteredEntities = useMemo(() => {
     if (!data) return [];
-    if (!searchQuery) return data.entities;
-    return data.entities.filter((e) =>
+    const allEntities = [...data.entities, ...(data.expansionEntities || [])];
+    if (!searchQuery) return allEntities;
+    return allEntities.filter((e) =>
       e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       e.properties.some((p) => p.field.toLowerCase().includes(searchQuery.toLowerCase()))
     );
@@ -163,15 +221,18 @@ export default function DataModelPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex gap-1 overflow-x-auto py-2">
             {[
-              { id: "entities", label: "Entities", count: data.entities.length },
+              { id: "entities", label: "Entities", count: data.entities.length + (data.expansionEntities?.length || 0) },
               { id: "occupations", label: "Occupations & Industries", count: data.occupations.length + data.industries.length },
               { id: "parameters", label: "Parameters", count: data.parameters.totalParams },
               { id: "flows", label: "Flows", count: data.flows.length },
+              { id: "regime_events", label: "Regime Events", count: data.regimeEvents.length },
+              { id: "structural_trends", label: "Structural Trends", count: data.structuralTrends.length },
+              { id: "counterfactuals", label: "Counterfactuals", count: data.counterfactualScenarios.length },
               { id: "decisions", label: "Design Decisions", count: data.designQuestions.length },
             ].map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => { setActiveTab(tab.id); setSelectedEntity(null); }}
+                onClick={() => { setActiveTab(tab.id); setSelectedEntity(null); setSelectedEvent(null); setSelectedTrend(null); setSelectedScenario(null); }}
                 className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition ${
                   activeTab === tab.id
                     ? "bg-[var(--nc-yellow)] text-[var(--nc-dark)]"
@@ -463,6 +524,233 @@ export default function DataModelPage() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+
+        {/* REGIME EVENTS TAB */}
+        {activeTab === "regime_events" && (
+          <div className="space-y-4">
+            <p className="text-gray-600 mb-6">
+              Timeline of {data.regimeEvents.length} historical regime events that shape the simulation.
+              Click an event to see transmission mechanisms and counterfactual alternatives.
+            </p>
+            {data.regimeEvents
+              .sort((a, b) => a.startYear - b.startYear)
+              .map((event) => (
+                <div key={event.id} className="card">
+                  <button
+                    onClick={() => setSelectedEvent(selectedEvent === event.id ? null : event.id)}
+                    className="w-full text-left"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <Calendar className="w-5 h-5 text-gray-400" />
+                          <span className="text-sm text-gray-500">
+                            {event.startMonth > 0 ? `${event.startMonth}/` : ''}{event.startYear}
+                            {event.endYear && ` → ${(event.endMonth ?? 0) > 0 ? event.endMonth + '/' : ''}${event.endYear}`}
+                          </span>
+                          <span className={`text-xs px-2 py-1 rounded border ${categoryColors[event.category] || 'bg-gray-500/20 text-gray-400 border-gray-500/30'}`}>
+                            {event.category}
+                          </span>
+                        </div>
+                        <h3 className="font-semibold text-lg mb-1">{event.name}</h3>
+                        <p className="text-sm text-gray-600 line-clamp-2">{event.description}</p>
+                      </div>
+                      {selectedEvent === event.id ? (
+                        <ArrowUp className="w-5 h-5 text-gray-400" />
+                      ) : (
+                        <ArrowDown className="w-5 h-5 text-gray-400" />
+                      )}
+                    </div>
+                  </button>
+                  
+                  {selectedEvent === event.id && (
+                    <div className="mt-4 pt-4 border-t border-gray-200 space-y-4">
+                      <div>
+                        <h4 className="font-semibold mb-2 flex items-center gap-2">
+                          <Info className="w-4 h-4" /> Description
+                        </h4>
+                        <p className="text-sm text-gray-600">{event.description}</p>
+                      </div>
+                      
+                      <div>
+                        <h4 className="font-semibold mb-2 flex items-center gap-2">
+                          <GitBranch className="w-4 h-4" /> Counterfactual
+                        </h4>
+                        <p className="text-sm text-gray-600 bg-purple-50 p-3 rounded-lg border border-purple-100">
+                          {event.counterfactualDescription}
+                        </p>
+                      </div>
+                      
+                      <div>
+                        <h4 className="font-semibold mb-2 flex items-center gap-2">
+                          <Activity className="w-4 h-4" /> Transmissions ({event.transmissions.length})
+                        </h4>
+                        <div className="space-y-2">
+                          {event.transmissions.map((t, i) => (
+                            <div key={i} className="text-sm p-3 bg-gray-50 rounded-lg">
+                              <div className="flex items-center gap-2 mb-1">
+                                <Target className="w-3 h-3 text-[var(--nc-blue)]" />
+                                <span className="font-medium">{t.target}</span>
+                                <span className="text-gray-400">→</span>
+                                <code className="text-xs bg-gray-200 px-1 rounded">{t.field}</code>
+                              </div>
+                              <div className="text-gray-600 ml-5">
+                                <span className="text-[var(--nc-green)] font-medium">{t.effect}</span>
+                                <span className="text-gray-500 ml-2">— {t.detail}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+          </div>
+        )}
+
+        {/* STRUCTURAL TRENDS TAB */}
+        {activeTab === "structural_trends" && (
+          <div className="space-y-4">
+            <p className="text-gray-600 mb-6">
+              {data.structuralTrends.length} parameter trajectory schedules showing how key values evolved 1986→2024.
+              Click a trend to see counterfactual alternatives.
+            </p>
+            {data.structuralTrends.map((trend) => (
+              <div key={trend.id} className="card">
+                <button
+                  onClick={() => setSelectedTrend(selectedTrend === trend.id ? null : trend.id)}
+                  className="w-full text-left"
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-lg mb-1">{trend.name}</h3>
+                      <code className="text-xs text-[var(--nc-blue)] bg-blue-50 px-2 py-1 rounded">
+                        {trend.parameter}
+                      </code>
+                    </div>
+                    {selectedTrend === trend.id ? (
+                      <ArrowUp className="w-5 h-5 text-gray-400" />
+                    ) : (
+                      <ArrowDown className="w-5 h-5 text-gray-400" />
+                    )}
+                  </div>
+                  
+                  {/* Sparkline visualization */}
+                  <div className="h-16 w-full flex items-end gap-1 mb-3">
+                    {(() => {
+                      const values = trend.keyframes.map(k => k.value);
+                      const maxVal = Math.max(...values);
+                      const minVal = Math.min(...values);
+                      const range = maxVal - minVal || 1;
+                      return trend.keyframes.map((kf, i) => {
+                        const height = ((kf.value - minVal) / range) * 100 || 10;
+                        return (
+                          <div key={i} className="flex-1 flex flex-col items-center">
+                            <div 
+                              className="w-full bg-[var(--nc-blue)] rounded-t transition-all hover:bg-[var(--nc-violet)]"
+                              style={{ height: `${Math.max(height, 5)}%` }}
+                              title={`${kf.year}: ${kf.value}`}
+                            />
+                            <span className="text-[10px] text-gray-400 mt-1">{kf.year}</span>
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                </button>
+                
+                {selectedTrend === trend.id && (
+                  <div className="mt-4 pt-4 border-t border-gray-200">
+                    <h4 className="font-semibold mb-2 flex items-center gap-2">
+                      <GitBranch className="w-4 h-4" /> Counterfactual
+                    </h4>
+                    <p className="text-sm text-gray-600 bg-purple-50 p-3 rounded-lg border border-purple-100">
+                      {trend.counterfactualDescription}
+                    </p>
+                    
+                    <div className="mt-4">
+                      <h4 className="font-semibold mb-2 text-sm">Trajectory Values</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {trend.keyframes.map((kf, i) => (
+                          <span key={i} className="text-xs px-2 py-1 bg-gray-100 rounded">
+                            {kf.year}: <span className="font-mono font-medium">{typeof kf.value === 'number' && kf.value < 1 ? kf.value.toFixed(2) : kf.value.toLocaleString()}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* COUNTERFACTUAL SCENARIOS TAB */}
+        {activeTab === "counterfactuals" && (
+          <div className="space-y-4">
+            <p className="text-gray-600 mb-6">
+              {data.counterfactualScenarios.length} "what if?" scenarios that branch from key historical moments.
+              Each scenario toggles specific events to explore alternative trajectories.
+            </p>
+            {data.counterfactualScenarios.map((scenario) => (
+              <div key={scenario.id} className="card">
+                <button
+                  onClick={() => setSelectedScenario(selectedScenario === scenario.id ? null : scenario.id)}
+                  className="w-full text-left"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Sparkles className="w-5 h-5 text-purple-500" />
+                        <span className="text-sm text-gray-500">
+                          Branches {scenario.branchMonth > 0 ? `${scenario.branchMonth}/` : ''}{scenario.branchYear}
+                        </span>
+                      </div>
+                      <h3 className="font-semibold text-lg mb-2">{scenario.title}</h3>
+                      <p className="text-sm text-gray-600 line-clamp-2">{scenario.description}</p>
+                    </div>
+                    {selectedScenario === scenario.id ? (
+                      <ArrowUp className="w-5 h-5 text-gray-400" />
+                    ) : (
+                      <ArrowDown className="w-5 h-5 text-gray-400" />
+                    )}
+                  </div>
+                </button>
+                
+                {selectedScenario === scenario.id && (
+                  <div className="mt-4 pt-4 border-t border-gray-200 space-y-4">
+                    <div>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <GitBranch className="w-4 h-4" /> Modified Events
+                      </h4>
+                      <div className="flex flex-wrap gap-2">
+                        {scenario.modifiedEvents.map((ev, i) => {
+                          const event = data.regimeEvents.find(e => e.id === ev) || data.structuralTrends.find(t => t.id === ev);
+                          return (
+                            <span key={i} className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded border border-orange-200">
+                              {event?.name || ev}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <Target className="w-4 h-4" /> Expected Impact
+                      </h4>
+                      <p className="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg border border-blue-100">
+                        {scenario.expectedImpact}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         )}
 
