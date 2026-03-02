@@ -1,0 +1,272 @@
+registry_type: parameters
+id: registry.parameters.labor_force_params
+version: 0.1.0
+runtime_group: labor_force
+slice: labor
+status: mixed
+last_updated: "2026-03-02"
+source_refs:
+  - config/param_metadata/labor_force_params.yaml
+  - .archive/julia-v1/registry/data/parameters.yaml
+parameters:
+  - id: param.labor_force.init_caregiver_rate
+    name: Initial Caregiver Rate
+    type: float64
+    default: 0.07
+    units: fraction
+    class: initial_condition
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#init_caregiver_rate
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.init_discouraged_rate
+    name: Initial Discouraged Rate
+    type: float64
+    default: 0.0025
+    units: fraction
+    class: initial_condition
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#init_discouraged_rate
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.employed_to_caregiver
+    name: Employed To Caregiver Transition
+    type: float64
+    default: 0.005
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#employed_to_caregiver
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.caregiver_to_unemployed
+    name: Caregiver To Unemployed Transition
+    type: float64
+    default: 0.025
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#caregiver_to_unemployed
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.unemployed_to_discouraged_base
+    name: Unemployed To Discouraged Base
+    type: float64
+    default: 0.025
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: assumption
+    assumption_note: unaudited structural calibration (metadata verdict yellow).
+    source_ref: config/param_metadata/labor_force_params.yaml#unemployed_to_discouraged_base
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.unemployed_to_discouraged_6mo
+    name: Unemployed To Discouraged At 6 Months
+    type: float64
+    default: 0.04
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#unemployed_to_discouraged_6mo
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.unemployed_to_discouraged_12mo
+    name: Unemployed To Discouraged At 12 Months
+    type: float64
+    default: 0.08
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#unemployed_to_discouraged_12mo
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.discouraged_to_unemployed_base
+    name: Discouraged To Unemployed Base
+    type: float64
+    default: 0.015
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: assumption
+    assumption_note: unaudited structural calibration (metadata verdict yellow).
+    source_ref: config/param_metadata/labor_force_params.yaml#discouraged_to_unemployed_base
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.discouraged_to_unemployed_boom
+    name: Discouraged To Unemployed Boom Uplift
+    type: float64
+    default: 0.05
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#discouraged_to_unemployed_boom
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.discouraged_to_unemployed_random
+    name: Discouraged To Unemployed Random Component
+    type: float64
+    default: 0.005
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#discouraged_to_unemployed_random
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.feasible_lfpr_floor
+    name: Feasible LFPR Floor
+    type: float64
+    default: 0.45
+    units: fraction
+    class: simulation_knob
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#feasible_lfpr_floor
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.feasible_lfpr_floor_emergency
+    name: Feasible LFPR Floor Emergency
+    type: float64
+    default: 0.40
+    units: fraction
+    class: simulation_knob
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#feasible_lfpr_floor_emergency
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.feasible_lfpr_ceiling
+    name: Feasible LFPR Ceiling
+    type: float64
+    default: 0.80
+    units: fraction
+    class: simulation_knob
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#feasible_lfpr_ceiling
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.feasible_u3_ceiling
+    name: Feasible U3 Ceiling
+    type: float64
+    default: 0.30
+    units: fraction
+    class: simulation_knob
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#feasible_u3_ceiling
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.feasibility_feedback_gain
+    name: Labor Feasibility Feedback Gain
+    type: float64
+    default: 8.0
+    units: dimensionless
+    class: simulation_knob
+    status: assumption
+    assumption_note: unaudited control-loop gain (metadata verdict yellow).
+    source_ref: config/param_metadata/labor_force_params.yaml#feasibility_feedback_gain
+    consumed_by_rules:
+      - rule.labor.participation_transitions
+    linked_flows:
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.participation_transition_assumptions
+
+  - id: param.labor_force.max_layoff_rate
+    name: Maximum Layoff Rate
+    type: float64
+    default: 0.015
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/labor_force_params.yaml#max_layoff_rate
+    consumed_by_rules:
+      - rule.labor.layoff_throttling
+    linked_flows:
+      - flow.household_state_transition.labor_status
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.layoff_rates_jolts
+
+  - id: param.labor_force.contractor_layoff_dampening
+    name: Contractor Layoff Dampening
+    type: float64
+    default: 0.70
+    units: dimensionless
+    class: fixed_exogenous
+    status: assumption
+    assumption_note: unaudited contractor-specific dampening factor (metadata verdict yellow).
+    source_ref: config/param_metadata/labor_force_params.yaml#contractor_layoff_dampening
+    consumed_by_rules:
+      - rule.labor.layoff_throttling
+    linked_flows:
+      - flow.household_state_transition.labor_status
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.layoff_rates_jolts

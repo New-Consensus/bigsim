@@ -1,0 +1,141 @@
+registry_type: parameters
+id: registry.parameters.wage_params
+version: 0.1.0
+runtime_group: wage
+slice: labor
+status: audited
+last_updated: "2026-03-02"
+source_refs:
+  - config/param_metadata/wage_params.yaml
+  - .archive/julia-v1/registry/data/parameters.yaml
+parameters:
+  - id: param.wage.base_wage
+    name: Base Wage
+    type: float64
+    default: 1961.0
+    units: usd_per_month
+    class: initial_condition
+    status: audited
+    source_ref: config/param_metadata/wage_params.yaml#base_wage
+    consumed_by_rules:
+      - rule.labor.wage_pressure_from_slack
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.wage_growth_anchors
+
+  - id: param.wage.min_wage
+    name: Minimum Wage
+    type: float64
+    default: 559.45
+    units: usd_per_month
+    class: time_varying_exogenous
+    status: audited
+    source_ref: config/param_metadata/wage_params.yaml#min_wage
+    consumed_by_rules:
+      - rule.labor.reservation_wage_decay
+      - rule.labor.wage_pressure_from_slack
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.downward_wage_rigidity
+
+  - id: param.wage.wage_adjustment_speed
+    name: Wage Adjustment Speed
+    type: float64
+    default: 0.02
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/wage_params.yaml#wage_adjustment_speed
+    consumed_by_rules:
+      - rule.labor.wage_pressure_from_slack
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.wage_growth_anchors
+
+  - id: param.wage.max_wage_increase
+    name: Maximum Wage Increase
+    type: float64
+    default: 0.007
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/wage_params.yaml#max_wage_increase
+    consumed_by_rules:
+      - rule.labor.wage_pressure_from_slack
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.wage_growth_anchors
+
+  - id: param.wage.max_wage_decrease
+    name: Maximum Wage Decrease
+    type: float64
+    default: 0.001
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/wage_params.yaml#max_wage_decrease
+    consumed_by_rules:
+      - rule.labor.wage_pressure_from_slack
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.downward_wage_rigidity
+
+  - id: param.wage.downward_stickiness
+    name: Downward Wage Stickiness
+    type: float64
+    default: 0.70
+    units: dimensionless
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/wage_params.yaml#downward_stickiness
+    consumed_by_rules:
+      - rule.labor.wage_pressure_from_slack
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.downward_wage_rigidity
+
+  - id: param.wage.reservation_premium
+    name: Reservation Wage Premium
+    type: float64
+    default: 1.05
+    units: dimensionless
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/wage_params.yaml#reservation_premium
+    consumed_by_rules:
+      - rule.labor.reservation_wage_decay
+    linked_flows:
+      - flow.household_state_transition.labor_status
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.downward_wage_rigidity
+
+  - id: param.wage.reservation_decay_rate
+    name: Reservation Wage Decay Rate
+    type: float64
+    default: 0.005
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/wage_params.yaml#reservation_decay_rate
+    consumed_by_rules:
+      - rule.labor.reservation_wage_decay
+    linked_flows:
+      - flow.household_state_transition.labor_status
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.downward_wage_rigidity

@@ -1,0 +1,70 @@
+registry_type: events
+id: registry.events.labor_shocks
+version: 0.1.0
+slice: labor
+status: assumption
+last_updated: "2026-03-02"
+source_refs:
+  - config/param_metadata/job_search_params.yaml
+  - config/param_metadata/labor_force_params.yaml
+  - config/param_metadata/wage_params.yaml
+  - .archive/julia-v1/registry/data/evidence.yaml
+events:
+  - id: event.labor.1986_2026.union_decline_trend
+    name: Long-Run Union Coverage Decline
+    category: structural_labor_shift
+    enacted_date: "1986-01-01"
+    effective_date: "1986-01-01"
+    status: assumption
+    description: Stylized baseline trend representing weaker bargaining power and higher switch frictions.
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+      - ev.labor.2024.wage_growth_anchors
+    effects:
+      - id: effect.event.labor.1986_2026.union_decline.quit_threshold
+        parameter_id: param.job_search.quit_threshold
+        field: default
+        before: 0.06
+        after: 0.08
+        status: assumption
+        note: unaudited structural trend assumption for first labor slice.
+      - id: effect.event.labor.1986_2026.union_decline.wage_adjustment_speed
+        parameter_id: param.wage.wage_adjustment_speed
+        field: default
+        before: 0.025
+        after: 0.02
+        status: assumption
+        note: unaudited bargaining-power proxy; calibration placeholder.
+
+  - id: event.labor.2020.covid_labor_shock
+    name: COVID-19 Labor Market Shock
+    category: macro_labor_shock
+    enacted_date: "2020-03-13"
+    effective_date: "2020-04-01"
+    status: assumption
+    description: Temporary labor-market dislocation envelope for layoffs, search frictions, and wage posting.
+    evidence_ids:
+      - ev.labor.2024.layoff_rates_jolts
+      - ev.labor.2024.job_search_turnover_bounds
+    effects:
+      - id: effect.event.labor.2020.covid_layoff_spike
+        parameter_id: param.labor_force.max_layoff_rate
+        field: schedule.2020-04
+        before: 0.015
+        after: 0.085
+        status: assumption
+        note: unaudited temporary shock envelope anchored to pandemic-era layoff spike.
+      - id: effect.event.labor.2020.covid_search_frictions
+        parameter_id: param.job_search.unemployed_search_prob
+        field: schedule.2020-04
+        before: 0.92
+        after: 0.65
+        status: assumption
+        note: unaudited temporary search-friction assumption for lockdown onset.
+      - id: effect.event.labor.2020.covid_wage_posting_freeze
+        parameter_id: param.job_search.wage_posting_adjustment
+        field: schedule.2020-04
+        before: 0.005
+        after: 0.002
+        status: assumption
+        note: unaudited temporary wage-posting dampener assumption.

@@ -1,0 +1,119 @@
+registry_type: entities
+id: registry.entities.labor_market
+version: 0.1.0
+slice: labor
+status: assumption
+last_updated: "2026-03-02"
+source_refs:
+  - .archive/julia-v1/registry/data/entities.yaml
+  - .archive/julia-v1/econsim/types/household.jl
+  - .archive/julia-v1/econsim/types/firm.jl
+entities:
+  - id: entity.individual.worker
+    name: Worker Household Agent
+    class: individual
+    description: Minimal labor-market state for household employment, search, and wage transitions.
+    status: assumption
+    fields:
+      - id: field.individual.employment_status
+        type: string
+        units: enum
+        role: state
+      - id: field.individual.reservation_wage
+        type: float64
+        units: usd_per_month
+        role: decision_threshold
+      - id: field.individual.current_wage
+        type: float64
+        units: usd_per_month
+        role: income
+      - id: field.individual.months_unemployed
+        type: int
+        units: months
+        role: duration
+      - id: field.individual.actively_searching
+        type: bool
+        units: dimensionless
+        role: behavior
+      - id: field.individual.is_discouraged
+        type: bool
+        units: dimensionless
+        role: behavior
+    linked_rules:
+      - rule.labor.job_search_matching
+      - rule.labor.layoff_throttling
+      - rule.labor.participation_transitions
+      - rule.labor.reservation_wage_decay
+      - rule.labor.wage_pressure_from_slack
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+      - flow.household_state_transition.labor_status
+
+  - id: entity.firm.private_employer
+    name: Private Employer
+    class: firm
+    description: Private-sector employer state for hiring, separations, and wage posting.
+    status: assumption
+    fields:
+      - id: field.firm_private.posted_wage
+        type: float64
+        units: usd_per_month
+        role: offer
+      - id: field.firm_private.target_headcount
+        type: int
+        units: workers
+        role: target
+      - id: field.firm_private.current_headcount
+        type: int
+        units: workers
+        role: state
+      - id: field.firm_private.open_positions
+        type: int
+        units: workers
+        role: demand
+      - id: field.firm_private.turnover_ema
+        type: float64
+        units: fraction
+        role: derived
+    linked_rules:
+      - rule.labor.job_search_matching
+      - rule.labor.job_search_wage_posting
+      - rule.labor.layoff_throttling
+      - rule.labor.wage_pressure_from_slack
+    linked_flows:
+      - flow.private_firm_to_household.wage
+
+  - id: entity.firm.contractor_employer
+    name: Contractor Employer
+    class: firm
+    description: Contractor-employer state for wage posting and damped layoff behavior.
+    status: assumption
+    fields:
+      - id: field.firm_contractor.posted_wage
+        type: float64
+        units: usd_per_month
+        role: offer
+      - id: field.firm_contractor.target_headcount
+        type: int
+        units: workers
+        role: target
+      - id: field.firm_contractor.current_headcount
+        type: int
+        units: workers
+        role: state
+      - id: field.firm_contractor.open_positions
+        type: int
+        units: workers
+        role: demand
+      - id: field.firm_contractor.turnover_ema
+        type: float64
+        units: fraction
+        role: derived
+    linked_rules:
+      - rule.labor.job_search_matching
+      - rule.labor.job_search_wage_posting
+      - rule.labor.layoff_throttling
+      - rule.labor.wage_pressure_from_slack
+    linked_flows:
+      - flow.contractor_firm_to_household.wage

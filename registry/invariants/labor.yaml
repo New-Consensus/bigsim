@@ -1,0 +1,52 @@
+registry_type: invariants
+id: registry.invariants.labor
+version: 0.1.0
+slice: labor
+status: mixed
+last_updated: "2026-03-02"
+invariants:
+  - id: inv.labor.metrics.participation_identity
+    scope: step
+    severity: P1
+    status: assumption
+    expression_description: employed + unemployed + discouraged + caregiver shares must sum to total worker population.
+    linked_entity_ids:
+      - entity.individual.worker
+    linked_rule_ids:
+      - rule.labor.participation_transitions
+      - rule.labor.layoff_throttling
+    linked_flow_ids:
+      - flow.household_state_transition.labor_status
+
+  - id: inv.labor.metrics.unemployment_consistency
+    scope: step
+    severity: P1
+    status: assumption
+    expression_description: U3 unemployment must stay within feasible bounds and not exceed broad unemployment proxies.
+    linked_entity_ids:
+      - entity.individual.worker
+    linked_rule_ids:
+      - rule.labor.job_search_matching
+      - rule.labor.layoff_throttling
+      - rule.labor.participation_transitions
+    linked_flow_ids:
+      - flow.household_state_transition.labor_status
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+
+  - id: inv.labor.wage.avg_wage_floor
+    scope: step
+    severity: P1
+    status: assumption
+    expression_description: Average wage among employed workers must remain above configured minimum wage floor.
+    linked_entity_ids:
+      - entity.individual.worker
+      - entity.firm.private_employer
+      - entity.firm.contractor_employer
+    linked_rule_ids:
+      - rule.labor.job_search_wage_posting
+      - rule.labor.reservation_wage_decay
+      - rule.labor.wage_pressure_from_slack
+    linked_flow_ids:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage

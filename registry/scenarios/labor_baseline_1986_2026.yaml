@@ -1,0 +1,31 @@
+registry_type: scenarios
+id: registry.scenarios.labor_baseline_1986_2026
+version: 0.1.0
+slice: labor
+status: assumption
+last_updated: "2026-03-02"
+scenarios:
+  - id: scenario.baseline.labor_1986_2026
+    name: Baseline 1986-2026 Labor Slice
+    status: assumption
+    description: Baseline labor-market path with structural union decline trend and a COVID-era disruption event.
+    timeline:
+      start_date: "1986-01-01"
+      end_date: "2026-12-01"
+      cadence: monthly
+    phases_ref: registry/phases.yaml
+    included_events:
+      - event.labor.1986_2026.union_decline_trend
+      - event.labor.2020.covid_labor_shock
+    enabled_rules:
+      - rule.backbone.wage_labor_phase
+      - rule.labor.job_search_matching
+      - rule.labor.job_search_wage_posting
+      - rule.labor.layoff_throttling
+      - rule.labor.participation_transitions
+      - rule.labor.reservation_wage_decay
+      - rule.labor.wage_pressure_from_slack
+    tracked_invariants:
+      - inv.labor.metrics.participation_identity
+      - inv.labor.metrics.unemployment_consistency
+      - inv.labor.wage.avg_wage_floor

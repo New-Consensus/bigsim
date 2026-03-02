@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Database, FileSearch, Link2, ScrollText } from "lucide-react";
 
-const TRACE_PARAM_ID = "param.transfer.eitc_max_benefit_rate";
+const TRACE_TYPE_ALL = "all";
+const TRACE_PARAM_IDS = [
+  "param.transfer.eitc_max_benefit_rate",
+  "param.job_search.unemployed_search_prob",
+];
 
 interface RegistryRecord {
   id: string;
@@ -44,19 +48,25 @@ function prettyKey(key: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+function traceTypeFromParamId(paramId: string): string {
+  const parts = paramId.split(".");
+  return parts[1] || "other";
+}
+
 export default function RegistryPage() {
   const [data, setData] = useState<UnifiedRegistryIndex | null>(null);
-  const [selectedParam, setSelectedParam] = useState<string>(TRACE_PARAM_ID);
+  const [selectedParam, setSelectedParam] = useState<string>(TRACE_PARAM_IDS[0]);
+  const [selectedType, setSelectedType] = useState<string>(TRACE_TYPE_ALL);
 
   useEffect(() => {
     fetch("/data/unified-registry-index.json")
       .then((r) => r.json())
       .then((payload: UnifiedRegistryIndex) => {
         setData(payload);
-        const defaultId = payload.default_trace_parameter_id || TRACE_PARAM_ID;
-        if (payload.traces && payload.traces[defaultId]) {
-          setSelectedParam(defaultId);
-        }
+        const traceMap = payload.traces || {};
+        const defaultId = payload.default_trace_parameter_id || TRACE_PARAM_IDS[0];
+        const fallbackId = TRACE_PARAM_IDS.find((id) => Boolean(traceMap[id]));
+        setSelectedParam(traceMap[defaultId] ? defaultId : fallbackId || defaultId);
       })
       .catch((err) => {
         console.error("Failed to load unified registry index", err);
@@ -64,10 +74,30 @@ export default function RegistryPage() {
   }, []);
 
   const traceIds = useMemo(() => {
-    if (!data) return [TRACE_PARAM_ID];
+    if (!data) return TRACE_PARAM_IDS;
     const ids = Object.keys(data.traces || {});
-    return ids.length > 0 ? ids.sort() : [TRACE_PARAM_ID];
+    return ids.length > 0 ? [...new Set([...TRACE_PARAM_IDS, ...ids])].sort() : TRACE_PARAM_IDS;
   }, [data]);
+
+  const traceTypes = useMemo(() => {
+    const types = new Set<string>([TRACE_TYPE_ALL]);
+    for (const paramId of traceIds) {
+      types.add(traceTypeFromParamId(paramId));
+    }
+    return [...types];
+  }, [traceIds]);
+
+  const visibleTraceIds = useMemo(() => {
+    if (selectedType === TRACE_TYPE_ALL) return traceIds;
+    return traceIds.filter((paramId) => traceTypeFromParamId(paramId) === selectedType);
+  }, [traceIds, selectedType]);
+
+  useEffect(() => {
+    if (visibleTraceIds.length === 0) return;
+    if (!visibleTraceIds.includes(selectedParam)) {
+      setSelectedParam(visibleTraceIds[0]);
+    }
+  }, [visibleTraceIds, selectedParam]);
 
   const trace = data?.traces?.[selectedParam] || null;
 
@@ -98,7 +128,7 @@ export default function RegistryPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="heading-display text-4xl sm:text-5xl text-white mb-4">Unified Registry</h1>
           <p className="text-gray-400 text-lg max-w-3xl">
-            First vertical slice for taxation in the unified 9-registry architecture.
+            Vertical slices for taxation and labor in the unified 9-registry architecture.
             <span className="block text-sm mt-2">Index generated at {new Date(data.generated_at).toLocaleString()}</span>
           </p>
         </div>
@@ -129,7 +159,22 @@ export default function RegistryPage() {
             Click a parameter ID to trace to linked rule, flow, evidence, and policy events.
           </p>
           <div className="flex flex-wrap gap-2">
-            {traceIds.map((paramId) => (
+            {traceTypes.map((traceType) => (
+              <button
+                key={traceType}
+                onClick={() => setSelectedType(traceType)}
+                className={`px-3 py-1 rounded-full text-xs border transition ${
+                  selectedType === traceType
+                    ? "bg-[var(--nc-dark)] text-white border-[var(--nc-dark)]"
+                    : "bg-white text-[var(--nc-dark)] border-gray-300 hover:border-[var(--nc-dark)]"
+                }`}
+              >
+                {traceType === TRACE_TYPE_ALL ? "all" : traceType}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {visibleTraceIds.map((paramId) => (
               <button
                 key={paramId}
                 onClick={() => setSelectedParam(paramId)}
@@ -142,6 +187,9 @@ export default function RegistryPage() {
                 {paramId}
               </button>
             ))}
+            {visibleTraceIds.length === 0 && (
+              <div className="text-sm text-[var(--nc-dark-60)]">No parameters for selected filter.</div>
+            )}
           </div>
 
           {!trace ? (

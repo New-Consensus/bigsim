@@ -21,7 +21,11 @@ const yaml = loadYaml();
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const REGISTRY_ROOT = path.join(REPO_ROOT, "registry");
 const OUTPUT_PATH = path.join(REPO_ROOT, "dashboard/public/data/unified-registry-index.json");
-const TRACE_PARAM_ID = "param.transfer.eitc_max_benefit_rate";
+const DEFAULT_TRACE_PARAM_ID = "param.transfer.eitc_max_benefit_rate";
+const TRACE_SEED_PARAM_IDS = [
+  DEFAULT_TRACE_PARAM_ID,
+  "param.job_search.unemployed_search_prob",
+];
 
 function toPosix(p) {
   return p.split(path.sep).join("/");
@@ -308,14 +312,20 @@ function buildTrace(parameterId) {
   };
 }
 
-const traces = {
-  [TRACE_PARAM_ID]: buildTrace(TRACE_PARAM_ID),
-};
+const traceParamIds = uniq([
+  ...TRACE_SEED_PARAM_IDS,
+  ...parameters.map((parameter) => parameter.id),
+]);
+
+const traces = {};
+for (const parameterId of traceParamIds) {
+  traces[parameterId] = buildTrace(parameterId);
+}
 
 const output = {
   generated_at: new Date().toISOString(),
   source_root: "registry",
-  default_trace_parameter_id: TRACE_PARAM_ID,
+  default_trace_parameter_id: DEFAULT_TRACE_PARAM_ID,
   counts: {
     artifact_files: artifacts.length,
     entities: entities.length,

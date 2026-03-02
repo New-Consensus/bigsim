@@ -1,7 +1,7 @@
 registry_type: phases
 id: registry.phases.monthly_pipeline
 version: 0.1.0
-slice: taxation
+slice: mixed
 status: mixed
 last_updated: "2026-03-02"
 phases:
@@ -25,9 +25,15 @@ phases:
     order: 3
     cadence: monthly
     legacy_step: Step 6-7b Wage/Labor
-    status: audited
+    status: mixed
     rules:
       - rule.backbone.wage_labor_phase
+      - rule.labor.job_search_matching
+      - rule.labor.job_search_wage_posting
+      - rule.labor.layoff_throttling
+      - rule.labor.participation_transitions
+      - rule.labor.reservation_wage_decay
+      - rule.labor.wage_pressure_from_slack
 
   - id: phase.04.taxation
     order: 4

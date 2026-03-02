@@ -1,0 +1,176 @@
+registry_type: parameters
+id: registry.parameters.job_search_params
+version: 0.1.0
+runtime_group: job_search
+slice: labor
+status: mixed
+last_updated: "2026-03-02"
+source_refs:
+  - config/param_metadata/job_search_params.yaml
+  - .archive/julia-v1/registry/data/parameters.yaml
+parameters:
+  - id: param.job_search.employed_search_prob
+    name: Employed Search Probability
+    type: float64
+    default: 0.05
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/job_search_params.yaml#employed_search_prob
+    consumed_by_rules:
+      - rule.labor.job_search_matching
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+
+  - id: param.job_search.unemployed_search_prob
+    name: Unemployed Search Probability
+    type: float64
+    default: 0.92
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/job_search_params.yaml#unemployed_search_prob
+    consumed_by_rules:
+      - rule.labor.job_search_matching
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+      - flow.household_state_transition.labor_status
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+
+  - id: param.job_search.search_sample_size
+    name: Search Sample Size
+    type: int
+    default: 3
+    units: count
+    class: simulation_knob
+    status: assumption
+    assumption_note: unaudited structural matching knob (metadata verdict yellow).
+    source_ref: config/param_metadata/job_search_params.yaml#search_sample_size
+    consumed_by_rules:
+      - rule.labor.job_search_matching
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+
+  - id: param.job_search.quit_threshold
+    name: Quit Threshold
+    type: float64
+    default: 0.08
+    units: dimensionless
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/job_search_params.yaml#quit_threshold
+    consumed_by_rules:
+      - rule.labor.job_search_matching
+      - rule.labor.job_search_wage_posting
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+
+  - id: param.job_search.min_tenure_to_quit
+    name: Minimum Tenure To Quit
+    type: int
+    default: 1
+    units: months
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/job_search_params.yaml#min_tenure_to_quit
+    consumed_by_rules:
+      - rule.labor.job_search_wage_posting
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+
+  - id: param.job_search.wage_posting_adjustment
+    name: Wage Posting Adjustment
+    type: float64
+    default: 0.005
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/job_search_params.yaml#wage_posting_adjustment
+    consumed_by_rules:
+      - rule.labor.job_search_wage_posting
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+
+  - id: param.job_search.target_turnover
+    name: Target Turnover
+    type: float64
+    default: 0.02
+    units: fraction_per_month
+    class: fixed_exogenous
+    status: audited
+    source_ref: config/param_metadata/job_search_params.yaml#target_turnover
+    consumed_by_rules:
+      - rule.labor.job_search_wage_posting
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+
+  - id: param.job_search.turnover_ema_alpha
+    name: Turnover EMA Alpha
+    type: float64
+    default: 0.15
+    units: dimensionless
+    class: simulation_knob
+    status: assumption
+    assumption_note: unaudited smoothing knob (metadata verdict yellow).
+    source_ref: config/param_metadata/job_search_params.yaml#turnover_ema_alpha
+    consumed_by_rules:
+      - rule.labor.job_search_wage_posting
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+
+  - id: param.job_search.raise_existing_wages
+    name: Raise Existing Wages
+    type: bool
+    default: false
+    units: boolean
+    class: fixed_exogenous
+    status: assumption
+    assumption_note: unaudited behavioral toggle (metadata verdict yellow).
+    source_ref: config/param_metadata/job_search_params.yaml#raise_existing_wages
+    consumed_by_rules:
+      - rule.labor.job_search_wage_posting
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds
+
+  - id: param.job_search.existing_wage_catch_up
+    name: Existing Wage Catch-Up
+    type: float64
+    default: 0.03
+    units: fraction_per_month
+    class: simulation_knob
+    status: assumption
+    assumption_note: unaudited calibration knob (metadata verdict yellow).
+    source_ref: config/param_metadata/job_search_params.yaml#existing_wage_catch_up
+    consumed_by_rules:
+      - rule.labor.job_search_wage_posting
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.job_search_turnover_bounds

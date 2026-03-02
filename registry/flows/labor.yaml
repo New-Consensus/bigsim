@@ -1,0 +1,101 @@
+registry_type: flows
+id: registry.flows.labor
+version: 0.1.0
+slice: labor
+status: mixed
+last_updated: "2026-03-02"
+source_refs:
+  - .archive/julia-v1/registry/data/flows.yaml
+flows:
+  - id: flow.private_firm_to_household.wage
+    source_entity_id: entity.firm.private_employer
+    sink_entity_id: entity.individual.worker
+    instrument: wage
+    phase_id: phase.03.wage_labor
+    status: audited
+    formula_summary: employed_private_workers * realized_private_wage_offer
+    linked_param_ids:
+      - param.job_search.employed_search_prob
+      - param.job_search.unemployed_search_prob
+      - param.job_search.search_sample_size
+      - param.job_search.quit_threshold
+      - param.job_search.wage_posting_adjustment
+      - param.job_search.target_turnover
+      - param.job_search.turnover_ema_alpha
+      - param.job_search.raise_existing_wages
+      - param.job_search.existing_wage_catch_up
+      - param.wage.base_wage
+      - param.wage.min_wage
+      - param.wage.wage_adjustment_speed
+      - param.wage.max_wage_increase
+      - param.wage.max_wage_decrease
+      - param.wage.downward_stickiness
+      - param.labor_force.max_layoff_rate
+    linked_rule_ids:
+      - rule.labor.job_search_matching
+      - rule.labor.job_search_wage_posting
+      - rule.labor.layoff_throttling
+      - rule.labor.wage_pressure_from_slack
+
+  - id: flow.contractor_firm_to_household.wage
+    source_entity_id: entity.firm.contractor_employer
+    sink_entity_id: entity.individual.worker
+    instrument: wage
+    phase_id: phase.03.wage_labor
+    status: audited
+    formula_summary: employed_contractor_workers * realized_contractor_wage_offer
+    linked_param_ids:
+      - param.job_search.employed_search_prob
+      - param.job_search.unemployed_search_prob
+      - param.job_search.search_sample_size
+      - param.job_search.quit_threshold
+      - param.job_search.wage_posting_adjustment
+      - param.job_search.target_turnover
+      - param.job_search.turnover_ema_alpha
+      - param.job_search.raise_existing_wages
+      - param.job_search.existing_wage_catch_up
+      - param.wage.base_wage
+      - param.wage.min_wage
+      - param.wage.wage_adjustment_speed
+      - param.wage.max_wage_increase
+      - param.wage.max_wage_decrease
+      - param.wage.downward_stickiness
+      - param.labor_force.max_layoff_rate
+      - param.labor_force.contractor_layoff_dampening
+    linked_rule_ids:
+      - rule.labor.job_search_matching
+      - rule.labor.job_search_wage_posting
+      - rule.labor.layoff_throttling
+      - rule.labor.wage_pressure_from_slack
+
+  - id: flow.household_state_transition.labor_status
+    source_entity_id: entity.individual.worker
+    sink_entity_id: entity.individual.worker
+    instrument: labor_state_transition
+    phase_id: phase.03.wage_labor
+    status: mixed
+    formula_summary: transition_matrix(employed, unemployed, discouraged, caregiver) bounded by feasibility controls
+    linked_param_ids:
+      - param.labor_force.init_caregiver_rate
+      - param.labor_force.init_discouraged_rate
+      - param.labor_force.employed_to_caregiver
+      - param.labor_force.caregiver_to_unemployed
+      - param.labor_force.unemployed_to_discouraged_base
+      - param.labor_force.unemployed_to_discouraged_6mo
+      - param.labor_force.unemployed_to_discouraged_12mo
+      - param.labor_force.discouraged_to_unemployed_base
+      - param.labor_force.discouraged_to_unemployed_boom
+      - param.labor_force.discouraged_to_unemployed_random
+      - param.labor_force.feasible_lfpr_floor
+      - param.labor_force.feasible_lfpr_floor_emergency
+      - param.labor_force.feasible_lfpr_ceiling
+      - param.labor_force.feasible_u3_ceiling
+      - param.labor_force.feasibility_feedback_gain
+      - param.job_search.unemployed_search_prob
+      - param.wage.reservation_premium
+      - param.wage.reservation_decay_rate
+      - param.wage.min_wage
+    linked_rule_ids:
+      - rule.labor.participation_transitions
+      - rule.labor.layoff_throttling
+      - rule.labor.reservation_wage_decay
