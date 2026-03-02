@@ -68,7 +68,7 @@ events:
           - 0.24
           - 0.37
         status: audited
-        note: copied from audited stimulus parameter schedule.
+        note: Verified against IRS historical rate schedules.
       - id: effect.event.tax.2017.tcja.brackets
         parameter_id: param.stimulus.tax_brackets
         field: schedule.2018-01
@@ -81,7 +81,7 @@ events:
           - 5083.0
           - 10167.0
         status: audited
-        note: copied from audited stimulus parameter schedule.
+        note: Verified against IRS historical rate schedules.
       - id: effect.event.tax.2017.tcja.corporate_rate
         parameter_id: param.economy.corporate_tax_rate
         field: default

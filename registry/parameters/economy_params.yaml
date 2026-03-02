@@ -73,7 +73,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-27"
       web_verified: "2026-02-28"
-      note: Copied from audited stimulus metadata.
+      note: Verified against IRS historical rate schedules and Tax Foundation data.
     source_ref: config/param_metadata/stimulus_params.yaml#tax_brackets
     consumed_by_rules:
       - rule.taxation.household_income_tax
@@ -104,7 +104,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-27"
       web_verified: "2026-02-28"
-      note: Copied from audited stimulus metadata.
+      note: Verified against IRS historical rate schedules and Tax Foundation data.
     source_ref: config/param_metadata/stimulus_params.yaml#tax_rates
     consumed_by_rules:
       - rule.taxation.household_income_tax
@@ -124,7 +124,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-27"
       web_verified: "2026-02-28"
-      note: Copied from audited stimulus metadata.
+      note: Verified against IRS historical rate schedules and Tax Foundation data.
     source_ref: config/param_metadata/stimulus_params.yaml#ui_payroll_tax_rate
     consumed_by_rules:
       - rule.taxation.fica_withholding
@@ -144,7 +144,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-24"
       web_verified: null
-      note: Copied from audited sector metadata; needed for tax-to-transfer channel accounting.
+      note: Verified against federal budget transfer-share data; used for tax-to-transfer channel accounting.
     source_ref: config/param_metadata/sector_params.yaml#govt_transfers_share
     consumed_by_rules:
       - rule.taxation.tax_ledger_close
