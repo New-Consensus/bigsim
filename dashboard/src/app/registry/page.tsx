@@ -7,6 +7,10 @@ import { ParameterBrowse } from "@/components/registry/ParameterBrowse";
 import { RuleBrowse } from "@/components/registry/RuleBrowse";
 import { EntityBrowse } from "@/components/registry/EntityBrowse";
 import { FlowBrowse } from "@/components/registry/FlowBrowse";
+import { EvidenceBrowse } from "@/components/registry/EvidenceBrowse";
+import { EventBrowse } from "@/components/registry/EventBrowse";
+import { InvariantBrowse } from "@/components/registry/InvariantBrowse";
+import { ScenarioBrowse } from "@/components/registry/ScenarioBrowse";
 import { StatusBadge } from "@/components/registry/StatusBadge";
 import type { UnifiedRegistryIndex } from "@/components/registry/types";
 
@@ -89,6 +93,14 @@ function RegistryContent() {
         return <FlowBrowse data={data} />;
       case "entity":
         return <EntityBrowse data={data} />;
+      case "evidence":
+        return <EvidenceBrowse data={data} />;
+      case "event":
+        return <EventBrowse data={data} />;
+      case "invariant":
+        return <InvariantBrowse data={data} />;
+      case "scenario":
+        return <ScenarioBrowse data={data} />;
       default:
         return (
           <ComingSoonView
@@ -149,7 +161,7 @@ function RegistryContent() {
             {RECORD_TYPES.map(({ key, label, countKey }) => {
               const count = data.counts[countKey] ?? 0;
               const isActive = selectedType === key;
-              const isImplemented = ["parameter", "rule", "flow", "entity"].includes(key);
+              const isImplemented = ["parameter", "rule", "flow", "entity", "evidence", "event", "invariant", "scenario"].includes(key);
               return (
                 <button
                   key={key}
