@@ -31,13 +31,11 @@ function Navigation() {
     <nav className="bg-[var(--nc-dark)] text-white sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-2 sm:px-3 lg:px-4">
         <div className="flex items-center justify-between h-24">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="flex items-center gap-2.5 font-bold text-xl hover:text-[var(--nc-yellow)] transition group">
-              <Image src="/bigsim-icon.png" alt="BigSim" width={96} height={65} className="h-20 w-auto" />
-              <span>BigSim</span>
-            </Link>
-            <NavLinks />
-          </div>
+          <Link href="/" className="flex items-center gap-1.5 font-bold text-2xl hover:text-[var(--nc-yellow)] transition group whitespace-nowrap shrink-0">
+            <Image src="/bigsim-icon.png" alt="Big Sim" width={504} height={483} className="h-14 w-auto" />
+            <span>Big Sim</span>
+          </Link>
+          <NavLinks />
           <div className="hidden md:flex items-center gap-4">
             <a
               href="https://newconsensus.com"
