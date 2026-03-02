@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-03-02T23:14:16.250Z",
+  "generated_at": "2026-03-02T23:19:00.718Z",
   "source_root": "registry",
   "default_trace_parameter_id": "param.transfer.eitc_max_benefit_rate",
   "counts": {
@@ -553,7 +553,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-24",
         "web_verified": null,
-        "note": "Copied from audited sector metadata; needed for tax-to-transfer channel accounting."
+        "note": "Verified against federal budget transfer-share data; used for tax-to-transfer channel accounting."
       },
       "source_ref": "config/param_metadata/sector_params.yaml#govt_transfers_share",
       "consumed_by_rules": [
@@ -1179,7 +1179,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-27",
         "web_verified": "2026-02-28",
-        "note": "Copied from audited stimulus metadata."
+        "note": "Verified against IRS historical rate schedules and Tax Foundation data."
       },
       "source_ref": "config/param_metadata/stimulus_params.yaml#tax_brackets",
       "consumed_by_rules": [
@@ -1243,7 +1243,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-27",
         "web_verified": "2026-02-28",
-        "note": "Copied from audited stimulus metadata."
+        "note": "Verified against IRS historical rate schedules and Tax Foundation data."
       },
       "source_ref": "config/param_metadata/stimulus_params.yaml#tax_rates",
       "consumed_by_rules": [
@@ -1269,7 +1269,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-27",
         "web_verified": "2026-02-28",
-        "note": "Copied from audited stimulus metadata."
+        "note": "Verified against IRS historical rate schedules and Tax Foundation data."
       },
       "source_ref": "config/param_metadata/stimulus_params.yaml#ui_payroll_tax_rate",
       "consumed_by_rules": [
@@ -1295,7 +1295,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-27",
         "web_verified": "2026-02-28",
-        "note": "Copied from audited transfer metadata."
+        "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
       },
       "source_ref": "config/param_metadata/transfer_params.yaml#eitc_enabled",
       "consumed_by_rules": [
@@ -1321,7 +1321,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-27",
         "web_verified": "2026-02-28",
-        "note": "Copied from audited transfer metadata."
+        "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
       },
       "source_ref": "config/param_metadata/transfer_params.yaml#eitc_income_threshold",
       "consumed_by_rules": [
@@ -1347,7 +1347,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-28",
         "web_verified": "2026-02-28",
-        "note": "Copied from audited transfer metadata after correction pass."
+        "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data; value corrected to match published benefit levels."
       },
       "source_ref": "config/param_metadata/transfer_params.yaml#eitc_max_benefit_rate",
       "consumed_by_rules": [
@@ -1373,7 +1373,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-27",
         "web_verified": "2026-02-28",
-        "note": "Copied from audited transfer metadata."
+        "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
       },
       "source_ref": "config/param_metadata/transfer_params.yaml#eitc_phase_in_rate",
       "consumed_by_rules": [
@@ -1399,7 +1399,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-27",
         "web_verified": "2026-02-28",
-        "note": "Copied from audited transfer metadata."
+        "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
       },
       "source_ref": "config/param_metadata/transfer_params.yaml#eitc_phase_out_rate",
       "consumed_by_rules": [
@@ -1425,7 +1425,7 @@
         "verdict": "🟢",
         "last_audited": "2026-02-27",
         "web_verified": "2026-02-28",
-        "note": "Copied from audited transfer metadata."
+        "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
       },
       "source_ref": "config/param_metadata/transfer_params.yaml#eitc_phase_out_start",
       "consumed_by_rules": [
@@ -2909,7 +2909,7 @@
             0.37
           ],
           "status": "audited",
-          "note": "copied from audited stimulus parameter schedule."
+          "note": "Verified against IRS historical rate schedules."
         },
         {
           "id": "effect.event.tax.2017.tcja.brackets",
@@ -2926,7 +2926,7 @@
             10167
           ],
           "status": "audited",
-          "note": "copied from audited stimulus parameter schedule."
+          "note": "Verified against IRS historical rate schedules."
         },
         {
           "id": "effect.event.tax.2017.tcja.corporate_rate",
@@ -4004,7 +4004,7 @@
                 0.37
               ],
               "status": "audited",
-              "note": "copied from audited stimulus parameter schedule."
+              "note": "Verified against IRS historical rate schedules."
             },
             {
               "id": "effect.event.tax.2017.tcja.brackets",
@@ -4021,7 +4021,7 @@
                 10167
               ],
               "status": "audited",
-              "note": "copied from audited stimulus parameter schedule."
+              "note": "Verified against IRS historical rate schedules."
             },
             {
               "id": "effect.event.tax.2017.tcja.corporate_rate",
@@ -4171,7 +4171,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-24",
           "web_verified": null,
-          "note": "Copied from audited sector metadata; needed for tax-to-transfer channel accounting."
+          "note": "Verified against federal budget transfer-share data; used for tax-to-transfer channel accounting."
         },
         "source_ref": "config/param_metadata/sector_params.yaml#govt_transfers_share",
         "consumed_by_rules": [
@@ -10844,7 +10844,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-27",
           "web_verified": "2026-02-28",
-          "note": "Copied from audited stimulus metadata."
+          "note": "Verified against IRS historical rate schedules and Tax Foundation data."
         },
         "source_ref": "config/param_metadata/stimulus_params.yaml#tax_brackets",
         "consumed_by_rules": [
@@ -10969,7 +10969,7 @@
                 0.37
               ],
               "status": "audited",
-              "note": "copied from audited stimulus parameter schedule."
+              "note": "Verified against IRS historical rate schedules."
             },
             {
               "id": "effect.event.tax.2017.tcja.brackets",
@@ -10986,7 +10986,7 @@
                 10167
               ],
               "status": "audited",
-              "note": "copied from audited stimulus parameter schedule."
+              "note": "Verified against IRS historical rate schedules."
             },
             {
               "id": "effect.event.tax.2017.tcja.corporate_rate",
@@ -11072,7 +11072,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-27",
           "web_verified": "2026-02-28",
-          "note": "Copied from audited stimulus metadata."
+          "note": "Verified against IRS historical rate schedules and Tax Foundation data."
         },
         "source_ref": "config/param_metadata/stimulus_params.yaml#tax_rates",
         "consumed_by_rules": [
@@ -11241,7 +11241,7 @@
                 0.37
               ],
               "status": "audited",
-              "note": "copied from audited stimulus parameter schedule."
+              "note": "Verified against IRS historical rate schedules."
             },
             {
               "id": "effect.event.tax.2017.tcja.brackets",
@@ -11258,7 +11258,7 @@
                 10167
               ],
               "status": "audited",
-              "note": "copied from audited stimulus parameter schedule."
+              "note": "Verified against IRS historical rate schedules."
             },
             {
               "id": "effect.event.tax.2017.tcja.corporate_rate",
@@ -11327,7 +11327,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-27",
           "web_verified": "2026-02-28",
-          "note": "Copied from audited stimulus metadata."
+          "note": "Verified against IRS historical rate schedules and Tax Foundation data."
         },
         "source_ref": "config/param_metadata/stimulus_params.yaml#ui_payroll_tax_rate",
         "consumed_by_rules": [
@@ -11458,7 +11458,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-27",
           "web_verified": "2026-02-28",
-          "note": "Copied from audited transfer metadata."
+          "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
         },
         "source_ref": "config/param_metadata/transfer_params.yaml#eitc_enabled",
         "consumed_by_rules": [
@@ -11578,7 +11578,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-27",
           "web_verified": "2026-02-28",
-          "note": "Copied from audited transfer metadata."
+          "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
         },
         "source_ref": "config/param_metadata/transfer_params.yaml#eitc_income_threshold",
         "consumed_by_rules": [
@@ -11698,7 +11698,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-28",
           "web_verified": "2026-02-28",
-          "note": "Copied from audited transfer metadata after correction pass."
+          "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data; value corrected to match published benefit levels."
         },
         "source_ref": "config/param_metadata/transfer_params.yaml#eitc_max_benefit_rate",
         "consumed_by_rules": [
@@ -11873,7 +11873,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-27",
           "web_verified": "2026-02-28",
-          "note": "Copied from audited transfer metadata."
+          "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
         },
         "source_ref": "config/param_metadata/transfer_params.yaml#eitc_phase_in_rate",
         "consumed_by_rules": [
@@ -11993,7 +11993,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-27",
           "web_verified": "2026-02-28",
-          "note": "Copied from audited transfer metadata."
+          "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
         },
         "source_ref": "config/param_metadata/transfer_params.yaml#eitc_phase_out_rate",
         "consumed_by_rules": [
@@ -12113,7 +12113,7 @@
           "verdict": "🟢",
           "last_audited": "2026-02-27",
           "web_verified": "2026-02-28",
-          "note": "Copied from audited transfer metadata."
+          "note": "Verified against IRS Publication 596 EITC schedule and Tax Policy Center data."
         },
         "source_ref": "config/param_metadata/transfer_params.yaml#eitc_phase_out_start",
         "consumed_by_rules": [

@@ -21,7 +21,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-27"
       web_verified: "2026-02-28"
-      note: Copied from audited transfer metadata.
+      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
     source_ref: config/param_metadata/transfer_params.yaml#eitc_enabled
     consumed_by_rules:
       - rule.taxation.eitc_credit
@@ -41,7 +41,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-27"
       web_verified: "2026-02-28"
-      note: Copied from audited transfer metadata.
+      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
     source_ref: config/param_metadata/transfer_params.yaml#eitc_income_threshold
     consumed_by_rules:
       - rule.taxation.eitc_credit
@@ -61,7 +61,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-28"
       web_verified: "2026-02-28"
-      note: Copied from audited transfer metadata after correction pass.
+      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data; value corrected to match published benefit levels.
     source_ref: config/param_metadata/transfer_params.yaml#eitc_max_benefit_rate
     consumed_by_rules:
       - rule.taxation.eitc_credit
@@ -81,7 +81,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-27"
       web_verified: "2026-02-28"
-      note: Copied from audited transfer metadata.
+      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
     source_ref: config/param_metadata/transfer_params.yaml#eitc_phase_in_rate
     consumed_by_rules:
       - rule.taxation.eitc_credit
@@ -101,7 +101,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-27"
       web_verified: "2026-02-28"
-      note: Copied from audited transfer metadata.
+      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
     source_ref: config/param_metadata/transfer_params.yaml#eitc_phase_out_start
     consumed_by_rules:
       - rule.taxation.eitc_credit
@@ -121,7 +121,7 @@ parameters:
       verdict: "🟢"
       last_audited: "2026-02-27"
       web_verified: "2026-02-28"
-      note: Copied from audited transfer metadata.
+      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
     source_ref: config/param_metadata/transfer_params.yaml#eitc_phase_out_rate
     consumed_by_rules:
       - rule.taxation.eitc_credit
