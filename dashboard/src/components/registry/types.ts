@@ -121,7 +121,7 @@ export interface RegistryScenario {
   id: string;
   name?: string;
   status?: string;
-  timeline?: string;
+  timeline?: { start_date: string; end_date: string; cadence: string };
   included_events?: string[];
   enabled_rules?: string[];
   tracked_invariants?: string[];

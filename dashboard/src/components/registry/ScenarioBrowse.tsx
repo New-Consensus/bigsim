@@ -19,7 +19,7 @@ function ScenarioDetail({ scenario }: { scenario: RegistryScenario }) {
         {scenario.timeline && (
           <div className="text-sm text-gray-600">
             <span className="text-xs text-gray-500 uppercase tracking-wide font-semibold mr-1">Timeline:</span>
-            {scenario.timeline}
+            {scenario.timeline.start_date} → {scenario.timeline.end_date} ({scenario.timeline.cadence})
           </div>
         )}
       </div>
@@ -164,7 +164,7 @@ export function ScenarioBrowse({ data, initialSelectedId, onSelectId }: Scenario
                   <StatusBadge status={scenario.status} />
                 </div>
                 {scenario.timeline && (
-                  <div className="text-xs text-gray-500 mb-2">{scenario.timeline}</div>
+                  <div className="text-xs text-gray-500 mb-2">{scenario.timeline.start_date} → {scenario.timeline.end_date} ({scenario.timeline.cadence})</div>
                 )}
                 <div className="flex gap-3 text-xs text-gray-500">
                   <span>{eventCount} events</span>

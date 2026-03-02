@@ -12,6 +12,7 @@ import { EventBrowse } from "@/components/registry/EventBrowse";
 import { InvariantBrowse } from "@/components/registry/InvariantBrowse";
 import { ScenarioBrowse } from "@/components/registry/ScenarioBrowse";
 import { StatusBadge } from "@/components/registry/StatusBadge";
+import { GlobalSearch } from "@/components/registry/GlobalSearch";
 import type { UnifiedRegistryIndex } from "@/components/registry/types";
 
 const RECORD_TYPES = [
@@ -162,6 +163,11 @@ function RegistryContent() {
                 </button>
               );
             })}
+          </div>
+
+          {/* Global search */}
+          <div className="mt-6">
+            <GlobalSearch data={data} />
           </div>
         </div>
       </section>
