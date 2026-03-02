@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+import { CrossLink } from "./CrossLink";
 import type { UnifiedRegistryIndex, RegistryFlow } from "./types";
 
 function shortId(id: string): string {
@@ -29,7 +30,7 @@ function FlowDetail({ flow }: { flow: RegistryFlow }) {
             </div>
             <ul className="space-y-0.5 max-h-40 overflow-y-auto">
               {flow.linked_param_ids.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="parameter" /></li>
               ))}
             </ul>
           </div>
@@ -42,7 +43,7 @@ function FlowDetail({ flow }: { flow: RegistryFlow }) {
             </div>
             <ul className="space-y-0.5">
               {flow.linked_rule_ids.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="rule" /></li>
               ))}
             </ul>
           </div>
@@ -52,8 +53,7 @@ function FlowDetail({ flow }: { flow: RegistryFlow }) {
   );
 }
 
-function FlowRow({ flow }: { flow: RegistryFlow }) {
-  const [expanded, setExpanded] = useState(false);
+function FlowRow({ flow, expanded, onToggle }: { flow: RegistryFlow; expanded: boolean; onToggle: () => void }) {
 
   const sourceShort = flow.source_entity_id ? shortId(flow.source_entity_id) : "—";
   const sinkShort = flow.sink_entity_id ? shortId(flow.sink_entity_id) : "—";
@@ -65,7 +65,7 @@ function FlowRow({ flow }: { flow: RegistryFlow }) {
         className={`border-b border-gray-100 cursor-pointer transition ${
           expanded ? "bg-blue-50/30" : "hover:bg-gray-50"
         }`}
-        onClick={() => setExpanded((e) => !e)}
+        onClick={onToggle}
       >
         <td className="py-2.5 pr-4">
           <div className="flex items-center gap-1.5 text-sm">
@@ -105,10 +105,35 @@ function FlowRow({ flow }: { flow: RegistryFlow }) {
 
 interface FlowBrowseProps {
   data: UnifiedRegistryIndex;
+  initialSelectedId?: string;
+  onSelectId?: (id: string | null) => void;
 }
 
-export function FlowBrowse({ data }: FlowBrowseProps) {
+export function FlowBrowse({ data, initialSelectedId, onSelectId }: FlowBrowseProps) {
   const [instrumentFilter, setInstrumentFilter] = useState("all");
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(
+    () => new Set(initialSelectedId ? [initialSelectedId] : [])
+  );
+
+  useEffect(() => {
+    if (initialSelectedId) {
+      setExpandedIds((prev) => new Set(prev).add(initialSelectedId));
+    }
+  }, [initialSelectedId]);
+
+  function toggleFlow(id: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        onSelectId?.(null);
+      } else {
+        next.add(id);
+        onSelectId?.(id);
+      }
+      return next;
+    });
+  }
 
   const flows = data.flows;
 
@@ -159,7 +184,7 @@ export function FlowBrowse({ data }: FlowBrowseProps) {
           </thead>
           <tbody>
             {filtered.map((flow) => (
-              <FlowRow key={flow.id} flow={flow} />
+              <FlowRow key={flow.id} flow={flow} expanded={expandedIds.has(flow.id)} onToggle={() => toggleFlow(flow.id)} />
             ))}
             {filtered.length === 0 && (
               <tr>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+import { CrossLink } from "./CrossLink";
 import type { UnifiedRegistryIndex, RegistryScenario } from "./types";
 
 function ScenarioDetail({ scenario }: { scenario: RegistryScenario }) {
@@ -48,7 +49,7 @@ function ScenarioDetail({ scenario }: { scenario: RegistryScenario }) {
             </div>
             <ul className="space-y-0.5 max-h-40 overflow-y-auto">
               {scenario.included_events.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="event" /></li>
               ))}
             </ul>
           </div>
@@ -60,7 +61,7 @@ function ScenarioDetail({ scenario }: { scenario: RegistryScenario }) {
             </div>
             <ul className="space-y-0.5 max-h-40 overflow-y-auto">
               {scenario.enabled_rules.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="rule" /></li>
               ))}
             </ul>
           </div>
@@ -72,7 +73,7 @@ function ScenarioDetail({ scenario }: { scenario: RegistryScenario }) {
             </div>
             <ul className="space-y-0.5">
               {scenario.tracked_invariants.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="invariant" /></li>
               ))}
             </ul>
           </div>
@@ -84,11 +85,22 @@ function ScenarioDetail({ scenario }: { scenario: RegistryScenario }) {
 
 interface ScenarioBrowseProps {
   data: UnifiedRegistryIndex;
+  initialSelectedId?: string;
+  onSelectId?: (id: string | null) => void;
 }
 
-export function ScenarioBrowse({ data }: ScenarioBrowseProps) {
+export function ScenarioBrowse({ data, initialSelectedId, onSelectId }: ScenarioBrowseProps) {
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedIdInternal] = useState<string | null>(initialSelectedId ?? null);
+
+  useEffect(() => {
+    setSelectedIdInternal(initialSelectedId ?? null);
+  }, [initialSelectedId]);
+
+  function setSelectedId(id: string | null) {
+    setSelectedIdInternal(id);
+    onSelectId?.(id);
+  }
 
   const scenarios = data.scenarios;
 

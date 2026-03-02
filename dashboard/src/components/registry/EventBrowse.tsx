@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Calendar, X } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+import { CrossLink } from "./CrossLink";
 import type { UnifiedRegistryIndex, RegistryEvent } from "./types";
 
 function EventDetail({ event }: { event: RegistryEvent }) {
@@ -57,10 +58,10 @@ function EventDetail({ event }: { event: RegistryEvent }) {
                 {event.effects.map((effect, idx) => (
                   <tr key={effect.id ?? idx} className="border-b border-gray-100">
                     <td
-                      className="py-1.5 pr-3 font-mono text-gray-700 max-w-[120px] truncate"
+                      className="py-1.5 pr-3 max-w-[120px] truncate"
                       title={effect.parameter_id}
                     >
-                      {effect.parameter_id ?? "-"}
+                      {effect.parameter_id ? <CrossLink id={effect.parameter_id} type="parameter" /> : "-"}
                     </td>
                     <td className="py-1.5 pr-3 text-gray-600">{effect.field ?? "-"}</td>
                     <td className="py-1.5 pr-3 font-mono text-gray-600">{JSON.stringify(effect.before)}</td>
@@ -81,12 +82,23 @@ function EventDetail({ event }: { event: RegistryEvent }) {
 
 interface EventBrowseProps {
   data: UnifiedRegistryIndex;
+  initialSelectedId?: string;
+  onSelectId?: (id: string | null) => void;
 }
 
-export function EventBrowse({ data }: EventBrowseProps) {
+export function EventBrowse({ data, initialSelectedId, onSelectId }: EventBrowseProps) {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedIdInternal] = useState<string | null>(initialSelectedId ?? null);
+
+  useEffect(() => {
+    setSelectedIdInternal(initialSelectedId ?? null);
+  }, [initialSelectedId]);
+
+  function setSelectedId(id: string | null) {
+    setSelectedIdInternal(id);
+    onSelectId?.(id);
+  }
 
   const events = useMemo(() => {
     return [...data.events].sort((a, b) => {

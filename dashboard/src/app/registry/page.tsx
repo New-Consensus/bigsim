@@ -58,6 +58,7 @@ function RegistryContent() {
   const [data, setData] = useState<UnifiedRegistryIndex | null>(null);
 
   const selectedType = (searchParams.get("type") ?? "parameter") as RecordTypeKey;
+  const selectedRecordId = searchParams.get("id") ?? undefined;
 
   useEffect(() => {
     fetch("/data/unified-registry-index.json")
@@ -71,6 +72,17 @@ function RegistryContent() {
   function setType(type: RecordTypeKey) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("type", type);
+    params.delete("id");
+    router.replace(`/registry?${params.toString()}`);
+  }
+
+  function setRecordId(id: string | null) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (id) {
+      params.set("id", id);
+    } else {
+      params.delete("id");
+    }
     router.replace(`/registry?${params.toString()}`);
   }
 
@@ -86,21 +98,21 @@ function RegistryContent() {
     if (!data) return null;
     switch (selectedType) {
       case "parameter":
-        return <ParameterBrowse data={data} />;
+        return <ParameterBrowse data={data} initialSelectedId={selectedRecordId} onSelectId={setRecordId} />;
       case "rule":
-        return <RuleBrowse data={data} />;
+        return <RuleBrowse data={data} initialSelectedId={selectedRecordId} onSelectId={setRecordId} />;
       case "flow":
-        return <FlowBrowse data={data} />;
+        return <FlowBrowse data={data} initialSelectedId={selectedRecordId} onSelectId={setRecordId} />;
       case "entity":
-        return <EntityBrowse data={data} />;
+        return <EntityBrowse data={data} initialSelectedId={selectedRecordId} onSelectId={setRecordId} />;
       case "evidence":
-        return <EvidenceBrowse data={data} />;
+        return <EvidenceBrowse data={data} initialSelectedId={selectedRecordId} onSelectId={setRecordId} />;
       case "event":
-        return <EventBrowse data={data} />;
+        return <EventBrowse data={data} initialSelectedId={selectedRecordId} onSelectId={setRecordId} />;
       case "invariant":
-        return <InvariantBrowse data={data} />;
+        return <InvariantBrowse data={data} initialSelectedId={selectedRecordId} onSelectId={setRecordId} />;
       case "scenario":
-        return <ScenarioBrowse data={data} />;
+        return <ScenarioBrowse data={data} initialSelectedId={selectedRecordId} onSelectId={setRecordId} />;
       default:
         return (
           <ComingSoonView

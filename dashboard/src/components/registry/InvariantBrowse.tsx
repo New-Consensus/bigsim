@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+import { CrossLink } from "./CrossLink";
 import type { UnifiedRegistryIndex, RegistryInvariant } from "./types";
 
 const SEVERITY_ORDER: Record<string, number> = {
@@ -70,7 +71,7 @@ function InvariantDetail({ invariant }: { invariant: RegistryInvariant }) {
           </h4>
           <ul className="space-y-0.5">
             {invariant.linked_rule_ids.map((id) => (
-              <li key={id} className="text-xs font-mono text-gray-600">{id}</li>
+              <li key={id} className="text-xs truncate"><CrossLink id={id} type="rule" /></li>
             ))}
           </ul>
         </div>
@@ -81,12 +82,23 @@ function InvariantDetail({ invariant }: { invariant: RegistryInvariant }) {
 
 interface InvariantBrowseProps {
   data: UnifiedRegistryIndex;
+  initialSelectedId?: string;
+  onSelectId?: (id: string | null) => void;
 }
 
-export function InvariantBrowse({ data }: InvariantBrowseProps) {
+export function InvariantBrowse({ data, initialSelectedId, onSelectId }: InvariantBrowseProps) {
   const [severityFilter, setSeverityFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedIdInternal] = useState<string | null>(initialSelectedId ?? null);
+
+  useEffect(() => {
+    setSelectedIdInternal(initialSelectedId ?? null);
+  }, [initialSelectedId]);
+
+  function setSelectedId(id: string | null) {
+    setSelectedIdInternal(id);
+    onSelectId?.(id);
+  }
 
   const invariants = useMemo(() => {
     return [...data.invariants].sort((a, b) => {

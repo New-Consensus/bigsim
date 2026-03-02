@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Link2, ScrollText, X } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+import { CrossLink } from "./CrossLink";
 import type { UnifiedRegistryIndex, RegistryParameter, TraceRecord, EventEffect } from "./types";
 
 function inferDomain(paramId: string): string {
@@ -106,7 +107,7 @@ function ParamDetail({
                 {trace.rules.map((rule) => (
                   <li key={rule.id} className="flex items-center gap-2 text-xs">
                     <StatusBadge status={rule.status} />
-                    <span className="font-mono text-gray-700">{rule.id}</span>
+                    <CrossLink id={rule.id} type="rule" />
                     {rule.name && <span className="text-gray-500">— {rule.name}</span>}
                   </li>
                 ))}
@@ -123,8 +124,8 @@ function ParamDetail({
               </h4>
               <ul className="space-y-1">
                 {trace.flows.map((flow) => (
-                  <li key={flow.id} className="text-xs font-mono text-gray-700">
-                    {flow.id}
+                  <li key={flow.id} className="text-xs">
+                    <CrossLink id={flow.id} type="flow" />
                   </li>
                 ))}
               </ul>
@@ -140,10 +141,10 @@ function ParamDetail({
               </h4>
               <ul className="space-y-1">
                 {trace.evidence.map((ev) => (
-                  <li key={ev.id} className="text-xs font-mono text-gray-700">
-                    {ev.id}
+                  <li key={ev.id} className="flex items-center gap-1 text-xs">
+                    <CrossLink id={ev.id} type="evidence" />
                     {"title" in ev && ev.title ? (
-                      <span className="font-sans text-gray-500 ml-1">— {ev.title as string}</span>
+                      <span className="text-gray-500">— {ev.title as string}</span>
                     ) : null}
                   </li>
                 ))}
@@ -170,7 +171,7 @@ function ParamDetail({
                   <tbody>
                     {trace.event_effects.map((effect: EventEffect, idx: number) => (
                       <tr key={`${effect.event_id}-${idx}`} className="border-b border-gray-100">
-                        <td className="py-1.5 pr-3 font-mono">{effect.event_id}</td>
+                        <td className="py-1.5 pr-3"><CrossLink id={effect.event_id} type="event" /></td>
                         <td className="py-1.5 pr-3">{effect.field ?? "-"}</td>
                         <td className="py-1.5 pr-3 font-mono">{JSON.stringify(effect.before)}</td>
                         <td className="py-1.5 pr-3 font-mono">{JSON.stringify(effect.after)}</td>
@@ -196,14 +197,25 @@ function ParamDetail({
 
 interface ParameterBrowseProps {
   data: UnifiedRegistryIndex;
+  initialSelectedId?: string;
+  onSelectId?: (id: string | null) => void;
 }
 
-export function ParameterBrowse({ data }: ParameterBrowseProps) {
+export function ParameterBrowse({ data, initialSelectedId, onSelectId }: ParameterBrowseProps) {
   const [search, setSearch] = useState("");
   const [domainFilter, setDomainFilter] = useState("all");
   const [classFilter, setClassFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedIdInternal] = useState<string | null>(initialSelectedId ?? null);
+
+  useEffect(() => {
+    setSelectedIdInternal(initialSelectedId ?? null);
+  }, [initialSelectedId]);
+
+  function setSelectedId(id: string | null) {
+    setSelectedIdInternal(id);
+    onSelectId?.(id);
+  }
 
   const params = data.parameters;
 

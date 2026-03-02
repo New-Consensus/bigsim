@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+import { CrossLink } from "./CrossLink";
 import type { UnifiedRegistryIndex, RegistryRule } from "./types";
 
 function RuleDetail({ rule }: { rule: RegistryRule }) {
@@ -26,7 +27,7 @@ function RuleDetail({ rule }: { rule: RegistryRule }) {
             </div>
             <ul className="space-y-0.5">
               {rule.reads_params.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="parameter" /></li>
               ))}
             </ul>
           </div>
@@ -39,7 +40,7 @@ function RuleDetail({ rule }: { rule: RegistryRule }) {
             </div>
             <ul className="space-y-0.5">
               {rule.emits_flows.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="flow" /></li>
               ))}
             </ul>
           </div>
@@ -52,7 +53,7 @@ function RuleDetail({ rule }: { rule: RegistryRule }) {
             </div>
             <ul className="space-y-0.5">
               {rule.reads_entities.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="entity" /></li>
               ))}
             </ul>
           </div>
@@ -65,7 +66,7 @@ function RuleDetail({ rule }: { rule: RegistryRule }) {
             </div>
             <ul className="space-y-0.5">
               {rule.writes_entities.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="entity" /></li>
               ))}
             </ul>
           </div>
@@ -78,7 +79,7 @@ function RuleDetail({ rule }: { rule: RegistryRule }) {
             </div>
             <ul className="space-y-0.5">
               {rule.evidence_ids.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="evidence" /></li>
               ))}
             </ul>
           </div>
@@ -91,7 +92,7 @@ function RuleDetail({ rule }: { rule: RegistryRule }) {
             </div>
             <ul className="space-y-0.5">
               {rule.invariant_ids.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="invariant" /></li>
               ))}
             </ul>
           </div>
@@ -101,8 +102,7 @@ function RuleDetail({ rule }: { rule: RegistryRule }) {
   );
 }
 
-function RuleCard({ rule }: { rule: RegistryRule }) {
-  const [expanded, setExpanded] = useState(false);
+function RuleCard({ rule, expanded, onToggle }: { rule: RegistryRule; expanded: boolean; onToggle: () => void }) {
   const paramCount = rule.reads_params?.length ?? 0;
   const flowCount = (rule.emits_flows?.length ?? 0) + (rule.touched_flows?.length ?? 0);
 
@@ -110,7 +110,7 @@ function RuleCard({ rule }: { rule: RegistryRule }) {
     <div className={`rounded-lg border transition ${expanded ? "border-[var(--nc-blue)] bg-blue-50/30" : "border-gray-200 bg-white"}`}>
       <button
         className="w-full text-left p-3"
-        onClick={() => setExpanded((e) => !e)}
+        onClick={onToggle}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
@@ -153,10 +153,35 @@ function RuleCard({ rule }: { rule: RegistryRule }) {
 
 interface RuleBrowseProps {
   data: UnifiedRegistryIndex;
+  initialSelectedId?: string;
+  onSelectId?: (id: string | null) => void;
 }
 
-export function RuleBrowse({ data }: RuleBrowseProps) {
+export function RuleBrowse({ data, initialSelectedId, onSelectId }: RuleBrowseProps) {
   const [statusFilter, setStatusFilter] = useState("all");
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(
+    () => new Set(initialSelectedId ? [initialSelectedId] : [])
+  );
+
+  useEffect(() => {
+    if (initialSelectedId) {
+      setExpandedIds((prev) => new Set(prev).add(initialSelectedId));
+    }
+  }, [initialSelectedId]);
+
+  function toggleRule(id: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        onSelectId?.(null);
+      } else {
+        next.add(id);
+        onSelectId?.(id);
+      }
+      return next;
+    });
+  }
 
   const rulesByPhaseId = useMemo(() => {
     const map = new Map<string, RegistryRule[]>();
@@ -247,7 +272,7 @@ export function RuleBrowse({ data }: RuleBrowseProps) {
               </div>
               <div className="space-y-2 pl-0 sm:pl-4 border-l-0 sm:border-l-2 border-gray-200">
                 {rules.map((rule) => (
-                  <RuleCard key={rule.id} rule={rule} />
+                  <RuleCard key={rule.id} rule={rule} expanded={expandedIds.has(rule.id)} onToggle={() => toggleRule(rule.id)} />
                 ))}
               </div>
             </div>

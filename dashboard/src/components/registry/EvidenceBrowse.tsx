@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+import { CrossLink } from "./CrossLink";
 import type { UnifiedRegistryIndex, RegistryEvidence } from "./types";
 
 function EvidenceDetail({ evidence }: { evidence: RegistryEvidence }) {
@@ -44,7 +45,7 @@ function EvidenceDetail({ evidence }: { evidence: RegistryEvidence }) {
             </div>
             <ul className="space-y-0.5 max-h-40 overflow-y-auto">
               {evidence.mapped_param_ids.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="parameter" /></li>
               ))}
             </ul>
           </div>
@@ -56,7 +57,7 @@ function EvidenceDetail({ evidence }: { evidence: RegistryEvidence }) {
             </div>
             <ul className="space-y-0.5">
               {evidence.mapped_rule_ids.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="rule" /></li>
               ))}
             </ul>
           </div>
@@ -68,7 +69,7 @@ function EvidenceDetail({ evidence }: { evidence: RegistryEvidence }) {
             </div>
             <ul className="space-y-0.5">
               {evidence.mapped_flow_ids.map((id) => (
-                <li key={id} className="text-xs font-mono text-gray-600 truncate">{id}</li>
+                <li key={id} className="text-xs truncate"><CrossLink id={id} type="flow" /></li>
               ))}
             </ul>
           </div>
@@ -80,14 +81,25 @@ function EvidenceDetail({ evidence }: { evidence: RegistryEvidence }) {
 
 interface EvidenceBrowseProps {
   data: UnifiedRegistryIndex;
+  initialSelectedId?: string;
+  onSelectId?: (id: string | null) => void;
 }
 
-export function EvidenceBrowse({ data }: EvidenceBrowseProps) {
+export function EvidenceBrowse({ data, initialSelectedId, onSelectId }: EvidenceBrowseProps) {
   const [search, setSearch] = useState("");
   const [sourceTypeFilter, setSourceTypeFilter] = useState("all");
   const [confidenceFilter, setConfidenceFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedIdInternal] = useState<string | null>(initialSelectedId ?? null);
+
+  useEffect(() => {
+    setSelectedIdInternal(initialSelectedId ?? null);
+  }, [initialSelectedId]);
+
+  function setSelectedId(id: string | null) {
+    setSelectedIdInternal(id);
+    onSelectId?.(id);
+  }
 
   const evidenceList = data.evidence;
 

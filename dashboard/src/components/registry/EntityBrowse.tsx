@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+import { CrossLink } from "./CrossLink";
 import type { UnifiedRegistryIndex, RegistryEntity, EntityField } from "./types";
 
 function EntityDetail({ entity }: { entity: RegistryEntity }) {
@@ -71,7 +72,7 @@ function EntityDetail({ entity }: { entity: RegistryEntity }) {
           </h4>
           <ul className="space-y-0.5">
             {entity.linked_rules.map((id) => (
-              <li key={id} className="text-xs font-mono text-gray-600">{id}</li>
+              <li key={id} className="text-xs truncate"><CrossLink id={id} type="rule" /></li>
             ))}
           </ul>
         </div>
@@ -85,7 +86,7 @@ function EntityDetail({ entity }: { entity: RegistryEntity }) {
           </h4>
           <ul className="space-y-0.5">
             {entity.linked_flows.map((id) => (
-              <li key={id} className="text-xs font-mono text-gray-600">{id}</li>
+              <li key={id} className="text-xs truncate"><CrossLink id={id} type="flow" /></li>
             ))}
           </ul>
         </div>
@@ -96,11 +97,22 @@ function EntityDetail({ entity }: { entity: RegistryEntity }) {
 
 interface EntityBrowseProps {
   data: UnifiedRegistryIndex;
+  initialSelectedId?: string;
+  onSelectId?: (id: string | null) => void;
 }
 
-export function EntityBrowse({ data }: EntityBrowseProps) {
+export function EntityBrowse({ data, initialSelectedId, onSelectId }: EntityBrowseProps) {
   const [classFilter, setClassFilter] = useState("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedIdInternal] = useState<string | null>(initialSelectedId ?? null);
+
+  useEffect(() => {
+    setSelectedIdInternal(initialSelectedId ?? null);
+  }, [initialSelectedId]);
+
+  function setSelectedId(id: string | null) {
+    setSelectedIdInternal(id);
+    onSelectId?.(id);
+  }
 
   const entities = data.entities;
 
