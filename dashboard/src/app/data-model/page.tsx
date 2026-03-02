@@ -21,15 +21,13 @@ import {
   Circle,
   AlertTriangle,
   Info,
-  Clock,
   GitBranch,
   Sparkles,
   Activity,
   Target,
   Calendar,
   ArrowDown,
-  ArrowUp,
-  X
+  ArrowUp
 } from "lucide-react";
 
 interface RegimeEvent {
@@ -693,7 +691,7 @@ export default function DataModelPage() {
         {activeTab === "counterfactuals" && (
           <div className="space-y-4">
             <p className="text-gray-600 mb-6">
-              {data.counterfactualScenarios.length} "what if?" scenarios that branch from key historical moments.
+              {data.counterfactualScenarios.length} &quot;what if?&quot; scenarios that branch from key historical moments.
               Each scenario toggles specific events to explore alternative trajectories.
             </p>
             {data.counterfactualScenarios.map((scenario) => (

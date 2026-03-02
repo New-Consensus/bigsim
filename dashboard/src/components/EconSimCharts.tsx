@@ -24,9 +24,6 @@ interface ChartProps {
   title?: string;
 }
 
-// Convert steps to years (12 months per year)
-const formatYear = (step: number) => (step / 12).toFixed(1);
-
 export function UnemploymentChart({ data, title = 'Unemployment Rate' }: ChartProps) {
   const chartData = data.map((d) => ({
     ...d,

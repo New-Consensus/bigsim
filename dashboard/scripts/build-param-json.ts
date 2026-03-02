@@ -5,6 +5,10 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "js-yaml";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Struct-to-domain mapping (from spec)
 const STRUCT_DOMAIN_MAP: Record<string, { domain: string; color: string }> = {
@@ -34,15 +38,6 @@ const STRUCT_DOMAIN_MAP: Record<string, { domain: string; color: string }> = {
   StimulusParams: { domain: "Fiscal", color: "#EF4444" },
   BailoutParams: { domain: "Fiscal", color: "#EF4444" },
 };
-
-// Convert snake_case filename to PascalCase struct name
-function fileNameToStructName(fileName: string): string {
-  return fileName
-    .replace(".yaml", "")
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join("");
-}
 
 // Normalize verdict emoji to a stable key
 function normalizeVerdict(verdict: string | null): string | null {

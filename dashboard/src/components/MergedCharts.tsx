@@ -10,7 +10,6 @@ import {
   Legend,
   ResponsiveContainer,
   Area,
-  AreaChart,
   ComposedChart,
   Bar,
   ReferenceLine,

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  LineChart,
   Line,
   XAxis,
   YAxis,
@@ -10,7 +9,6 @@ import {
   Legend,
   ResponsiveContainer,
   Area,
-  AreaChart,
   ComposedChart,
   Bar,
   ReferenceLine,

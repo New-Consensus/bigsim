@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "bash ./scripts/dev.sh",
-    "prebuild": "npx tsx scripts/build-param-json.ts",
+    "prebuild": "node scripts/build-param-json.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

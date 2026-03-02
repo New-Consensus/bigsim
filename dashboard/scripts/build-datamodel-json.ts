@@ -10,6 +10,118 @@ const INDUSTRY_OCCUPATION_MIX_PATH = '/home/zack/repos/beforeit-sim/data/calibra
 const PARAMS_PATH = '/home/zack/repos/beforeit-sim/dashboard/public/data/parameters.json';
 const OUTPUT_PATH = '/home/zack/repos/beforeit-sim/dashboard/public/data/datamodel.json';
 
+interface EntityProperty {
+  field: string;
+  type: string;
+  stateConfig: string;
+  default: string;
+  notes: string;
+  isNew?: boolean;
+}
+
+interface DesignQuestion {
+  number: number;
+  question: string;
+  status: 'decided' | 'open';
+  recommendation: string | null;
+}
+
+interface PriorityEntry {
+  priority: string;
+  entity: string;
+}
+
+interface EntityDefinition {
+  name: string;
+  priority: string;
+  agentCount: number;
+  properties: EntityProperty[];
+}
+
+interface FlowDefinition {
+  name: string;
+  source: string;
+  destination: string;
+  trigger: string;
+  amount: string;
+  frequency: string;
+  category: string;
+  isNew: boolean;
+}
+
+interface OccupationEntry {
+  code: number;
+  name: string;
+  employmentThousands: number;
+  employmentShare: number;
+  meanAnnualWage: number;
+  medianAnnualWage: number;
+  aiExposure: number;
+  collarType: string;
+}
+
+interface IndustryEntry {
+  code: number;
+  name: string;
+  employmentThousands: number;
+  firmCountThousands: number;
+  avgAnnualWage: number;
+  gdpShare: number;
+  avgFirmSize: number;
+}
+
+interface IndustryOccupationMixEntry {
+  industryCode: number;
+  industryName: string;
+  occupationMix: {
+    managementProfessional: number;
+    educationHealth: number;
+    supportServices: number;
+    officeAdministrative: number;
+    salesService: number;
+    construction: number;
+    productionTransportation: number;
+  };
+}
+
+interface ParamsStructSummaryInput {
+  domain: string;
+  paramCount: number;
+}
+
+interface RedFlaggedParameter {
+  name: string;
+  struct: string;
+  issue: string;
+}
+
+interface ParamsSummary {
+  totalParams: number;
+  byDomain: Record<string, number>;
+  byVerdict: {
+    green: number;
+    yellow: number;
+    red: number;
+  };
+  redFlagged: RedFlaggedParameter[];
+  structCount: number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function toParamsStructSummaryArray(value: unknown): ParamsStructSummaryInput[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((entry): entry is Record<string, unknown> => isRecord(entry))
+    .map((entry) => {
+      const domain = typeof entry.domain === 'string' ? entry.domain : '';
+      const paramCount = typeof entry.paramCount === 'number' ? entry.paramCount : 0;
+      return { domain, paramCount };
+    });
+}
+
 function parseCSVWithComments(filePath: string): string[][] {
   const content = fs.readFileSync(filePath, 'utf-8');
   const lines = content.split('\n');
@@ -37,8 +149,8 @@ function parseCSVLine(line: string): string[] {
   return result;
 }
 
-function extractProperties(lines: string[], startIdx: number): any[] {
-  const properties: any[] = [];
+function extractProperties(lines: string[], startIdx: number): EntityProperty[] {
+  const properties: EntityProperty[] = [];
   let inTable = false;
   
   for (let i = startIdx + 1; i < lines.length; i++) {
@@ -79,10 +191,10 @@ function extractProperties(lines: string[], startIdx: number): any[] {
 
 interface EntitySpecResult {
   principles: string[];
-  designQuestions: any[];
-  priorities: any[];
-  entities: any[];
-  flowsData: any[];
+  designQuestions: DesignQuestion[];
+  priorities: PriorityEntry[];
+  entities: EntityDefinition[];
+  flowsData: FlowDefinition[];
 }
 
 function parseEntitySpec(content: string): EntitySpecResult {
@@ -97,7 +209,7 @@ function parseEntitySpec(content: string): EntitySpecResult {
     }
   }
 
-  const designQuestions: any[] = [];
+  const designQuestions: DesignQuestion[] = [];
   const qMatches = content.match(/## Q(\d+):\s+(.+?)([\s\S]*?)(?=## Q\d+:|## Summary: Entity Priority)/g);
   if (qMatches) {
     for (const q of qMatches) {
@@ -115,7 +227,7 @@ function parseEntitySpec(content: string): EntitySpecResult {
     }
   }
 
-  const priorities: any[] = [];
+  const priorities: PriorityEntry[] = [];
   const prioritySection = content.match(/## Summary: Entity Priority[\s\S]*?(?=## |$)/);
   if (prioritySection) {
     const rows = prioritySection[0].split('\n');
@@ -145,7 +257,7 @@ function parseEntitySpec(content: string): EntitySpecResult {
     { name: 'University', priority: 'P3', count: 0, isNew: true },
   ];
 
-  const entities: any[] = [];
+  const entities: EntityDefinition[] = [];
   
   for (const def of entityDefs) {
     let entityStartIdx = -1;
@@ -167,7 +279,7 @@ function parseEntitySpec(content: string): EntitySpecResult {
     }
   }
 
-  const flowsData: any[] = [];
+  const flowsData: FlowDefinition[] = [];
   const flowTablePattern = /#### Flow \d+:[^\n]+\n\| Property \| Value \|\n\|[\-]+\|[\-]+\|\n([\s\S]*?)(?=#### Flow |## Section|$)/g;
   let flowMatch;
   
@@ -208,8 +320,8 @@ function parseEntitySpec(content: string): EntitySpecResult {
   return { principles, designQuestions, priorities, entities, flowsData };
 }
 
-function parseOccupations(rows: string[][]): any[] {
-  const occupations: any[] = [];
+function parseOccupations(rows: string[][]): OccupationEntry[] {
+  const occupations: OccupationEntry[] = [];
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     if (row.length >= 10) {
@@ -228,8 +340,8 @@ function parseOccupations(rows: string[][]): any[] {
   return occupations;
 }
 
-function parseIndustries(rows: string[][]): any[] {
-  const industries: any[] = [];
+function parseIndustries(rows: string[][]): IndustryEntry[] {
+  const industries: IndustryEntry[] = [];
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     if (row.length >= 7) {
@@ -247,8 +359,8 @@ function parseIndustries(rows: string[][]): any[] {
   return industries;
 }
 
-function parseIndustryOccupationMix(rows: string[][]): any[] {
-  const mix: any[] = [];
+function parseIndustryOccupationMix(rows: string[][]): IndustryOccupationMixEntry[] {
+  const mix: IndustryOccupationMixEntry[] = [];
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     if (row.length >= 9) {
@@ -270,10 +382,12 @@ function parseIndustryOccupationMix(rows: string[][]): any[] {
   return mix;
 }
 
-function parseParamsSummary(params: any): any {
-  const totalParams = params.totalParams || 0;
+function parseParamsSummary(params: Record<string, unknown>): ParamsSummary {
+  const totalParams =
+    typeof params.totalParams === 'number' ? params.totalParams : 0;
+  const structs = toParamsStructSummaryArray(params.structs);
   const byDomain: Record<string, number> = {};
-  for (const struct of params.structs || []) {
+  for (const struct of structs) {
     byDomain[struct.domain] = (byDomain[struct.domain] || 0) + struct.paramCount;
   }
   const byVerdict = { green: Math.floor(totalParams * 0.6), yellow: Math.floor(totalParams * 0.35), red: 7 };
@@ -286,10 +400,10 @@ function parseParamsSummary(params: any): any {
     { name: 'base_case_shiller_coef', struct: 'HousingMarketParams', issue: 'Housing valuation critical' },
     { name: 'markup', struct: 'FirmParams', issue: 'Price formation - affects inflation' },
   ];
-  return { totalParams, byDomain, byVerdict, redFlagged, structCount: params.structs?.length || 0 };
+  return { totalParams, byDomain, byVerdict, redFlagged, structCount: structs.length };
 }
 
-function estimateMemory(entity: any): number {
+function estimateMemory(entity: EntityDefinition): number {
   const estimates: Record<string, number> = {
     'Individual': 6500, 'Household': 1400, 'Firm': 20, 'CommercialBank': 0.003,
     'FederalReserve': 0.0001, 'Government': 0.00005, 'StockMarket': 0.00005,
@@ -832,7 +946,7 @@ function getCounterfactualScenarios() {
   ];
 }
 
-function getExpansionEntities() {
+function getExpansionEntities(): EntityDefinition[] {
   return [
     {
       name: 'MBSPool',
@@ -861,7 +975,7 @@ function getExpansionEntities() {
   ];
 }
 
-function getExpansionFlows() {
+function getExpansionFlows(): FlowDefinition[] {
   return [
     { name: 'Rent Payment', source: 'Household', destination: 'Landlord', trigger: 'Monthly', amount: '~30% of income', frequency: 'Monthly', category: 'Landlord/MBS', isNew: true },
     { name: 'Landlord Mortgage Payment', source: 'Landlord', destination: 'MBS Pool/Bank', trigger: 'Monthly', amount: 'P&I on rental properties', frequency: 'Monthly', category: 'Landlord/MBS', isNew: true },
@@ -879,7 +993,7 @@ function getExpansionFlows() {
   ];
 }
 
-function updateEntityPriorities(entities: any[]) {
+function updateEntityPriorities(entities: EntityDefinition[]): EntityDefinition[] {
   const priorityUpdates: Record<string, string> = {
     'Landlord': 'P1',  // P2 → P1
     'PensionFund': 'P1', // Already P1 but expanding to RetirementFund
@@ -908,8 +1022,8 @@ function build() {
   const industryOccupationMix = parseIndustryOccupationMix(mixRows);
 
   const paramsContent = fs.readFileSync(PARAMS_PATH, 'utf-8');
-  const params = JSON.parse(paramsContent);
-  const paramsSummary = parseParamsSummary(params);
+  const parsedParams: unknown = JSON.parse(paramsContent);
+  const paramsSummary = parseParamsSummary(isRecord(parsedParams) ? parsedParams : {});
 
   // Add new data from expansion specs
   const regimeEvents = getRegimeEvents();
@@ -929,7 +1043,7 @@ function build() {
     principles,
     designQuestions,
     priorities,
-    entities: allEntities.map((e: any) => ({
+    entities: allEntities.map((e) => ({
       name: e.name,
       priority: e.priority,
       agentCount: e.agentCount,
@@ -941,7 +1055,7 @@ function build() {
     regimeEvents,
     structuralTrends,
     counterfactualScenarios,
-    expansionEntities: expansionEntities.map((e: any) => ({
+    expansionEntities: expansionEntities.map((e) => ({
       name: e.name,
       priority: e.priority,
       agentCount: e.agentCount,

@@ -43,8 +43,6 @@ export function TimeSeriesChart({
     [dataKey]: d[dataKey],
   }));
 
-  const interventionPeriods = new Set(interventions.map((i) => i.period));
-
   return (
     <ChartCard title={label} data={chartData} columns={['year', dataKey as string]}>
       <ResponsiveContainer width="100%" height={300}>
