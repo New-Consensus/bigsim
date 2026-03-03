@@ -362,6 +362,14 @@ export default function DataModelPage() {
           <div className="space-y-8">
             <div>
               <h2 className="text-2xl font-bold mb-4">SOC Occupations ({data.occupations.length})</h2>
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                <p className="text-sm text-gray-700 mb-2">
+                  <strong>SOC (Standard Occupational Classification)</strong> is the federal statistical standard used by the U.S. Bureau of Labor Statistics (BLS) to classify workers into occupational categories. 
+                </p>
+                <p className="text-sm text-gray-700">
+                  This data comes from BLS Occupational Employment and Wage Statistics (OEWS) survey. Each occupation is assigned a 6-digit SOC code. The AI exposure scores are derived from research on AI capabilities and task requirements.
+                </p>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -412,6 +420,14 @@ export default function DataModelPage() {
 
             <div>
               <h2 className="text-2xl font-bold mb-4">NAICS Industries ({data.industries.length})</h2>
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                <p className="text-sm text-gray-700 mb-2">
+                  <strong>NAICS (North American Industry Classification System)</strong> is the standard used by federal statistical agencies to classify business establishments. 
+                </p>
+                <p className="text-sm text-gray-700">
+                  Data sourced from BLS Quarterly Census of Employment and Wages (QCEW) and GDP by industry accounts. NAICS uses a 2-6 digit hierarchy to classify industries from broad sectors (2-digit) to specific subsectors (6-digit).
+                </p>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
