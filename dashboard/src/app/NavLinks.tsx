@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Database,
   FileText,
   Network,
   SlidersHorizontal,
@@ -12,6 +13,7 @@ const navItems = [
   { href: "/methodology", label: "Methodology", icon: FileText },
   { href: "/data-model", label: "Data Model", icon: Network },
   { href: "/parameters", label: "Parameters", icon: SlidersHorizontal },
+  { href: "/registry", label: "Registry", icon: Database },
 ];
 
 export function NavLinks() {

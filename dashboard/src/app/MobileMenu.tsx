@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Menu,
   X,
+  Database,
   FileText,
   Network,
   SlidersHorizontal,
@@ -17,6 +18,7 @@ const navItems = [
   { href: "/methodology", label: "Methodology", icon: FileText },
   { href: "/data-model", label: "Data Model", icon: Network },
   { href: "/parameters", label: "Parameters", icon: SlidersHorizontal },
+  { href: "/registry", label: "Registry", icon: Database },
 ];
 
 export function MobileMenu() {
