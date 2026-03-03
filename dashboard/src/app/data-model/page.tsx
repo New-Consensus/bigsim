@@ -72,6 +72,9 @@ interface DataModelData {
     propertyCount: number;
     memoryEstimateMB: number;
     properties: { field: string; type: string; stateConfig: string; default: string; notes: string; isNew: boolean }[];
+    scaleDescription?: string;
+    description?: string;
+    scaleNotes?: string;
   }[];
   flows: { name: string; source: string; destination: string; trigger: string; amount: string; frequency: string; category: string; isNew: boolean }[];
   occupations: { code: number; name: string; employmentThousands: number; employmentShare: number; meanAnnualWage: number; aiExposure: number; collarType: string }[];
@@ -81,7 +84,7 @@ interface DataModelData {
   regimeEvents: RegimeEvent[];
   structuralTrends: StructuralTrend[];
   counterfactualScenarios: CounterfactualScenario[];
-  expansionEntities?: { name: string; priority: string; agentCount: number; propertyCount: number; memoryEstimateMB: number; properties: { field: string; type: string; stateConfig: string; default: string; notes: string; isNew: boolean }[] }[];
+  expansionEntities?: { name: string; priority: string; agentCount: number; propertyCount: number; memoryEstimateMB: number; properties: { field: string; type: string; stateConfig: string; default: string; notes: string; isNew: boolean }[]; scaleDescription?: string; description?: string; scaleNotes?: string }[];
 }
 
 const priorityColors: Record<string, string> = {
@@ -269,10 +272,15 @@ export default function DataModelPage() {
                       <h3 className="font-semibold text-lg mb-1 group-hover:text-[var(--nc-blue)] transition">
                         {entity.name}
                       </h3>
+                      {entity.description && (
+                        <p className="text-xs text-gray-500 mb-2 line-clamp-2">{entity.description}</p>
+                      )}
                       <div className="text-sm text-gray-500 space-y-1">
-                        <p>Agents: {formatNumber(entity.agentCount)}</p>
+                        <p>Scale: {entity.scaleDescription || formatNumber(entity.agentCount)}</p>
                         <p>Properties: {entity.propertyCount}</p>
-                        <p>Memory: {entity.memoryEstimateMB > 0 ? `${(entity.memoryEstimateMB / 1024).toFixed(1)} GB` : "N/A"}</p>
+                        {entity.scaleNotes && (
+                          <p className="text-xs text-gray-400 italic">{entity.scaleNotes}</p>
+                        )}
                       </div>
                     </button>
                   ))}
@@ -291,12 +299,17 @@ export default function DataModelPage() {
                     <div className="flex items-start justify-between mb-6">
                       <div>
                         <h2 className="text-2xl font-bold mb-2">{selectedEntityData.name}</h2>
-                        <div className="flex gap-4 text-sm text-gray-500">
+                        {selectedEntityData.description && (
+                          <p className="text-gray-600 mb-3">{selectedEntityData.description}</p>
+                        )}
+                        <div className="flex flex-wrap gap-4 text-sm text-gray-500">
                           <span>Priority: <span className={priorityColors[selectedEntityData.priority].split(" ")[1]}>{selectedEntityData.priority}</span></span>
-                          <span>Agents: {formatNumber(selectedEntityData.agentCount)}</span>
+                          <span>Scale: {selectedEntityData.scaleDescription || formatNumber(selectedEntityData.agentCount)}</span>
                           <span>Properties: {selectedEntityData.propertyCount}</span>
-                          <span>Memory: {selectedEntityData.memoryEstimateMB > 0 ? `${(selectedEntityData.memoryEstimateMB / 1024).toFixed(1)} GB` : "N/A"}</span>
                         </div>
+                        {selectedEntityData.scaleNotes && (
+                          <p className="text-xs text-gray-400 mt-2 italic">{selectedEntityData.scaleNotes}</p>
+                        )}
                       </div>
                     </div>
                     

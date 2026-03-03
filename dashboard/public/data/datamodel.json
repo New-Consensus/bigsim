@@ -2,26 +2,26 @@
   "generatedAt": "2026-03-02T03:37:05.840Z",
   "version": "2.0",
   "principles": [
-    "Homogeneous good — single abstract product. Firms produce \"units,\" households consume \"units.\" No need to model what people buy. ✅ DECIDED",
-    "Firm-level productivity, NOT individual worker productivity — firms have different productivity levels. Workers have different *wage* levels determined by occupation, education, tenure, firm ability to pay, and labor market conditions. Two accountants at the same firm do the same work — wage differences come from negotiation/seniority, not individual productivity scores. ✅ DECIDED",
-    "Preserve the SOC/NAICS calibration system — the 23 SOC occupation types and 24 NAICS industry sectors with real BLS/BEA data are solid. Keep them and port to Rust. ✅ DECIDED",
-    "Sector-weighted demand (future, not v1) — households could allocate spending across sectors based on income level (poor spend more on necessities). Design the data model to allow it later, but not for v1. ✅ DECIDED",
-    "Aging — Individuals age by 1 month each step. Computationally trivial (increment a u8). ✅ DECIDED",
-    "Births & Deaths — Actuarial mortality table by age (CDC data). Age-conditional fertility rate for women 20-40. Creates/removes Individuals from Households. ✅ DECIDED",
-    "Household formation — Probability-based transitions calibrated from Census/CDC data: ✅ DECIDED",
-    "Immigration — Historical annual immigration numbers from DHS (legal) + estimates (total). ~800K-1.2M/year depending on era. Immigrants enter with age/education/occupation distribution from Census data. ✅ DECIDED",
-    "Regional/state variation — NOT for v1. Immigrants enter the national pool. State-level distribution is a future enhancement. ✅ DECIDED (deferred)",
-    "Firm diversity via parameters, not subtypes — One Firm struct with `org_type` enum: ✅ DECIDED",
-    "Banks: 5 big + 1 community sector, no merger modeling — ✅ DECIDED",
-    "Foreign sector: yes, trade + capital flows — ✅ DECIDED",
-    "One Government entity, no subnational — ✅ DECIDED"
+    "Homogeneous good \u2014 single abstract product. Firms produce \"units,\" households consume \"units.\" No need to model what people buy. \u2705 DECIDED",
+    "Firm-level productivity, NOT individual worker productivity \u2014 firms have different productivity levels. Workers have different *wage* levels determined by occupation, education, tenure, firm ability to pay, and labor market conditions. Two accountants at the same firm do the same work \u2014 wage differences come from negotiation/seniority, not individual productivity scores. \u2705 DECIDED",
+    "Preserve the SOC/NAICS calibration system \u2014 the 23 SOC occupation types and 24 NAICS industry sectors with real BLS/BEA data are solid. Keep them and port to Rust. \u2705 DECIDED",
+    "Sector-weighted demand (future, not v1) \u2014 households could allocate spending across sectors based on income level (poor spend more on necessities). Design the data model to allow it later, but not for v1. \u2705 DECIDED",
+    "Aging \u2014 Individuals age by 1 month each step. Computationally trivial (increment a u8). \u2705 DECIDED",
+    "Births & Deaths \u2014 Actuarial mortality table by age (CDC data). Age-conditional fertility rate for women 20-40. Creates/removes Individuals from Households. \u2705 DECIDED",
+    "Household formation \u2014 Probability-based transitions calibrated from Census/CDC data: \u2705 DECIDED",
+    "Immigration \u2014 Historical annual immigration numbers from DHS (legal) + estimates (total). ~800K-1.2M/year depending on era. Immigrants enter with age/education/occupation distribution from Census data. \u2705 DECIDED",
+    "Regional/state variation \u2014 NOT for v1. Immigrants enter the national pool. State-level distribution is a future enhancement. \u2705 DECIDED (deferred)",
+    "Firm diversity via parameters, not subtypes \u2014 One Firm struct with `org_type` enum: \u2705 DECIDED",
+    "Banks: 5 big + 1 community sector, no merger modeling \u2014 \u2705 DECIDED",
+    "Foreign sector: yes, trade + capital flows \u2014 \u2705 DECIDED",
+    "One Government entity, no subnational \u2014 \u2705 DECIDED"
   ],
   "designQuestions": [
     {
       "number": 1,
       "question": "Individual Granularity",
       "status": "decided",
-      "recommendation": "Use **continuous u8** — 130MB is manageable, and age drives many critical dynamics (retirement, caregiving, health)."
+      "recommendation": "Use **continuous u8** \u2014 130MB is manageable, and age drives many critical dynamics (retirement, caregiving, health)."
     },
     {
       "number": 2,
@@ -33,25 +33,25 @@
       "number": 3,
       "question": "Firm Diversity",
       "status": "decided",
-      "recommendation": "Use **sector parameter variation** — the existing `sector` field already differentiates behavior."
+      "recommendation": "Use **sector parameter variation** \u2014 the existing `sector` field already differentiates behavior."
     },
     {
       "number": 4,
       "question": "Number of Banks",
       "status": "decided",
-      "recommendation": "Keep **14 individual banks** (exists in Julia) — critical for crisis modeling."
+      "recommendation": "Keep **14 individual banks** (exists in Julia) \u2014 critical for crisis modeling."
     },
     {
       "number": 5,
       "question": "Foreign Sector",
       "status": "decided",
-      "recommendation": "**Closed for v1** — add ForeignSector only if trade policy analysis is needed."
+      "recommendation": "**Closed for v1** \u2014 add ForeignSector only if trade policy analysis is needed."
     },
     {
       "number": 6,
       "question": "Local Government",
       "status": "decided",
-      "recommendation": "**Separate entity** — property tax is critical for housing and school funding analysis."
+      "recommendation": "**Separate entity** \u2014 property tax is critical for housing and school funding analysis."
     },
     {
       "number": 7,
@@ -63,19 +63,19 @@
       "number": 8,
       "question": "Pension Funds",
       "status": "decided",
-      "recommendation": "**Separate entity** — critical for demographic analysis (Boomer retirement) and stock market stability."
+      "recommendation": "**Separate entity** \u2014 critical for demographic analysis (Boomer retirement) and stock market stability."
     },
     {
       "number": 9,
       "question": "Education",
       "status": "decided",
-      "recommendation": "Start with **simplified** — add explicit entities if student debt policy analysis needed."
+      "recommendation": "Start with **simplified** \u2014 add explicit entities if student debt policy analysis needed."
     },
     {
       "number": 10,
       "question": "Gig Economy",
       "status": "decided",
-      "recommendation": "Use **flag** on Individual (`employment_type`) — gig work is a type of employment, not a separate entity."
+      "recommendation": "Use **flag** on Individual (`employment_type`) \u2014 gig work is a type of employment, not a separate entity."
     }
   ],
   "priorities": [],
@@ -155,7 +155,7 @@
           "field": "reservation_wage",
           "type": "`f64`",
           "stateConfig": "state",
-          "default": "wage×1.05",
+          "default": "wage\u00d71.05",
           "notes": "Minimum to accept job",
           "isNew": true
         },
@@ -279,7 +279,10 @@
           "notes": "Primary earner flag",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "Up to ~335 million",
+      "description": "Workers, consumers, and savers in the US economy. Each individual can be employed or unemployed, earns income, consumes goods, and accumulates wealth.",
+      "scaleNotes": "Full US population; simulation can run at any scale"
     },
     {
       "name": "Household",
@@ -356,7 +359,7 @@
           "field": "reservation_wage",
           "type": "`f64`",
           "stateConfig": "state",
-          "default": "wage×1.05",
+          "default": "wage\u00d71.05",
           "notes": "Minimum to accept job",
           "isNew": false
         },
@@ -480,7 +483,10 @@
           "notes": "Primary earner flag",
           "isNew": false
         }
-      ]
+      ],
+      "scaleDescription": "Up to ~130 million",
+      "description": "Economic units that pool income, make consumption decisions, and accumulate wealth. Includes families and single-person households.",
+      "scaleNotes": "Includes rental and ownership housing tenure"
     },
     {
       "name": "Firm",
@@ -697,7 +703,10 @@
           "notes": "AI automation level",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "Up to ~6 million",
+      "description": "Producers and employers ranging from large corporations to small businesses. Each firm hires workers, produces goods, sets prices and wages.",
+      "scaleNotes": "~6 million employer firms in the US economy"
     },
     {
       "name": "CommercialBank",
@@ -842,7 +851,10 @@
           "notes": "Period profit",
           "isNew": false
         }
-      ]
+      ],
+      "scaleDescription": "Dozens of large banks + local/community sector",
+      "description": "Credit intermediaries including large national banks, regional banks, and community banks. Hold deposits, make loans, subject to capital requirements.",
+      "scaleNotes": "~4,000 commercial banks in the US; dozens of large national/regional banks"
     },
     {
       "name": "FederalReserve",
@@ -931,14 +943,17 @@
           "notes": "Moratorium active",
           "isNew": false
         }
-      ]
+      ],
+      "scaleDescription": "1 (central bank)",
+      "description": "Monetary authority. Sets interest rates, conducts open market operations, serves as lender of last resort.",
+      "scaleNotes": "Single entity; includes regional Federal Reserve banks"
     },
     {
       "name": "Government",
       "priority": "P0",
       "agentCount": 1,
       "propertyCount": 9,
-      "memoryEstimateMB": 0.00005,
+      "memoryEstimateMB": 5e-05,
       "properties": [
         {
           "field": "spending",
@@ -1012,14 +1027,17 @@
           "notes": "EITC/SNAP/UI",
           "isNew": false
         }
-      ]
+      ],
+      "scaleDescription": "1 (includes federal, state, and local)",
+      "description": "Fiscal authority encompassing all levels of government. Collects taxes, provides transfers, engages in counter-cyclical spending.",
+      "scaleNotes": "Federal + 50 state + ~90,000 local governments consolidated"
     },
     {
       "name": "StockMarket",
       "priority": "P0",
       "agentCount": 1,
       "propertyCount": 6,
-      "memoryEstimateMB": 0.00005,
+      "memoryEstimateMB": 5e-05,
       "properties": [
         {
           "field": "price_index",
@@ -1069,14 +1087,17 @@
           "notes": "Cash yield",
           "isNew": false
         }
-      ]
+      ],
+      "scaleDescription": "1 (aggregate market)",
+      "description": "Aggregate equity market. Tracks market capitalization, returns, and wealth effects on household portfolios.",
+      "scaleNotes": "Represents combined US equity markets"
     },
     {
       "name": "HousingMarket",
       "priority": "P0",
       "agentCount": 1,
       "propertyCount": 7,
-      "memoryEstimateMB": 0.00005,
+      "memoryEstimateMB": 5e-05,
       "properties": [
         {
           "field": "price_index",
@@ -1134,7 +1155,10 @@
           "notes": "New forecls",
           "isNew": false
         }
-      ]
+      ],
+      "scaleDescription": "1 (includes rental and ownership)",
+      "description": "Aggregate housing market covering both rental and ownership sectors. Tracks prices, construction, mortgage activity, and housing wealth.",
+      "scaleNotes": "~140 million housing units; rental and owner-occupied"
     },
     {
       "name": "Landlord",
@@ -1207,7 +1231,10 @@
           "notes": "REIT/inst. investor",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "Up to ~11 million",
+      "description": "Rental property owners. Set rents, maintain properties, earn rental income.",
+      "scaleNotes": "~11 million individual landlords in the US"
     },
     {
       "name": "PensionFund",
@@ -1296,7 +1323,10 @@
           "notes": "Stock/bond mix",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "Major public and private funds",
+      "description": "Institutional investors managing retirement assets. Includes defined benefit and defined contribution plans.",
+      "scaleNotes": "Represents largest public/private pension systems"
     },
     {
       "name": "ForeignSector",
@@ -1353,7 +1383,10 @@
           "notes": "Inflation-adjusted",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "1 (rest of world)",
+      "description": "Aggregate foreign sector for trade flows, capital flows, and exchange rate dynamics.",
+      "scaleNotes": "Consolidated external sector"
     },
     {
       "name": "LocalGovernment",
@@ -1434,7 +1467,10 @@
           "notes": "Rainy day fund",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "Up to ~90,000",
+      "description": "Counties, municipalities, school districts, and special districts. Provide local services, collect property taxes.",
+      "scaleNotes": "~90,000 local government entities in the US"
     },
     {
       "name": "University",
@@ -1515,7 +1551,10 @@
           "notes": "Cohort default",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "Up to ~4,000",
+      "description": "Higher education institutions. Produce human capital, conduct research, employ workers.",
+      "scaleNotes": "~4,000 degree-granting institutions in the US"
     },
     {
       "name": "MBSPool",
@@ -1572,7 +1611,10 @@
           "notes": "Held by retirement funds",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "1 (aggregate pool)",
+      "description": "Mortgage-backed securities pool. Represents securitized mortgage market.",
+      "scaleNotes": "Aggregate MBS market"
     },
     {
       "name": "GigEconomy",
@@ -1586,7 +1628,7 @@
           "type": "f32",
           "stateConfig": "state",
           "default": "varies",
-          "notes": "0.0 (pre-2010) → 1.0 (post-2020)",
+          "notes": "0.0 (pre-2010) \u2192 1.0 (post-2020)",
           "isNew": true
         },
         {
@@ -1610,10 +1652,13 @@
           "type": "f32",
           "stateConfig": "state",
           "default": "1.0",
-          "notes": "When too many workers → lower earnings",
+          "notes": "When too many workers \u2192 lower earnings",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "1 (aggregate sector)",
+      "description": "Gig and platform work sector. Tracks non-traditional employment, platform revenue, and worker participation.",
+      "scaleNotes": "~60 million gig workers in the US"
     }
   ],
   "flows": [
@@ -1642,7 +1687,7 @@
       "source": "Firm",
       "destination": "Government",
       "trigger": "Wage payment",
-      "amount": "wage × 0.153",
+      "amount": "wage \u00d7 0.153",
       "frequency": "Monthly",
       "category": "Labor & Income",
       "isNew": false
@@ -1652,7 +1697,7 @@
       "source": "Firm",
       "destination": "Government",
       "trigger": "Profit > 0",
-      "amount": "profit × corp_rate",
+      "amount": "profit \u00d7 corp_rate",
       "frequency": "Monthly",
       "category": "Labor & Income",
       "isNew": false
@@ -1662,7 +1707,7 @@
       "source": "Household",
       "destination": "Firm",
       "trigger": "Monthly",
-      "amount": "MPC × disposable",
+      "amount": "MPC \u00d7 disposable",
       "frequency": "Monthly",
       "category": "Consumption & Investment",
       "isNew": false
@@ -1672,7 +1717,7 @@
       "source": "Household",
       "destination": "StockMarket",
       "trigger": "Monthly",
-      "amount": "savings × rate",
+      "amount": "savings \u00d7 rate",
       "frequency": "Monthly",
       "category": "Consumption & Investment",
       "isNew": false
@@ -1682,7 +1727,7 @@
       "source": "StockMarket",
       "destination": "Household",
       "trigger": "Quarter end",
-      "amount": "shares × yield/4",
+      "amount": "shares \u00d7 yield/4",
       "frequency": "Quarterly",
       "category": "Consumption & Investment",
       "isNew": false
@@ -1692,7 +1737,7 @@
       "source": "StockMarket",
       "destination": "Household",
       "trigger": "Sale event",
-      "amount": "(price - basis) × shares",
+      "amount": "(price - basis) \u00d7 shares",
       "frequency": "Event",
       "category": "Consumption & Investment",
       "isNew": false
@@ -1702,7 +1747,7 @@
       "source": "Household",
       "destination": "Landlord",
       "trigger": "Monthly (renters)",
-      "amount": "rent × tier",
+      "amount": "rent \u00d7 tier",
       "frequency": "Monthly",
       "category": "Housing",
       "isNew": false
@@ -1722,7 +1767,7 @@
       "source": "Household/Landlord",
       "destination": "LocalGovernment",
       "trigger": "Monthly",
-      "amount": "value × rate/12",
+      "amount": "value \u00d7 rate/12",
       "frequency": "Monthly",
       "category": "Labor & Income",
       "isNew": false
@@ -1742,7 +1787,7 @@
       "source": "Government",
       "destination": "Individual",
       "trigger": "Unemployed",
-      "amount": "prior_wage × 0.5",
+      "amount": "prior_wage \u00d7 0.5",
       "frequency": "Monthly",
       "category": "Government Transfers",
       "isNew": false
@@ -1752,7 +1797,7 @@
       "source": "Government",
       "destination": "Household",
       "trigger": "Low income",
-      "amount": "income × phase_in",
+      "amount": "income \u00d7 phase_in",
       "frequency": "Monthly",
       "category": "Government Transfers",
       "isNew": false
@@ -1762,7 +1807,7 @@
       "source": "Government",
       "destination": "Household",
       "trigger": "Income < 130% FPL",
-      "amount": "max - 0.3 × excess",
+      "amount": "max - 0.3 \u00d7 excess",
       "frequency": "Monthly",
       "category": "Government Transfers",
       "isNew": false
@@ -1782,7 +1827,7 @@
       "source": "CommercialBank",
       "destination": "Household",
       "trigger": "Monthly",
-      "amount": "deposits × rate/12",
+      "amount": "deposits \u00d7 rate/12",
       "frequency": "Monthly",
       "category": "Banking",
       "isNew": false
@@ -1792,7 +1837,7 @@
       "source": "Firm",
       "destination": "CommercialBank",
       "trigger": "Monthly",
-      "amount": "balance × rate/12",
+      "amount": "balance \u00d7 rate/12",
       "frequency": "Monthly",
       "category": "Banking",
       "isNew": false
@@ -1802,7 +1847,7 @@
       "source": "FederalReserve",
       "destination": "CommercialBank",
       "trigger": "Rate setting",
-      "amount": "reserves × rate/12",
+      "amount": "reserves \u00d7 rate/12",
       "frequency": "Monthly",
       "category": "Banking",
       "isNew": false
@@ -1832,7 +1877,7 @@
       "source": "Individual",
       "destination": "PensionFund",
       "trigger": "Payroll",
-      "amount": "wage × rate",
+      "amount": "wage \u00d7 rate",
       "frequency": "Monthly",
       "category": "Pension",
       "isNew": false
@@ -1922,7 +1967,7 @@
       "source": "RetirementFund",
       "destination": "Individual",
       "trigger": "Monthly (retirees)",
-      "amount": "% of final salary × years",
+      "amount": "% of final salary \u00d7 years",
       "frequency": "Monthly",
       "category": "Retirement",
       "isNew": true
@@ -1932,7 +1977,7 @@
       "source": "RetirementFund",
       "destination": "StockMarket",
       "trigger": "Monthly",
-      "amount": "Contributions × equity allocation",
+      "amount": "Contributions \u00d7 equity allocation",
       "frequency": "Monthly",
       "category": "Retirement",
       "isNew": true
@@ -1988,7 +2033,7 @@
       "isNew": true
     },
     {
-      "name": "Property Foreclosure → Institutional Purchase",
+      "name": "Property Foreclosure \u2192 Institutional Purchase",
       "source": "Bank",
       "destination": "Landlord (REIT)",
       "trigger": "Crisis event",
@@ -2013,19 +2058,19 @@
         {
           "target": "government",
           "field": "income_tax_brackets",
-          "effect": "Set top rate 50% → 28%",
+          "effect": "Set top rate 50% \u2192 28%",
           "detail": "Major tax reduction for high earners"
         },
         {
           "target": "government",
           "field": "corporate_tax_rate",
-          "effect": "Set 46% → 34%",
+          "effect": "Set 46% \u2192 34%",
           "detail": "Higher after-tax corporate profits"
         },
         {
           "target": "household (high income)",
           "field": "disposable_income",
-          "effect": "Multiply × 1.15",
+          "effect": "Multiply \u00d7 1.15",
           "detail": "Top earners keep more"
         }
       ]
@@ -2050,13 +2095,13 @@
         {
           "target": "stock_market",
           "field": "investor_risk_tolerance",
-          "effect": "Multiply × 1.2",
+          "effect": "Multiply \u00d7 1.2",
           "detail": "Moral hazard - investors take more risk"
         },
         {
           "target": "firm",
           "field": "leverage_tolerance",
-          "effect": "Multiply × 1.15",
+          "effect": "Multiply \u00d7 1.15",
           "detail": "Firms lever up knowing Fed backstop"
         }
       ]
@@ -2075,13 +2120,13 @@
         {
           "target": "commercial_bank (small)",
           "field": "bad_debt",
-          "effect": "Multiply × 5.0",
+          "effect": "Multiply \u00d7 5.0",
           "detail": "~1000 banks fail"
         },
         {
           "target": "housing_market",
           "field": "price_index",
-          "effect": "Multiply × 0.85",
+          "effect": "Multiply \u00d7 0.85",
           "detail": "Regional housing downturn"
         },
         {
@@ -2101,24 +2146,24 @@
       "endYear": null,
       "endMonth": null,
       "description": "North American Free Trade Agreement increases trade openness and manufacturing competition",
-      "counterfactualDescription": "No NAFTA — less outsourcing but higher consumer prices, stronger manufacturing employment",
+      "counterfactualDescription": "No NAFTA \u2014 less outsourcing but higher consumer prices, stronger manufacturing employment",
       "transmissions": [
         {
           "target": "foreign_sector",
           "field": "trade_openness",
-          "effect": "Multiply × 1.3",
+          "effect": "Multiply \u00d7 1.3",
           "detail": "Increased trade flows"
         },
         {
           "target": "firm (manufacturing)",
           "field": "labor_demand",
-          "effect": "Multiply × 0.95",
+          "effect": "Multiply \u00d7 0.95",
           "detail": "Gradual manufacturing job loss"
         },
         {
           "target": "firm (manufacturing)",
           "field": "input_costs",
-          "effect": "Multiply × 0.90",
+          "effect": "Multiply \u00d7 0.90",
           "detail": "Cheaper imported inputs"
         }
       ]
@@ -2132,7 +2177,7 @@
       "endYear": null,
       "endMonth": null,
       "description": "Gramm-Leach-Bliley Act allows banks to engage in securities trading and underwriting",
-      "counterfactualDescription": "Banks stay separated — 2008 crisis smaller or prevented? Less TBTF concentration",
+      "counterfactualDescription": "Banks stay separated \u2014 2008 crisis smaller or prevented? Less TBTF concentration",
       "transmissions": [
         {
           "target": "commercial_bank",
@@ -2143,13 +2188,13 @@
         {
           "target": "commercial_bank",
           "field": "max_leverage_ratio",
-          "effect": "Multiply × 1.5",
+          "effect": "Multiply \u00d7 1.5",
           "detail": "Can take on more risk"
         },
         {
           "target": "commercial_bank",
           "field": "mbs_creation_rate",
-          "effect": "Multiply × 3.0",
+          "effect": "Multiply \u00d7 3.0",
           "detail": "Massive securitization increase"
         }
       ]
@@ -2163,18 +2208,18 @@
       "endYear": null,
       "endMonth": null,
       "description": "China joins WTO, leading to 2-2.4M US manufacturing job losses 1999-2011",
-      "counterfactualDescription": "No China shock — manufacturing employment stays higher, stronger middle class, but higher consumer prices",
+      "counterfactualDescription": "No China shock \u2014 manufacturing employment stays higher, stronger middle class, but higher consumer prices",
       "transmissions": [
         {
           "target": "foreign_sector",
           "field": "imports",
-          "effect": "Multiply × 2.5",
+          "effect": "Multiply \u00d7 2.5",
           "detail": "Imports from China surge over 10 years"
         },
         {
           "target": "firm (manufacturing)",
           "field": "competitive_pressure",
-          "effect": "Multiply × 2.0",
+          "effect": "Multiply \u00d7 2.0",
           "detail": "Intense import competition"
         },
         {
@@ -2186,7 +2231,7 @@
         {
           "target": "household",
           "field": "purchasing_power",
-          "effect": "Multiply × 1.05",
+          "effect": "Multiply \u00d7 1.05",
           "detail": "Cheaper goods offset some wage loss"
         }
       ]
@@ -2200,30 +2245,30 @@
       "endYear": null,
       "endMonth": null,
       "description": "Economic Growth and Tax Relief Reconciliation Act and Jobs and Growth Tax Relief Act",
-      "counterfactualDescription": "Clinton-era rates continue — higher revenue, potentially less debt, slower inequality growth",
+      "counterfactualDescription": "Clinton-era rates continue \u2014 higher revenue, potentially less debt, slower inequality growth",
       "transmissions": [
         {
           "target": "government",
           "field": "income_tax_brackets",
-          "effect": "Set top rate 39.6% → 35%",
+          "effect": "Set top rate 39.6% \u2192 35%",
           "detail": "Income tax reduction"
         },
         {
           "target": "government",
           "field": "capital_gains_rate",
-          "effect": "Set 20% → 15%",
+          "effect": "Set 20% \u2192 15%",
           "detail": "Capital gains tax cut (2003)"
         },
         {
           "target": "government",
           "field": "dividend_tax_rate",
-          "effect": "Set ordinary income → 15%",
+          "effect": "Set ordinary income \u2192 15%",
           "detail": "Dividend tax cut (2003)"
         },
         {
           "target": "stock_market",
           "field": "dividend_attractiveness",
-          "effect": "Multiply × 1.3",
+          "effect": "Multiply \u00d7 1.3",
           "detail": "Lower dividend tax makes stocks more attractive"
         }
       ]
@@ -2237,7 +2282,7 @@
       "endYear": null,
       "endMonth": null,
       "description": "SEC allows investment banks to exceed 12:1 leverage ratio, reaching 30:1+",
-      "counterfactualDescription": "Investment banks stay at 12:1 leverage — 2008 crisis far less severe",
+      "counterfactualDescription": "Investment banks stay at 12:1 leverage \u2014 2008 crisis far less severe",
       "transmissions": [
         {
           "target": "commercial_bank (large)",
@@ -2248,7 +2293,7 @@
         {
           "target": "commercial_bank (large)",
           "field": "mbs_holdings",
-          "effect": "Multiply × 3.0",
+          "effect": "Multiply \u00d7 3.0",
           "detail": "Banks massively increase MBS positions"
         }
       ]
@@ -2273,7 +2318,7 @@
         {
           "target": "household",
           "field": "home_purchase_probability",
-          "effect": "Multiply × 2.0",
+          "effect": "Multiply \u00d7 2.0",
           "detail": "Speculative buying frenzy"
         },
         {
@@ -2285,7 +2330,7 @@
         {
           "target": "landlord",
           "field": "entry_rate",
-          "effect": "Multiply × 3.0",
+          "effect": "Multiply \u00d7 3.0",
           "detail": "Small landlords buy investment properties with easy mortgages"
         }
       ]
@@ -2304,7 +2349,7 @@
         {
           "target": "commercial_bank",
           "field": "bad_debt",
-          "effect": "Multiply × 20.0",
+          "effect": "Multiply \u00d7 20.0",
           "detail": "MBS losses cascade through system"
         },
         {
@@ -2328,7 +2373,7 @@
         {
           "target": "housing_market",
           "field": "foreclosure_rate",
-          "effect": "Multiply × 10.0",
+          "effect": "Multiply \u00d7 10.0",
           "detail": "Foreclosure crisis"
         },
         {
@@ -2359,13 +2404,13 @@
         {
           "target": "stock_market",
           "field": "investor_risk_tolerance",
-          "effect": "Multiply × 1.5",
+          "effect": "Multiply \u00d7 1.5",
           "detail": "TINA - \"there is no alternative\""
         },
         {
           "target": "retirement_fund",
           "field": "equity_allocation",
-          "effect": "Multiply × 1.1",
+          "effect": "Multiply \u00d7 1.1",
           "detail": "Pension funds forced into stocks"
         },
         {
@@ -2390,7 +2435,7 @@
         {
           "target": "gig_economy",
           "field": "platform_availability",
-          "effect": "Ramp 0.05→1.0",
+          "effect": "Ramp 0.05\u21921.0",
           "detail": "Platform availability grows over decade"
         },
         {
@@ -2415,7 +2460,7 @@
         {
           "target": "landlord (REIT)",
           "field": "acquisition_rate",
-          "effect": "Multiply × 10.0",
+          "effect": "Multiply \u00d7 10.0",
           "detail": "Massive institutional entry"
         },
         {
@@ -2427,7 +2472,7 @@
         {
           "target": "housing_market",
           "field": "rental_supply",
-          "effect": "Multiply × 1.05",
+          "effect": "Multiply \u00d7 1.05",
           "detail": "More rental stock but institutional pricing power"
         }
       ]
@@ -2446,25 +2491,25 @@
         {
           "target": "government",
           "field": "corporate_tax_rate",
-          "effect": "Set 35% → 21%",
+          "effect": "Set 35% \u2192 21%",
           "detail": "Major corporate tax cut"
         },
         {
           "target": "firm",
           "field": "after_tax_profit",
-          "effect": "Multiply × 1.22",
+          "effect": "Multiply \u00d7 1.22",
           "detail": "~22% more after-tax profit"
         },
         {
           "target": "firm",
           "field": "buyback_propensity",
-          "effect": "Multiply × 1.3",
+          "effect": "Multiply \u00d7 1.3",
           "detail": "Tax windfall flows to buybacks"
         },
         {
           "target": "government",
           "field": "revenue",
-          "effect": "Multiply × 0.85",
+          "effect": "Multiply \u00d7 0.85",
           "detail": "Revenue loss"
         }
       ]
@@ -2483,7 +2528,7 @@
         {
           "target": "firm (services, hospitality)",
           "field": "revenue",
-          "effect": "Multiply × 0.3",
+          "effect": "Multiply \u00d7 0.3",
           "detail": "70% revenue loss for affected sectors"
         },
         {
@@ -2526,19 +2571,19 @@
         {
           "target": "federal_reserve",
           "field": "federal_funds_rate",
-          "effect": "Ramp 0.0025→0.055",
+          "effect": "Ramp 0.0025\u21920.055",
           "detail": "Aggressive tightening cycle"
         },
         {
           "target": "housing_market",
           "field": "mortgage_rate",
-          "effect": "Set 3% → 7.5%",
+          "effect": "Set 3% \u2192 7.5%",
           "detail": "Mortgage rates follow fed funds"
         },
         {
           "target": "housing_market",
           "field": "transaction_volume",
-          "effect": "Multiply × 0.5",
+          "effect": "Multiply \u00d7 0.5",
           "detail": "Market freezes - lock-in effect"
         },
         {
@@ -3076,7 +3121,10 @@
           "notes": "Held by retirement funds",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "1 (aggregate pool)",
+      "description": "Mortgage-backed securities pool. Represents securitized mortgage market.",
+      "scaleNotes": "Aggregate MBS market"
     },
     {
       "name": "GigEconomy",
@@ -3090,7 +3138,7 @@
           "type": "f32",
           "stateConfig": "state",
           "default": "varies",
-          "notes": "0.0 (pre-2010) → 1.0 (post-2020)",
+          "notes": "0.0 (pre-2010) \u2192 1.0 (post-2020)",
           "isNew": true
         },
         {
@@ -3114,10 +3162,13 @@
           "type": "f32",
           "stateConfig": "state",
           "default": "1.0",
-          "notes": "When too many workers → lower earnings",
+          "notes": "When too many workers \u2192 lower earnings",
           "isNew": true
         }
-      ]
+      ],
+      "scaleDescription": "1 (aggregate sector)",
+      "description": "Gig and platform work sector. Tracks non-traditional employment, platform revenue, and worker participation.",
+      "scaleNotes": "~60 million gig workers in the US"
     }
   ],
   "expansionFlows": [
@@ -3176,7 +3227,7 @@
       "source": "RetirementFund",
       "destination": "Individual",
       "trigger": "Monthly (retirees)",
-      "amount": "% of final salary × years",
+      "amount": "% of final salary \u00d7 years",
       "frequency": "Monthly",
       "category": "Retirement",
       "isNew": true
@@ -3186,7 +3237,7 @@
       "source": "RetirementFund",
       "destination": "StockMarket",
       "trigger": "Monthly",
-      "amount": "Contributions × equity allocation",
+      "amount": "Contributions \u00d7 equity allocation",
       "frequency": "Monthly",
       "category": "Retirement",
       "isNew": true
@@ -3242,7 +3293,7 @@
       "isNew": true
     },
     {
-      "name": "Property Foreclosure → Institutional Purchase",
+      "name": "Property Foreclosure \u2192 Institutional Purchase",
       "source": "Bank",
       "destination": "Landlord (REIT)",
       "trigger": "Crisis event",
