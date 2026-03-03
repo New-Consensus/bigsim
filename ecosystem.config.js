@@ -18,8 +18,8 @@ module.exports = {
     },
     {
       name: 'econsim-dashboard',
-      script: 'npm',
-      args: 'start -- -p 3434',
+      script: 'node_modules/.bin/next',
+      args: 'start -p 3876',
       cwd: '/home/zack/repos/beforeit-sim/dashboard',
       env: {
         NODE_ENV: 'production',
@@ -27,6 +27,7 @@ module.exports = {
         NEXT_PUBLIC_ECONSIM_API_URL: '',
       },
       instances: 1,
+      exec_mode: 'fork',
       autorestart: true,
       watch: false,
       max_memory_restart: '500M',

@@ -1,112 +1,163 @@
+# CommercialBank Entity Specification
+#
+# Design decisions from entity-specification.md:
+# - Decision #11: Banks: 5 big + 1 community sector = 6 total, no merger modeling
+
 registry_type: entity
 id: registry.entity.commercialbank
-version: 0.1.0
+version: 0.3.0
 name: CommercialBank
-agent_count: 14
-description: Commercial bank. 5 big banks + regional/community sector.
+description: >
+  Commercial bank entity. 5 individually-modeled big banks (systemic risk, TBTF dynamics)
+  plus 1 aggregate community banking sector (thousands of small banks as one entity).
+  Total: 6 agents (Decision #11).
+  No merger modeling — unnecessary historical detail.
+  Future: model credit/debt exposure to AI companies for crash scenarios.
 layout: struct
-scale_description: 14 commercialbanks
+scale_description: 6 banks
+scale_notes: "5 big banks (JPMorgan, Bank of America, Wells Fargo, Citibank, Goldman Sachs) + 1 community sector"
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.4
+  - docs/architecture/entity-specification.md#DECIDED-Firms-Banks-Foreign-Sector-Government
+
+# Design decision (Decision #11):
+# - 5 big banks individually modeled (systemic risk, TBTF dynamics)
+# - 1 community banking sector (aggregate of thousands of small banks)
+# - No merger modeling
+
 fields:
+  # === Core identifiers ===
   - field: id
     type: u8
     kind: config
-    default: 1-14
-    description: Bank identifier
+    default: 1-6
+    description: Bank identifier (1-5 = big banks, 6 = community sector)
     soa: false
+
+  - field: bank_type
+    type: "enum(BigBank, CommunitySector)"
+    kind: config
+    default: BigBank
+    description: >
+      Bank type. BigBank: individually-modeled major bank.
+      CommunitySector: aggregate of thousands of small community banks.
+    soa: false
+
   - field: name
     type: String
     kind: config
-    default: '-'
-    description: e.g., JPMorgan
+    default: -
+    description: Bank name (e.g., JPMorgan, Bank of America) or "Community Banks"
     soa: false
+
+  # === Market Position ===
   - field: market_share
     type: f32
     kind: config
     default: real data
-    description: US bank shares
+    description: US bank market share (calibrated to starting year)
     soa: false
+
+  # === Assets & Liabilities ===
   - field: assets
     type: f64
     kind: state
-    default: '-'
+    default: -
     description: Total assets
     soa: true
-  - field: mortgage_loans
-    type: f64
-    kind: state
-    default: '-'
-    description: Mortgage portfolio
-    soa: true
-  - field: firm_loans
-    type: f64
-    kind: state
-    default: '-'
-    description: Commercial loans
-    soa: false
+
   - field: liabilities
     type: f64
     kind: state
-    default: '-'
-    description: Deposits
-    soa: false
+    default: -
+    description: Deposits and other liabilities
+    soa: true
+
   - field: equity
     type: f64
     kind: state
-    default: '-'
-    description: Capital
-    soa: false
+    default: -
+    description: Capital / equity
+    soa: true
+
+  # === Loan Portfolio ===
+  - field: mortgage_loans
+    type: f64
+    kind: state
+    default: -
+    description: Mortgage loan portfolio
+    soa: true
+
+  - field: firm_loans
+    type: f64
+    kind: state
+    default: -
+    description: Commercial and industrial loans
+    soa: true
+
+  # === Financial Health ===
   - field: capital_ratio
     type: f32
     kind: state
-    default: '0.10'
-    description: Equity/assets
+    default: 0.10
+    description: Equity/assets ratio
     soa: true
+
   - field: is_insolvent
     type: bool
     kind: state
-    default: 'false'
+    default: false
     description: Insolvency status
     soa: true
+
+  # === Income & Expenses ===
+  - field: interest_income
+    type: f64
+    kind: state
+    default: 0
+    description: Interest income for period
+    soa: false
+
+  - field: operating_costs
+    type: f64
+    kind: state
+    default: 0
+    description: Operating costs for period
+    soa: false
+
+  - field: dividends_paid
+    type: f64
+    kind: state
+    default: 0
+    description: Dividends paid for period
+    soa: false
+
+  - field: net_income
+    type: f64
+    kind: state
+    default: 0
+    description: Net income for period
+    soa: false
+
+  # === Credit Quality ===
   - field: bad_debt
     type: f64
     kind: state
-    default: '0'
-    description: Period losses
+    default: 0
+    description: Period bad debt losses
     soa: false
+
   - field: cumulative_bad_debt
     type: f64
     kind: state
-    default: '0'
-    description: Total losses
+    default: 0
+    description: Cumulative bad debt losses
     soa: false
+
   - field: loan_loss_reserves
     type: f64
     kind: state
     default: 1% assets
-    description: Loss provisions
-    soa: false
-  - field: interest_income
-    type: f64
-    kind: state
-    default: '0'
-    description: Period income
-    soa: false
-  - field: operating_costs
-    type: f64
-    kind: state
-    default: '0'
-    description: Period costs
-    soa: false
-  - field: dividends_paid
-    type: f64
-    kind: state
-    default: '0'
-    description: Period dividends
-    soa: false
-  - field: net_income
-    type: f64
-    kind: state
-    default: '0'
-    description: Period profit
+    description: Loan loss reserves
     soa: false

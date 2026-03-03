@@ -1,64 +1,137 @@
+# University Entity Specification
+#
+# Design decisions from entity-spec-expansion-v2.md:
+# - Priority upgraded from P3 to P1
+# - Degree requirements create occupational friction — displaced workers resist taking physical labor
+# - Student debt constrains consumption for decades
+# - InstitutionType enum: CommunityCollege, Public4Year, Private4Year, ForProfit, GraduateSchool
+
 registry_type: entity
 id: registry.entity.university
-version: 0.1.0
+version: 0.2.0
 name: University
-agent_count: 0
-description: University/education institution. Tuition, student debt.
+description: >
+  University/education institution.
+  Degree friction + student debt constrains displaced workers from AI transition.
+  Universities are major employers (especially in college towns).
+  For-profit colleges exploit displaced workers seeking retraining.
 layout: struct_of_arrays
-scale_description: 0 universitys
+scale_description: "~4,000 institutions (or 5 aggregate pools)"
+scale_notes: "Community College ~1,200; Public 4-Year ~600; Private 4-Year ~1,500; For-Profit ~300; Graduate ~500"
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.13
+  - docs/architecture/entity-spec-expansion-v2.md#3-UniversityEducation-UPGRADED
+
+# v1 Simplified pools:
+# | Pool | Starting Count (1986) | Avg Enrollment | Avg Tuition (1986$) |
+# |------|----------------------|----------------|---------------------|
+# | Community College | ~1,200 | 3,500 | $500/yr |
+# | Public 4-Year | ~600 | 8,000 | $1,400/yr |
+# | Private 4-Year | ~1,500 | 2,500 | $6,500/yr |
+# | For-Profit | ~300 | 500 | $3,000/yr |
+# | Graduate Programs | ~500 | 1,000 | $4,000/yr |
+
 fields:
+  # === Core identifiers ===
   - field: id
     type: u32
     kind: config
     default: auto
     description: Institution ID
-    soa: false
-  - field: type
-    type: InstType
+    soa: true
+
+  - field: institution_type
+    type: "enum(CommunityCollege, Public4Year, Private4Year, ForProfit, GraduateSchool)"
     kind: config
-    default: 4yr
-    description: 2yr/4yr/grad/profit
-    soa: false
+    default: Public4Year
+    description: >
+      CommunityCollege: 2-year, low tuition.
+      Public4Year: State universities — moderate tuition, large enrollment.
+      Private4Year: Private universities — high tuition, smaller.
+      ForProfit: Exploitative sector — grew 2000s, high default rates.
+      GraduateSchool: Professional/graduate programs.
+    soa: true
+
+  # === Enrollment ===
   - field: n_students
     type: u32
     kind: state
-    default: '-'
-    description: Enrollment
+    default: -
+    description: Current enrollment
     soa: true
-  - field: tuition
+
+  - field: max_enrollment
+    type: u32
+    kind: config
+    default: -
+    description: Capacity
+    soa: true
+
+  # === Tuition & Costs ===
+  - field: annual_tuition
     type: f64
     kind: state
-    default: '10000'
-    description: Annual tuition
+    default: varies
+    description: Annual tuition (in simulation dollars)
     soa: true
+
+  - field: tuition_growth_rate
+    type: f32
+    kind: config
+    default: 0.03
+    description: Real annual tuition inflation (above CPI)
+    soa: true
+
+  - field: avg_financial_aid
+    type: f64
+    kind: state
+    default: -
+    description: Average aid per student
+    soa: true
+
+  # === Completion ===
+  - field: graduation_rate_4yr
+    type: f32
+    kind: config
+    default: varies
+    description: 4-year completion rate
+    soa: true
+
+  - field: graduation_rate_6yr
+    type: f32
+    kind: config
+    default: varies
+    description: 6-year completion rate
+    soa: true
+
+  # === Faculty & Employment ===
   - field: n_faculty
     type: u16
     kind: state
-    default: '-'
-    description: Tenure-track
-    soa: false
+    default: -
+    description: Tenure-track employees
+    soa: true
+
+  # === Financial ===
   - field: endowment
     type: f64
     kind: state
-    default: '-'
-    description: Assets
-    soa: false
-  - field: graduation_rate
-    type: f32
-    kind: state
-    default: '0.60'
-    description: 6-year rate
+    default: -
+    description: Investment assets
     soa: true
-  - field: avg_student_debt
+
+  # === Student Debt Metrics ===
+  - field: avg_student_debt_at_graduation
     type: f64
     kind: state
-    default: '-'
-    description: Borrowing
+    default: -
+    description: Average debt at graduation
     soa: true
-  - field: default_rate
+
+  - field: cohort_default_rate
     type: f32
     kind: state
-    default: '0.05'
-    description: Cohort default
-    soa: false
+    default: 0.05
+    description: Student loan cohort default rate
+    soa: true

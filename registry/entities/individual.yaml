@@ -1,154 +1,375 @@
+# Individual Entity Specification
+#
+# Design decisions from entity-specification.md:
+# - Decision #1: Homogeneous good — firms produce "units", households consume "units"
+# - Decision #2: Firm-level productivity, NOT individual worker productivity
+# - Decision #5: Aging — individuals age by 1 month each step
+# - Decision #6: Births & Deaths — actuarial mortality, age-conditional fertility
+# - Decision #7: Household formation — probability-based transitions from Census/CDC
+# - Decision #8: Immigration — historical annual numbers from DHS
+# - Gig economy fields: flags on Individual for platform work
+
 registry_type: entity
 id: registry.entity.individual
-version: 0.1.0
+version: 0.2.0
 name: Individual
-agent_count: 130000000
-description: Individual person in the simulation. Split from Household for individual-level labor market granularity.
+description: >
+  Individual person in the simulation. Split from Household for individual-level labor market granularity.
+  Key design: Firm-level productivity (not individual), aging by 1 month, demographic dynamics via
+  births/deaths/immigration, household formation via probability-based transitions.
 layout: struct_of_arrays
-scale_description: 130,000,000 individuals
+scale_description: "Up to ~130 million"
+scale_notes: "Full US population (Census 2020)"
 last_updated: '2026-03-03'
-fields:
-  - field: id
+source_refs:
+  - docs/architecture/entity-specification.md#1.1
+  - docs/architecture/entity-specification.md#DECIDED-Demographics--Household-Formation
+  - docs/architecture/entity-specification.md#DECIDED-Firms-Banks-Foreign-Sector-Government
+
+# Demographic dynamics:
+# - Aging: +1 month per simulation step (Decision #5)
+# - Births: Age-conditional fertility for women 20-40, calibrated from CDC data
+# - Deaths: Actuarial mortality table by age from CDC/Social Security data
+# - Immigration: ~800K-1.2M/year depending on era, from DHS Yearbook of Immigration Statistics
+# - Household formation: Leave home (~18-22), Marriage (~24-32), Divorce, Children, Death
+
+fields Core identifiers ===
+  -:
+  # === field: id
     type: u64
     kind: config
     default: auto
     description: Unique identifier
-    soa: false
+    soa: true
+
+  # === Demographics (Decision #5, #6, #8) ===
   - field: age
     type: u8
     kind: state
     default: 18-65 (dist)
-    description: Census age distribution
+    description: Age in years. Increments by 1 month (1/12 year) each step
     soa: true
+
   - field: birth_month
     type: u16
     kind: config
     default: random
-    description: For demographic dynamics
+    description: Month of birth (1-12) for demographic tracking
+    soa: true
+
+  - field: immigration_year
+    type: Option<u16>
+    kind: config
+    default: None
+    description: Year of immigration (None for native-born). Immigrants enter with age/education/occupation distribution from Census
     soa: false
+
+  - field: marital_status
+    type: MaritalStatus
+    kind: state
+    default: single
+    description: single/married/divorced/widowed
+    soa: true
+
+  - field: spouse_id
+    type: Option<u64>
+    kind: state
+    default: None
+    description: Link to partner Individual
+    soa: false
+
+  - field: num_children
+    type: u8
+    kind: state
+    default: 0
+    description: Number of dependent children
+    soa: true
+
+  # === Education & Skills ===
   - field: education
     type: EducationLevel
     kind: config
     default: dist
-    description: HS/some college/BA/grad
+    description: HS/some college/BA/grad — from Census distribution
     soa: true
+
   - field: occupation
     type: Occupation
     kind: state
     default: random
-    description: SOC code broad category
+    description: SOC code broad category (23 SOC occupation types preserved per Decision #3)
     soa: true
+
+  # === Employment (Decision #2: firm-level productivity) ===
   - field: employment_status
     type: EmploymentStatus
     kind: state
     default: employed
     description: employed/unemployed/NILF/caregiver
     soa: true
+
   - field: sector
     type: Sector
     kind: state
     default: random
-    description: private/govt/nonprofit/etc.
-    soa: false
+    description: private/govt/nonprofit/etc. — 24 NAICS industry sectors preserved per Decision #3
+    soa: true
+
   - field: wage
     type: f64
     kind: state
     default: '1961.0'
-    description: Monthly wage (1986$)
+    description: Monthly wage (1986$). Determined by occupation, education, tenure, firm productivity, labor market conditions
     soa: true
+
   - field: reservation_wage
     type: f64
     kind: state
     default: wage×1.05
-    description: Minimum to accept job
-    soa: false
+    description: Minimum wage to accept job. Degree holders have slower decay (friction)
+    soa: true
+
   - field: prior_wage
     type: f64
     kind: config
     default: wage
-    description: For UI calculations
+    description: Prior wage for UI calculations, unemployment insurance
     soa: false
+
   - field: months_employed
     type: u16
     kind: state
-    default: '0'
-    description: Tenure at current job
-    soa: false
+    default: 0
+    description: Cumulative tenure at current job
+    soa: true
+
   - field: months_unemployed
     type: u16
     kind: state
-    default: '0'
-    description: Unemployment duration
-    soa: false
+    default: 0
+    description: Unemployment duration in months
+    soa: true
+
   - field: months_at_job
     type: u16
     kind: state
-    default: '0'
+    default: 0
     description: Months at current employer
-    soa: false
+    soa: true
+
+  # === Health & Caregiving ===
   - field: health
     type: u8
     kind: state
     default: good
     description: 0-100 health score
-    soa: false
+    soa: true
+
   - field: is_caregiver
     type: bool
     kind: state
-    default: 'false'
+    default: false
     description: Primary caregiver status
-    soa: false
+    soa: true
+
   - field: caregiving_hours
     type: f32
     kind: state
-    default: '0.0'
+    default: 0.0
     description: Hours/week caregiving
-    soa: false
+    soa: true
+
+  # === Human Capital & AI Exposure ===
   - field: skills
     type: SkillVector
     kind: state
     default: random
-    description: Human capital / AI exposure
+    description: Human capital — 4 skill dimensions
     soa: true
+
   - field: ai_exposure
     type: f32
     kind: state
-    default: '0.0'
-    description: 0-1 AI automation risk
+    default: 0.0
+    description: 0-1 AI automation risk score
     soa: true
+
+  # === Income & Wealth ===
   - field: individual_income
     type: f64
     kind: state
     default: wage
     description: Post-tax individual income
-    soa: false
+    soa: true
+
   - field: wealth_quintile
     type: u8
     kind: state
     default: computed
     description: 1-5 wealth quintile
-    soa: false
+    soa: true
+
   - field: credit_score
     type: i16
     kind: state
-    default: '650'
+    default: 650
     description: 300-850 credit score
-    soa: false
+    soa: true
+
   - field: eviction_credit_lockout
     type: i16
     kind: state
-    default: '0'
-    description: Months locked from buying
-    soa: false
+    default: 0
+    description: Months locked from buying after eviction
+    soa: true
+
+  # === Household Link ===
   - field: household_id
     type: u64
     kind: state
-    default: '-1'
-    description: Link to containing HH
-    soa: false
+    default: -1
+    description: Link to containing Household
+    soa: true
+
   - field: is_head
     type: bool
     kind: state
-    default: '-'
+    default: -
     description: Primary earner flag
+    soa: true
+
+  # === Gig Economy (from entity-spec-expansion-v2.md) ===
+  - field: employment_type
+    type: EmploymentType
+    kind: state
+    default: W2FullTime
+    description: W2FullTime/W2PartTime/GigPrimary/GigSupplemental/SelfEmployed/Unemployed/NILF
+    soa: true
+
+  - field: gig_monthly_income
+    type: f64
+    kind: state
+    default: 0
+    description: Monthly gig earnings (50-70% of prior W2 wage)
+    soa: true
+
+  - field: gig_hours_weekly
+    type: f32
+    kind: state
+    default: 0
+    description: Hours working gig jobs per week
+    soa: true
+
+  - field: gig_platform_type
+    type: GigPlatform
+    kind: state
+    default: None
+    description: None/RideShare/Delivery/TaskBased/KnowledgeGig/Other
+    soa: true
+
+  - field: has_employer_benefits
+    type: bool
+    kind: state
+    default: true
+    description: Health/retirement benefits from employer (false for gig)
+    soa: true
+
+  - field: months_in_gig
+    type: u16
+    kind: state
+    default: 0
+    description: Duration in gig work
+    soa: true
+
+  # === Retirement (from entity-spec-expansion-v2.md) ===
+  - field: retirement_fund_id
+    type: Option<u8>
+    kind: state
+    default: None
+    description: Which RetirementFund pool they're in
+    soa: false
+
+  - field: retirement_balance
+    type: f64
+    kind: state
+    default: 0
+    description: DC/401k individual account balance
+    soa: true
+
+  - field: contribution_rate
+    type: f32
+    kind: state
+    default: 0.06
+    description: % of wage contributed to retirement (DC only)
+    soa: true
+
+  - field: vested_db_benefit
+    type: f64
+    kind: state
+    default: 0
+    description: DB: monthly benefit earned so far
+    soa: true
+
+  - field: is_retired
+    type: bool
+    kind: state
+    default: false
+    description: Receiving retirement benefits
+    soa: true
+
+  - field: retirement_income
+    type: f64
+    kind: state
+    default: 0
+    description: Monthly pension/401k withdrawal
+    soa: true
+
+  # === Education (from entity-spec-expansion-v2.md) ===
+  - field: is_enrolled
+    type: bool
+    kind: state
+    default: false
+    description: Currently in school
+    soa: true
+
+  - field: enrolled_institution_id
+    type: Option<u32>
+    kind: state
+    default: None
+    description: Which University they're enrolled in
+    soa: false
+
+  - field: enrollment_months
+    type: u8
+    kind: state
+    default: 0
+    description: Months enrolled (24 = AA, 48 = BA, 72+ = grad)
+    soa: true
+
+  - field: student_debt_balance
+    type: f64
+    kind: state
+    default: 0
+    description: Outstanding student loans
+    soa: true
+
+  - field: student_debt_payment
+    type: f64
+    kind: state
+    default: 0
+    description: Monthly payment (after graduation + grace period)
+    soa: true
+
+  - field: student_debt_delinquent_months
+    type: u8
+    kind: state
+    default: 0
+    description: Months behind on student loan payments
+    soa: true
+
+  - field: degree_in_progress
+    type: Option<EducationLevel>
+    kind: state
+    default: None
+    description: What degree they're working toward
     soa: false

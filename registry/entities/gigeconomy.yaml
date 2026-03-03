@@ -1,34 +1,123 @@
+# GigEconomy Entity Specification
+#
+# Design decisions from entity-spec-expansion-v2.md:
+# - Priority: P2 (shock absorber for displaced workers)
+# - Platform availability ramp: 0.0 (pre-2010) → 1.0 (post-2020)
+# - Gig income ~50-70% of prior W2 wage
+# - No employer benefits, no 401k match, no unemployment insurance
+
 registry_type: entity
 id: registry.entity.gigeconomy
-version: 0.1.0
+version: 0.2.0
 name: GigEconomy
-agent_count: 1
-description: Gig economy aggregate. Platform work, alternative employment.
+description: >
+  Gig economy aggregate — platform work as alternative employment.
+  Shock absorber during AI transition: displaced workers can immediately start earning
+  (no job search delay) but at reduced income (~50-70% of prior wage), no benefits.
+  Softens demand crash but doesn't prevent it.
+  Gig work itself may be disrupted by AI (autonomous vehicles → no Uber drivers).
 layout: struct
 scale_description: 1 gigeconomy
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.14
+  - docs/architecture/entity-spec-expansion-v2.md#4-Gig-Economy-UPGRADED
+
+# Platform availability timeline:
+# - Pre-2010: 0.05 (traditional freelancing)
+# - 2012: 0.10 (Uber/Lyft launch)
+# - 2015: 0.30 (scaling)
+# - 2018: 0.60 (DoorDash, Instacart)
+# - 2020: 0.80
+# - Post-2020: 1.0 (fully available)
+
 fields:
+  # === Core (singleton) ===
+  - field: id
+    type: u8
+    kind: config
+    default: 1
+    description: Gig economy entity (always 1)
+    soa: false
+
+  # === Platform Availability ===
   - field: platform_availability
     type: f32
     kind: state
-    default: varies
-    description: 0.0 (pre-2010) → 1.0 (post-2020)
-    soa: false
+    default: 0.05
+    description: 0.0 (pre-2010) → 1.0 (post-2020). Ramps up over time.
+    soa: true
+
+  # === Market Conditions ===
   - field: avg_hourly_rate
     type: f64
     kind: state
-    default: '0'
-    description: Average gig wage
-    soa: false
+    default: -
+    description: Average gig hourly wage
+    soa: true
+
+  - field: gig_wage_ratio
+    type: f32
+    kind: config
+    default: 0.60
+    description: Gig income as % of prior W2 wage (50-70%)
+    soa: true
+
+  # === Participation ===
   - field: n_active_gig_workers
     type: u32
     kind: state
-    default: '0'
+    default: 0
     description: Currently working gig
-    soa: false
+    soa: true
+
+  # === Supply/Demand ===
   - field: saturation_factor
     type: f32
     kind: state
-    default: '1.0'
-    description: When too many workers → lower earnings
-    soa: false
+    default: 1.0
+    description: When too many workers → lower earnings per worker
+    soa: true
+
+  - field: demand_multiplier
+    type: f32
+    kind: state
+    default: 1.0
+    description: Consumer demand for gig services
+    soa: true
+
+  # === Platform Breakdown ===
+  - field: rideshare_share
+    type: f32
+    kind: state
+    default: 0.25
+    description: Share of gig workers on ride-share platforms
+    soa: true
+
+  - field: delivery_share
+    type: f32
+    kind: state
+    default: 0.25
+    description: Share of gig workers on delivery platforms
+    soa: true
+
+  - field: knowledge_gig_share
+    type: f32
+    kind: state
+    default: 0.20
+    description: Share of gig workers on knowledge platforms (Fiverr, Upwork)
+    soa: true
+
+  - field: task_based_share
+    type: f32
+    kind: state
+    default: 0.15
+    description: Share of gig workers on task-based platforms
+    soa: true
+
+  - field: traditional_freelance_share
+    type: f32
+    kind: state
+    default: 0.15
+    description: Share of traditional self-employment
+    soa: true

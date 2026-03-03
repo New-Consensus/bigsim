@@ -1,64 +1,160 @@
+# Government Entity Specification
+#
+# Design decisions from entity-specification.md:
+# - Decision #13: One Government entity, effective TOTAL tax rate (federal + state + local combined)
+#   - Single Government entity charges effective TOTAL tax rate
+#   - Pays out TOTAL benefits (Social Security, Medicare, Medicaid, SNAP, UI, etc.)
+#   - Effective rates from CBO distributional analysis by income quintile
+
 registry_type: entity
 id: registry.entity.government
-version: 0.1.0
+version: 0.2.0
 name: Government
-agent_count: 1
-description: Federal government. Taxation, spending, transfers, debt.
+description: >
+  Single Government entity encompassing federal, state, and local.
+  Charges effective TOTAL tax rates (federal + state + local combined) and pays TOTAL benefits
+  (Social Security, Medicare, Medicaid, SNAP, UI, etc.).
+  Effective rates calibrated from CBO distributional analysis by income quintile.
 layout: struct
 scale_description: 1 government
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.6
+  - docs/architecture/entity-specification.md#DECIDED-Firms-Banks-Foreign-Sector-Government
+
+# Design decision (Decision #13):
+# - Single Government entity (not separate federal/state/local)
+# - Effective TOTAL tax rate = federal + state + local combined
+# - Total benefits = federal + state + local combined
+
 fields:
+  # === Core (singleton) ===
+  - field: id
+    type: u8
+    kind: config
+    default: 1
+    description: Government entity (always 1)
+    soa: false
+
+  # === Budget ===
   - field: spending
     type: f64
     kind: state
-    default: '-'
-    description: Total spending
+    default: -
+    description: Total government spending
     soa: true
+
   - field: tax_revenue
     type: f64
     kind: state
-    default: '-'
-    description: Total tax income
+    default: -
+    description: Total tax revenue (federal + state + local)
     soa: true
+
+  - field: deficit
+    type: f64
+    kind: state
+    default: -
+    description: Monthly deficit (spending - revenue)
+    soa: true
+
+  # === Debt ===
   - field: debt
     type: f64
     kind: state
     default: 38.5% GDP
-    description: Government debt
+    description: Government debt (federal + state + local)
     soa: false
+
   - field: debt_gdp_ratio
     type: f32
     kind: state
-    default: '0.385'
-    description: Debt/GDP
+    default: 0.385
+    description: Debt to GDP ratio
     soa: true
-  - field: deficit
-    type: f64
-    kind: state
-    default: '-'
-    description: Monthly deficit
-    soa: true
+
+  # === Effective Tax Rates (Decision #13: TOTAL rates) ===
   - field: income_tax_rate
     type: f32
     kind: state
-    default: '0.15'
-    description: Average rate
-    soa: false
+    default: 0.15
+    description: Effective TOTAL income tax rate (federal + state + local)
+    soa: true
+
   - field: corporate_tax_rate
     type: f32
     kind: state
-    default: '0.35'
-    description: Corp rate
-    soa: false
+    default: 0.35
+    description: Effective corporate tax rate
+    soa: true
+
   - field: payroll_tax_rate
     type: f32
     kind: state
-    default: '0.153'
-    description: FICA
+    default: 0.153
+    description: FICA payroll tax rate (employee + employer)
+    soa: true
+
+  - field: property_tax_rate
+    type: f32
+    kind: state
+    default: 0.01
+    description: Average effective property tax rate (included in effective total)
     soa: false
+
+  - field: sales_tax_rate
+    type: f32
+    kind: state
+    default: 0.05
+    description: Average effective sales tax rate (included in effective total)
+    soa: false
+
+  # === Spending Categories ===
   - field: transfer_spending
     type: f64
     kind: state
-    default: '-'
-    description: EITC/SNAP/UI
+    default: -
+    description: Total transfer spending (EITC, SNAP, UI, Social Security, Medicare, Medicaid)
+    soa: true
+
+  - field: social_security_spending
+    type: f64
+    kind: state
+    default: -
+    description: Social Security benefit payments
+    soa: false
+
+  - field: medicare_spending
+    type: f64
+    kind: state
+    default: -
+    description: Medicare benefit payments
+    soa: false
+
+  - field: medicaid_spending
+    type: f64
+    kind: state
+    default: -
+    description: Medicaid benefit payments
+    soa: false
+
+  - field: unemployment_insurance_spending
+    type: f64
+    kind: state
+    default: -
+    description: Unemployment insurance payments
+    soa: false
+
+  - field: snap_spending
+    type: f64
+    kind: state
+    default: -
+    description: SNAP/food stamp payments
+    soa: false
+
+  - field: discretionary_spending
+    type: f64
+    kind: state
+    default: -
+    description: Discretionary spending (defense + non-defense)
     soa: false

@@ -3,8 +3,8 @@ import Link from "next/link";
 import "./globals.css";
 import Image from "next/image";
 import {
-  Beaker,
   FileText,
+  Network,
   Github,
   Mail,
   ExternalLink,
@@ -88,15 +88,15 @@ function Footer() {
             <h4 className="font-semibold mb-4 text-[var(--nc-yellow)] uppercase tracking-wider text-sm">Resources</h4>
             <ul className="space-y-3 text-sm text-gray-400">
               <li>
-                <Link href="/simulate" className="hover:text-white transition flex items-center gap-2">
-                  <Beaker className="w-4 h-4" />
-                  Run the Simulator
-                </Link>
-              </li>
-              <li>
                 <Link href="/methodology" className="hover:text-white transition flex items-center gap-2">
                   <FileText className="w-4 h-4" />
                   Methodology
+                </Link>
+              </li>
+              <li>
+                <Link href="/data-model" className="hover:text-white transition flex items-center gap-2">
+                  <Network className="w-4 h-4" />
+                  Data Model
                 </Link>
               </li>
             </ul>
@@ -132,7 +132,7 @@ function Footer() {
               </li>
             </ul>
             <div className="mt-4 p-3 bg-[var(--nc-dark-80)] rounded-lg">
-              <a href="https://discord.gg/aNRd2cu5" target="_blank" rel="noopener noreferrer" className="text-xs text-gray-400 hover:text-white transition flex items-center gap-2">
+              <a href="https://discord.gg/rfQJKsy3" target="_blank" rel="noopener noreferrer" className="text-xs text-gray-400 hover:text-white transition flex items-center gap-2">
                 <span className="text-[var(--nc-blue)]">Join our Discord community</span>
               </a>
             </div>

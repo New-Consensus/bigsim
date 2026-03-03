@@ -1,52 +1,90 @@
+# HousingMarket Entity Specification
+
 registry_type: entity
 id: registry.entity.housingmarket
-version: 0.1.0
+version: 0.2.0
 name: HousingMarket
-agent_count: 1
-description: Housing market aggregate. Price index, foreclosure tracking.
+description: >
+  Housing market aggregate. Price index, bubble detection, foreclosure tracking.
+  Tracks homeownership rate, average LTV, housing market dynamics.
 layout: struct
 scale_description: 1 housingmarket
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.8
+
 fields:
+  # === Core (singleton) ===
+  - field: id
+    type: u8
+    kind: config
+    default: 1
+    description: Housing market entity (always 1)
+    soa: false
+
+  # === Prices ===
   - field: price_index
     type: f64
     kind: state
-    default: '100.0'
+    default: 100.0
     description: Case-Shiller proxy
     soa: true
+
   - field: price_to_income
     type: f32
     kind: state
-    default: '3.5'
-    description: P/I ratio
-    soa: false
+    default: 3.5
+    description: Price to income ratio
+    soa: true
+
+  # === Market Status ===
   - field: is_in_bubble
     type: bool
     kind: state
-    default: 'false'
+    default: false
     description: Bubble detection
-    soa: false
+    soa: true
+
   - field: is_crashing
     type: bool
     kind: state
-    default: 'false'
+    default: false
     description: Crash status
-    soa: false
+    soa: true
+
+  # === Market Metrics ===
   - field: homeownership_rate
     type: f32
     kind: state
-    default: '0.65'
-    description: Owner rate
+    default: 0.65
+    description: Homeownership rate
     soa: true
+
   - field: avg_ltv
     type: f32
     kind: state
-    default: '0.60'
-    description: Average LTV
+    default: 0.60
+    description: Average loan-to-value ratio
     soa: true
+
+  - field: inventory_months
+    type: f32
+    kind: state
+    default: 4.0
+    description: Months of housing inventory
+    soa: true
+
+  # === Distress ===
+  - field: foreclosure_rate
+    type: f32
+    kind: state
+    default: 0.001
+    description: Monthly foreclosure rate
+    soa: true
+
   - field: foreclosures_this_month
     type: u32
     kind: state
-    default: '0'
-    description: New forecls
+    default: 0
+    description: New foreclosure filings this month
     soa: true

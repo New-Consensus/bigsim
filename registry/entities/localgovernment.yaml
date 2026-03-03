@@ -1,64 +1,92 @@
+# LocalGovernment Entity Specification
+#
+# NOTE: Per Decision #13, local governments are NOT separate entities in v1.
+# All taxation and spending is aggregated into the single Government entity.
+# This file is kept for potential v2 or reference purposes.
+
 registry_type: entity
 id: registry.entity.localgovernment
 version: 0.1.0
 name: LocalGovernment
-agent_count: 50000
-description: Local government (state/county/city). Property tax, spending.
+description: >
+  DEPRECATED FOR V1 — See Decision #13.
+  Per entity-specification.md: "One Government entity, no subnational"
+  Single Government entity charges effective TOTAL tax rate (federal + state + local combined).
+  This entity is kept for potential future use if state-level analysis is needed.
 layout: struct_of_arrays
-scale_description: 50,000 localgovernments
+scale_description: 0 (not used in v1)
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.12
+  - docs/architecture/entity-specification.md#DECIDED-Firms-Banks-Foreign-Sector-Government
+
+# Design decision (Decision #13):
+# - NOT USED IN V1 — single Government entity aggregates federal + state + local
+# - Kept for potential future v2 enhancement
+
 fields:
+  # === Core identifiers ===
   - field: id
     type: u32
     kind: config
-    default: '-'
+    default: -
     description: Jurisdiction ID
     soa: false
+
   - field: name
     type: String
     kind: config
-    default: '-'
+    default: -
     description: e.g., California
     soa: false
+
   - field: level
     type: GovtLevel
     kind: config
     default: state
     description: state/county/city
     soa: false
+
+  # === Demographics ===
   - field: population
     type: u32
     kind: state
-    default: '-'
+    default: -
     description: Residents
     soa: true
+
+  # === Finances ===
   - field: spending
     type: f64
     kind: state
-    default: '-'
-    description: Expenditure
+    default: -
+    description: Total expenditure
     soa: true
+
   - field: property_tax_rate
     type: f32
     kind: state
-    default: '0.01'
-    description: ~1% avg
+    default: 0.01
+    description: Average effective property tax rate (~1%)
     soa: false
+
   - field: property_tax_revenue
     type: f64
     kind: state
-    default: '-'
-    description: Property tax
+    default: -
+    description: Property tax revenue
     soa: true
+
   - field: sales_tax_rate
     type: f32
     kind: state
-    default: '0.05'
-    description: Avg local
+    default: 0.05
+    description: Average local sales tax rate
     soa: false
+
   - field: fund_balance
     type: f64
     kind: state
-    default: '-'
-    description: Rainy day fund
+    default: -
+    description: Rainy day fund balance
     soa: true

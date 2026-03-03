@@ -1,0 +1,177 @@
+# RetirementFund Entity Specification
+#
+# Design decisions from entity-spec-expansion-v2.md:
+# - Priority: P1 (expanded from PensionFund)
+# - $44 trillion in US retirement assets (2024) — wealth effect amplifier
+# - DB→DC shift: 1986-present, more individuals bear market risk personally
+# - RetirementFundType enum: PublicDB, PrivateDB, DC401k_Equity, DC401k_Balanced, DC401k_Bond, DC403b, FederalTSP, IRA_Equity, IRA_Bond
+
+registry_type: entity
+id: registry.entity.retirementfund
+version: 0.2.0
+name: RetirementFund
+description: >
+  Retirement fund pool — DB pensions, 401(k)s, IRAs.
+  $44T in assets — wealth effect amplifier.
+  DB pension funds are massive equity buyers → structural bid support for stocks.
+  DB→DC shift means more individuals bear market risk personally.
+layout: struct
+scale_description: "6-10 fund pools"
+scale_notes: "Public DB, Private DB, 401k Equity, 401k Balanced, 401k Bond, IRA — ~6 pools"
+last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.10
+  - docs/architecture/entity-spec-expansion-v2.md#2-RetirementFund-EXPANDED
+
+# v1 Simplified pools:
+# | Fund Pool | Starting Assets (1986) | Type | Equity % |
+# |-----------|----------------------|------|----------|
+# | Public DB | ~$0.8T | PublicDB | 40% |
+# | Private DB | ~$1.0T | PrivateDB | 50% |
+# | 401k Equity | ~$0.1T | DC401k_Equity | 90% |
+# | 401k Balanced | ~$0.05T | DC401k_Balanced | 60% |
+# | 401k Bond | ~$0.02T | DC401k_Bond | 10% |
+# | IRA | ~$0.2T | IRA_Equity | 60% |
+
+fields:
+  # === Core identifiers ===
+  - field: id
+    type: u8
+    kind: config
+    default: 1-10
+    description: Fund ID
+    soa: false
+
+  - field: fund_type
+    type: "enum(PublicDB, PrivateDB, DC401k_Equity, DC401k_Balanced, DC401k_Bond, DC403b, FederalTSP, IRA_Equity, IRA_Bond)"
+    kind: config
+    default: PublicDB
+    description: >
+      PublicDB: Government defined-benefit.
+      PrivateDB: Legacy corporate defined-benefit (declining).
+      DC401k_Equity: 401(k) invested in equities.
+      DC401k_Balanced: 401(k) in target-date/balanced funds.
+      DC401k_Bond: 401(k) in fixed income.
+      DC403b: Nonprofit/education sector.
+      FederalTSP: Thrift Savings Plan.
+      IRA_Equity: Individual retirement — equity heavy.
+      IRA_Bond: Individual retirement — bond heavy.
+    soa: true
+
+  - field: name
+    type: String
+    kind: config
+    default: -
+    description: Display name (e.g., "Public DB Pool", "401k Equity Fund")
+    soa: false
+
+  # === Assets & Allocation ===
+  - field: total_assets
+    type: f64
+    kind: state
+    default: -
+    description: Assets under management
+    soa: true
+
+  - field: equity_allocation
+    type: f32
+    kind: state
+    default: varies
+    description: Fraction in stocks (0.0-1.0)
+    soa: true
+
+  - field: bond_allocation
+    type: f32
+    kind: state
+    default: varies
+    description: Fraction in bonds
+    soa: true
+
+  - field: alternative_allocation
+    type: f32
+    kind: state
+    default: varies
+    description: Fraction in alternatives/real estate
+    soa: true
+
+  - field: mbs_holdings
+    type: f64
+    kind: state
+    default: 0
+    description: Mortgage-backed securities held
+    soa: true
+
+  # === Participants ===
+  - field: n_active_participants
+    type: u32
+    kind: state
+    default: -
+    description: Currently contributing workers
+    soa: true
+
+  - field: n_retirees
+    type: u32
+    kind: state
+    default: 0
+    description: Currently receiving benefits
+    soa: true
+
+  # === Cash Flows ===
+  - field: monthly_contributions
+    type: f64
+    kind: state
+    default: 0
+    description: Payroll inflows
+    soa: true
+
+  - field: monthly_benefit_payments
+    type: f64
+    kind: state
+    default: 0
+    description: Outflows to retirees
+    soa: true
+
+  - field: monthly_investment_income
+    type: f64
+    kind: state
+    default: 0
+    description: Dividends + interest + capital gains
+    soa: true
+
+  # === DB-Specific ===
+  - field: funded_ratio
+    type: f32
+    kind: state
+    default: varies
+    description: Assets / present value of liabilities (DB only)
+    soa: true
+
+  - field: is_underfunded
+    type: bool
+    kind: state
+    default: false
+    description: funded_ratio < 0.80 (DB only)
+    soa: true
+
+  # === Contribution Rates ===
+  - field: employer_contribution_rate
+    type: f32
+    kind: config
+    default: varies
+    description: Employer match/contribution as % of wages
+    soa: true
+
+  - field: employee_contribution_rate
+    type: f32
+    kind: config
+    default: varies
+    description: Employee contribution as % of wages
+    soa: true
+
+  # === DB Benefit Formula ===
+  - field: benefit_formula_pct
+    type: f32
+    kind: config
+    default: 0.0
+    description: DB only: % of final salary per year of service
+    soa: true

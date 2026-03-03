@@ -1,46 +1,83 @@
+# StockMarket Entity Specification
+
 registry_type: entity
 id: registry.entity.stockmarket
-version: 0.1.0
+version: 0.2.0
 name: StockMarket
-agent_count: 1
-description: Stock market aggregate. Price index, wealth effects.
+description: >
+  Stock market aggregate. Price index (S&P 500 proxy), P/E ratio, bubble/crash detection.
+  Drives wealth effect on consumption — 401(k) balances, stock holdings.
 layout: struct
 scale_description: 1 stockmarket
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.7
+
 fields:
+  # === Core (singleton) ===
+  - field: id
+    type: u8
+    kind: config
+    default: 1
+    description: Stock market entity (always 1)
+    soa: false
+
+  # === Pricing ===
   - field: price_index
     type: f64
     kind: state
-    default: '100.0'
+    default: 100.0
     description: S&P 500 proxy
     soa: true
+
   - field: pe_ratio
     type: f32
     kind: state
-    default: '17.0'
-    description: P/E ratio
-    soa: false
+    default: 17.0
+    description: Price to earnings ratio
+    soa: true
+
+  # === Market Status ===
   - field: is_in_bubble
     type: bool
     kind: state
-    default: 'false'
+    default: false
     description: Bubble detection
     soa: true
+
   - field: is_crashing
     type: bool
     kind: state
-    default: 'false'
+    default: false
     description: Crash status
-    soa: false
+    soa: true
+
+  # === Wealth Effect ===
   - field: wealth_effect
     type: f64
     kind: state
-    default: '0.0'
-    description: Consumption impact
+    default: 0.0
+    description: Consumption impact from stock wealth changes
     soa: true
+
   - field: dividend_yield
     type: f32
     kind: state
-    default: '0.02'
-    description: Cash yield
-    soa: false
+    default: 0.02
+    description: Cash dividend yield
+    soa: true
+
+  # === Flows ===
+  - field: monthly_inflows
+    type: f64
+    kind: state
+    default: 0
+    description: Monthly purchases (retirement fund + household)
+    soa: true
+
+  - field: monthly_outflows
+    type: f64
+    kind: state
+    default: 0
+    description: Monthly withdrawals + dividends paid out
+    soa: true

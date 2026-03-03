@@ -1,58 +1,167 @@
+# Landlord Entity Specification
+#
+# Design decisions from entity-spec-expansion-v2.md:
+# - Priority upgraded from P2 to P1 (rent cascade central to AI job loss → housing crisis)
+# - LandlordType enum: SmallIndividual, MidSize, Institutional, REIT
+# - Rent stickiness: asymmetric — go up with market, resist coming down
+# - Vacancy tolerance: months willing to hold vacant before lowering rent
+
 registry_type: entity
 id: registry.entity.landlord
-version: 0.1.0
+version: 0.2.0
 name: Landlord
-agent_count: 0
-description: Landlord/REIT entity. Rental property ownership and management.
+description: >
+  Landlord/REIT entity. Rental property ownership and management.
+  Rent cascade is central to AI job loss → housing crisis pipeline.
+  When AI displaces workers: unemployed tenants can't pay → arrears → evictions →
+  landlord cash flow collapse → small landlords default → MBS losses.
 layout: struct_of_arrays
-scale_description: 0 landlords
+scale_description: "Up to ~10 million"
+scale_notes: "Small landlords (1-4 units) ~51% of rental stock; Mid-size (5-49 units) ~26%; Institutional (50+) ~23%"
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.9
+  - docs/architecture/entity-spec-expansion-v2.md#1-LandlordREIT-UPGRADED-from-P2-to-P1
+
+# Design decisions:
+# - LandlordType: SmallIndividual (1-4 units), MidSize (5-49), Institutional (50-999), REIT (1000+)
+# - Rent stickiness: asymmetric — rents go up with market, resist coming down
+# - Vacancy tolerance: SmallIndividual 3-6 months, REIT 6-12 months
+# - SmallIndividual/MidSize link to household_id; Institutional/REIT are standalone
+
 fields:
+  # === Core identifiers ===
   - field: id
     type: u64
     kind: config
     default: auto
     description: Unique ID
-    soa: false
-  - field: entity_type
-    type: LandlordType
+    soa: true
+
+  - field: landlord_type
+    type: "enum(SmallIndividual, MidSize, Institutional, REIT)"
     kind: config
-    default: individual
-    description: indiv/corp/REIT
+    default: SmallIndividual
+    description: >
+      SmallIndividual: 1-4 units, often a household with rental property.
+      MidSize: 5-49 units, LLC operators.
+      Institutional: 50-999 units, property management companies.
+      REIT: 1000+ units, publicly traded or private equity.
+    soa: true
+
+  - field: household_id
+    type: Option<u64>
+    kind: config
+    default: -
+    description: Link to owner's household (SmallIndividual/MidSize only; None for REIT)
     soa: false
+
+  # === Portfolio ===
   - field: n_properties
     type: u32
     kind: state
-    default: '1'
-    description: Rental count
-    soa: false
-  - field: total_rent_income
-    type: f64
-    kind: state
-    default: '0'
-    description: Monthly rent
+    default: 1
+    description: Number of rental units owned
     soa: true
+
   - field: total_property_value
     type: f64
     kind: state
-    default: '-'
-    description: Portfolio value
-    soa: false
+    default: -
+    description: Portfolio market value
+    soa: true
+
   - field: total_mortgage_debt
     type: f64
     kind: state
-    default: '0'
-    description: Secured debt
-    soa: false
+    default: 0
+    description: Mortgage debt on rental properties
+    soa: true
+
+  - field: mortgage_payment
+    type: f64
+    kind: state
+    default: 0
+    description: Monthly P&I on all rental mortgages
+    soa: true
+
+  # === Income ===
+  - field: total_rent_income
+    type: f64
+    kind: state
+    default: 0
+    description: Gross monthly rent collected
+    soa: true
+
+  - field: operating_costs
+    type: f64
+    kind: state
+    default: 0
+    description: Maintenance, insurance, property management fees
+    soa: true
+
   - field: net_operating_income
     type: f64
     kind: state
-    default: '0'
-    description: NOI
+    default: 0
+    description: Rent income - operating costs - mortgage
     soa: true
-  - field: is_institutional
-    type: bool
+
+  # === Vacancy & Rent Stickiness ===
+  - field: vacancy_rate
+    type: f32
+    kind: state
+    default: 0.07
+    description: Fraction of units vacant
+    soa: true
+
+  - field: vacancy_tolerance_months
+    type: u8
     kind: config
-    default: 'false'
-    description: REIT/inst. investor
+    default: varies
+    description: Months willing to hold vacant before lowering rent (SmallIndividual: 3-6, REIT: 6-12)
+    soa: true
+
+  - field: rent_downward_stickiness
+    type: f32
+    kind: config
+    default: varies
+    description: Max % rent reduction per adjustment (SmallIndividual: 5%, REIT: 2-3%)
+    soa: true
+
+  # === Distress ===
+  - field: months_negative_noi
+    type: u8
+    kind: state
+    default: 0
+    description: Consecutive months of negative cash flow
+    soa: true
+
+  - field: is_distressed
+    type: bool
+    kind: state
+    default: false
+    description: Can't cover mortgage from rental income
+    soa: true
+
+  # === Tenant Relationships ===
+  - field: tenant_household_ids
+    type: Vec<u64>
+    kind: state
+    default: -
+    description: Links to renting Households
+    soa: false
+
+  - field: evictions_this_month
+    type: u16
+    kind: state
+    default: 0
+    description: Evictions filed this month
+    soa: true
+
+  - field: arrears_owed
+    type: f64
+    kind: state
+    default: 0
+    description: Total back-rent owed by all tenants
     soa: true

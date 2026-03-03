@@ -1,166 +1,240 @@
+# Firm Entity Specification
+#
+# Design decisions from entity-specification.md:
+# - Decision #1: Homogeneous good — firms produce "units", households consume "units"
+# - Decision #2: Firm-level productivity, NOT individual worker productivity
+# - Decision #3: Preserve SOC/NAICS calibration (23 SOC + 24 NAICS)
+# - Decision #10: Firm diversity via org_type enum: ForProfit, Nonprofit, GovernmentAgency, Religious, GovContractor
+#   - Key field: produces_output — nonprofits/religious employ people but don't produce goods
+
 registry_type: entity
 id: registry.entity.firm
-version: 0.1.0
+version: 0.3.0
 name: Firm
-agent_count: 100000
-description: Business firm producing goods/services. Sector-differentiated productivity.
+description: >
+  Business firm producing goods/services. One Firm struct handles all organization types
+  via org_type enum — for-profit corporations, nonprofits, government agencies, religious
+  organizations, and government contractors. Firm diversity is via parameters, not subtypes.
+  Industry diversity handled by NAICS codes (24 sectors preserved per Decision #3).
 layout: struct_of_arrays
-scale_description: 100,000 firms
+scale_description: "Up to ~6 million"
+scale_notes: "~6 million employer firms in the US economy"
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.3
+  - docs/architecture/entity-specification.md#DECIDED-Firms-Banks-Foreign-Sector-Government
+
+# Design decisions (from entity-specification.md):
+# - Firm diversity via parameters, not subtypes (Decision #10)
+# - org_type enum: ForProfit, Nonprofit, GovernmentAgency, Religious, GovContractor
+# - Key parameter: produces_output — nonprofits/religious employ people but don't produce goods
+# - Industry diversity via existing NAICS codes (24 NAICS sectors)
+
 fields:
+  # === Core identifiers ===
   - field: id
     type: u32
     kind: config
     default: auto
     description: Unique identifier
-    soa: false
-  - field: name
-    type: String
+    soa: true
+
+  # === Organization type (Decision #10) ===
+  - field: org_type
+    type: "enum(ForProfit, Nonprofit, GovernmentAgency, Religious, GovContractor)"
     kind: config
-    default: '-'
-    description: Firm name
-    soa: false
+    default: ForProfit
+    description: >
+      Organization type. ForProfit: pays corporate tax, revenue from sales.
+      Nonprofit: tax-exempt, grant/donation funded, employs people.
+      GovernmentAgency: funded by government budget, stable employment.
+      Religious: tax-exempt, donation funded, no economic output.
+      GovContractor: for-profit but revenue from government contracts (Head Start, WIC providers).
+    soa: true
+
+  - field: produces_output
+    type: bool
+    kind: config
+    default: true
+    description: >
+      Whether this firm contributes to goods production. False for nonprofits and
+      religious institutions — they employ people and pay wages but don't produce
+      the homogeneous good.
+    soa: true
+
+  # === Industry (Decision #3: 24 NAICS sectors) ===
   - field: sector
     type: Sector
     kind: config
     default: random
-    description: Industry sector
-    soa: false
+    description: Industry sector (NAICS broad category — 24 sectors preserved)
+    soa: true
+
   - field: subsector
     type: u8
     kind: config
-    default: '-'
-    description: NAICS 2-digit
-    soa: false
+    default: -
+    description: NAICS 2-digit subsector code
+    soa: true
+
+  # === Status ===
   - field: is_active
     type: bool
     kind: state
-    default: 'true'
+    default: true
     description: Firm status
-    soa: false
+    soa: true
+
   - field: age_months
     type: u32
     kind: state
-    default: '0'
-    description: Firm age
-    soa: false
+    default: 0
+    description: Firm age in months
+    soa: true
+
+  # === Employment & Wages (Decision #2: firm-level productivity) ===
   - field: n_employees
     type: i32
     kind: state
     default: random
     description: Employee count
     soa: true
+
   - field: wage_offer
     type: f64
     kind: state
-    default: '1961'
-    description: Starting wage
+    default: 1961
+    description: Starting wage offer (monthly, 1986$)
     soa: true
+
+  # === Productivity & Financials ===
   - field: productivity
     type: f64
     kind: state
-    default: '1.0'
-    description: TFP multiplier
+    default: 1.0
+    description: Total Factor Productivity (TFP) multiplier — firm-level, not individual
     soa: true
+
   - field: revenue
     type: f64
     kind: state
-    default: '0'
+    default: 0
     description: Monthly revenue
     soa: true
+
   - field: costs
     type: f64
     kind: state
-    default: '0'
+    default: 0
     description: Monthly costs
-    soa: false
+    soa: true
+
   - field: profit
     type: f64
     kind: state
-    default: '0'
-    description: Monthly profit
+    default: 0
+    description: Monthly profit (revenue - costs)
     soa: true
+
+  # === Balance Sheet ===
   - field: cash
     type: f64
     kind: state
-    default: '40000'
+    default: 40000
     description: Cash reserves
-    soa: false
+    soa: true
+
   - field: inventory
     type: f64
     kind: state
     default: 2.9mo
-    description: Inventory (months)
-    soa: false
+    description: Inventory in months of sales
+    soa: true
+
   - field: capital
     type: f64
     kind: state
-    default: '50000'
-    description: Physical capital
-    soa: false
+    default: 50000
+    description: Physical capital value
+    soa: true
+
   - field: debt
     type: f64
     kind: state
-    default: '0'
+    default: 0
     description: Total debt
     soa: true
+
   - field: debt_service_monthly
     type: f64
     kind: state
-    default: '0'
-    description: Monthly payment
-    soa: false
+    default: 0
+    description: Monthly debt service payment
+    soa: true
+
+  # === Pricing (Decision #1: homogeneous good) ===
   - field: markup
     type: f32
     kind: state
-    default: '0.28'
-    description: Price markup
-    soa: false
+    default: 0.28
+    description: Price markup over marginal cost
+    soa: true
+
   - field: price
     type: f64
     kind: state
-    default: '1.0'
-    description: Output price
-    soa: false
+    default: 1.0
+    description: Output price (homogeneous good)
+    soa: true
+
   - field: target_inventory
     type: f64
     kind: state
-    default: '1.5'
-    description: Desired inventory
-    soa: false
+    default: 1.5
+    description: Desired inventory in months
+    soa: true
+
+  # === Financial Distress ===
   - field: is_insolvent
     type: bool
     kind: state
-    default: 'false'
-    description: Debt distress
-    soa: false
+    default: false
+    description: Debt distress / insolvency status
+    soa: true
+
   - field: insolvency_months
     type: u8
     kind: state
-    default: '0'
+    default: 0
     description: Months insolvent
-    soa: false
+    soa: true
+
+  # === Banking & Government ===
   - field: bank_id
     type: u8
     kind: state
     default: assigned
-    description: Primary bank
-    soa: false
+    description: Primary bank relationship
+    soa: true
+
   - field: has_government_contract
     type: bool
     kind: state
-    default: 'false'
-    description: Gov contractor
-    soa: false
+    default: false
+    description: Government contractor flag
+    soa: true
+
   - field: contract_revenue
     type: f64
     kind: state
-    default: '0'
-    description: Gov contract income
-    soa: false
+    default: 0
+    description: Government contract revenue
+    soa: true
+
+  # === AI Adoption ===
   - field: ai_adoption
     type: f32
     kind: state
-    default: '0.0'
-    description: AI automation level
+    default: 0.0
+    description: AI automation level (0.0 - 1.0)
     soa: true

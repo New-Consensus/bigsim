@@ -1,154 +1,219 @@
+# Household Entity Specification
+#
+# Design decisions from entity-specification.md:
+# - Decision #1: Homogeneous good — firms produce "units", households consume "units"
+# - Decision #7: Household formation — probability-based transitions from Census/CDC
+#   - Leave home ~18-22: probability ramp, creates new 1-person Household
+#   - Marriage ~24-32: age-conditional probability, merges two Households or adds partner
+#   - Divorce: age-conditional probability (~40-50% lifetime rate), splits Household
+#   - Children: age-conditional fertility, adds new Individual to Household
+#   - Death: removes Individual, may dissolve Household
+
 registry_type: entity
 id: registry.entity.household
-version: 0.1.0
+version: 0.2.0
 name: Household
-agent_count: 35000000
-description: Household container for Individuals. Pooled finances, consumption decisions.
+description: >
+  Household container for Individuals. Pooled finances, consumption decisions.
+  Household formation is dynamic: individuals form new households, marry, divorce, have children.
+  Calibration: ~35 million households in 1986, growing to ~130 million.
 layout: struct_of_arrays
-scale_description: 35,000,000 households
+scale_description: "Up to ~130 million"
+scale_notes: "Households grow as population grows; matches Individual count"
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.2
+  - docs/architecture/entity-specification.md#DECIDED-Demographics--Household-Formation
+
+# Household formation mechanics (Decision #7):
+# - Initial: Each Individual 18+ starts in a household, some as heads, some as members
+# - Age 18-22: Leave home probability ramp, creates new 1-person Household
+# - Age 24-32: Marriage probability by age, merges Households or adds partner to existing
+# - Age 40s-50s: Divorce probability ~40-50% lifetime cumulative
+# - Working age: Fertility adds new Individuals to Household
+# - Death: Individual removed; if head dies, Household may dissolve or promote new head
+
 fields:
+  # === Core identifiers ===
   - field: id
     type: u64
     kind: config
     default: auto
     description: Unique identifier
-    soa: false
-  - field: age
-    type: u8
-    kind: state
-    default: 18-65 (dist)
-    description: Census age distribution
-    soa: false
-  - field: birth_month
+    soa: true
+
+  # === Formation ===
+  - field: formation_year
     type: u16
     kind: config
-    default: random
-    description: For demographic dynamics
-    soa: false
-  - field: education
-    type: EducationLevel
-    kind: config
-    default: dist
-    description: HS/some college/BA/grad
-    soa: false
-  - field: occupation
-    type: Occupation
-    kind: state
-    default: random
-    description: SOC code broad category
-    soa: false
-  - field: employment_status
-    type: EmploymentStatus
-    kind: state
-    default: employed
-    description: employed/unemployed/NILF/caregiver
-    soa: false
-  - field: sector
-    type: Sector
-    kind: state
-    default: random
-    description: private/govt/nonprofit/etc.
-    soa: false
-  - field: wage
-    type: f64
-    kind: state
-    default: '1961.0'
-    description: Monthly wage (1986$)
-    soa: false
-  - field: reservation_wage
-    type: f64
-    kind: state
-    default: wage×1.05
-    description: Minimum to accept job
-    soa: false
-  - field: prior_wage
-    type: f64
-    kind: config
-    default: wage
-    description: For UI calculations
-    soa: false
-  - field: months_employed
-    type: u16
-    kind: state
-    default: '0'
-    description: Tenure at current job
-    soa: false
-  - field: months_unemployed
-    type: u16
-    kind: state
-    default: '0'
-    description: Unemployment duration
-    soa: false
-  - field: months_at_job
-    type: u16
-    kind: state
-    default: '0'
-    description: Months at current employer
-    soa: false
-  - field: health
-    type: u8
-    kind: state
-    default: good
-    description: 0-100 health score
-    soa: false
-  - field: is_caregiver
-    type: bool
-    kind: state
-    default: 'false'
-    description: Primary caregiver status
-    soa: false
-  - field: caregiving_hours
-    type: f32
-    kind: state
-    default: '0.0'
-    description: Hours/week caregiving
-    soa: false
-  - field: skills
-    type: SkillVector
-    kind: state
-    default: random
-    description: Human capital / AI exposure
-    soa: false
-  - field: ai_exposure
-    type: f32
-    kind: state
-    default: '0.0'
-    description: 0-1 AI automation risk
-    soa: false
-  - field: individual_income
-    type: f64
-    kind: state
-    default: wage
-    description: Post-tax individual income
-    soa: false
-  - field: wealth_quintile
-    type: u8
-    kind: state
-    default: computed
-    description: 1-5 wealth quintile
-    soa: false
-  - field: credit_score
-    type: i16
-    kind: state
-    default: '650'
-    description: 300-850 credit score
-    soa: false
-  - field: eviction_credit_lockout
-    type: i16
-    kind: state
-    default: '0'
-    description: Months locked from buying
-    soa: false
-  - field: household_id
+    default: 1986
+    description: When this household was created
+    soa: true
+
+  # === Demographics ===
+  - field: head_id
     type: u64
     kind: state
-    default: '-1'
-    description: Link to containing HH
+    default: -
+    description: Primary earner / household head Individual ID
+    soa: true
+
+  - field: individual_ids
+    type: Vec<u64>
+    kind: state
+    default: -
+    description: IDs of all member Individuals
     soa: false
-  - field: is_head
+
+  - field: size
+    type: u8
+    kind: state
+    default: 1-4
+    description: Number of members
+    soa: true
+
+  # === Financial ===
+  - field: income
+    type: f64
+    kind: state
+    default: sum(wages)
+    description: Pooled income from all working members
+    soa: true
+
+  - field: wealth
+    type: f64
+    kind: state
+    default: 38000
+    description: Total household wealth (liquid + illiquid)
+    soa: true
+
+  - field: liquid_wealth
+    type: f64
+    kind: state
+    default: -
+    description: Cash + investments
+    soa: true
+
+  # === Housing - Owner ===
+  - field: home_value
+    type: f64
+    kind: state
+    default: 0
+    description: Owner-occupied home value
+    soa: true
+
+  - field: mortgage_balance
+    type: f64
+    kind: state
+    default: 0
+    description: Outstanding mortgage balance
+    soa: true
+
+  - field: mortgage_payment
+    type: f64
+    kind: state
+    default: 0
+    description: Monthly P&I payment
+    soa: true
+
+  - field: ltv
+    type: f32
+    kind: state
+    default: 0.0
+    description: Loan-to-value ratio (mortgage_balance / home_value)
+    soa: true
+
+  - field: home_equity
+    type: f64
+    kind: state
+    default: home_value - mortgage
+    description: Owner equity
+    soa: true
+
+  - field: months_delinquent
+    type: u8
+    kind: state
+    default: 0
+    description: Mortgage delinquency months
+    soa: true
+
+  # === Housing - Renter ===
+  - field: rent_tier
+    type: RentTier
+    kind: state
+    default: standard
+    description: premium/standard/budget
+    soa: true
+
+  - field: back_rent_owed
+    type: f64
+    kind: state
+    default: 0
+    description: Rental arrears
+    soa: true
+
+  - field: months_rent_delinquent
+    type: u8
+    kind: state
+    default: 0
+    description: Rent delinquency months
+    soa: true
+
+  # === Investment ===
+  - field: investment_wealth
+    type: f64
+    kind: state
+    default: 0
+    description: Stocks + bonds
+    soa: true
+
+  - field: shares_held
+    type: f64
+    kind: state
+    default: 0
+    description: Stock market shares
+    soa: true
+
+  - field: cost_basis
+    type: f64
+    kind: state
+    default: 0
+    description: Investment cost basis
+    soa: true
+
+  - field: unrealized_gain
+    type: f64
+    kind: state
+    default: 0
+    description: Capital gains
+    soa: true
+
+  # === Consumption ===
+  - field: consumption
+    type: f64
+    kind: state
+    default: computed
+    description: Monthly spending on goods
+    soa: true
+
+  - field: mpc
+    type: f32
+    kind: state
+    default: 0.7
+    description: Marginal propensity to consume
+    soa: true
+
+  # === Status ===
+  - field: is_homeowner
     type: bool
     kind: state
-    default: '-'
-    description: Primary earner flag
-    soa: false
+    default: false
+    description: Homeownership status
+    soa: true
+
+  - field: is_landlord
+    type: bool
+    kind: state
+    default: computed
+    description: Owns rental property (links to Landlord entity)
+    soa: true

@@ -1,46 +1,127 @@
+# MBSPool Entity Specification
+#
+# Design decisions from entity-spec-expansion-v2.md:
+# - Mortgage-backed securities abstraction (not individual securities)
+# - Agency share: 46% in 1986 → 68% by 2023 (Fannie/Freddie/Ginnie)
+# - Default cascade: banks → MBS → pension funds → Fed intervention
+
 registry_type: entity
 id: registry.entity.mbspool
-version: 0.1.0
+version: 0.2.0
 name: MBSPool
-agent_count: 1
-description: MBS pool. Mortgage-backed securities aggregation.
+description: >
+  MBS pool — abstraction of mortgage-backed securities market.
+  Banks originate mortgages → sell to MBS pool → distributed to holders.
+  Defaults cascade: mortgage defaults → MBS losses → pension fund losses → wealth effect.
+  Fed buys MBS during QE → lowers mortgage rates.
 layout: struct
 scale_description: 1 mbspool
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.9
+  - docs/architecture/entity-spec-expansion-v2.md#12-MBSPool
+
+# Key flows:
+# - Banks originate mortgages → sell to MBS pool (retain servicing fee ~0.25%)
+# - Household mortgage payments → flow through MBS pool → distributed to holders
+# - Defaults → losses distributed to holders (agency MBS: government absorbs most)
+# - During QE: Fed buys MBS → fed_holdings increases → lowers mortgage rates
+# - During crisis: default rate spikes → MBS value drops → pension fund losses → wealth effect
+
 fields:
+  # === Core (singleton) ===
+  - field: id
+    type: u8
+    kind: config
+    default: 1
+    description: MBS pool entity (always 1)
+    soa: false
+
+  # === Outstanding ===
   - field: total_outstanding
     type: f64
     kind: state
     default: $12T
-    description: Total MBS outstanding (agency + private)
-    soa: false
+    description: Total MBS outstanding (agency + private-label)
+    soa: true
+
   - field: agency_share
     type: f32
     kind: state
-    default: '0.46'
-    description: Fraction that is agency MBS (rises to ~68% by 2023)
-    soa: false
+    default: 0.46
+    description: Fraction that is agency MBS (starts 46% in 1986, rises to ~68% by 2023)
+    soa: true
+
+  # === Cash Flows ===
   - field: monthly_principal_payments
     type: f64
     kind: state
-    default: '0'
-    description: Cash flow from mortgage payments
-    soa: false
+    default: 0
+    description: Cash flow from mortgage principal payments
+    soa: true
+
+  - field: monthly_prepayments
+    type: f64
+    kind: state
+    default: 0
+    description: Refinancing prepayments
+    soa: true
+
   - field: monthly_defaults
     type: f64
     kind: state
-    default: '0'
-    description: Mortgage defaults absorbed
-    soa: false
+    default: 0
+    description: Mortgage defaults absorbed by MBS
+    soa: true
+
+  # === Credit Quality ===
+  - field: default_rate
+    type: f32
+    kind: state
+    default: 0.002
+    description: Monthly default rate on underlying mortgages
+    soa: true
+
+  - field: prepayment_rate
+    type: f32
+    kind: state
+    default: 0.005
+    description: Monthly prepayment rate (refinancing)
+    soa: true
+
+  # === Holdings by Investor Type ===
   - field: fed_holdings
     type: f64
     kind: state
-    default: '0'
+    default: 0
     description: MBS held by Federal Reserve (QE)
-    soa: false
+    soa: true
+
   - field: pension_fund_holdings
     type: f64
     kind: state
-    default: '0'
+    default: -
     description: Held by retirement funds
-    soa: false
+    soa: true
+
+  - field: foreign_holdings
+    type: f64
+    kind: state
+    default: -
+    description: Held by foreign investors
+    soa: true
+
+  - field: bank_retained
+    type: f64
+    kind: state
+    default: -
+    description: Held by originating banks (smaller share post-securitization)
+    soa: true
+
+  # === Pricing ===
+  - field: spread_over_treasury
+    type: f32
+    kind: state
+    default: 0.015
+    description: Risk premium / yield spread over Treasury
+    soa: true

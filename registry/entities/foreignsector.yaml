@@ -1,46 +1,133 @@
+# ForeignSector Entity Specification
+#
+# Design decisions from entity-specification.md:
+# - Decision #12: Foreign sector: trade + capital flows, calibrated from BEA
+#   - Trade flows: exports + imports
+#   - Trade deficit calibrated to real BEA data (~2-5% of GDP by year)
+#   - Capital inflows: FDI, portfolio investment, Treasury purchases
+#   - Capital account surplus offsets current account deficit
+
 registry_type: entity
 id: registry.entity.foreignsector
-version: 0.1.0
+version: 0.2.0
 name: ForeignSector
-agent_count: 1
-description: Foreign sector. Trade balances, exchange rates.
+description: >
+  Foreign sector entity. Trade + capital flows calibrated from BEA balance of payments.
+  Trade deficit ~2-5% of GDP. Capital inflows (FDI, portfolio, Treasury) offset current account deficit.
+  Homogeneous good: foreign sector consumes and contributes to same "units" as domestic.
 layout: struct
 scale_description: 1 foreignsector
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.11
+  - docs/architecture/entity-specification.md#DECIDED-Firms-Banks-Foreign-Sector-Government
+
+# Design decision (Decision #12):
+# - Trade flows: exports (fraction of production sold abroad) + imports (foreign goods consumed)
+# - Trade deficit calibrated to real BEA data (~2-5% of GDP by year)
+# - Capital inflows: FDI, portfolio investment, Treasury purchases
+# - ~8-10 parameters, calibrated from BEA balance of payments (annual series from 1986)
+
 fields:
-  - field: trade_balance
-    type: f64
-    kind: state
-    default: '0'
-    description: Exports - imports
-    soa: true
+  # === Core (singleton) ===
+  - field: id
+    type: u8
+    kind: config
+    default: 1
+    description: Foreign sector entity (always 1)
+    soa: false
+
+  # === Trade Flows (Decision #12) ===
   - field: exports
     type: f64
     kind: state
-    default: '-'
-    description: Goods exports
-    soa: false
+    default: -
+    description: Goods exports (sold abroad)
+    soa: true
+
   - field: imports
     type: f64
     kind: state
-    default: '-'
-    description: Goods imports
-    soa: false
+    default: -
+    description: Goods imports (consumed domestically)
+    soa: true
+
+  - field: trade_balance
+    type: f64
+    kind: state
+    default: 0
+    description: Exports - imports (current account component)
+    soa: true
+
+  - field: trade_deficit
+    type: f64
+    kind: state
+    default: -
+    description: Trade deficit (imports > exports)
+    soa: true
+
+  # === Balance of Payments ===
   - field: current_account
     type: f64
     kind: state
-    default: '-'
-    description: Current account
+    default: -
+    description: Current account (trade + net income + transfers)
     soa: true
+
+  - field: capital_account
+    type: f64
+    kind: state
+    default: -
+    description: Capital account (offsets current account)
+    soa: false
+
+  # === Capital Flows (Decision #12) ===
+  - field: fdi_inflow
+    type: f64
+    kind: state
+    default: -
+    description: Foreign Direct Investment inflows
+    soa: true
+
+  - field: fdi_outflow
+    type: f64
+    kind: state
+    default: -
+    description: US Direct Investment abroad
+    soa: true
+
+  - field: portfolio_investment_inflow
+    type: f64
+    kind: state
+    default: -
+    description: Portfolio investment inflows (equity + bonds)
+    soa: true
+
+  - field: portfolio_investment_outflow
+    type: f64
+    kind: state
+    default: -
+    description: US portfolio investment abroad
+    soa: true
+
+  - field: treasury_purchases
+    type: f64
+    kind: state
+    default: -
+    description: US Treasury securities purchased by foreign entities
+    soa: true
+
+  # === Exchange Rates ===
   - field: exchange_rate
     type: f32
     kind: state
-    default: '1.0'
-    description: USD per unit
+    default: 1.0
+    description: Nominal exchange rate (USD per unit)
     soa: true
+
   - field: real_exchange_rate
     type: f32
     kind: state
-    default: '1.0'
-    description: Inflation-adjusted
-    soa: false
+    default: 1.0
+    description: Real exchange rate (inflation-adjusted)
+    soa: true

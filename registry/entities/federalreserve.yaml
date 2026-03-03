@@ -1,70 +1,96 @@
+# FederalReserve Entity Specification
+
 registry_type: entity
 id: registry.entity.federalreserve
-version: 0.1.0
+version: 0.2.0
 name: FederalReserve
-agent_count: 1
-description: Federal Reserve. Monetary policy, lender of last resort.
+description: >
+  Federal Reserve. Monetary policy, lender of last resort, crisis management.
+  Controls federal funds rate, conducts open market operations, QE, crisis interventions.
 layout: struct
 scale_description: 1 federalreserve
 last_updated: '2026-03-03'
+source_refs:
+  - docs/architecture/entity-specification.md#1.5
+
 fields:
+  # === Core (singleton) ===
+  - field: id
+    type: u8
+    kind: config
+    default: 1
+    description: Federal Reserve entity (always 1)
+    soa: false
+
+  # === Policy Rates ===
   - field: federal_funds_rate
     type: f32
     kind: state
-    default: '0.065'
-    description: Policy rate
+    default: 0.065
+    description: Federal funds rate (policy rate)
     soa: true
+
   - field: discount_rate
     type: f32
     kind: state
-    default: '0.07'
-    description: Lender of last resort
-    soa: false
+    default: 0.07
+    description: Discount rate (lender of last resort)
+    soa: true
+
+  # === Money Supply ===
   - field: total_reserves
     type: f64
     kind: state
-    default: '-'
+    default: -
     description: Bank reserves
-    soa: false
+    soa: true
+
   - field: monetary_base
     type: f64
     kind: state
-    default: '-'
-    description: M0
-    soa: false
+    default: -
+    description: M0 money base
+    soa: true
+
   - field: money_supply
     type: f64
     kind: state
-    default: '-'
-    description: M1 proxy
-    soa: false
+    default: -
+    description: M1 money supply proxy
+    soa: true
+
+  # === Crisis Management ===
   - field: is_in_crisis
     type: bool
     kind: state
-    default: 'false'
-    description: Crisis mode
+    default: false
+    description: Crisis mode active
     soa: true
+
   - field: is_doing_qe
     type: bool
     kind: state
-    default: 'false'
-    description: Quantitative easing
+    default: false
+    description: Quantitative easing active
     soa: true
+
   - field: crisis_mode
     type: CrisisMode
     kind: state
     default: normal
-    description: Active crisis type
-    soa: false
+    description: Active crisis type (normal, banking, housing, recession)
+    soa: true
+
   - field: bailout_total
     type: f64
     kind: state
-    default: '0'
+    default: 0
     description: Cumulative bailouts
-    soa: false
+    soa: true
+
   - field: foreclosure_moratorium
     type: bool
     kind: state
-    default: 'false'
-    description: Moratorium active
-    soa: false
+    default: false
+    description: Foreclosure moratorium active
+    soa: true
