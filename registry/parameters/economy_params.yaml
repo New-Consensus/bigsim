@@ -2,153 +2,592 @@ registry_type: parameters
 id: registry.parameters.economy_params
 version: 0.1.0
 runtime_group: economy
-slice: taxation
+slice: economy
 status: mixed
-last_updated: "2026-03-02"
+last_updated: '2026-03-03'
 source_refs:
   - config/param_metadata/economy_params.yaml
-  - config/param_metadata/sector_params.yaml
-  - config/param_metadata/stimulus_params.yaml
-  - .archive/julia-v1/econsim/types/government.jl
 parameters:
-  - id: param.economy.income_tax_rate
-    name: Effective Income Tax Rate
+  - id: param.economy.n_households
+    name: N Households
+    type: int
+    default: 1000
+    class: simulation_knob
+    units: count
+    description: |
+      Number of households (agent households) in the simulation.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Scale parameter. No real-world calibration needed — model designed to produce consistent macro outcomes regardless of household count.
+    calibration_note: |
+      Number of households in the agent-based model. This is a scale parameter that trades off computational performance against statistical precision. 1000 households provides reasonable aggregate statistics while remaining computationally tractable. The model is designed to produce consistent macro outcomes regardless of this scale.
+    historical_range:
+      - 500
+      - 5000
+    historical_range_note: |
+      Scale parameter with no direct real-world equivalent. Range represents computational tractability bounds: 500 minimum for meaningful statistics, 5000 maximum before diminishing returns. Actual US has ~131M households.
+    tolerance: 0.5
+    tolerance_note: |
+      Wide tolerance reflects that this is a computational choice, not a calibration target. Results should be stable across this range.
+    data_kind: range_empirical
+    impact: |
+      If too low: results become noisy and sensitive to individual agent outcomes. If too high: computational cost increases without proportional insight gains.
+    sources:
+      - U.S. Census Bureau. Current Population Survey — Households
+      - 'Simulation best practices: agent-based model scaling'
+    value: 1000
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: economy_params.yaml#n_households
+  - id: param.economy.n_firms
+    name: N Firms
+    type: int
+    default: 80
+    class: simulation_knob
+    units: count
+    description: |
+      Number of firms in the simulation.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Scale parameter. Value chosen for sector balance with computational tractability.
+    calibration_note: |
+      Number of firms in the agent-based model. Chosen to balance sector diversity (6 sectors) with computational tractability. 80 firms allows ~10+ firms per major sector while maintaining performance.
+    historical_range:
+      - 40
+      - 200
+    historical_range_note: |
+      Scale parameter. Range reflects sector coverage needs: 40 minimum for 6 sectors (~6-7 firms/sector), 200 maximum for diversity. Actual US has ~6M employer firms.
+    tolerance: 0.5
+    tolerance_note: |
+      Wide tolerance reflects computational choice. Results should be stable across range for aggregate statistics.
+    data_kind: range_empirical
+    impact: |
+      If too low: insufficient competition and sector coverage. If too high: computational cost increases.
+    sources:
+      - U.S. Census Bureau Business Dynamics Statistics
+      - 'Simulation best practices: agent-based firm populations'
+    value: 80
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: economy_params.yaml#n_firms
+  - id: param.economy.base_wage
+    name: Base Wage
     type: float64
-    default: 0.22
-    units: fraction
-    class: fixed_exogenous
-    status: assumption
-    audit:
-      verdict: null
-      last_audited: null
-      web_verified: null
-      note: unaudited; inherited from archived Government default for effective combined burden.
-    source_ref: .archive/julia-v1/econsim/types/government.jl#L36
-    consumed_by_rules:
-      - rule.taxation.household_income_tax
-    linked_flows:
-      - flow.individual_to_government.income_tax
-    evidence_ids:
-      - ev.fiscal.tax.federal_rate_path_1986_2026
-
-  - id: param.economy.corporate_tax_rate
-    name: Effective Corporate Tax Rate
-    type: float64
-    default: 0.12
-    units: fraction
-    class: fixed_exogenous
-    status: assumption
-    audit:
-      verdict: null
-      last_audited: null
-      web_verified: null
-      note: unaudited; inherited from archived Government default effective corporate burden.
-    source_ref: .archive/julia-v1/econsim/types/government.jl#L37
-    consumed_by_rules:
-      - rule.taxation.corporate_tax_liability
-    linked_flows:
-      - flow.firm_to_government.corporate_tax
-    evidence_ids:
-      - ev.fiscal.tax.corporate_rate_path_1986_2026
-
-  - id: param.stimulus.tax_brackets
-    name: Progressive Tax Brackets
-    type: vector_float64
-    default:
-      - 2500.0
-      - 8333.0
-      - 16667.0
+    default: 1961
+    class: initial_condition
     units: usd_per_month
-    class: time_varying_exogenous
-    interpolation: step
-    schedule:
-      "1986-01": [625.0, 2083.0, 4167.0]
-      "1993-01": [1041.0, 3472.0, 6944.0]
-      "2001-01": [1166.0, 3888.0, 7778.0]
-      "2002-01": [1333.0, 4444.0, 8889.0]
-      "2003-01": [1383.0, 4611.0, 9222.0]
-      "2018-01": [1525.0, 5083.0, 10167.0]
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-27"
-      web_verified: "2026-02-28"
-      note: Verified against IRS historical rate schedules and Tax Foundation data.
-    source_ref: config/param_metadata/stimulus_params.yaml#tax_brackets
+    description: |
+      The baseline "normal" wage level in the economy. Used as a reference point when calculating average wages and as a fallback when no one is employed. This is an initial condition — set to 1986 levels at sim start, then wages grow endogenously through COLA, job switching, and labor market dynamics. After 40 years, real wages should have grown modestly (~14-21%), matching the sluggish real wage growth that characterized the post-1986 US economy.
+    verdict: 🟢
+    last_audited: '2026-02-24'
+    audit_note: |
+      Value was corrected from 2075.0 to 1961.0 based on Census P60-159 data. The 2075 value used a less reliable source ($24,900/yr estimate).
+    historical_range:
+      - 0.95
+      - 1.21
+    historical_range_note: |
+      Real median HH income (in 1986 dollars) ranged from a low of ~$22,300 in the early 1990s recession (0.95× of 1986) to a peak of ~$28,400 in 2019 (1.21× of 1986). The overall trajectory was: flat 1986-1995, rising 1995-2000, flat 2000-2012, rising 2012-2019, dip 2020, recovery. Source: FRED MEHOINUSA672N deflated by CPI-U-RS.
+    tolerance: 0.1
+    tolerance_note: |
+      Accept simulation values up to 10% of the 1986 value beyond historical extremes. This means the full acceptable band (in real 1986 terms) is: [0.95 - 0.10, 1.21 + 0.10] = [0.85, 1.31] × the 1986 default. The tolerance accounts for stochastic variation across seeds and the fact that our sim is not calibrated to match every business cycle.
+    real_index_2025: 1.14
+    real_index_2025_note: |
+      2024 nominal median HH income ~$80,610 (Census ACS preliminary). CPI-U adjustment factor 1986→2024: ~2.84. Real 2024 value in 1986 dollars: $80,610 / 2.84 ≈ $28,385/yr = $2,365/mo. Index: $2,365 / $1,961 = 1.206. NOTE: To compare against simulation output, divide the sim's year-40 nominal value by the sim's own cumulative price index, then divide by the 1986 default. The result should be near real_index_2025.
+    data_kind: range_empirical
+    impact: |
+      If too high: economy starts overheated — inflation overshoots from day 1 and firms struggle with labor costs. If too low: economy starts depressed with weak consumer demand and unrealistically low living standards.
+    sources:
+      - 'U.S. Census Bureau (1988). Money Income of Households, Families, and Persons in the U.S.: 1986 (P60-159)'
+      - U.S. Census Bureau ACS (2024). Median Household Income, preliminary
+      - FRED series MEHOINUSA672N — Real Median Household Income
+      - BLS CPI-U-RS for historical deflation
     consumed_by_rules:
-      - rule.taxation.household_income_tax
+      - rule.backbone.wage_labor_phase
     linked_flows:
-      - flow.individual_to_government.income_tax
-    evidence_ids:
-      - ev.fiscal.tax.federal_rate_path_1986_2026
-
-  - id: param.stimulus.tax_rates
-    name: Progressive Tax Rates
-    type: vector_float64
-    default:
-      - 0.10
-      - 0.22
-      - 0.32
-      - 0.37
-    units: fraction
-    class: time_varying_exogenous
-    interpolation: step
-    schedule:
-      "1986-01": [0.11, 0.12, 0.22, 0.28]
-      "1993-01": [0.15, 0.28, 0.31, 0.36]
-      "2001-01": [0.10, 0.27, 0.30, 0.35]
-      "2003-01": [0.10, 0.25, 0.28, 0.35]
-      "2018-01": [0.10, 0.22, 0.24, 0.37]
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-27"
-      web_verified: "2026-02-28"
-      note: Verified against IRS historical rate schedules and Tax Foundation data.
-    source_ref: config/param_metadata/stimulus_params.yaml#tax_rates
-    consumed_by_rules:
-      - rule.taxation.household_income_tax
-    linked_flows:
-      - flow.individual_to_government.income_tax
-    evidence_ids:
-      - ev.fiscal.tax.federal_rate_path_1986_2026
-
-  - id: param.stimulus.ui_payroll_tax_rate
-    name: UI Payroll Tax Rate (FUTA)
+      - flow.firm_to_household.wage
+    linked_invariants:
+      - inv.labor.metrics.unemployment_consistency
+    evidence_ids: []
+    source_ref: economy_params.yaml#base_wage
+  - id: param.economy.base_productivity
+    name: Base Productivity
     type: float64
-    default: 0.006
-    units: fraction
-    class: fixed_exogenous
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-27"
-      web_verified: "2026-02-28"
-      note: Verified against IRS historical rate schedules and Tax Foundation data.
-    source_ref: config/param_metadata/stimulus_params.yaml#ui_payroll_tax_rate
+    default: 1
+    class: initial_condition
+    units: dimensionless
+    description: |
+      Baseline productivity level (output per worker). Normalized to 1.0 at simulation start. This is an initial condition that grows endogenously through the ProductivityParams.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value of 2.5 reflects upper-bound estimate of 40-year productivity growth. BLS data suggests ~90% growth (1.9×), but we use 2.5 to capture IT and post-COVID productivity gains.
+    historical_range:
+      - 1
+      - 2.5
+    historical_range_note: |
+      Productivity grew steadily from 1.0 in 1986 to ~2.0-2.5 by 2025, with faster growth in 1995-2005 (IT revolution) and slower growth post-2005. The EPI data shows ~90% cumulative growth from 1979Q4 to 2025Q3. Different measurement approaches yield slightly different totals.
+    tolerance: 0.2
+    tolerance_note: |
+      20% tolerance allows for variation in productivity growth paths and measurement methodology differences.
+    real_index_2025: 2.5
+    real_index_2025_note: |
+      US labor productivity (output per hour) roughly doubled from 1986 to 2019, then grew another ~15% 2019-2025. Total growth ~2.5× over 40 years. BLS nonfarm business sector productivity index (1979Q4=100) reached ~234 in 1986 and ~446 by 2025, representing ~90% cumulative growth (~2.1×). Different measurement approaches yield 2.0-2.5×. We use 2.5 as the upper bound to capture the full IT revolution and AI-era productivity gains. Source: BLS Productivity and Costs releases.
+    data_kind: range_empirical
+    impact: |
+      If too high: economy starts with unrealistic productivity levels. If too low: limits growth potential over 40-year simulation.
+    sources:
+      - BLS Labor Productivity and Costs — Nonfarm Business Sector
+      - 'FRED series OPHPBE — Business Sector: Real Output Per Hour of All Persons'
+      - Economic Policy Institute productivity data
     consumed_by_rules:
-      - rule.taxation.fica_withholding
-    linked_flows:
-      - flow.individual_to_government.fica_employee
-    evidence_ids:
-      - ev.fiscal.tax.futa_payroll_rate
-
-  - id: param.economy.sector_params.govt_transfers_share
-    name: Government Transfers Share
+      - rule.backbone.production_phase
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: economy_params.yaml#base_productivity
+  - id: param.economy.base_markup
+    name: Base Markup
     type: float64
-    default: 0.10
-    units: fraction
+    default: 0.28
     class: fixed_exogenous
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-24"
-      web_verified: null
-      note: Verified against federal budget transfer-share data; used for tax-to-transfer channel accounting.
-    source_ref: config/param_metadata/sector_params.yaml#govt_transfers_share
+    units: fraction
+    description: |
+      Initial firm markup over marginal cost. This determines the baseline price level in the economy.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Markup derived from NIPA profit margins. Modern margins (~28%) higher than 1980s-1990s average (~15%). Value represents contemporary equilibrium.
+    historical_range:
+      - 0.15
+      - 0.35
+    historical_range_note: |
+      Corporate profit margins (proxy for markup) have varied significantly. NIPA corporate profits as share of national income: ~10-12% in 1980s-2000s, rising to 13.9% average 2010-2019, and 16.2% by Q4 2024. This represents markup growth from ~15% to ~28%. The 0.28 default represents modern levels.
+    tolerance: 0.1
+    tolerance_note: |
+      10% tolerance covers the range from early 2000s margins (~15%) to recent peaks (~28-32%). Accounts for sector variation.
+    data_kind: range_empirical
+    impact: |
+      If too high: prices start too high, reducing real demand. If too low: firms have no profit cushion, leading to early bankruptcies.
+    sources:
+      - BEA NIPA Table 1.12 — National Income by Type of Income
+      - BEA Corporate Profits with Inventory Valuation and Capital Consumption Adjustments
+      - S&P 500 Operating Margins by Sector
+    value: 0.28
+    value_note: |
+      28% base markup: balances between real US ~20-25% markup and the need for ~8-10% net margin after operating costs. The markup is the difference between price and marginal cost, reflecting firms' pricing power.
     consumed_by_rules:
-      - rule.taxation.tax_ledger_close
+      - rule.backbone.pricing_phase
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: economy_params.yaml#base_markup
+  - id: param.economy.initial_wealth
+    name: Initial Wealth
+    type: float64
+    default: 38000
+    class: initial_condition
+    units: usd
+    description: |
+      Mean household starting wealth. Drawn from log-normal distribution with wealth_inequality as the standard deviation of log(wealth).
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value based on SCF median net worth, deflated to 1986 dollars. The 2.5× real_index_2025 is conservative, capturing mean wealth growth.
+    historical_range:
+      - 1
+      - 3.5
+    historical_range_note: |
+      Wealth grew steadily from 1986 to 2006-2007 (housing bubble), fell in 2008-2009, recovered by 2016, surged 2019-2021 (stock market). Median net worth in 2022 dollars: $192,900. In 1986 dollars: ~$68,000 (1.79×). Mean wealth grew faster, reaching ~3-4× by 2022.
+    tolerance: 0.3
+    tolerance_note: |
+      30% tolerance accounts for high wealth inequality, measurement variation between SCF waves, and the distinction between median and mean.
+    real_index_2025: 2.5
+    real_index_2025_note: |
+      2022 median household net worth ~$192,900 (SCF). In 1986 dollars (deflating by CPI ~2.84), this is ~$67,900. The ratio 67900/38000 = 1.79×. However, mean wealth grew faster than median due to inequality. Conservative estimate using mean: 2.5×. Note: wealth is heavily skewed; simulation uses log-normal distribution.
+    data_kind: range_empirical
+    impact: |
+      If too high: economy starts with too much consumer spending power. If too low: economy starts depressed with weak demand.
+    sources:
+      - Federal Reserve Survey of Consumer Finances (1989, 1992, 1995, 1998, 2001, 2004, 2007, 2010, 2013, 2016, 2019, 2022)
+      - FRED series TNWBSHNO — Households and Nonprofit Organizations; Total Wealth
+      - Census Bureau Wealth and Asset Ownership
+    consumed_by_rules:
+      - rule.household.consumption
     linked_flows:
-      - flow.government_to_individual.eitc_refund
-    evidence_ids:
-      - ev.fiscal.tax.federal_rate_path_1986_2026
+      - flow.household_to_firm.consumption
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: economy_params.yaml#initial_wealth
+  - id: param.economy.wealth_inequality
+    name: Wealth Inequality
+    type: float64
+    default: 0.5
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Controls inequality in initial wealth distribution. Higher values mean more wealth concentration at the top.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value produces realistic 1980s-era inequality (Gini ~0.75). Modern inequality is higher but 0.5 is appropriate for 1986 initial conditions.
+    historical_range:
+      - 0.4
+      - 0.7
+    historical_range_note: |
+      US wealth Gini coefficient: ~0.80 in 1989 (SCF), rising to ~0.87 by 2022. The log-normal std dev of 0.5 produces Gini ~0.70-0.80, matching 1980s-1990s inequality. Higher values (0.6-0.7) would match modern inequality.
+    tolerance: 0.15
+    tolerance_note: |
+      15% tolerance covers the range from 1980s inequality (~0.70 Gini) to modern extremes (~0.87 Gini). Log-normal std dev of 0.4→0.7 maps to this range.
+    data_kind: range_empirical
+    impact: |
+      If too high: extreme inequality, instability. If too low: unrealistic equal distribution.
+    sources:
+      - Federal Reserve Survey of Consumer Finances — Wealth Distribution
+      - Census Bureau — Household Wealth Distribution
+      - Federal Reserve Z.1 Flow of Funds — Balance Sheet Tables
+    value: 0.5
+    value_note: |
+      Standard deviation of log-normal wealth distribution. Controls the spread of wealth across households. 0.5 produces a realistic Gini coefficient of ~0.7-0.8 for total wealth.
+    consumed_by_rules:
+      - rule.household.consumption
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: economy_params.yaml#wealth_inequality
+  - id: param.economy.initial_firm_cash
+    name: Initial Firm Cash
+    type: float64
+    default: 40000
+    class: initial_condition
+    units: usd
+    description: |
+      Starting cash balance per firm. Used to initialize firm liquidity.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Limited direct data on firm cash balances. Estimate based on typical small business working capital. High tolerance reflects uncertainty.
+    historical_range:
+      - 1
+      - 3
+    historical_range_note: |
+      Working capital needs have grown with wages and inflation. SBA small business financial data suggests typical cash reserves of $50k-$150k in modern dollars. In 1986 dollars: $20k-$60k.
+    tolerance: 0.5
+    tolerance_note: |
+      50% tolerance reflects wide variation in firm size and industry. Small businesses have widely varying capital needs.
+    real_index_2025: 2.5
+    real_index_2025_note: |
+      Adjusted for inflation: $40,000 × 2.5 = $100,000 in 2025 dollars. Represents typical small business working capital needs.
+    data_kind: range_empirical
+    impact: |
+      If too low: firms start fragile, prone to early defaults. If too high: firms start with excessive buffers, less realistic.
+    sources:
+      - U.S. Small Business Administration — Small Business Finance Survey
+      - Federal Reserve Small Business Credit Survey
+    consumed_by_rules:
+      - rule.firm.financial_management
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: economy_params.yaml#initial_firm_cash
+  - id: param.economy.output_buffer
+    name: Output Buffer
+    type: float64
+    default: 0.2
+    class: simulation_knob
+    units: fraction
+    description: |
+      Controls extra production capacity beyond expected demand.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Calibrated parameter based on capacity utilization data. Mid-range value provides balance between efficiency and resilience.
+    calibration_note: |
+      Extra production capacity beyond expected demand. Increased from 0.1 to provide more buffer against demand shocks.
+    historical_range:
+      - 0.05
+      - 0.4
+    historical_range_note: |
+      Production capacity utilization varies by sector and business cycle. Manufacturing capacity utilization ranges from ~65% (trough) to ~85% (peak). This implies buffers of 0.15-0.35. Service sector has lower fixed costs, lower buffers.
+    tolerance: 0.15
+    tolerance_note: |
+      15% tolerance covers the range from lean (just-in-time) to excess capacity (recession) states.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive inventory accumulation. If too low: frequent supply shortages.
+    sources:
+      - Federal Reserve G.17 Industrial Production and Capacity Utilization
+      - Census Manufacturing Surveys
+    value: 0.2
+    consumed_by_rules:
+      - rule.backbone.production_phase
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: economy_params.yaml#output_buffer
+  - id: param.economy.init_inventory_months
+    name: Init Inventory Months
+    type: float64
+    default: 2.9
+    class: initial_condition
+    units: months
+    description: |
+      Initial inventory level in months of expected demand.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value of 2.9 reflects 1980s inventory norms. Modern value of 2.0 represents just-in-time trend.
+    historical_range:
+      - 1.5
+      - 3.5
+    historical_range_note: |
+      Inventories have trended down with supply chain optimization. Manufacturing inventory-to-sales ratio: ~1.8 in 1980s, peak ~2.0 in 2009, declining to ~1.3 by 2020. Equivalent to 1.5-3.5 months of inventory.
+    tolerance: 0.5
+    tolerance_note: |
+      50% tolerance covers sector variation and measurement differences.
+    real_index_2025: 2
+    real_index_2025_note: |
+      Modern just-in-time systems have reduced inventory to ~2 months. Census M3 data shows inventory-to-sales ratios declining from ~1.5 in 1992 to ~1.3 by 2020 for manufacturing. In months of sales: ~2 months.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive working capital tied up. If too low: vulnerable to supply shocks.
+    sources:
+      - U.S. Census Bureau M3 Manufacturing Inventories
+      - Federal Reserve G.20 Manufacturing and Trade Inventories and Sales
+    consumed_by_rules:
+      - rule.firm.inventory_management
+    evidence_ids: []
+    source_ref: economy_params.yaml#init_inventory_months
+  - id: param.economy.init_employment_rate
+    name: Init Employment Rate
+    type: float64
+    default: 0.93
+    class: initial_condition
+    units: fraction
+    description: |
+      Initial employment rate at simulation start. Set to match 1986 US unemployment of 7%. 93% employed = 7% unemployed.
+    verdict: 🟢
+    last_audited: '2026-02-24'
+    audit_note: |
+      Previously audited. Historical data from BLSEmployment Situation.
+    historical_range:
+      - 0.88
+      - 0.97
+    historical_range_note: |
+      Employment rate ranged from ~88% (2009-2010 recession) to ~97% (2022-2023). 1986 rate: ~93% (7% unemployment). Source: BLS Employment Situation.
+    tolerance: 0.03
+    tolerance_note: |
+      3% tolerance covers business cycle variation from deep recession to peak.
+    real_index_2025: 0.96
+    real_index_2025_note: |
+      2024-2025 unemployment ~4%, meaning employment rate ~96%. Slight decline in LFPR partially offsets this.
+    data_kind: range_empirical
+    impact: |
+      If too high: economy starts in an overheated state. If too low: economy starts depressed.
+    sources:
+      - BLS Employment Situation 1986
+      - FRED UNRATE series
+    consumed_by_rules:
+      - rule.backbone.wage_labor_phase
+    linked_invariants:
+      - inv.labor.metrics.unemployment_consistency
+    evidence_ids: []
+    source_ref: economy_params.yaml#init_employment_rate
+  - id: param.economy.init_debt_multiplier
+    name: Init Debt Multiplier
+    type: float64
+    default: 4.6
+    class: initial_condition
+    units: dimensionless
+    description: |
+      Initial government debt as multiple of monthly GDP. Determines the starting debt-to-GDP ratio.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value of 4.6 reflects 1986 debt level (~46% GDP). Historical trajectory is well-documented by CBO and FRED.
+    historical_range:
+      - 4
+      - 25
+    historical_range_note: |
+      Debt grew from ~40% GDP (1986) to ~100% GDP (2024), with acceleration after 2008 (financial crisis) and COVID. Specific trajectory: - 1986: ~46% (4.6× monthly GDP) - 1995: ~50% - 2007: ~36% (pre-crisis low) - 2010: ~62% - 2020: ~100% - 2024: ~100%
+    tolerance: 3
+    tolerance_note: |
+      3.0 tolerance allows for debt ceiling debates, temporary paydowns, and measurement differences between gross and net debt.
+    real_index_2025: 25
+    real_index_2025_note: |
+      US federal debt held by public was ~46.5% of GDP in 1986. Monthly GDP × 4.6 ≈ 46.5%/12. By 2024, debt held by public reached ~99-100% of GDP. Monthly GDP × 25 ≈ 100%/12. This represents the debt trajectory.
+    data_kind: range_empirical
+    impact: |
+      If too high: unsustainable debt from start. If too low: government has more fiscal space.
+    sources:
+      - Congressional Budget Office — Historical Budget Data
+      - FRED series GFDEGDQ188S — Federal Debt Held by the Public as % of GDP
+      - Office of Management and Budget — Historical Tables
+    consumed_by_rules:
+      - rule.fiscal.debt_management
+    evidence_ids: []
+    source_ref: economy_params.yaml#init_debt_multiplier
+  - id: param.economy.init_loan_fraction
+    name: Init Loan Fraction
+    type: float64
+    default: 0.4
+    class: initial_condition
+    units: fraction
+    description: |
+      Fraction of firms that start with bank loans.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Estimate based on small business surveys. Data varies significantly by firm size and sector. Marked 🟡 for uncertainty.
+    historical_range:
+      - 0.3
+      - 0.55
+    historical_range_note: |
+      Fraction of firms with debt varies by size and sector. Small business data: ~35-45% have outstanding credit. Larger firms: higher rates. Manufacturing: ~50-60%. Services: ~30-40%.
+    tolerance: 0.15
+    tolerance_note: |
+      15% tolerance covers sector variation and business cycle effects (more firms borrow in expansions).
+    real_index_2025: 0.45
+    real_index_2025_note: |
+      Slightly higher modern borrowing rates. Fed Small Business Credit Survey shows ~45% of small businesses have outstanding loan balances.
+    data_kind: range_empirical
+    impact: |
+      If too high: more debt stress from start. If too low: less financial frictions.
+    sources:
+      - Federal Reserve Small Business Credit Survey
+      - Survey of Small Business Finances (SSBF)
+    consumed_by_rules:
+      - rule.firm.borrowing
+    evidence_ids: []
+    source_ref: economy_params.yaml#init_loan_fraction
+  - id: param.economy.init_loan_months
+    name: Init Loan Months
+    type: float64
+    default: 3
+    class: initial_condition
+    units: months
+    description: |
+      Size of initial firm loans in months of wage bill.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Calibration parameter with limited direct historical data. Typical small business loans 3-5 years. Marked 🟡 for uncertainty.
+    historical_range:
+      - 2
+      - 6
+    historical_range_note: |
+      Typical small business term loans: 3-7 years. Monthly payment on a 5-year loan at 8% interest ≈ 0.20 × principal. This translates to 2-6 months of wage bill for typical firm.
+    tolerance: 1.5
+    tolerance_note: |
+      Wide tolerance reflects variation in loan terms, interest rates, and firm size.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive initial debt burden. If too low: insufficient working capital.
+    sources:
+      - SBA 7(a) Loan Program Data
+      - Federal Reserve Small Business Loan Survey
+    consumed_by_rules:
+      - rule.firm.borrowing
+    evidence_ids: []
+    source_ref: economy_params.yaml#init_loan_months
+  - id: param.economy.init_retained_earnings
+    name: Init Retained Earnings
+    type: float64
+    default: 1.5
+    class: initial_condition
+    units: dimensionless
+    description: |
+      Initial retained earnings buffer for firms.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Aggregate-level data only. Individual firm variation is high. Value is a reasonable estimate for initial conditions.
+    historical_range:
+      - 0.5
+      - 3
+    historical_range_note: |
+      Retained earnings as multiple of annual expenses varies widely. Profitable growing firms: 1-3×. Mature stable firms: 2-4×. Cyclical firms: 0.5-2×. Aggregate corporate retained earnings have grown relative to GDP since 1980s.
+    tolerance: 1
+    tolerance_note: |
+      Wide tolerance reflects high variation across firms and sectors.
+    data_kind: range_empirical
+    impact: |
+      If too low: firms start with weak balance sheets. If too high: unrealistic financial position.
+    sources:
+      - BEA NIPA Table 1.12 — Undistributed Corporate Profits
+      - Federal Reserve Z.1 Flow of Funds
+    consumed_by_rules:
+      - rule.firm.financial_management
+    evidence_ids: []
+    source_ref: economy_params.yaml#init_retained_earnings
+  - id: param.economy.init_borrower_cash
+    name: Init Borrower Cash
+    type: float64
+    default: 1
+    class: initial_condition
+    units: dimensionless
+    description: |
+      Cash multiplier for firms with initial loans.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Calibration parameter. Limited direct data on initial conditions. Value represents typical lending requirement.
+    historical_range:
+      - 0.5
+      - 2
+    historical_range_note: |
+      Cash reserves for borrowing firms. Well-capitalized borrowers: 1-2× monthly expenses. Undercapitalized: 0.5-1×. SBA lenders typically require 1-2× debt service coverage.
+    tolerance: 0.5
+    tolerance_note: |
+      Moderate tolerance reflects lending standards variation.
+    data_kind: range_empirical
+    impact: |
+      If too low: borrowing firms start undercapitalized. If too high: less realistic lending.
+    sources:
+      - SBA Loan Program Requirements
+      - Commercial Bank Lending Standards
+    consumed_by_rules:
+      - rule.firm.borrowing
+    evidence_ids: []
+    source_ref: economy_params.yaml#init_borrower_cash
+  - id: param.economy.sector_params
+    name: Sector Params
+    type: sectorparams
+    default: SectorParams()
+    class: simulation_knob
+    units: nested
+    description: |
+      Parameters for multi-sector economy (private, contractor, nonprofit, government, religious, self_employed).
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Nested struct with separate documentation in sector_params.yaml. Core parameters audited there.
+    sources:
+      - See sector_params.yaml for detailed sources
+    value_note: |
+      Nested SectorParams struct containing multi-sector economy parameters. See config/param_metadata/sector_params.yaml for full documentation.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: economy_params.yaml#sector_params

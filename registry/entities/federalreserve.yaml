@@ -1,0 +1,70 @@
+registry_type: entity
+id: registry.entity.federalreserve
+version: 0.1.0
+name: FederalReserve
+agent_count: 1
+description: Federal Reserve. Monetary policy, lender of last resort.
+layout: struct
+scale_description: 1 federalreserve
+last_updated: '2026-03-03'
+fields:
+  - field: federal_funds_rate
+    type: f32
+    kind: state
+    default: '0.065'
+    description: Policy rate
+    soa: true
+  - field: discount_rate
+    type: f32
+    kind: state
+    default: '0.07'
+    description: Lender of last resort
+    soa: false
+  - field: total_reserves
+    type: f64
+    kind: state
+    default: '-'
+    description: Bank reserves
+    soa: false
+  - field: monetary_base
+    type: f64
+    kind: state
+    default: '-'
+    description: M0
+    soa: false
+  - field: money_supply
+    type: f64
+    kind: state
+    default: '-'
+    description: M1 proxy
+    soa: false
+  - field: is_in_crisis
+    type: bool
+    kind: state
+    default: 'false'
+    description: Crisis mode
+    soa: true
+  - field: is_doing_qe
+    type: bool
+    kind: state
+    default: 'false'
+    description: Quantitative easing
+    soa: true
+  - field: crisis_mode
+    type: CrisisMode
+    kind: state
+    default: normal
+    description: Active crisis type
+    soa: false
+  - field: bailout_total
+    type: f64
+    kind: state
+    default: '0'
+    description: Cumulative bailouts
+    soa: false
+  - field: foreclosure_moratorium
+    type: bool
+    kind: state
+    default: 'false'
+    description: Moratorium active
+    soa: false

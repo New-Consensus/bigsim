@@ -1,0 +1,58 @@
+registry_type: entity
+id: registry.entity.landlord
+version: 0.1.0
+name: Landlord
+agent_count: 0
+description: Landlord/REIT entity. Rental property ownership and management.
+layout: struct_of_arrays
+scale_description: 0 landlords
+last_updated: '2026-03-03'
+fields:
+  - field: id
+    type: u64
+    kind: config
+    default: auto
+    description: Unique ID
+    soa: false
+  - field: entity_type
+    type: LandlordType
+    kind: config
+    default: individual
+    description: indiv/corp/REIT
+    soa: false
+  - field: n_properties
+    type: u32
+    kind: state
+    default: '1'
+    description: Rental count
+    soa: false
+  - field: total_rent_income
+    type: f64
+    kind: state
+    default: '0'
+    description: Monthly rent
+    soa: true
+  - field: total_property_value
+    type: f64
+    kind: state
+    default: '-'
+    description: Portfolio value
+    soa: false
+  - field: total_mortgage_debt
+    type: f64
+    kind: state
+    default: '0'
+    description: Secured debt
+    soa: false
+  - field: net_operating_income
+    type: f64
+    kind: state
+    default: '0'
+    description: NOI
+    soa: true
+  - field: is_institutional
+    type: bool
+    kind: config
+    default: 'false'
+    description: REIT/inst. investor
+    soa: true

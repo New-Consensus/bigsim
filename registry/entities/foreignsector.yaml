@@ -1,0 +1,46 @@
+registry_type: entity
+id: registry.entity.foreignsector
+version: 0.1.0
+name: ForeignSector
+agent_count: 1
+description: Foreign sector. Trade balances, exchange rates.
+layout: struct
+scale_description: 1 foreignsector
+last_updated: '2026-03-03'
+fields:
+  - field: trade_balance
+    type: f64
+    kind: state
+    default: '0'
+    description: Exports - imports
+    soa: true
+  - field: exports
+    type: f64
+    kind: state
+    default: '-'
+    description: Goods exports
+    soa: false
+  - field: imports
+    type: f64
+    kind: state
+    default: '-'
+    description: Goods imports
+    soa: false
+  - field: current_account
+    type: f64
+    kind: state
+    default: '-'
+    description: Current account
+    soa: true
+  - field: exchange_rate
+    type: f32
+    kind: state
+    default: '1.0'
+    description: USD per unit
+    soa: true
+  - field: real_exchange_rate
+    type: f32
+    kind: state
+    default: '1.0'
+    description: Inflation-adjusted
+    soa: false

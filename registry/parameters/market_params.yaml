@@ -1,0 +1,261 @@
+registry_type: parameters
+id: registry.parameters.market_params
+version: 0.1.0
+runtime_group: market
+slice: market
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/market_params.yaml
+parameters:
+  - id: param.market.price_sensitivity
+    name: Price Sensitivity
+    type: float64
+    default: 2
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Controls how sensitive households are to price differences when choosing which firm to buy from.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Value of 2.0 is reasonable for aggregate consumer goods. Falls in the middle of typical discrete choice estimates. Well-documented in the choice modeling literature.
+    calibration_note: |
+      β parameter in logit demand model. Controls how strongly price differences affect household firm choice.
+    historical_range:
+      - 0.5
+      - 5
+    historical_range_note: |
+      In discrete choice models (logit), β (price sensitivity) estimates typically range from 0.5 (less price-sensitive) to 5.0 (highly sensitive) depending on product category and market structure. Consumer staples tend toward lower values (0.5-1.5), while discretionary goods show higher sensitivity (2.0-5.0). A value of 2.0 represents moderate price sensitivity appropriate for aggregate consumer goods. Source: Train, K. (2009). Discrete Choice Methods with Simulation. Cambridge University Press. Chapter 3.
+    tolerance: 1
+    tolerance_note: |
+      ±1.0 tolerance accounts for heterogeneity across goods categories. The aggregate model benefits from a middle-ground value.
+    impact: |
+      If too high (>5.0): extreme concentration, winner-take-all markets where price differences dominate all other factors. If too low (<0.5): firms compete almost entirely on non-price factors (quality, location, brand), which understates the role of prices in clearing markets.
+    sources:
+      - Train, K. (2009). Discrete Choice Methods with Simulation. Cambridge University Press.
+      - McFadden, D. (1974). 'Conditional Logit Analysis of Qualitative Choice Behavior.' in Zarembka, P. (ed.) Frontiers in Econometrics.
+      - Berk, J., DeMarzo, P. & Harford, J. (2019). Corporate Finance. Pearson. Chapter 9 on consumer choice.
+    value: 2
+    consumed_by_rules:
+      - rule.backbone.goods_market_clearing
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: market_params.yaml#price_sensitivity
+  - id: param.market.rationing_threshold
+    name: Rationing Threshold
+    type: float64
+    default: 1.01
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Ratio of demand to supply above which rationing occurs.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      Technical calibration parameter without direct empirical counterpart. Value of 1.01 is a reasonable small buffer. The parameter is model- specific rather than empirically derived from US data 1986-2025.
+    calibration_note: |
+      Demand/supply ratio of 1.01 triggers rationing. Small threshold to handle minor excess demand.
+    historical_range:
+      - 1
+      - 1.2
+    historical_range_note: |
+      Rationing thresholds in economic models typically range from 1.0 (any excess demand triggers rationing) to 1.20 (20% excess demand required). The low end applies to essentials with perfectly inelastic supply; the high end to durable goods with flexible supply. Academic sources on shortage modeling: (1) Barro, R. (1972). "A Theory of Monopolistic Price Adjustment." Review of Economic Studies. (2) Sneessens, H. & Drouet, J. (2003). "A Putty-Clay Model of Aggregate Fluctuations." Annales d'Economie et de Statistique. No specific US time series exists as this is a model calibration parameter.
+    tolerance: 0.05
+    tolerance_note: |
+      ±0.05 tolerance allows adjustment for market tightness.
+    impact: |
+      If too low (<1.0): rationing becomes common even for minor mismatches, artificially suppressing consumption and creating persistent shortages. If too high (>1.15): excess demand rarely triggers rationing, allowing demand to outstrip supply without adjustment, creating inflationary pressures.
+    sources:
+      - Barro, R. (1972). 'A Theory of Monopolistic Price Adjustment.' Review of Economic Studies 39(1).
+      - Blinder, A. (1982). 'Inventories and Sticky Prices.' American Economic Review 72(3).
+      - Kashyap, A. & Wilcox, D. (1993). 'Production and Inventory Control at the General Motors Corporation.' Journal of Economic Perspectives.
+    value: 1.01
+    consumed_by_rules:
+      - rule.backbone.goods_market_clearing
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: market_params.yaml#rationing_threshold
+  - id: param.market.demand_price_elasticity
+    name: Demand Price Elasticity
+    type: float64
+    default: -0.5
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Price elasticity of demand. Scales desired consumption by (avg_price / baseline_price)^elasticity.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Well-established empirical value. -0.5 is the consensus macro estimate for aggregate consumption elasticity, supported by both US and EU studies.
+    historical_range:
+      - -1
+      - -0.3
+    historical_range_note: |
+      Aggregate price elasticity of demand for consumer goods ranges from -0.3 (highly inelastic, necessities) to -1.0 (unit elastic). Literature estimates: (1) FRED/PCE price elasticities: -0.5 to -0.7 for non-durable goods. (2) BLS Consumer Expenditure Survey analysis suggests short-run elasticity of -0.4 to -0.6, long-run -0.8 to -1.0. (3) A meta-analysis of 650 studies by Dhyne et al. (2006) finds median elasticity for overall HICP (EU, comparable to US PCE) at -0.46. The -0.5 value is at the empirical median. Source: FRED PCEPI series; BLS CE Detailed Tables; Dhyne et al. (2006). "Price Changes in the Euro Area and the United States." ECB Working Paper No. 595.
+    tolerance: 0.2
+    tolerance_note: |
+      ±0.2 tolerance accounts for short-run vs long-run variation and differences across goods categories.
+    impact: |
+      If too negative (< -1.0): demand becomes too sensitive to price, making the economy overly responsive to supply shocks and price changes — leads to volatile consumption patterns. If too close to zero (> -0.2): demand becomes inelastic — consumers don't adjust spending much when prices change, which understates the role of price in market clearing and reduces substitution effects.
+    sources:
+      - FRED series PCEPI — Personal Consumption Expenditures Price Index
+      - BLS Consumer Expenditure Survey — Detailed expenditure tables
+      - Dhyne, E. et al. (2006). 'Price Changes in the Euro Area and the United States.' ECB Working Paper 595.
+      - Blinder, A. & Elston, H. (1986). 'Is There a Core of Usable Macroeconomics?' American Economic Review.
+    value: -0.5
+    value_note: |
+      Standard macro estimate. At -0.5, a 10% price increase reduces demand by ~5%. This is a moderate elasticity appropriate for aggregate consumption.
+    consumed_by_rules:
+      - rule.backbone.goods_market_clearing
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: market_params.yaml#demand_price_elasticity
+  - id: param.market.consumption_floor_pct
+    name: Consumption Floor Pct
+    type: float64
+    default: 0.3
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Floor on consumption as fraction of average wage. Ensures households maintain minimum living standards.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Value of 0.30 (30%) is well-grounded in poverty research. The 33% floor from the original poverty threshold (food share) is the historical anchor, and modern SPM data confirms 20-40% range.
+    historical_range:
+      - 0.2
+      - 0.4
+    historical_range_note: |
+      The US poverty threshold originated from 1955 USDA food expenditure data showing families spent ~33% of income on food. The threshold is set at 3× minimum food cost, effectively establishing a ~33% consumption floor. BLS Consumer Expenditure Survey (2024) shows lowest income quintile spends ~$35,046/year, which is ~45% of their income — suggesting higher actual consumption floors for low-income households. Census SPM thresholds for FCSU (food, clothing, shelter, utilities) run ~$25k-$30k for individuals, ~$50k-$60k for families. These translate to 20-40% of median income as floor. Sources: Census P60-277; BLS SPM methodology; USDA ERS food expenditure data.
+    tolerance: 0.1
+    tolerance_note: |
+      ±10% tolerance accounts for family size variation and regional cost differences in the Supplemental Poverty Measure.
+    impact: |
+      If too high (>0.40): consumption floor unrealistic for low-income households — prevents modeling poverty and liquidity constraints. If too low (<0.20): allows consumption to fall to dangerously low levels, below even subsistence thresholds, undermining model realism.
+    sources:
+      - 'U.S. Census Bureau. ''The Supplemental Poverty Measure: 2023.'' P60-277.'
+      - U.S. Census Bureau. 'Poverty Thresholds (2024).'
+      - 'BLS Consumer Expenditure Survey. ''CE Tables: 2024.'' Table 2.4.'
+      - USDA ERS. 'Food Expenditures (2024).'
+    value: 0.3
+    value_note: |
+      Minimum consumption = 30% of average wage. Acts as subsistence floor ensuring basic needs are met regardless of financial situation.
+    consumed_by_rules:
+      - rule.household.consumption
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: market_params.yaml#consumption_floor_pct
+  - id: param.market.wealth_draw_rate
+    name: Wealth Draw Rate
+    type: float64
+    default: 0.08
+    class: fixed_exogenous
+    units: fraction_per_month
+    description: |
+      Rate at which households draw down wealth for consumption.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      Value of 0.08/month is at the high end of empirical estimates (typical range 0.02-0.10). May be intentionally aggressive to model hand-to-mouth behavior, but could produce unrealistically fast wealth depletion. Consider lowering to 0.05 if simulation shows excessive household debt or premature wealth exhaustion.
+    historical_range:
+      - 0.01
+      - 0.08
+    historical_range_note: |
+      Empirical MPC out of wealth estimates: (1) Boston Fed (2019): MPC out of wealth ~0.035 (3.5 cents per dollar). (2) Slacalek (2009): MPC out of wealth ranges 0.02-0.10 depending on wealth level. (3) Fannie Mae asset depletion for mortgage qualification uses 0.278%/month (÷360). (4) The "4% rule" for retirement is 4% annual = 0.33%/month. The model's 8%/month is at the high end, intended to capture hand-to-mouth behavior. Wealthy households have MPC near zero; low-wealth households can have MPC approaching 0.4 on liquid assets. Sources: Boston Fed Working Paper 2019-04; Slacalek (2009) "How Large Are Housing and Financial Wealth Effects?"; Fannie Mae Guidelines (Form 1003).
+    tolerance: 0.03
+    tolerance_note: |
+      ±3% monthly allows for variation in liquidity constraints. At 0.08, this represents 5-11% monthly range.
+    impact: |
+      If too high (>0.10): households deplete wealth too quickly, leading to premature insolvency and unrealistic debt crises. Wealth becomes a temporary buffer rather than a long-term smoothing mechanism. If too low (<0.02): wealth barely affects consumption, understating the role of savings in smoothing and reducing the impact of wealth shocks (e.g., stock market crashes) on consumption.
+    sources:
+      - 'Boston Fed Working Paper 2019-04: ''Estimating the Marginal Propensity to Consume Using the Distributions of Income, Consumption, and Wealth.'''
+      - Slacalek, J. (2009). 'How Large Are Housing and Financial Wealth Effects?' Journal of Money, Credit and Banking.
+      - Fannie Mae. 'Asset Depletion Guidelines.' Selling Guide Announcement SEL-2021.
+      - 'FRED series: Personal Consumption Expenditures'
+    value: 0.08
+    value_note: |
+      Monthly fraction of wealth drawn for consumption. At 8%/month, this models the idea that households draw on wealth to smooth consumption over time.
+    consumed_by_rules:
+      - rule.household.consumption
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: market_params.yaml#wealth_draw_rate
+  - id: param.market.mpc_investment_floor
+    name: Mpc Investment Floor
+    type: float64
+    default: 0.1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Minimum marginal propensity to consume from investment income.
+    verdict: 🟡
+    last_audited: '2026-02-28'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Corrected from 0.30 to 0.10 based on web search. Empirical MPC from investment income is 2-15%, not 30%.
+    historical_range:
+      - 0.02
+      - 0.15
+    historical_range_note: |
+      MPC from investment income (dividends, interest, capital gains) is substantially lower than from labor income: (1) Boston Fed (2019): MPC out of permanent income ~0.02-0.04. (2) Jappelli & Pistaferri (2014): MPC out of capital gains near zero for top wealth quintiles. (3) BPSID/CPS data: dividend recipients (high-wealth households) have MPC 0.002-0.015. (4) Housing wealth MPC (a proxy for asset income) is 0.03-0.08 per Slacalek. The 30% floor is unusually high — it appears designed to prevent MPC from falling near zero, ensuring dividend income circulates in the economy. Sources: Boston Fed WP 2019-04; Jappelli & Pistaferri (2014) "Consumption Inequality Across Generations." NBER Working Paper 19891.
+    tolerance: 0.1
+    tolerance_note: |
+      ±10% provides wide band given limited direct estimates for this specific parameter.
+    data_kind: range_empirical
+    impact: |
+      If too high (>0.40): investment income is almost entirely consumed, reducing capital accumulation and making the economy behave as if all wealth is held by hand-to-mouth households. If too low (<0.02): investment income is largely saved rather than spent, which may understate the circulation of dividend income and wealth effects.
+    sources:
+      - Boston Fed Working Paper 2019-04
+      - Jappelli, T. & Pistaferri, L. (2014). 'Consumption Inequality Across Generations.' NBER Working Paper 19891.
+      - Slacalek, J. (2009). 'How Large Are Housing and Financial Wealth Effects?'
+      - BEA NIPA Table 2.1. Personal Income and Its Distribution
+    value: 0.1
+    value_note: |
+      Floor for MPC on investment income (dividends). Even with investment income, households maintain some liquidity preference.
+    consumed_by_rules:
+      - rule.household.consumption
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: market_params.yaml#mpc_investment_floor
+  - id: param.market.mpc_investment_offset
+    name: Mpc Investment Offset
+    type: float64
+    default: 0.25
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Offset applied to MPC for investment income.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      Technical calibration parameter with no direct empirical counterpart. The interaction with mpc_investment_floor determines effective investment MPC. The current value (0.25) ensures the floor dominates when base MPC is low. Model-specific rather than empirically derived.
+    historical_range:
+      - 0
+      - 0.3
+    historical_range_note: |
+      The offset parameter controls the gap between wage-MPC and investment-MPC. Empirical literature suggests: (1) Low-wealth households: MPC ~0.15-0.22 from any income. (2) High-wealth households: MPC ~0.002-0.015 from investment income. The difference is 0.10-0.20. If base MPC is ~0.10 and target investment MPC is ~0.05, offset should be ~0.05. If using floor of 0.30 and base MPC of 0.10, offset of 0.25 produces: max(0.30, 0.10 - 0.25) = max(0.30, -0.15) = 0.30. No direct empirical estimates exist for this parameter — it is a model calibration tool rather than a direct empirical target. Sources: Boston Fed WP 2019-04; PSID wealth and consumption data.
+    tolerance: 0.1
+    tolerance_note: |
+      ±10% allows adjustment for desired MPC gap between wage and investment income.
+    impact: |
+      If too high (>0.35): investment MPC becomes dominated by floor, negating the offset mechanism entirely. If too low (<0.05): investment MPC remains too close to wage MPC, understating the empirical finding that wealth reduces consumption response to income.
+    sources:
+      - Boston Fed Working Paper 2019-04
+      - Carroll, C. (1997). 'Buffer-Stock Saving and the Life Cycle/Permanent Income Hypothesis.' Quarterly Journal of Economics.
+      - PSID Panel Study of Income Dynamics, 1999-2013
+    value: 0.25
+    value_note: |
+      MPC on investment = max(floor, h.mpc - offset). Reduces MPC from investment income relative to wage income.
+    consumed_by_rules:
+      - rule.household.consumption
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: market_params.yaml#mpc_investment_offset

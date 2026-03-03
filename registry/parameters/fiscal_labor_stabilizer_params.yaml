@@ -1,0 +1,1160 @@
+registry_type: parameters
+id: registry.parameters.fiscal_labor_stabilizer_params
+version: 0.1.0
+runtime_group: fiscal_labor_stabilizer
+slice: fiscal_labor_stabilizer
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/fiscal_labor_stabilizer_params.yaml
+parameters:
+  - id: param.fiscal_labor_stabilizer.enabled
+    name: Enabled
+    type: bool
+    default: true
+    class: simulation_knob
+    units: boolean
+    description: |
+      Toggle for automatic fiscal stabilizer system.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Boolean toggle, no historical range needed. Enabling is standard as automatic stabilizers are a fundamental feature of US fiscal policy.
+    calibration_note: |
+      Default enabled — automatic stabilizers on. Disable for "no government response" counterfactual.
+    impact: |
+      If disabled: no automatic stabilization, deeper recessions. If enabled: automatic cushion during downturns.
+    value: true
+    consumed_by_rules:
+      - rule.fiscal.automatic_stabilizer
+    linked_flows:
+      - flow.government_to_household.transfer
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#enabled
+  - id: param.fiscal_labor_stabilizer.u3_target
+    name: U3 Target
+    type: float64
+    default: 0.045
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment rate considered "normal" for stabilizer activation.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value aligns with current CBO/Fed estimates of ~4.5%. Historical range of 4.0-6.5% reflects evolution of NAIRU thinking over 40 years.
+    historical_range:
+      - 0.04
+      - 0.065
+    historical_range_note: |
+      CBO's estimate of the natural rate of unemployment has evolved over time. In the late 1980s/1990s, estimates ranged from 5.5-6.5%. By the 2000s, estimates fell to 4.5-5.5%. CBO's 2024-2025 estimate is ~4.5%. The Federal Reserve's economic projections also converge on 4.0-4.5% as the long-run sustainable rate post-pandemic. Sources: CBO Budget and Economic Outlook (various years), Federal Reserve SEPs.
+    tolerance: 0.005
+    tolerance_note: |
+      +/- 0.5 percentage points. The NAIRU is inherently uncertain, and estimates vary by +/- 0.5% across methodologies and time periods. This tolerance reflects the range of reasonable professional estimates.
+    data_kind: range_empirical
+    impact: |
+      If too low: stabilizer always active, no response to recessions. If too high: stabilizer undervalues labor market weakness.
+    sources:
+      - CBO. The Budget and Economic Outlook (various years 1986-2025).
+      - Federal Reserve. Summary of Economic Projections.
+      - Congressional Budget Office. 'The Natural Rate of Unemployment' (technical background).
+    value: 0.045
+    value_note: |
+      4.5% target unemployment — the NAIRU (Non-Accelerating Inflation Rate of Unemployment). This is the "full employment" rate the economy naturally gravitates toward.
+    consumed_by_rules:
+      - rule.fiscal.transfer_uplift
+    linked_flows:
+      - flow.government_to_household.transfer
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#u3_target
+  - id: param.fiscal_labor_stabilizer.u3_response_gain
+    name: U3 Response Gain
+    type: float64
+    default: 0.8
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      How strongly transfers respond to unemployment gaps.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Stylized parameter without direct empirical analog. The 0.8 value represents a moderately strong response within academic estimates of fiscal multipliers. Marked yellow because the true elasticity is uncertain and varies with economic conditions.
+    historical_range:
+      - 0.3
+      - 1.2
+    historical_range_note: |
+      CBO estimates automatic stabilizers add ~0.4% of potential GDP per 1% output gap. Transfer payments (UI, SNAP, etc.) account for roughly 30-40% of this effect, implying a transfer response of ~0.12-0.16 per 1% unemployment increase. However, this parameter represents a stylized transfer-to-unemployment elasticity. Academic literature (Blanchard & Perotti, Mertens & Ravn) estimates fiscal multipliers of 0.5-1.5 for transfer spending. Our 0.8 parameter represents a moderately strong stabilizer response within this range. Sources: CBO Automatic Stabilizers reports, academic multiplier studies.
+    tolerance: 0.25
+    tolerance_note: |
+      +/- 0.25 allows substantial variation. The true transfer-to-unemployment elasticity is uncertain and varies by recession depth and policy details. The 0.8 value is a calibrated choice within the reasonable range.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive automatic stimulus, debt accumulation. If too low: insufficient automatic stabilization.
+    sources:
+      - 'CBO. ''Automatic Stabilizers in the Federal Budget: 1974-2023.'''
+      - CBO. 'The Budget and Economic Outlook' (2024-2034).
+      - Blanchard, O. & Perotti, R. (2002). 'An Empirical Characterization of the Dynamic Effects of Changes in Government Spending and Taxes on Output.' Quarterly Journal of Economics.
+      - Mertens, K. & Ravn, M.O. (2014). 'A Reconciliation of SVAR and Narrative Estimates of Fiscal Multipliers.' Journal of Monetary Economics.
+    value: 0.8
+    value_note: |
+      0.8 transfer uplift per 1% unemployment gap. This means a 1% increase in unemployment (e.g., 4.5% → 5.5%) triggers 0.8% more transfer spending. Moderate response that stabilizes without overshoot.
+    consumed_by_rules:
+      - rule.fiscal.transfer_uplift
+    linked_flows:
+      - flow.government_to_household.transfer
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#u3_response_gain
+  - id: param.fiscal_labor_stabilizer.debt_brake_start
+    name: Debt Brake Start
+    type: float64
+    default: 0.8
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt-to-GDP ratio at which transfer uplift begins tapering.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value of 80% is below current US levels (~120%), meaning the debt brake is already triggered. This may need recalibration to start at a level above current debt (e.g., 130%) to allow the stabilizer to function in the near term, or this represents a "preemptive" brake that activates as debt grows toward future crisis levels.
+    historical_range:
+      - 0.318
+      - 1.26
+    historical_range_note: |
+      US federal debt (gross) as % of GDP: 1981 minimum 31.8%, 1986 ~46%, rose gradually through 2000s, spiked after 2008 (reaching ~100% by 2015), surged to ~126% in 2020 (COVID), currently ~120-125%. Historical range: 47.7% (1986) to 126.3% (2020 peak). Sources: FRED GFDEGDQ188S, Trading Economics, CBO historical data.
+    tolerance: 0.15
+    tolerance_note: |
+      +/- 15 percentage points. This accounts for measurement differences (gross vs. net debt, fiscal vs. calendar year) and allows calibration flexibility around the current ~120% level.
+    data_kind: range_empirical
+    impact: |
+      If too low: stabilizer suppressed at normal debt levels. If too high: unlimited deficit spending possible.
+    sources:
+      - 'FRED series GFDEGDQ188S — Federal Government Debt: Gross Debt as Percent of GDP.'
+      - CBO. 'The Budget and Economic Outlook' historical data.
+      - Peter G. Peterson Foundation. US debt clock and historical data.
+    value: 0.8
+    value_note: |
+      80% debt/GDP triggers stabilizer taper. US debt is currently ~120% of GDP, so this is near current levels. Prevents unlimited deficit spending.
+    consumed_by_rules:
+      - rule.fiscal.debt_brake
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_brake_start
+  - id: param.fiscal_labor_stabilizer.debt_brake_full
+    name: Debt Brake Full
+    type: float64
+    default: 1.5
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt-to-GDP ratio at which transfer uplift is fully suppressed.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      150% is above US historical max (~126%) but below worst-case advanced economies (Japan ~250%). Reasonable threshold for "extreme debt" scenario.
+    historical_range:
+      - 0.318
+      - 2.5
+    historical_range_note: |
+      US historical max is ~126% (2020). International comparisons: Japan ~250%, Italy ~140%, Greece ~180%. The 150% threshold is between US historical max and worst-case advanced economies. Sources: IMF Gross Debt Database, FRED international comparisons.
+    tolerance: 0.25
+    tolerance_note: |
+      +/- 25 percentage points. Allows calibration between US-only range (up to 130%) and international worst cases (up to 250%).
+    data_kind: range_empirical
+    impact: |
+      If too low: premature stabilizer shutdown. If too high: allows unsustainable debt accumulation.
+    sources:
+      - IMF. World Economic Outlook Database — Gross Government Debt.
+      - FRED series for international debt comparisons.
+      - OECD Economic Outlook — debt-to-GDP ratios.
+    value: 1.5
+    value_note: |
+      150% debt/GDP fully suppresses transfer uplift. This is severe but realistic — Italy and Japan have exceeded this. At 150%, the stabilizer is fully turned off.
+    consumed_by_rules:
+      - rule.fiscal.debt_brake
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_brake_full
+  - id: param.fiscal_labor_stabilizer.max_transfer_uplift
+    name: Max Transfer Uplift
+    type: float64
+    default: 0.1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Maximum additional transfer spending as fraction of baseline.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Historical data shows ~2% max uplift during Great Recession. The 10% cap is a stylized upper bound for extreme crisis modeling. Marked yellow because it's a ceiling parameter, not an empirically grounded value.
+    historical_range:
+      - 0.005
+      - 0.025
+    historical_range_note: |
+      CBO data shows automatic stabilizers peaked at ~2% of potential GDP during the Great Recession (2009-2012). The 10% uplift in the model is a stylized cap representing a severe crisis scenario. In normal recessions, the transfer increase is ~0.5-2% of GDP. The 10% cap is an upper bound for extreme scenarios. Sources: CBO Automatic Stabilizers reports, historical transfer payment data.
+    tolerance: 0.03
+    tolerance_note: |
+      +/- 3 percentage points. The 10% cap is intentionally high for extreme scenarios; normal historical range is 0.5-2%.
+    data_kind: range_empirical
+    impact: |
+      If too high: unlimited stabilization, debt risk. If too low: insufficient crisis response.
+    sources:
+      - 'CBO. ''Automatic Stabilizers in the Federal Budget: 1974-2023.'''
+      - CBO. 'The Budget and Economic Outlook' (2024-2034) — Table X.
+      - Brookings Institution. 'Automatic Stabilizers' analysis.
+    value: 0.1
+    value_note: |
+      Maximum 10% uplift above baseline transfers. This caps the automatic stabilizer effect, preventing unlimited spending during severe crises.
+    consumed_by_rules:
+      - rule.fiscal.transfer_uplift
+    linked_flows:
+      - flow.government_to_household.transfer
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#max_transfer_uplift
+  - id: param.fiscal_labor_stabilizer.smoothing_months
+    name: Smoothing Months
+    type: int
+    default: 6
+    class: simulation_knob
+    units: months
+    description: |
+      EMA horizon for unemployment smoothing in stabilizer.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Standard calibration parameter. 6 months is a reasonable balance between responsiveness and stability.
+    calibration_note: |
+      6-month EMA smoothing prevents wild month-to-month swings in the stabilizer. Smoothed response is more realistic.
+    historical_range:
+      - 3
+      - 12
+    historical_range_note: |
+      Calibration parameter — no direct historical analog. Typical economic indicators use 3-12 month smoothing. BLS reports both monthly and 3-month moving averages. The 6-month EMA represents a balance between responsiveness and stability.
+    tolerance: 3
+    tolerance_note: |
+      +/- 3 months allows range from 3 to 9 months. Shorter = more volatile, longer = more sluggish.
+    impact: |
+      If too short: volatile, overreactive. If too long: sluggish response.
+    value: 6
+    consumed_by_rules:
+      - rule.fiscal.transfer_uplift
+    linked_flows: []
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#smoothing_months
+  - id: param.fiscal_labor_stabilizer.debt_revenue_stabilizer_enabled
+    name: Debt Revenue Stabilizer Enabled
+    type: bool
+    default: true
+    class: simulation_knob
+    units: boolean
+    description: |
+      Toggle for debt-revenue stabilizer (surtax).
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Boolean toggle, no historical range needed. Enables a stylized debt-control mechanism modeled on fiscal rules.
+    calibration_note: |
+      Enable revenue-side debt control — surtax on taxpayers when debt gets too high.
+    impact: |
+      If enabled: automatic revenue increase during high debt. If disabled: no debt-controlling revenue response.
+    value: true
+    consumed_by_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_flows:
+      - flow.household_to_government.debt_surtax
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_revenue_stabilizer_enabled
+  - id: param.fiscal_labor_stabilizer.debt_revenue_start
+    name: Debt Revenue Start
+    type: float64
+    default: 0.55
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt ratio at which revenue surtax begins.
+    verdict: 🔴
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      55% is far below current US debt (~120%). This would trigger immediate surtax in present-day conditions, which is unrealistic. Recommend raising to 100-130% to align with current debt levels and allow the mechanism to function as intended.
+    historical_range:
+      - 0.318
+      - 1.26
+    historical_range_note: |
+      US debt/GDP historical range: 48% (1986) to 126% (2020). The 55% threshold is below the historical minimum, meaning this stabilizer would have been active throughout US history (except possibly the 1970s-1980s when debt was 30-40%). Sources: FRED GFDEGDQ188S.
+    tolerance: 0.1
+    tolerance_note: |
+      +/- 10 percentage points. Allows calibration above or below the current ~120% level.
+    data_kind: range_empirical
+    impact: |
+      If too high: delayed activation, debt risk. If too low: premature taxation.
+    sources:
+      - CBO. Debt sustainability analysis.
+      - FRED series GFDEGDQ188S.
+    value: 0.55
+    value_note: |
+      55% debt/GDP triggers surtax ramp. This is well below current US levels (120%) — ensures debt control activates before crisis.
+    consumed_by_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_flows:
+      - flow.household_to_government.debt_surtax
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_revenue_start
+  - id: param.fiscal_labor_stabilizer.debt_revenue_full
+    name: Debt Revenue Full
+    type: float64
+    default: 1.25
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt ratio at which revenue surtax reaches maximum.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      125% aligns with recent US peak debt levels (~126% in 2020). Reasonable threshold for "maximum debt stress" scenario.
+    historical_range:
+      - 0.318
+      - 1.26
+    historical_range_note: |
+      US debt/GDP reached 126% in 2020. The 125% threshold is at the upper end of US historical experience, meaning full surtax would have been triggered during COVID. Sources: FRED.
+    tolerance: 0.15
+    tolerance_note: |
+      +/- 15 percentage points. Allows calibration around current/high debt levels.
+    data_kind: range_empirical
+    impact: |
+      If too high: insufficient revenue response. If too low: excessive taxation.
+    sources:
+      - Tax Policy Center. Surtax analysis (conceptual).
+      - FRED series GFDEGDQ188S.
+    value: 1.25
+    value_note: |
+      125% debt/GDP reaches full surtax. Above this, the maximum surcharge is in effect.
+    consumed_by_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_flows:
+      - flow.household_to_government.debt_surtax
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_revenue_full
+  - id: param.fiscal_labor_stabilizer.debt_revenue_max_surtax
+    name: Debt Revenue Max Surtax
+    type: float64
+    default: 0.6
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Maximum surtax rate at full debt levels.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      No real-world analog for a debt-surtax mechanism. The 60% value is a stylized "strong incentive." Marked yellow because it's a novel policy design parameter without empirical grounding.
+    historical_range:
+      - null
+      - null
+    historical_range_note: |
+      No direct historical analog. The US does not have a statutory debt-surtax mechanism. This is a stylized parameter for debt control simulation. Comparable concepts: Medicare surtax (3.8%), high-income tax brackets (effective rates up to 37% + state). A 60% surtax would be among the highest effective tax rates in the developed world.
+    tolerance: 0.15
+    tolerance_note: |
+      +/- 15 percentage points. Allows range from 45% to 75%.
+    impact: |
+      If too high: punitive taxation. If too low: insufficient debt control.
+    value: 0.6
+    value_note: |
+      60% maximum surtax. This adds 60% to tax liability at max debt — very strong incentive to bring debt under control.
+    consumed_by_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_flows:
+      - flow.household_to_government.debt_surtax
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_revenue_max_surtax
+  - id: param.fiscal_labor_stabilizer.debt_revenue_relief_u3_start
+    name: Debt Revenue Relief U3 Start
+    type: float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment threshold for surtax relief activation.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      7% unemployment is in historical range and was exceeded for extended periods during the Great Recession (43 months). Good calibration for "recession relief" threshold.
+    historical_range:
+      - 0.025
+      - 0.148
+    historical_range_note: |
+      US unemployment ranged from 2.5% (May 1953) to 14.8% (Apr 2020). Was above 7% for 43 consecutive months (2009-2012) during the Great Recession, and 7 months during COVID (Apr-Oct 2020). Sources: FRED UNRATE, BLS employment data.
+    tolerance: 0.015
+    tolerance_note: |
+      +/- 1.5 percentage points. The 7% threshold sits near the upper end of post-1990s unemployment, making relief relatively hard to trigger in normal recessions.
+    data_kind: range_empirical
+    impact: |
+      If too high: prolonged austerity during recessions. If too low: premature debt relief.
+    sources:
+      - FRED series UNRATE — Civilian Unemployment Rate.
+      - BLS Employment Situation reports.
+    value: 0.07
+    value_note: |
+      Above 7% unemployment, surtax begins tapering. This provides recession relief — don't tighten fiscal policy during severe downturns.
+    consumed_by_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_revenue_relief_u3_start
+  - id: param.fiscal_labor_stabilizer.debt_revenue_relief_u3_full
+    name: Debt Revenue Relief U3 Full
+    type: float64
+    default: 0.11
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment threshold for maximum surtax relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      11% unemployment is an extreme threshold — never reached in modern data except briefly in COVID. Appropriate for "maximum crisis relief" scenario.
+    historical_range:
+      - 0.025
+      - 0.148
+    historical_range_note: |
+      US unemployment peaked at 14.8% (Apr 2020). Was above 10% for only 2 months (May-June 2020). Never reached 11% during Great Recession (peaked at 10.2%). This threshold represents an extreme crisis scenario. Sources: FRED, BLS.
+    tolerance: 0.02
+    tolerance_note: |
+      +/- 2 percentage points. Allows calibration for very severe crises (10-15% unemployment range).
+    data_kind: range_empirical
+    impact: |
+      If too high: relief never activates. If too low: excessive relief.
+    sources:
+      - FRED series UNRATE.
+      - BLS Employment Situation.
+    value: 0.11
+    value_note: |
+      At 11%+ unemployment, surtax reaches minimum (floor). The maximum relief is in effect during severe crises.
+    consumed_by_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_revenue_relief_u3_full
+  - id: param.fiscal_labor_stabilizer.debt_revenue_relief_floor
+    name: Debt Revenue Relief Floor
+    type: float64
+    default: 0.4
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Minimum surtax fraction during maximum relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Calibration parameter. 40% preserves meaningful debt control while allowing crisis relief.
+    historical_range:
+      - null
+      - null
+    historical_range_note: |
+      Stylized calibration parameter. No direct historical analog. Represents the "floor" on debt control during crises.
+    tolerance: 0.15
+    tolerance_note: |
+      +/- 15 percentage points. Wide range for calibration flexibility.
+    impact: |
+      If too low: no debt control during crises. If too high: excessive austerity.
+    value: 0.4
+    value_note: |
+      Preserve at least 40% of surtax even at max relief. This maintains some debt control even during severe crises.
+    consumed_by_rules:
+      - rule.fiscal.debt_revenue_stabilizer
+    linked_flows: []
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_revenue_relief_floor
+  - id: param.fiscal_labor_stabilizer.debt_primary_balance_enabled
+    name: Debt Primary Balance Enabled
+    type: bool
+    default: true
+    class: simulation_knob
+    units: boolean
+    description: |
+      Toggle for primary balance spending cuts.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Boolean toggle for spending-side debt control mechanism.
+    calibration_note: |
+      Enable spending-side debt control — reduce spending as debt rises.
+    impact: |
+      If enabled: automatic spending reduction at high debt. If disabled: no debt-responsive spending control.
+    value: true
+    consumed_by_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_flows:
+      - flow.government_to_household.transfer
+      - flow.government_to_firm.contract
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_primary_balance_enabled
+  - id: param.fiscal_labor_stabilizer.debt_primary_balance_start
+    name: Debt Primary Balance Start
+    type: float64
+    default: 1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt ratio at which spending cuts begin.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      100% is near current US debt levels (~120%), meaning spending cuts would be immediately triggered. Consider raising to allow the mechanism to function as a forward-looking constraint.
+    historical_range:
+      - 0.318
+      - 1.26
+    historical_range_note: |
+      US debt/GDP reached 100% in 2015 and ~120%+ currently. Starting at 100% would trigger immediately in present conditions. Sources: FRED GFDEGDQ188S.
+    tolerance: 0.15
+    tolerance_note: |
+      +/- 15 percentage points. Allows calibration around current debt levels.
+    data_kind: range_empirical
+    impact: |
+      If too low: premature austerity. If too high: delayed debt control.
+    sources:
+      - CBO. Debt and primary balance analysis.
+      - FRED series GFDEGDQ188S.
+    value: 1
+    value_note: |
+      100% debt/GDP triggers primary balance spending cuts. This is near US current levels.
+    consumed_by_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_primary_balance_start
+  - id: param.fiscal_labor_stabilizer.debt_primary_balance_full
+    name: Debt Primary Balance Full
+    type: float64
+    default: 1.8
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt ratio at which spending cuts reach maximum.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      180% is above US historical max but within international range. Appropriate for extreme debt scenario modeling.
+    historical_range:
+      - 0.318
+      - 2.5
+    historical_range_note: |
+      US historical max ~126%. International: Japan ~250%, Italy ~140%. The 180% threshold represents extreme debt beyond current US experience but within international worst-case range. Sources: IMF.
+    tolerance: 0.25
+    tolerance_note: |
+      +/- 25 percentage points. Allows wide range for severe debt scenarios.
+    data_kind: range_empirical
+    impact: |
+      If too high: insufficient austerity. If too low: catastrophic cuts.
+    sources:
+      - IMF World Economic Outlook — Gross Government Debt.
+      - FRED international debt comparisons.
+    value: 1.8
+    value_note: |
+      180% debt/GDP reaches full spending cuts. This is severe debt territory but below worst cases (Japan 250%+).
+    consumed_by_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_primary_balance_full
+  - id: param.fiscal_labor_stabilizer.debt_primary_balance_max_cut
+    name: Debt Primary Balance Max Cut
+    type: float64
+    default: 0.35
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Maximum spending reduction at full debt levels.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      35% is severe. No historical precedent for this magnitude of across-the-board cuts. Marked yellow because it's a stylized extreme parameter.
+    historical_range:
+      - null
+      - null
+    historical_range_note: |
+      No direct historical analog. The US has not implemented across-the-board spending cuts of this magnitude. This is a stylized parameter. Comparable: across-the-board sequester (2013) was ~5-9% of affected programs.
+    tolerance: 0.1
+    tolerance_note: |
+      +/- 10 percentage points. Allows range from 25% to 45%.
+    impact: |
+      If too high: government collapse risk. If too low: insufficient debt control.
+    sources:
+      - IMF. Fiscal adjustment analysis.
+      - CBO. Budget sequester analysis.
+    value: 0.35
+    value_note: |
+      Maximum 35% spending cut at extreme debt. Severe but not catastrophic — government still functions.
+    consumed_by_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_primary_balance_max_cut
+  - id: param.fiscal_labor_stabilizer.debt_primary_balance_u3_relief_start
+    name: Debt Primary Balance U3 Relief Start
+    type: float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment threshold for spending cut relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Consistent with revenue stabilizer threshold.
+    historical_range:
+      - 0.025
+      - 0.148
+    historical_range_note: |
+      Same as debt_revenue_relief_u3_start. Unemployment exceeded 7% for 43 months (2009-2012). Sources: FRED UNRATE.
+    tolerance: 0.015
+    tolerance_note: |
+      +/- 1.5 percentage points. Same as revenue stabilizer.
+    data_kind: range_empirical
+    impact: |
+      If too high: austerity during recessions. If too low: excessive spending.
+    sources:
+      - FRED series UNRATE.
+    value: 0.07
+    value_note: |
+      Above 7% unemployment, primary balance cuts begin easing. Same as revenue stabilizer — avoid austerity during downturns.
+    consumed_by_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_primary_balance_u3_relief_start
+  - id: param.fiscal_labor_stabilizer.debt_primary_balance_u3_relief_full
+    name: Debt Primary Balance U3 Relief Full
+    type: float64
+    default: 0.12
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment for maximum spending cut relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      12% is an extreme threshold — slightly above historical US max. Appropriate for "deep crisis" scenario.
+    historical_range:
+      - 0.025
+      - 0.148
+    historical_range_note: |
+      Unemployment reached 14.8% (Apr 2020) but only briefly. 12% was not reached in historical data (max ~10.2% in 2009). This is an extreme crisis threshold. Sources: FRED, BLS.
+    tolerance: 0.02
+    tolerance_note: |
+      +/- 2 percentage points. Allows calibration for severe crises.
+    data_kind: range_empirical
+    impact: |
+      If too high: relief never activates. If too low: excessive relief.
+    sources:
+      - FRED series UNRATE.
+    value: 0.12
+    value_note: |
+      At 12%+ unemployment, spending cuts at minimum. Deep recession relief kicks in.
+    consumed_by_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_primary_balance_u3_relief_full
+  - id: param.fiscal_labor_stabilizer.debt_primary_balance_u3_relief_floor
+    name: Debt Primary Balance U3 Relief Floor
+    type: float64
+    default: 0.4
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Minimum spending cut fraction during max relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Consistent with revenue stabilizer floor.
+    historical_range:
+      - null
+      - null
+    historical_range_note: |
+      Stylized calibration parameter. No direct historical analog.
+    tolerance: 0.15
+    tolerance_note: |
+      +/- 15 percentage points. Wide range for calibration.
+    impact: |
+      If too low: no debt control in crises. If too high: excessive austerity.
+    value: 0.4
+    value_note: |
+      Preserve at least 40% of cut pressure even during max relief.
+    consumed_by_rules:
+      - rule.fiscal.debt_primary_balance
+    linked_flows: []
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_primary_balance_u3_relief_floor
+  - id: param.fiscal_labor_stabilizer.debt_stock_levy_enabled
+    name: Debt Stock Levy Enabled
+    type: bool
+    default: false
+    class: simulation_knob
+    units: boolean
+    description: |
+      Toggle for emergency stock/wealth levy.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Disabled by default as this is an extreme measure (wealth tax). No historical US precedent for a general wealth levy.
+    calibration_note: |
+      Disabled by default — this is an extreme measure (wealth tax). Enable for "radical debt reduction" scenarios.
+    impact: |
+      If enabled: direct wealth reduction at extreme debt. If disabled: no wealth-based taxation.
+    value: false
+    consumed_by_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_flows:
+      - flow.household_to_government.wealth_levy
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_stock_levy_enabled
+  - id: param.fiscal_labor_stabilizer.debt_stock_levy_start
+    name: Debt Stock Levy Start
+    type: float64
+    default: 1.1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt ratio for emergency levy activation.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      110% is within US historical range. Reasonable threshold for "emergency" scenario.
+    historical_range:
+      - 0.318
+      - 1.26
+    historical_range_note: |
+      US historical max is ~126%. 110% was briefly exceeded in 2020. This threshold represents a high-debt scenario. Sources: FRED.
+    tolerance: 0.15
+    tolerance_note: |
+      +/- 15 percentage points.
+    data_kind: range_empirical
+    impact: |
+      If too low: premature extreme measures. If too high: never activates.
+    value: 1.1
+    value_note: |
+      110% debt/GDP triggers emergency levy. Very high debt territory — beyond typical crisis levels.
+    consumed_by_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_flows:
+      - flow.household_to_government.wealth_levy
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_stock_levy_start
+  - id: param.fiscal_labor_stabilizer.debt_stock_levy_full
+    name: Debt Stock Levy Full
+    type: float64
+    default: 2.2
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt ratio for maximum emergency levy.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      220% is above US max but within international worst-case range.
+    historical_range:
+      - 0.318
+      - 2.5
+    historical_range_note: |
+      US historical max ~126%. International worst cases reach 250%+. 220% represents extreme debt scenario. Sources: IMF.
+    tolerance: 0.3
+    tolerance_note: |
+      +/- 30 percentage points.
+    data_kind: range_empirical
+    impact: |
+      If too high: insufficient crisis response. If too low: extreme measures too early.
+    value: 2.2
+    value_note: |
+      220% debt/GDP — worst-case territory (Japan ~250%). At this level, maximum levy applies.
+    consumed_by_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_flows:
+      - flow.household_to_government.wealth_levy
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_stock_levy_full
+  - id: param.fiscal_labor_stabilizer.debt_stock_levy_max_rate
+    name: Debt Stock Levy Max Rate
+    type: float64
+    default: 0.015
+    class: fixed_exogenous
+    units: fraction_per_month
+    description: |
+      Maximum monthly levy rate on financial assets.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      No historical analog. 1.5%/month is extremely high (18%/year). Marked yellow as a stylized emergency parameter.
+    historical_range:
+      - null
+      - null
+    historical_range_note: |
+      No historical analog. US has no recurring wealth tax. Proposed wealth taxes (e.g., Warren 2-3% on $50M+) are annual rates. 1.5%/month = 18%/year, which is extremely high.
+    tolerance: 0.005
+    tolerance_note: |
+      +/- 0.5 percentage points per month.
+    impact: |
+      If too high: massive wealth destruction. If too low: insufficient debt reduction.
+    value: 0.015
+    value_note: |
+      1.5% monthly levy on taxable assets. This is an emergency measure — rapid wealth reduction.
+    consumed_by_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_flows:
+      - flow.household_to_government.wealth_levy
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_stock_levy_max_rate
+  - id: param.fiscal_labor_stabilizer.debt_stock_levy_u3_relief_start
+    name: Debt Stock Levy U3 Relief Start
+    type: float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment threshold for levy relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Consistent with other relief thresholds.
+    historical_range:
+      - 0.025
+      - 0.148
+    historical_range_note: |
+      Same as debt_revenue_relief_u3_start. Sources: FRED UNRATE.
+    tolerance: 0.015
+    tolerance_note: |
+      +/- 1.5 percentage points.
+    data_kind: range_empirical
+    impact: |
+      See debt_revenue_relief_u3_start.
+    sources:
+      - FRED series UNRATE.
+    value: 0.07
+    value_note: |
+      Levy relief above 7% unemployment — same pattern.
+    consumed_by_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_stock_levy_u3_relief_start
+  - id: param.fiscal_labor_stabilizer.debt_stock_levy_u3_relief_full
+    name: Debt Stock Levy U3 Relief Full
+    type: float64
+    default: 0.12
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment for maximum levy relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Consistent with other relief thresholds.
+    historical_range:
+      - 0.025
+      - 0.148
+    historical_range_note: |
+      Same as debt_revenue_relief_u3_full. Sources: FRED, BLS.
+    tolerance: 0.02
+    tolerance_note: |
+      +/- 2 percentage points.
+    data_kind: range_empirical
+    impact: |
+      See debt_revenue_relief_u3_full.
+    sources:
+      - FRED series UNRATE.
+    value: 0.12
+    value_note: |
+      Maximum relief at 12%+ unemployment.
+    consumed_by_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_stock_levy_u3_relief_full
+  - id: param.fiscal_labor_stabilizer.debt_stock_levy_u3_relief_floor
+    name: Debt Stock Levy U3 Relief Floor
+    type: float64
+    default: 0.3
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Minimum levy fraction at max relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Calibration parameter. 30% allows more relief than other mechanisms.
+    historical_range:
+      - null
+      - null
+    historical_range_note: |
+      Stylized calibration parameter. Lower than other stabilizers (30% vs 40%) to allow more relief during extreme crises.
+    tolerance: 0.1
+    tolerance_note: |
+      +/- 10 percentage points.
+    impact: |
+      See debt_revenue_relief_floor.
+    value: 0.3
+    value_note: |
+      Preserve 30% of levy pressure during max relief.
+    consumed_by_rules:
+      - rule.fiscal.debt_stock_levy
+    linked_flows: []
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_stock_levy_u3_relief_floor
+  - id: param.fiscal_labor_stabilizer.debt_surplus_target_enabled
+    name: Debt Surplus Target Enabled
+    type: bool
+    default: false
+    class: simulation_knob
+    units: boolean
+    description: |
+      Toggle for surplus targeting mechanism.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Disabled by default. This is an aggressive debt reduction mechanism.
+    calibration_note: |
+      Disabled by default — targets primary surplus directly. More aggressive than spending cuts alone.
+    impact: |
+      If enabled: aggressive deficit reduction. If disabled: no surplus targeting.
+    value: false
+    consumed_by_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_flows: []
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_surplus_target_enabled
+  - id: param.fiscal_labor_stabilizer.debt_surplus_target_start
+    name: Debt Surplus Target Start
+    type: float64
+    default: 1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt ratio for surplus target activation.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Same calibration issue as debt_primary_balance_start.
+    historical_range:
+      - 0.318
+      - 1.26
+    historical_range_note: |
+      Same as debt_primary_balance_start. Sources: FRED.
+    tolerance: 0.15
+    tolerance_note: |
+      +/- 15 percentage points.
+    data_kind: range_empirical
+    impact: |
+      See debt_primary_balance_start.
+    sources:
+      - FRED series GFDEGDQ188S.
+    value: 1
+    value_note: |
+      100% debt/GDP begins surplus targeting.
+    consumed_by_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_surplus_target_start
+  - id: param.fiscal_labor_stabilizer.debt_surplus_target_full
+    name: Debt Surplus Target Full
+    type: float64
+    default: 1.9
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Debt ratio for maximum surplus target.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Above US historical max but reasonable for extreme scenarios.
+    historical_range:
+      - 0.318
+      - 2.5
+    historical_range_note: |
+      US historical max ~126%. 190% represents extreme debt scenario. Sources: IMF.
+    tolerance: 0.25
+    tolerance_note: |
+      +/- 25 percentage points.
+    data_kind: range_empirical
+    impact: |
+      See debt_primary_balance_full.
+    sources:
+      - IMF World Economic Outlook.
+    value: 1.9
+    value_note: |
+      190% debt/GDP reaches full surplus target.
+    consumed_by_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_surplus_target_full
+  - id: param.fiscal_labor_stabilizer.debt_surplus_target_max_annual_gdp_share
+    name: Debt Surplus Target Max Annual Gdp Share
+    type: float64
+    default: 0.04
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Maximum annual primary surplus as GDP share.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      4% aligns with historical examples of aggressive surplus targeting.
+    historical_range:
+      - 0.01
+      - 0.06
+    historical_range_note: |
+      Historical primary surpluses: US max ~5% (late 1990s), many countries have run 3-5% surpluses. Sources: IMF fiscal data.
+    tolerance: 0.015
+    tolerance_note: |
+      +/- 1.5 percentage points of GDP.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive fiscal tightening. If too low: insufficient debt reduction.
+    sources:
+      - IMF. Fiscal primary balances.
+      - CBO. Historical budget data.
+    value: 0.04
+    value_note: |
+      Maximum 4% of GDP annual primary surplus target. This is aggressive but realistic — countries have run 3-5% surpluses.
+    consumed_by_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_surplus_target_max_annual_gdp_share
+  - id: param.fiscal_labor_stabilizer.debt_surplus_target_u3_relief_start
+    name: Debt Surplus Target U3 Relief Start
+    type: float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment for surplus relief start.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Consistent with other relief thresholds.
+    historical_range:
+      - 0.025
+      - 0.148
+    historical_range_note: |
+      Same as other relief thresholds. Sources: FRED UNRATE.
+    tolerance: 0.015
+    tolerance_note: |
+      +/- 1.5 percentage points.
+    data_kind: range_empirical
+    impact: |
+      See debt_revenue_relief_u3_start.
+    sources:
+      - FRED series UNRATE.
+    value: 0.07
+    value_note: |
+      Relief above 7% unemployment.
+    consumed_by_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_surplus_target_u3_relief_start
+  - id: param.fiscal_labor_stabilizer.debt_surplus_target_u3_relief_full
+    name: Debt Surplus Target U3 Relief Full
+    type: float64
+    default: 0.12
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment for max surplus relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Consistent with other relief thresholds.
+    historical_range:
+      - 0.025
+      - 0.148
+    historical_range_note: |
+      Same as other relief thresholds. Sources: FRED, BLS.
+    tolerance: 0.02
+    tolerance_note: |
+      +/- 2 percentage points.
+    data_kind: range_empirical
+    impact: |
+      See debt_revenue_relief_u3_full.
+    sources:
+      - FRED series UNRATE.
+    value: 0.12
+    value_note: |
+      Max relief at 12%+ unemployment.
+    consumed_by_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_surplus_target_u3_relief_full
+  - id: param.fiscal_labor_stabilizer.debt_surplus_target_u3_relief_floor
+    name: Debt Surplus Target U3 Relief Floor
+    type: float64
+    default: 0.2
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Minimum surplus target at max relief.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Lower floor reflects the aggressive nature of surplus targeting.
+    historical_range:
+      - null
+      - null
+    historical_range_note: |
+      Stylized calibration parameter. Lower floor (20%) than other mechanisms (30-40%) because surplus targeting is more aggressive.
+    tolerance: 0.1
+    tolerance_note: |
+      +/- 10 percentage points.
+    impact: |
+      See debt_revenue_relief_floor.
+    value: 0.2
+    value_note: |
+      Preserve 20% of surplus pressure during max relief.
+    consumed_by_rules:
+      - rule.fiscal.debt_surplus_target
+    linked_flows: []
+    linked_invariants: []
+    source_ref: fiscal_labor_stabilizer_params.yaml#debt_surplus_target_u3_relief_floor

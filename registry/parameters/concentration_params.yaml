@@ -1,0 +1,196 @@
+registry_type: parameters
+id: registry.parameters.concentration_params
+version: 0.1.0
+runtime_group: concentration
+slice: concentration
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/concentration_params.yaml
+parameters:
+  - id: param.concentration.concentration_index
+    name: Concentration Index
+    type: float64
+    default: 0.4
+    class: time_varying_exogenous
+    units: fraction
+    description: |
+      Economy-wide concentration index (normalized HHI). Higher values mean more concentrated markets.
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Well-documented academic literature. The time-varying trajectory captures the structural increase in concentration.
+    historical_range:
+      - 0.25
+      - 0.45
+    historical_range_note: |
+      Concentration data from Grullon, Larkin, and Michaely (2019); Autor, Dorn, Katz, Patterson, and Van Reenen (2020). The "superstar firm" phenomenon is well-documented. Top 4 firms in many sectors now control 40-60% of revenue. Source: Grullon et al. (2019); Autor et al. (2020); Census Bureau.
+    tolerance: 0.08
+    tolerance_note: |
+      8% tolerance captures sector variation. Tech is highly concentrated; services are less so. The tolerance captures this heterogeneity.
+    data_kind: range_empirical
+    impact: |
+      If too high: Monopoly profits, reduced innovation, wealth concentration. If too low: More competitive markets, lower prices, more entry.
+    sources:
+      - Grullon, G., Larkin, Y. & Michaely, R. (2019). 'Are US Industries Becoming More Concentrated?' Review of Finance.
+      - Autor, D., Dorn, J., Katz, L., Patterson, C. & Van Reenen, J. (2020). 'The Fall of the Labor Share and the Rise of Superstar Firms.' Quarterly Journal of Economics.
+      - Census Bureau. Concentration Ratios.
+    value: 0.4
+    value_note: |
+      Normalized HHI proxy for economy-wide concentration. Top 4 firm revenue share grew from ~25% in 1986 to ~40% by 2024. Key drivers: tech giants, M&A waves, globalization, regulatory capture.
+    consumed_by_rules:
+      - rule.firm.competition
+      - rule.firm.pricing
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: concentration_params.yaml#concentration_index
+  - id: param.concentration.barriers_to_entry
+    name: Barriers To Entry
+    type: float64
+    default: 0.35
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Barriers to entry for new firms. Higher values mean harder for new entrants to compete.
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Reasonable weighted average across sectors. Sector-specific calibration would improve accuracy.
+    historical_range:
+      - 0.2
+      - 0.5
+    historical_range_note: |
+      Barriers to entry vary by sector: - Tech: High (0.5+) due to network effects, data, capital requirements - Retail: Medium (0.3-0.4) due to scale economies - Services: Low (0.2) — easy to start The 0.35 default is a weighted average across sectors. Source: SBA Office of Advocacy; academic literature on entry barriers.
+    tolerance: 0.15
+    tolerance_note: |
+      15% tolerance reflects enormous sector variation. Tech barriers are very high; services very low.
+    data_kind: range_empirical
+    impact: |
+      If too high: Reduced competition, higher prices, slower growth. If too low: More entry, competition, innovation.
+    sources:
+      - SBA Office of Advocacy. Small Business Economics.
+      - Clement, Z. & St. Stepan. 'Barriers to Entry in the US Economy.'
+      - OECD. Product Market Regulation Indicators.
+    value: 0.35
+    value_note: |
+      Barriers to entry as a fraction. Higher in tech (network effects, data advantages) than in services. Has increased as regulation and scale advantages grew.
+    consumed_by_rules:
+      - rule.firm.entry
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: concentration_params.yaml#barriers_to_entry
+  - id: param.concentration.pricing_power
+    name: Pricing Power
+    type: float64
+    default: 1.15
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Markup over marginal cost. 1.0 = perfect competition; higher values indicate more pricing power.
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Based on academic markup estimates. The 1.15 is conservative relative to recent findings of ~1.45 average.
+    historical_range:
+      - 1.1
+      - 1.6
+    historical_range_note: |
+      Markup estimates from De Loecker and Eeckhout (2018, 2024). Economy-wide markups rose from ~18% in 1980s to ~60% by 2020. The increase is concentrated in tech-intensive sectors. Source: De Loecker & Eeckhout (2018, 2024); Barkai (2020).
+    tolerance: 0.2
+    tolerance_note: |
+      20% tolerance captures the large markup variation across sectors and firms. Retail has low markups; software has high markups.
+    data_kind: range_empirical
+    impact: |
+      If too high: Higher profits for firms, higher prices for consumers, more wealth concentration. If too low: Competitive pricing, lower profits, consumer benefit.
+    sources:
+      - De Loecker, J. & Eeckhout, J. (2018). 'The Rise of Market Power and the Macroeconomic Implications.' Quarterly Journal of Economics.
+      - De Loecker, J. & Eeckhout, J. (2024). 'Global Market Power.' NBER Working Paper.
+      - Barkai, S. (2020). 'Declining Competition and Investment in the US.' Journal of Political Economy.
+    value: 1.15
+    value_note: |
+      Markup multiplier over marginal cost. Firm-level markups have increased from ~1.18 in 1986 to ~1.45 by 2024. The 1.15 default is for a typical concentrated sector.
+    consumed_by_rules:
+      - rule.firm.pricing
+    linked_flows:
+      - flow.firm_to_household.profit
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: concentration_params.yaml#pricing_power
+  - id: param.concentration.winner_take_all
+    name: Winner Take All
+    type: float64
+    default: 0.3
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Share of sector profits captured by the leading firm. Higher values indicate stronger winner-take-all dynamics.
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Reasonable estimate for platform-era economy. Sector-specific calibration would improve accuracy.
+    historical_range:
+      - 0.15
+      - 0.5
+    historical_range_note: |
+      Winner-take-all dynamics vary by sector: - Tech platforms: 0.4-0.6 (Google, Facebook dominate search/social) - Streaming: 0.3-0.5 (Netflix, Spotify) - Retail: 0.2-0.3 (Walmart, Amazon) - Traditional services: 0.1-0.2 The 0.30 default reflects increased platform dominance. Source: Academic literature on platform economics; market data.
+    tolerance: 0.15
+    tolerance_note: |
+      15% tolerance captures the enormous variation across sectors. Platforms have high winner-take-all; traditional sectors lower.
+    data_kind: range_empirical
+    impact: |
+      If too high: Extreme concentration, single firm dominance, reduced innovation incentives for competitors. If too low: More distributed industry structure, more competition.
+    sources:
+      - Stucke, M. & Grunes, A. (2016). 'Big Data and Competition Policy.'
+      - Cunningham, C., Ederer, F. & Ma, S. (2021). 'Killer Acquisitions.' Journal of Political Economy.
+      - NESTA. Winner-Take-All Dynamics in Digital Markets.
+    value: 0.3
+    value_note: |
+      Fraction of sector profits captured by top firm. Higher in tech (network effects) than in traditional sectors. Winner-take-all dynamics have intensified with digital platforms.
+    consumed_by_rules:
+      - rule.firm.competition
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: concentration_params.yaml#winner_take_all
+  - id: param.concentration.top_quartile_threshold
+    name: Top Quartile Threshold
+    type: float64
+    default: 0.25
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Market share threshold above which firms gain pricing power.
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Calibration parameter. Reasonable default but needs validation against sector-specific data.
+    historical_range:
+      - 0.15
+      - 0.3
+    historical_range_note: |
+      This is a calibration parameter. In most sectors, the top 20-25% of firms capture the majority of profits. The 25% threshold aligns with standard quartile definitions. Source: Calibration based on typical market structure.
+    tolerance: 0.08
+    tolerance_note: |
+      8% tolerance allows for sector variation. Some sectors have more flat distributions; others more skewed.
+    data_kind: calibration
+    impact: |
+      If too high: Fewer firms gain pricing power, less concentration effect. If too low: Too many firms gain pricing power, overstates concentration.
+    sources:
+      - Calibration based on Census market concentration ratios.
+      - Standard quartile definitions in market structure analysis.
+    value: 0.25
+    value_note: |
+      Market share threshold (top 25% of firms) above which firms gain significant pricing power. Firms above this threshold can exercise market power.
+    consumed_by_rules:
+      - rule.firm.pricing
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: concentration_params.yaml#top_quartile_threshold

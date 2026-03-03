@@ -1,0 +1,118 @@
+registry_type: parameters
+id: registry.parameters.productivity_params
+version: 0.1.0
+runtime_group: productivity
+slice: productivity
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/productivity_params.yaml
+parameters:
+  - id: param.productivity.base_growth_rate
+    name: Base Growth Rate
+    type: float64
+    default: 0.001
+    class: initial_condition
+    units: fraction_per_month
+    description: |
+      Baseline TFP (total factor productivity) growth rate. This is the steady, trend growth in productivity that comes from technology improvement and efficiency gains, independent of capital accumulation. This is the key driver of long-run sustainable growth in the model.
+    verdict: 🟢
+    last_audited: '2026-02-28'
+    audit_note: |
+      Historical range well-calibrated to US data 1986-2025. Default of 0.00025 (~0.3%/yr) is conservative relative to 1.5% average, but appropriate as a baseline that can be boosted by shocks. Tolerance allows capturing secular stagnation (~0.2%/yr) vs. IT boom (~1.5%/yr). Sources include both FRED/BLS empirical data and academic literature on productivity trends.
+    historical_range:
+      - 0.0002
+      - 0.0015
+    historical_range_note: |
+      Range from 0.2%/year (post-2010 slowdown) to 1.5%/year (1995-2005 IT revolution period). US labor productivity (output per hour, nonfarm business) averaged ~1.5-2%/year 1986-2025, with secular stagnation post-2005 (~1.0-1.2%/year) and IT boom surge (2.5-3%/year 1995-2005).
+    tolerance: 0.0003
+    tolerance_note: |
+      Tolerance of ±0.0003 (0.03%/month or ~0.36%/year) allows capturing the post-2010 slowdown (~1.0%/yr) vs. normal growth (~1.5%/yr) vs. IT boom (~2.5%/yr). At monthly timestep, this represents meaningful divergence in long-run trajectories.
+    real_index_2025: 1.12
+    real_index_2025_note: |
+      Cumulative productivity growth of ~12% over 40 years at 1.2%/year. This is conservative — actual US productivity grew more.
+    impact: |
+      If too high: economy grows unrealistically fast, outpacing historical US growth (2-3%/yr nominal, 1-2% real). Causes runaway GDP and living standards that exceed any historical precedent. If too low: economy stagnates, wages don't grow, living standards flatline. At 0.0002/mo (~0.24%/yr), the model produces Japanese-style stagnation not seen in US history.
+    sensitivity: |
+      High sensitivity for long-run growth. Each 0.0001/mo change (~0.12%/yr) compounds to ~5% GDP difference over 40 years. The 0.001 default (~0.3%/yr) is conservative; 0.0005 (~0.6%/yr) matches post-2010 average.
+    sources:
+      - 'FRED series OPHNFB — Output per Hour: Nonfarm Business Sector (1986-2025)'
+      - FRED series MPU4910012 — Total Factor Productivity (Multifactor Productivity)
+      - BLS Major Sector Productivity and Costs — Historical labor productivity growth
+      - Gordon, R. (2016). 'The Rise and Fall of American Growth.' Princeton.
+      - Brynjolfsson, E. & McAfee, A. (2014). 'The Second Machine Age.' Norton.
+    consumed_by_rules:
+      - rule.backbone.production_phase
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: productivity_params.yaml#base_growth_rate
+  - id: param.productivity.investment_boost
+    name: Investment Boost
+    type: float64
+    default: 0.001
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Extra productivity per unit of investment/capital. This captures the learning-by-doing and technology spillover effects of investment. Higher values make investment more transformative for productivity; lower values make growth more dependent on base TFP growth.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      Parameter is theoretically grounded but empirically unconstrained. The 0.001 default is a placeholder requiring calibration against historical US productivity data. Wide tolerance (±100%) reflects this uncertainty. Recommend sensitivity analysis and comparison to FRED MPU4910012 TFP growth to calibrate.
+    historical_range:
+      - 0.0001
+      - 0.005
+    historical_range_note: |
+      Range reflects empirical estimates of learning-by-doing and spillover effects. Lower bound (0.0001) represents weak technology adoption; upper bound (0.005) captures strong endogenous growth effects from R&D and knowledge spillovers. Academic estimates vary widely.
+    tolerance: 0.001
+    tolerance_note: |
+      Tolerance of ±0.001 (±100% of default) reflects high uncertainty in estimating endogenous growth effects. The parameter is not directly observable; calibration relies on matching aggregate productivity dynamics rather than micro-level estimates.
+    impact: |
+      If too high: investment has unrealistically large productivity effects, creating explosive growth dynamics where capital accumulation alone drives sustained productivity gains beyond historical bounds. If too low: investment doesn't improve productivity enough, making growth purely exogenous. The economy becomes less responsive to capital formation and technological adoption.
+    sensitivity: |
+      Moderate sensitivity. At 0.001 default, investment adds ~0.1%/yr to productivity at typical investment rates. At 0.005, investment could add ~0.5%/yr, rivaling base TFP as a growth driver.
+    sources:
+      - Romer, P. (1990). 'Endogenous Technological Change.' Journal of Political Economy 98(5).
+      - Aghion, P. & Howitt, P. (1992). 'A Model of Growth Through Creative Destruction.' Econometrica.
+      - Griliches, Z. (1979). 'Issues in Assessing the Contribution of R&D to Productivity Growth.' Bell Journal.
+    value: 0.001
+    value_note: |
+      Productivity gain from investment. Each unit of investment/capital provides 0.001 boost to productivity. This captures "learning by doing" effects where investment in capital improves production capabilities beyond the direct output of the capital itself.
+    consumed_by_rules:
+      - rule.firm.investment_decisions
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: productivity_params.yaml#investment_boost
+  - id: param.productivity.max_productivity
+    name: Max Productivity
+    type: float64
+    default: 10
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Maximum productivity level. Prevents runaway growth in long simulations. This is a numerical safeguard rather than an economic constraint — real productivity can in principle grow indefinitely.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Numerical safety cap, not an empirically calibrated parameter. The 10× default is generous enough for any realistic 40-year scenario (2%/yr → 2.2×, 3%/yr → 3.3×). No sources needed — this is preventing numerical overflow, not modeling economic constraints. Verdict green as the parameter serves its purpose correctly.
+    calibration_note: |
+      Cap to prevent runaway productivity growth over 40-year simulation. At 10× initial productivity, the economy has grown enormously and further growth is capped.
+    historical_range:
+      - 5
+      - 20
+    historical_range_note: |
+      Range reflects plausible long-run productivity ceilings. Lower bound (5×) is tight; 40 years at 2%/yr reaches ~2.2×, so 5× accommodates high-growth scenarios. Upper bound (20×) is extremely generous — even 3%/yr for 40 years only reaches 3.3×. The cap prevents numerical overflow rather than modeling a physical limit.
+    tolerance: 5
+    tolerance_note: |
+      Large tolerance (5.0) reflects that this is a safety cap, not a calibrated parameter. The actual productivity trajectory will rarely approach this bound. Setting matters mostly for extreme scenarios or very long simulations.
+    impact: |
+      If too high: unrealistic long-run growth. In a 50+ year simulation, unchecked productivity could grow to 100×+ initial levels, exceeding any historical or projected future trajectory. If too low: growth prematurely constrained. At 5× cap, a 2%/yr growth rate hits the ceiling after ~80 years, potentially truncating long-run dynamics in extended simulations.
+    sensitivity: |
+      Low sensitivity for typical 40-year simulations. Default 10× is never reached at normal growth rates (~2%/yr → 2.2× in 40 years). Only extreme parameter combinations or very long runways approach this.
+    value: 10
+    consumed_by_rules:
+      - rule.backbone.production_phase
+    linked_flows: []
+    linked_invariants: []
+    source_ref: productivity_params.yaml#max_productivity

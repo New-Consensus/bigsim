@@ -1,0 +1,575 @@
+registry_type: parameters
+id: registry.parameters.fed_params
+version: 0.1.0
+runtime_group: fed
+slice: fed
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/fed_params.yaml
+parameters:
+  - id: param.fed.normal_rate
+    name: Normal Rate
+    type: float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      The baseline Fed funds rate the Fed targets during "normal" times. This represents the long-run equilibrium (r*) that is consistent with stable inflation at target and full employment. The neutral rate has declined over time from ~5% pre-2008 to ~2.5-3% post-2020 due to structural factors (demographics, productivity slowdown, global savings glut). The 5% value is appropriate for the 1986 starting point but may need adjustment for later periods.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value of 5% is historically accurate for 1986 and the pre-2008 era. The neutral rate has since declined to ~2.5-3%, but this parameter represents the model's long-run anchor, not the actual rate at any given time.
+    historical_range:
+      - 0
+      - 0.2
+    historical_range_note: |
+      Fed funds rate ranged from 0% (ZLB, 2008-2015, 2020) to 20% (Volcker, 1980). For "normal" non-crisis periods, the range is ~3-7%. The model uses 5% as the long-run equilibrium anchor for 1986, which matched the actual r* at that time. Source: FRED FEDFUNDS series, Federal Reserve H.15.
+    tolerance: 0.02
+    tolerance_note: |
+      2 percentage points tolerance allows the simulation to explore alternative r* scenarios (e.g., "low neutral rate world" at 3% or "high inflation world" at 7%). This captures uncertainty about the true long-run equilibrium rate.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessively tight monetary policy, chronic unemployment, recession. The Volcker disinflation showed the cost of overtightening. If too low: insufficiently tight, inflation overshoots, asset bubbles form, financial stability risks.
+    sources:
+      - FRED series FEDFUNDS — Monthly average effective Fed funds rate
+      - Federal Reserve H.15 — Selected Interest Rates
+      - Holston-Laubach-Williams (HLW) model — Real neutral rate estimates
+      - Federal Reserve. Monetary Policy Report, February 2024
+      - Brookings Hutchins Center — The Neutral Rate of Interest
+    value: 0.05
+    value_note: |
+      5% "normal" Fed funds rate. This represents the long-run equilibrium rate — the rate the Fed targets when the economy is at full employment and inflation is at target. Pre-2008 normal was ~5%; post-2022 "new normal" is being debated.
+    consumed_by_rules:
+      - rule.fed.rate_policy
+    linked_flows: []
+    linked_invariants:
+      - inv.fed.rate_bounds
+    evidence_ids: []
+    source_ref: fed_params.yaml#normal_rate
+  - id: param.fed.rate_floor
+    name: Rate Floor
+    type: float64
+    default: 0
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Minimum Fed funds rate (zero lower bound). The Fed has maintained the ZLB since December 2008, with only brief periods above it until 2022. The model does not implement negative rate policy (NIRP), unlike the ECB or Bank of Japan.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Correct — the US has never had negative rates. The ZLB was a binding constraint for ~9 of the 40 simulation years.
+    historical_range:
+      - 0
+      - 0
+    historical_range_note: |
+      The Fed has never implemented negative rates in the US. The ZLB was binding from December 2008 to December 2015 (7 years) and again from March 2020 to March 2022. Source: FRED FEDFUNDS, Federal Reserve historical target rate decisions.
+    tolerance: 0
+    tolerance_note: |
+      Zero tolerance — the floor is a hard constraint. The model could be extended to allow negative rates to explore NIRP scenarios, but that would require significant structural changes.
+    data_kind: range_empirical
+    impact: |
+      If above zero: monetary policy becomes less effective at the ZLB, limiting ability to stimulate during severe recessions. This is why the Fed turned to QE during 2008-2015 and 2020. At zero: standard constraint — rate cuts cannot go lower, forcing use of unconventional tools.
+    sources:
+      - FRED series FEDFUNDS
+      - Federal Reserve. Monetary Policy at the Zero Lower Bound (2015)
+      - Federal Reserve Board. Policy Normalization Principles and Plans
+    value: 0
+    value_note: |
+      Zero lower bound. The Fed cannot push rates below zero in this model (unlike some European and Japanese experience with negative rates). The ZLB constrains policy during severe crises.
+    consumed_by_rules:
+      - rule.fed.rate_policy
+    linked_flows: []
+    linked_invariants:
+      - inv.fed.rate_bounds
+    evidence_ids: []
+    source_ref: fed_params.yaml#rate_floor
+  - id: param.fed.rate_ceiling
+    name: Rate Ceiling
+    type: float64
+    default: 0.2
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Maximum Fed funds rate the Fed will set. This is an extreme upper bound representing Volcker-era tightening. The actual Fed funds rate peaked at 20% in March 1980 during the anti-inflation campaign. This ceiling prevents unrealistic rate spikes in the simulation.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value is historically accurate — 20% was actually hit in 1980. Provides realistic upper bound for extreme inflation scenarios.
+    historical_range:
+      - 0
+      - 0.2
+    historical_range_note: |
+      Fed funds rate peaked at exactly 20% in March 1980. Secondary peaks: 19% in June 1981. Post-Volcker, rates never exceeded 10% (1989-1995) and have been below 6% since 2000, except briefly in 2023-2024 (~5.3%). Source: FRED FEDFUNDS, Federal Reserve historical.
+    tolerance: 0.05
+    tolerance_note: |
+      5 percentage points tolerance allows exploring higher ceiling scenarios if needed, though rates above 20% are historically unprecedented in the modern Fed era (post-1980).
+    data_kind: range_empirical
+    impact: |
+      If too low: insufficient tightening during extreme inflation scenarios. The 1970s showed what happens when the Fed doesn't tighten enough. If too high: unrealistic policy space — rates above 15% have not been seen since the early 1980s.
+    sources:
+      - FRED series FEDFUNDS — historical monthly averages
+      - Federal Reserve. The Great Inflation (historical essay)
+      - Federal Reserve History — Paul Volcker's Disinflation
+    value: 0.2
+    value_note: |
+      20% ceiling on Fed funds rate. This is "Volcker territory" — the Fed briefly hit 20% in 1980-81 to break inflation. This provides an upper bound during extreme overheating.
+    consumed_by_rules:
+      - rule.fed.rate_policy
+    linked_flows: []
+    linked_invariants:
+      - inv.fed.rate_bounds
+    evidence_ids: []
+    source_ref: fed_params.yaml#rate_ceiling
+  - id: param.fed.rate_cut_unemployment_trigger
+    name: Rate Cut Unemployment Trigger
+    type: float64
+    default: 0.065
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment rate threshold for triggering emergency rate cuts. This represents the level at which the Fed judges the labor market to have materially deteriorated, warranting policy easing. The 6.5% threshold reflects pre-pandemic norms; the pandemic temporarily pushed unemployment to 14.7% (April 2020).
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Value is reasonable — 6.5% is above the natural rate and would trigger cuts during moderate recessions. Reflects pre-pandemic Fed reaction function.
+    historical_range:
+      - 0.035
+      - 0.15
+    historical_range_note: |
+      Unemployment ranged from 3.4% (1969, 2022-2023) to 10.8% (1982, 2009-2010). The "normal" range in recent decades is 4-6%. The 6.5% threshold is above the NAIRU, representing a significant deviation. Source: FRED UNRATE series.
+    tolerance: 0.015
+    tolerance_note: |
+      1.5 percentage points tolerance reflects uncertainty about the exact threshold the Fed would use. Historical episodes show the Fed responding at various unemployment levels depending on context.
+    data_kind: range_empirical
+    impact: |
+      If too high: cuts happen too late, allowing recessions to deepen. The 2001 and 2008 recessions showed delayed response costs. If too low: cuts happen unnecessarily, potentially fueling asset bubbles or inflation.
+    sources:
+      - FRED series UNRATE — Civilian Unemployment Rate
+      - Federal Reserve. Historical FOMC meeting decisions
+      - BLS Employment Situation reports
+      - Federal Reserve. Office of Financial Research — Labor Market Conditions Index
+    value: 0.065
+    value_note: |
+      Cut rates when unemployment exceeds 6.5%. This is the "material deterioration" threshold — the Fed historically cuts when the labor market weakens significantly. Post-2008, the Fed was slower to cut than this trigger would suggest.
+    consumed_by_rules:
+      - rule.fed.emergency_cuts
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#rate_cut_unemployment_trigger
+  - id: param.fed.rate_cut_stock_trigger
+    name: Rate Cut Stock Trigger
+    type: float64
+    default: -0.2
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Annual stock return threshold for triggering emergency cuts. The 20% threshold corresponds to the standard "bear market" definition. Major crashes that triggered Fed response: - 1987 Black Monday: -33% (one-day, but annual -19%) - 2000-2002 dot-com: -49% cumulative - 2007-2009 GFC: -57% cumulative - 2020 COVID: -34% (but rapid recovery)
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Well-calibrated — 20% is the standard bear market definition and matches historical episodes where the Fed responded.
+    historical_range:
+      - -0.6
+      - 0.5
+    historical_range_note: |
+      Annual S&P 500 returns ranged from -49% (2008) to +47% (1995). Peak-to-trough drawdowns: -57% (2008), -49% (2000), -34% (2020). The -20% threshold represents a material market correction. Source: FRED SP500 series, NYU Stern historical returns.
+    tolerance: 0.1
+    tolerance_note: |
+      10 percentage points tolerance allows exploring different sensitivity settings. A -15% threshold would trigger more often; -25% would be more conservative.
+    data_kind: range_empirical
+    impact: |
+      If too high: cuts trigger on minor pullbacks (10-15% drops), potentially inflating bubbles. If too low: severe crashes may not get Fed response, allowing financial instability to deepen.
+    sources:
+      - FRED series SP500 — S&P 500 Index
+      - Shiller, R. Irrational Exuberance — historical drawdowns
+      - Federal Reserve. Financial Stability Reports
+      - NBER. Stock Market Crashes and Recessions
+    value: -0.2
+    value_note: |
+      Cut rates when stocks fall 20% from peak. This "20% rule" captures significant market stress. The 1987 crash (-33%), 2000-2002 (-49%), and 2007-2009 (-57%) all triggered Fed response. 20% is the threshold for "bear market" definition.
+    consumed_by_rules:
+      - rule.fed.emergency_cuts
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#rate_cut_stock_trigger
+  - id: param.fed.rate_cut_housing_trigger
+    name: Rate Cut Housing Trigger
+    type: float64
+    default: -0.1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Annual housing price change threshold for emergency cuts. Housing wealth effects are significant (~3-5% MPC vs ~2-3% for stocks). The 2006-2012 housing crash was the most severe since the Great Depression and directly triggered the 2008 financial crisis and Great Recession.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Reasonable threshold. Housing crashes are less frequent but more damaging to household wealth than stock drops.
+    historical_range:
+      - -0.45
+      - 0.15
+    historical_range_note: |
+      Case-Shiller National Home Price Index peak-to-trough decline: 2006-2012 = -33% to -43% depending on index. FHFA index: -27%. Annual declines were steeper during the crash years (e.g., -8% to -10% annually 2007-2010). Source: FRED CSUSHPINSA, FHFA.
+    tolerance: 0.05
+    tolerance_note: |
+      5 percentage points tolerance. Housing is less volatile than stocks, so the threshold is appropriately lower. The 10% is an annual threshold — cumulative declines would be larger.
+    data_kind: range_empirical
+    impact: |
+      If too high: minor housing dips trigger response, potentially creating moral hazard. If too low: severe housing crises may not get support, allowing wealth destruction to cascade through consumption.
+    sources:
+      - FRED series CSUSHPINSA — Case-Shiller U.S. National Home Price Index
+      - FHFA House Price Index
+      - Federal Reserve. Housing Market Analysis (2008-2012)
+      - S&P Case-Shiller Home Price Indices
+    value: -0.1
+    value_note: |
+      Cut rates when housing falls 10% from peak. Housing crashes are significant negative wealth effects. The 2006-2012 housing decline (peak to trough ~-27% to -42% depending on index) triggered major Fed response.
+    consumed_by_rules:
+      - rule.fed.emergency_cuts
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#rate_cut_housing_trigger
+  - id: param.fed.rate_cut_increment
+    name: Rate Cut Increment
+    type: float64
+    default: 0.0025
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Rate change increment during normal policy adjustments. The 25bp increment has been standard since 1994, though the Fed used 50bp moves in earlier eras. Most FOMC decisions involve 25bp changes.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Correct — 25bp is the modern standard. The model can handle larger emergency moves via emergency_cut_increment.
+    historical_range:
+      - 0.0025
+      - 0.005
+    historical_range_note: |
+      Standard increments: 25bp (1994-present), 50bp (1974-1994). The 25bp standard has been remarkably consistent. Source: Federal Reserve historical FOMC decisions.
+    tolerance: 0.0025
+    tolerance_note: |
+      Allows exploring 25bp vs 50bp increments. The 50bp was used in the 1970s-80s and occasionally during crises.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive rate volatility, markets cannot adjust. If too low: slow response to changing economic conditions, allowing inflation or unemployment to drift.
+    sources:
+      - Federal Reserve. FOMC Meeting History (1994-2024)
+      - Federal Reserve Bank of New York. Interest Rate Decisions
+    value: 0.0025
+    value_note: |
+      25bp (0.25 percentage point) per meeting. This is the standard Fed increment — either 25bp cuts or 25bp hikes. Emergency situations may see larger moves.
+    consumed_by_rules:
+      - rule.fed.rate_policy
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#rate_cut_increment
+  - id: param.fed.rate_hike_increment
+    name: Rate Hike Increment
+    type: float64
+    default: 0.0025
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Rate change increment during tightening cycles. Same magnitude as cuts, reflecting the symmetric nature of policy adjustment.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Correct — symmetric with rate_cut_increment.
+    historical_range:
+      - 0.0025
+      - 0.005
+    historical_range_note: |
+      Same as rate_cut_increment. Source: FOMC historical decisions.
+    tolerance: 0.0025
+    tolerance_note: |
+      Same as rate_cut_increment.
+    data_kind: range_empirical
+    impact: |
+      See rate_cut_increment.
+    sources:
+      - Federal Reserve. FOMC Meeting History
+    value: 0.0025
+    value_note: |
+      Same as rate_cut_increment — 25bp per meeting.
+    consumed_by_rules:
+      - rule.fed.rate_policy
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#rate_hike_increment
+  - id: param.fed.emergency_cut_increment
+    name: Emergency Cut Increment
+    type: float64
+    default: 0.0075
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Larger rate cut increment during emergencies. The Fed has used 75bp cuts during the 2008 financial crisis (January 2008, March 2008). This represents "emergency" velocity beyond normal meeting-by-meeting adjustments.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Well-calibrated — 75bp was actually used in 2008. Provides realistic crisis response capability.
+    historical_range:
+      - 0.005
+      - 0.01
+    historical_range_note: |
+      2008 crisis: 75bp cuts in January and March 2008. 2001 recession: 50bp cuts (not 75bp). 2020 COVID: 50bp in March 2020, then to zero. Source: Federal Reserve historical rate decisions.
+    tolerance: 0.0025
+    tolerance_note: |
+      Allows exploring 50bp vs 75bp emergency moves. The 75bp is at the high end but was actually used in 2008.
+    data_kind: range_empirical
+    impact: |
+      If too high: overreaction to temporary shocks, markets expect the Fed to "bail out" risk-taking. If too low: insufficient crisis response, allowing recessions to deepen unnecessarily.
+    sources:
+      - Federal Reserve. Historical FOMC Decisions (2001, 2008)
+      - Federal Reserve History — Financial Crisis Response
+      - FRED FEDFUNDS series
+    value: 0.0075
+    value_note: |
+      75bp emergency cut. During severe crises (2001, 2008), the Fed moved faster than normal 25bp increments. 75bp is between 50bp (two meetings) and 100bp (outright emergency).
+    consumed_by_rules:
+      - rule.fed.emergency_cuts
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#emergency_cut_increment
+  - id: param.fed.mortgage_spread
+    name: Mortgage Spread
+    type: float64
+    default: 0.015
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Spread between Fed funds rate and 30-year mortgage rate. Mortgage rates are typically priced off the 10-year Treasury yield, not Fed funds directly, but the spread captures the net cost of residential borrowing. The 150bp (1.5%) spread reflects the historical average.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Historical average is 1.5-2%, so 1.5% is at the low end but reasonable. Captures the spread over the model's Fed funds rate proxy for Treasury yields.
+    historical_range:
+      - 0.008
+      - 0.035
+    historical_range_note: |
+      Mortgage-Treasury spread historically 1.5-2.5% over 10Y Treasury. Narrowed to ~1.2% in the early 2000s bubble, widened to 2-3% during 2008 crisis, normalized to ~1.7% post-2015. Source: FRED MORTGAGE30US, GS10, and calculated spreads.
+    tolerance: 0.005
+    tolerance_note: |
+      50bp tolerance allows exploring different mortgage pricing environments (bubble vs stress periods).
+    data_kind: range_empirical
+    impact: |
+      If too high: mortgages become expensive, housing activity slows, reducing wealth effects from housing. If too low: housing becomes cheap, potentially fueling bubble formation (as seen 2003-2007).
+    sources:
+      - FRED series MORTGAGE30US — 30-Year Fixed Rate Mortgage Average
+      - FRED series GS10 — 10-Year Treasury Constant Maturity Rate
+      - Freddie Mac. Primary Mortgage Market Survey
+      - Federal Reserve. Mortgage Rates and Housing Finance
+    value: 0.015
+    value_note: |
+      Mortgages price at Fed funds + 150bp. Historical mortgage spreads over Treasury have averaged ~150-200bp. The spread is relatively stable compared to corporate spreads.
+    consumed_by_rules:
+      - rule.fed.rate_policy
+    linked_flows:
+      - flow.bank_to_household.mortgage
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#mortgage_spread
+  - id: param.fed.corporate_spread_base
+    name: Corporate Spread Base
+    type: float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Base spread between Fed funds and corporate borrowing rates. The spread compensates for credit risk. Investment-grade (Baa) corporate bonds historically trade 150-250bp over Treasuries; high-yield (speculative grade) can be 500-1000bp.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      2% is the historical average for BAA corporate spreads. Provides reasonable baseline for investment-grade borrowing.
+    historical_range:
+      - 0.012
+      - 0.06
+    historical_range_note: |
+      BAA corporate spreads: Normal periods 1.5-2.5%, crisis periods 3-6% (2008-2009). Historical average ~2%. Spreads widened dramatically during 2008 (to 6%+) and 2020 (to 3%+). Source: FRED BAA10Y series.
+    tolerance: 0.01
+    tolerance_note: |
+      100bp tolerance allows exploring normal (1.5-2.5%) vs crisis (3-6%) spread environments.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive corporate borrowing costs, reducing investment and potentially triggering recessions. If too low: underpriced corporate risk, fueling leverage and potential financial crises (as in 2007-2008).
+    sources:
+      - FRED series BAA10Y — Moody's Seasoned Baa Corporate Bond Yield Relative to 10-Year Treasury
+      - Federal Reserve. Senior Loan Officer Opinion Survey
+      - Federal Reserve. Corporate Bond Market Analysis
+    value: 0.02
+    value_note: |
+      Corporate borrowers pay Fed funds + 200bp base spread. This is the "BBB spread" — investment grade corporate bonds trade at roughly 150-250bp over Treasuries. Risker borrowers pay more.
+    consumed_by_rules:
+      - rule.fed.rate_policy
+    linked_flows:
+      - flow.bank_to_firm.credit
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#corporate_spread_base
+  - id: param.fed.inflation_target
+    name: Inflation Target
+    type: float64
+    default: 0.02
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      The Fed's inflation target for Taylor rule calculations. The Fed formally adopted 2% as its inflation target in 2012 (Cornell declaration) and made it explicit in 2020. Prior to that, the implicit target was "around 2%."
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Correct — 2% is the official Fed target. The model uses this as the anchor for Taylor rule calculations.
+    historical_range:
+      - 0.02
+      - 0.03
+    historical_range_note: |
+      Fed inflation target: 1986-2012 "around 2%", 2012-2020 explicit 2%, 2020-2024 "2% on a sustained basis." Actual PCE inflation: 1986-2000 ~2.5%, 2000-2015 ~1.6%, 2021-2024 ~3-4%. Source: FRED PCEPI series, Fed statements.
+    tolerance: 0.005
+    tolerance_note: |
+      0.5 percentage points tolerance allows exploring different target regimes (1.5% to 2.5%) which have been discussed.
+    data_kind: range_empirical
+    impact: |
+      If too high: inflation runs above 2%, eroding purchasing power, especially for fixed-income households. If too low: risk of deflation (as in Japan), nominal rates stuck at ZLB, limited monetary policy space.
+    sources:
+      - Federal Reserve. Statement on Longer-Run Goals and Monetary Policy Strategy (2012, revised 2020)
+      - FRED series PCEPI — Personal Consumption Expenditures Price Index
+      - Federal Reserve. Economic Projections (SEP)
+    value: 0.02
+    value_note: |
+      2% inflation target. This is the Fed's official target (changed from "around 2%" to explicit 2% in 2020). The target guides rate policy through the Taylor rule.
+    consumed_by_rules:
+      - rule.fed.taylor_rule
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#inflation_target
+  - id: param.fed.neutral_unemployment
+    name: Neutral Unemployment
+    type: float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      The unemployment rate the Fed considers "normal" (full employment). Also known as NAIRU (Non-Accelerating Inflation Rate of Unemployment) or natural rate of unemployment. This is the rate consistent with stable inflation when the economy is at potential GDP.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      5% is reasonable for the 1986 starting point. The actual NAIRU has been revised downward over time to ~4-4.5%, but 5% remains appropriate for historical calibration.
+    historical_range:
+      - 0.035
+      - 0.07
+    historical_range_note: |
+      CBO NAIRU estimates: 1980s-1990s ~5.5-6%, 2000s ~5%, 2012-2019 ~5-5.5%, 2020s revised to ~4-4.5%. The natural rate has been revised downward as unemployment fell consistently below prior estimates without triggering inflation. Source: CBO, FRED NROU.
+    tolerance: 0.01
+    tolerance_note: |
+      1 percentage point tolerance reflects significant uncertainty about the true NAIRU — the Fed has been surprised by how low unemployment can go without inflation.
+    data_kind: range_empirical
+    impact: |
+      If too high: policy too tight, elevated unemployment, underutilized labor resources. If too low: policy too loose, accelerating inflation as labor market overheats.
+    sources:
+      - Congressional Budget Office. Natural Rate of Unemployment (NROU)
+      - FRED series NROU — CBO Natural Rate of Unemployment
+      - Federal Reserve. Economic Projections
+      - BLS. The Employment Situation
+    value: 0.05
+    value_note: |
+      5% "natural rate" of unemployment. This is the NAIRU — the unemployment rate consistent with stable inflation. Pre-pandemic estimates were 4-5%; post-pandemic is uncertain.
+    consumed_by_rules:
+      - rule.fed.taylor_rule
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#neutral_unemployment
+  - id: param.fed.taylor_inflation_weight
+    name: Taylor Inflation Weight
+    type: float64
+    default: 0.5
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Weight on inflation gap in Taylor rule calculation. The Taylor rule specifies how much the Fed should raise rates in response to inflation exceeding target. The weight of 0.5 means a 1% overshoot above target leads to a 50bp rate increase.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Original Taylor used 0.5, but modern research suggests higher weights (1.0+) may be more appropriate. The model's 0.5 is on the low side, potentially allowing inflation to drift. This is a reasonable calibration choice but could be revisited.
+    historical_range:
+      - 0
+      - 1.5
+    historical_range_note: |
+      Original Taylor (1993): 0.5. Fed "balanced approach": ~1.0 on inflation. Some research suggests 1.5. The key is that the weight should exceed 1 to satisfy the Taylor principle (real rates rise when inflation rises). Source: Taylor (1993), Fed staff papers.
+    tolerance: 0.25
+    tolerance_note: |
+      Allows exploring different reaction function aggressiveness. Higher weights (1.0+) would make the Fed more aggressive on inflation.
+    data_kind: range_empirical
+    impact: |
+      If too high: aggressive inflation fighting, potentially causing recessions (Volcker-style). The "Taylor principle" requires weight > 1 to ensure real rates rise with inflation. If too low: insufficient response to inflation, allowing inflation expectations to become unanchored.
+    sources:
+      - Taylor, J. (1993). 'Discretion versus Policy Rules in Practice.' Carnegie-Rochester Conference Series on Public Policy
+      - Federal Reserve. Taylor Rule Estimates
+      - Clarida, R., Gali, J., Gertler, M. (2000). 'The Science of Monetary Policy'
+    value: 0.5
+    value_note: |
+      Taylor rule weight of 0.5 on inflation gap. The original Taylor (1993) used 0.5. This means a 1% inflation overshoot leads to 50bp rate increase. Modern Fed practice has been similar.
+    consumed_by_rules:
+      - rule.fed.taylor_rule
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#taylor_inflation_weight
+  - id: param.fed.taylor_unemployment_weight
+    name: Taylor Unemployment Weight
+    type: float64
+    default: 0.75
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Weight on unemployment gap in Taylor rule calculation. The unemployment gap is (neutral_unemployment - actual_unemployment). A negative gap (unemployment below NAIRU) should lead to rate hikes; positive gap leads to cuts. The 0.75 weight reflects the Fed's "balanced approach" that puts significant weight on the employment mandate.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      0.75 reflects modern Fed practice of putting significant weight on the employment mandate. This is appropriate for capturing the post-2012 "balanced approach" Fed reaction function.
+    historical_range:
+      - 0
+      - 1
+    historical_range_note: |
+      Original Taylor (1993): 0.5. Modern Fed "balanced approach": 0.5-1.0. Yellen and Powell emphasized "highly sensitive" to labor market, implying higher weights. Source: Fed speeches, SEP materials, academic estimates of Fed reaction function.
+    tolerance: 0.25
+    tolerance_note: |
+      Allows exploring different employment-vs-inflation tradeoffs. Higher weights would make the Fed more responsive to unemployment.
+    data_kind: range_empirical
+    impact: |
+      If too high: employment prioritized over inflation, potentially allowing inflation to overshoot during tight labor markets. If too low: insufficient response to labor market weakness, leading to higher unemployment during recessions.
+    sources:
+      - Taylor, J. (1993). Original Taylor rule paper
+      - Federal Reserve. Forward Guidance and Reaction Function
+      - Yellen, J. (2016). 'The Federal Reserve's Monetary Policy Record'
+      - Federal Reserve. Chair Powell Congressional Testimony (2022-2024)
+    value: 0.75
+    value_note: |
+      Taylor rule weight of 0.75 on unemployment gap. Elevated from the original Taylor 0.5 to reflect Yellen/Powell era practice of putting more weight on employment. Modern Fed is "highly sensitive" to labor market conditions.
+    consumed_by_rules:
+      - rule.fed.taylor_rule
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: fed_params.yaml#taylor_unemployment_weight

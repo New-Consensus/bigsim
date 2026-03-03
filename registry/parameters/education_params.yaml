@@ -1,0 +1,236 @@
+registry_type: parameters
+id: registry.parameters.education_params
+version: 0.1.0
+runtime_group: education
+slice: education
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/education_params.yaml
+parameters:
+  - id: param.education.tuition_growth_rate
+    name: Tuition Growth Rate
+    type: float64
+    default: 0.03
+    class: time_varying_exogenous
+    units: fraction_per_year
+    description: |
+      Real annual tuition growth rate (above inflation).
+    verdict: 🟢
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Well-documented NCES and College Board data. The trajectory captures the key structural shift.
+    historical_range:
+      - 0.01
+      - 0.06
+    historical_range_note: |
+      Real tuition growth from NCES Digest of Education Statistics. Growth was fastest 2000-2012 (state budget cuts), slower recently. Public 4-year tuition grew ~3.5%/year real over full period. Source: NCES; College Board; State Higher Education Executives.
+    tolerance: 0.015
+    tolerance_note: |
+      1.5% tolerance captures the significant variation across institutions and time periods.
+    data_kind: range_empirical
+    impact: |
+      If too high: More student debt, lower college enrollment, greater inequality. If too low: More affordable education, higher attainment.
+    sources:
+      - NCES. Digest of Education Statistics.
+      - College Board. Trends in College Pricing.
+      - State Higher Education Executive Systems (SHEEO).
+    value: 0.03
+    value_note: |
+      Real annual tuition growth above inflation. Tuition has tripled in real terms since 1986, growing ~3% per year above CPI. This drives student debt accumulation.
+    consumed_by_rules:
+      - rule.university.tuition
+    linked_flows:
+      - flow.individual_to_university.tuition
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: education_params.yaml#tuition_growth_rate
+  - id: param.education.graduation_rate_4yr
+    name: Graduation Rate 4yr
+    type: float64
+    default: 0.6
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      4-year graduation rate at 4-year institutions.
+    verdict: 🟢
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Well-documented IPEDS data. The 60% weighted average is reasonable.
+    historical_range:
+      - 0.4
+      - 0.7
+    historical_range_note: |
+      IPEDS graduation rate data: - Elite private: 75-90% - Public flagships: 50-70% - Public comprehensive: 30-50% - For-profit: 20-35% The 60% default is a weighted average for a "typical" 4-year. Source: NCES IPEDS; College Scorecard.
+    tolerance: 0.15
+    tolerance_note: |
+      15% tolerance captures enormous variation across institution types and selectivity.
+    data_kind: range_empirical
+    impact: |
+      If too high: Underestimates dropout rates, overestimates degree attainment. If too low: May discourage enrollment modeling.
+    sources:
+      - NCES. Integrated Postsecondary Education Data System (IPEDS).
+      - College Scorecard. Graduation Rate Data.
+      - NCES. Digest of Education Statistics.
+    value: 0.6
+    value_note: |
+      Fraction of first-time, full-time students graduating in 4 years from a 4-year institution. Varies significantly: ~80% at elite private, ~40% at public flagship, ~20% at community college (2-year program).
+    consumed_by_rules:
+      - rule.university.graduation
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: education_params.yaml#graduation_rate_4yr
+  - id: param.education.enrollment_rate_recession
+    name: Enrollment Rate Recession
+    type: float64
+    default: 1.3
+    class: fixed_exogenous
+    units: multiplier
+    description: |
+      Multiplier on baseline enrollment during recession periods.
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Based on post-2008 empirical data. The pattern may differ in future recessions.
+    historical_range:
+      - 1.1
+      - 1.5
+    historical_range_note: |
+      Counter-cyclical enrollment is well-documented: - 2008-2010: Enrollment spiked 15-30% as laid-off workers returned to school - For-profits saw 30%+ enrollment booms - Community colleges saw 20%+ increases The 1.3x multiplier reflects the post-2008 pattern. Source: NCES; Federal Reserve Bank of New York.
+    tolerance: 0.15
+    tolerance_note: |
+      15% tolerance captures variation across recessions and institution types.
+    data_kind: range_empirical
+    impact: |
+      If too high: Overstates recession enrollment response. If too low: Understates the retraining effect.
+    sources:
+      - NCES. Digest of Education Statistics — Enrollment.
+      - Federal Reserve Bank of New York. Student Debt and Labor Market.
+      - BLS. College Enrollment and Unemployment Data.
+    value: 1.3
+    value_note: |
+      Enrollment multiplier during recessions. When unemployment rises above 7%, enrollment spikes as workers seek retraining. Post-2008 enrollment increased ~30%.
+    consumed_by_rules:
+      - rule.university.enrollment
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: education_params.yaml#enrollment_rate_recession
+  - id: param.education.student_debt_per_graduate
+    name: Student Debt Per Graduate
+    type: float64
+    default: 30000
+    class: fixed_exogenous
+    units: dollars
+    description: |
+      Average student debt for a 4-year bachelor's degree.
+    verdict: 🟢
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Well-documented FRB NY data. The trajectory is consistent.
+    historical_range:
+      - 5000
+      - 40000
+    historical_range_note: |
+      Average debt at graduation from Federal Reserve Bank of New York and MeasureOne: - 1986: ~$8,000 (in 2024 dollars) - 2000: ~$15,000 - 2010: ~$25,000 - 2024: ~$30,000 The 50% of borrowers with debt owe ~$30K; those attending for-profit or graduate school owe more. Source: FRB NY; MeasureOne; College Board.
+    tolerance: 8000
+    tolerance_note: |
+      $8,000 tolerance captures variation across institution types and borrower characteristics.
+    data_kind: range_empirical
+    impact: |
+      If too high: Overstates debt burden, may constrain consumption. If too low: Underestimates the student debt problem.
+    sources:
+      - Federal Reserve Bank of New York. Student Loan Data.
+      - MeasureOne. Student Loan Report.
+      - College Board. Annual Survey of College-Bound Seniors.
+    value: 30000
+    value_note: |
+      Average student debt at graduation for bachelor's degree. Grew from ~$8,000 in 1986 to ~$30,000 in 2024. This is a major financial burden for young households.
+    consumed_by_rules:
+      - rule.individual.student_debt
+    linked_flows:
+      - flow.bank_to_individual.student_loan
+      - flow.individual_to_bank.student_loan_repayment
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: education_params.yaml#student_debt_per_graduate
+  - id: param.education.degree_wage_premium
+    name: Degree Wage Premium
+    type: float64
+    default: 0.5
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Wage premium for bachelor's degree over high school diploma.
+    verdict: 🟢
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Well-documented in labor economics. The 50% is consensus.
+    historical_range:
+      - 0.35
+      - 0.65
+    historical_range_note: |
+      College wage premium from CPS and Census: - 1980s: 40-50% - 1990s: 45-55% (peaked around 2000) - 2010s: 50-60% (slight increase) - 2020s: 50-55% (stable) The 50% default is the modern consensus. Source: Census CPS; Card & Lemieux (2001); Autor (2014).
+    tolerance: 0.1
+    tolerance_note: |
+      10% tolerance captures variation across majors, fields, and time periods.
+    data_kind: range_empirical
+    impact: |
+      If too high: Overstates returns to education, may lead to over-investment in degrees. If too low: Underestimates the value of education.
+    sources:
+      - Census Bureau. Current Population Survey.
+      - Card, D. & Lemieux, T. (2001). 'Can Falling Supply Explain the Rising Return to Education?'
+      - Autor, D. (2014). 'Skills, Education, and the Rise of Earnings Inequality.'
+    value: 0.5
+    value_note: |
+      Bachelor's degree holders earn ~50% more than high school graduates. This "college wage premium" has been stable at 40-60% since 1980, despite tuition increases.
+    consumed_by_rules:
+      - rule.individual.education_wage
+    linked_flows:
+      - flow.firm_to_household.wage
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: education_params.yaml#degree_wage_premium
+  - id: param.education.for_profit_share
+    name: For Profit Share
+    type: float64
+    default: 0.1
+    class: time_varying_exogenous
+    units: fraction
+    description: |
+      Share of postsecondary enrollment at for-profit institutions.
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Well-documented trajectory but policy-sensitive. The 10% reflects recent slight recovery.
+    historical_range:
+      - 0.03
+      - 0.15
+    historical_range_note: |
+      For-profit enrollment from NCES IPEDS: - Peaked around 2010 at ~2.4 million (11% of enrollment) - Declined due to Obama administration accountability measures - Recent slight increase due to COVID online programs The 10% captures the current steady state. Source: NCES IPEDS; Delta Cost Project; Senate HELP Committee.
+    tolerance: 0.03
+    tolerance_note: |
+      3% tolerance captures the significant policy-driven variation.
+    data_kind: range_empirical
+    impact: |
+      If too high: More predatory lending, higher default rates. If too low: Understates for-profit sector role in retraining.
+    sources:
+      - NCES. Integrated Postsecondary Education Data System.
+      - Senate HELP Committee. For-Profit College Investigation.
+      - GAO. For-Profit College Oversight.
+    value: 0.1
+    value_note: |
+      Share of enrollment at for-profit colleges. Grew from ~3% in 1990 to ~10% by 2010, then declined to ~8% post-2015. For-profits target displaced workers and military veterans.
+    consumed_by_rules:
+      - rule.university.enrollment
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: education_params.yaml#for_profit_share

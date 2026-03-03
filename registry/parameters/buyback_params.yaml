@@ -1,0 +1,163 @@
+registry_type: parameters
+id: registry.parameters.buyback_params
+version: 0.1.0
+runtime_group: buyback
+slice: buyback
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/buyback_params.yaml
+parameters:
+  - id: param.buyback.buyback_propensity
+    name: Buyback Propensity
+    type: float64
+    default: 0.6
+    class: time_varying_exogenous
+    units: fraction
+    description: |
+      Fraction of excess cash/profit that firms allocate to stock buybacks. Higher values mean more wealth transfer to shareholders.
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Well-documented aggregate trajectory. Firm-level variation is significant. The time-varying schedule captures the structural shift well.
+    historical_range:
+      - 0.05
+      - 0.65
+    historical_range_note: |
+      Buyback data from NYU Stern Sal商学院 data; S&P 500 buyback data from Yale/Haver Analytics. The trajectory reflects SEC Rule 10b-18 safe harbor (1982) enabling buybacks, then acceleration after 2001/2003 tax cuts and especially 2017 TCJA. 2024 represents current steady state. Source: NYU Stern School of Business; S&P Global; SEC filings.
+    tolerance: 0.1
+    tolerance_note: |
+      10% tolerance reflects firm-level variation. Not all firms do buybacks equally — tech and finance are highest; utilities and industrials lower. The tolerance captures this heterogeneity.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive wealth concentration, reduced business investment, inflated stock prices without fundamentals. If too low: more profit reinvested in business, more workers hired, but shareholders receive less.
+    sources:
+      - NYU Stern School of Business. S&P 500 Buyback Data.
+      - S&P Global. S&P 500 Buyback Annual Reports.
+      - SEC. Rule 10b-18 — Buyback Safe Harbor (1982).
+    value: 0.6
+    value_note: |
+      Fraction of excess cash allocated to buybacks. Grew from ~5% in 1986 to ~60% by 2018. This is the single biggest structural change in corporate behavior. Key drivers: Rule 10b-18 (1982), tax cuts (2001-2003, 2017), ZIRP (2009-2015) made borrowing for buybacks cheap.
+    consumed_by_rules:
+      - rule.firm.profit_allocation
+    linked_flows:
+      - flow.firm_to_stock_market.buyback
+      - flow.firm_to_household.dividend
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: buyback_params.yaml#buyback_propensity
+  - id: param.buyback.reinvestment_rate
+    name: Reinvestment Rate
+    type: float64
+    default: 0.25
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Fraction of profit reinvested in business (capacity, R&D, hiring).
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Reasonable estimate based on NIPA data. The decline from 50% to 25% is a well-documented structural shift.
+    historical_range:
+      - 0.2
+      - 0.5
+    historical_range_note: |
+      Capital investment as share of after-tax corporate profits has declined from ~50% in 1980s to ~25% currently. This reflects the shift from "reinvest and grow" to "return capital to shareholders." Non-residential fixed investment data from BEA. Source: BEA NIPA; Federal Reserve Flow of Funds.
+    tolerance: 0.1
+    tolerance_note: |
+      10% tolerance captures sector variation. Tech firms reinvest more; mature industries reinvest less.
+    data_kind: range_empirical
+    impact: |
+      If too high: More business expansion, job creation, productivity growth. If too low: Stagnant investment, lower productivity, fewer jobs.
+    sources:
+      - BEA. National Income and Product Accounts (NIPA).
+      - Federal Reserve. Flow of Funds — Corporate Capital Spending.
+      - Bureau of Economic Analysis. Fixed Investment Data.
+    value: 0.25
+    value_note: |
+      Fraction of profit reinvested in capacity expansion and R&D. Declined as buybacks rose — the "financialization" of corporate America. Historically higher (40-50% in 1980s), now lower.
+    consumed_by_rules:
+      - rule.firm.profit_allocation
+      - rule.firm.investment
+    linked_flows:
+      - flow.firm_to_firm.capital_investment
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: buyback_params.yaml#reinvestment_rate
+  - id: param.buyback.dividend_payout_ratio
+    name: Dividend Payout Ratio
+    type: float64
+    default: 0.3
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Fraction of profit paid as dividends to shareholders.
+    verdict: 🟢
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Well-documented. The 30% is at the low end but reasonable for current environment.
+    historical_range:
+      - 0.25
+      - 0.45
+    historical_range_note: |
+      Dividend payout ratios for S&P 500 have been relatively stable: - 1980s-1990s: 40-50% - 2000s: 30-40% - 2010s-2020s: 30-40% The shift from dividends to buybacks is the key structural change. Source: S&P Global; NYU Stern; Federal Reserve.
+    tolerance: 0.08
+    tolerance_note: |
+      8% tolerance captures variation across sectors and time. Utilities and REITs pay higher dividends; growth tech companies pay lower.
+    data_kind: range_empirical
+    impact: |
+      If too high: Less profit for reinvestment or buybacks. If too low: Shareholders receive less income, may prefer buybacks.
+    sources:
+      - S&P Global. S&P 500 Dividend Yield and Payout Data.
+      - Federal Reserve. Flow of Funds — Corporate Dividend Payments.
+      - NYU Stern School of Business. Corporate Payout Data.
+    value: 0.3
+    value_note: |
+      Fraction of profit paid as dividends. Has been relatively stable at 30-40% of earnings. Unlike buybacks, dividends are more stable and predictable — they don't fluctuate with stock price.
+    consumed_by_rules:
+      - rule.firm.profit_allocation
+    linked_flows:
+      - flow.firm_to_household.dividend
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: buyback_params.yaml#dividend_payout_ratio
+  - id: param.buyback.buyback_price_multiplier
+    name: Buyback Price Multiplier
+    type: float64
+    default: 1.05
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Additional price impact from buyback signaling beyond pure supply/demand.
+    verdict: 🟡
+    last_audited: '2026-03-01'
+    web_verified: '2026-03-01'
+    audit_note: |
+      Calibration parameter with moderate empirical support. Conservative default but should be validated.
+    historical_range:
+      - 1
+      - 1.15
+    historical_range_note: |
+      This is a calibration parameter. Academic literature suggests buybacks have a signaling premium of 5-15%. The 5% default is conservative — at the lower end of estimates. Source: Academic literature on buyback signaling (Baker, Wurgler).
+    tolerance: 0.05
+    tolerance_note: |
+      5% tolerance reflects uncertainty about the signaling effect. Some studies find larger effects; others find none.
+    data_kind: calibration
+    impact: |
+      If too high: Buybacks artificially inflate prices too much. If too low: Underestimates the wealth effect from buybacks.
+    sources:
+      - Baker, M. & Wurgler, J. (2006). 'Investor Sentiment and the Cross-Section of Stock Returns.' Journal of Finance.
+      - 'Commentary: Buyback signaling effects in academic literature.'
+    value: 1.05
+    value_note: |
+      Buybacks increase stock price by ~5% above the trade volume impact. This captures the "signaling effect" — buybacks signal management thinks stock is undervalued, boosting sentiment.
+    consumed_by_rules:
+      - rule.stock_market.buyback_impact
+    linked_flows:
+      - flow.firm_to_stock_market.buyback
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: buyback_params.yaml#buyback_price_multiplier

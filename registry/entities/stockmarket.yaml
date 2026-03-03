@@ -1,0 +1,46 @@
+registry_type: entity
+id: registry.entity.stockmarket
+version: 0.1.0
+name: StockMarket
+agent_count: 1
+description: Stock market aggregate. Price index, wealth effects.
+layout: struct
+scale_description: 1 stockmarket
+last_updated: '2026-03-03'
+fields:
+  - field: price_index
+    type: f64
+    kind: state
+    default: '100.0'
+    description: S&P 500 proxy
+    soa: true
+  - field: pe_ratio
+    type: f32
+    kind: state
+    default: '17.0'
+    description: P/E ratio
+    soa: false
+  - field: is_in_bubble
+    type: bool
+    kind: state
+    default: 'false'
+    description: Bubble detection
+    soa: true
+  - field: is_crashing
+    type: bool
+    kind: state
+    default: 'false'
+    description: Crash status
+    soa: false
+  - field: wealth_effect
+    type: f64
+    kind: state
+    default: '0.0'
+    description: Consumption impact
+    soa: true
+  - field: dividend_yield
+    type: f32
+    kind: state
+    default: '0.02'
+    description: Cash yield
+    soa: false

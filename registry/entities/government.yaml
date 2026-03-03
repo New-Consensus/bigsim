@@ -1,48 +1,64 @@
-registry_type: entities
-id: registry.entities.government
+registry_type: entity
+id: registry.entity.government
 version: 0.1.0
-slice: taxation
-status: assumption
-last_updated: "2026-03-02"
-source_refs:
-  - .archive/julia-v1/econsim/types/government.jl
-  - .archive/julia-v1/econsim/step_phases.jl
-entities:
-  - id: entity.government.fiscal_authority
-    name: Fiscal Authority
-    class: government
-    description: Government tax and transfer ledger required for taxation flows.
-    status: assumption
-    fields:
-      - id: field.government.income_tax_revenue
-        type: float64
-        units: usd_per_month
-        role: revenue
-      - id: field.government.fica_revenue
-        type: float64
-        units: usd_per_month
-        role: revenue
-      - id: field.government.corporate_tax_revenue
-        type: float64
-        units: usd_per_month
-        role: revenue
-      - id: field.government.eitc_outlays
-        type: float64
-        units: usd_per_month
-        role: expenditure
-      - id: field.government.tax_balance
-        type: float64
-        units: usd_per_month
-        role: accounting
-      - id: field.government.debt_stock
-        type: float64
-        units: usd
-        role: stock
-    linked_rules:
-      - rule.taxation.tax_ledger_close
-    linked_flows:
-      - flow.individual_to_government.income_tax
-      - flow.individual_to_government.fica_employee
-      - flow.firm_to_government.fica_employer
-      - flow.firm_to_government.corporate_tax
-      - flow.government_to_individual.eitc_refund
+name: Government
+agent_count: 1
+description: Federal government. Taxation, spending, transfers, debt.
+layout: struct
+scale_description: 1 government
+last_updated: '2026-03-03'
+fields:
+  - field: spending
+    type: f64
+    kind: state
+    default: '-'
+    description: Total spending
+    soa: true
+  - field: tax_revenue
+    type: f64
+    kind: state
+    default: '-'
+    description: Total tax income
+    soa: true
+  - field: debt
+    type: f64
+    kind: state
+    default: 38.5% GDP
+    description: Government debt
+    soa: false
+  - field: debt_gdp_ratio
+    type: f32
+    kind: state
+    default: '0.385'
+    description: Debt/GDP
+    soa: true
+  - field: deficit
+    type: f64
+    kind: state
+    default: '-'
+    description: Monthly deficit
+    soa: true
+  - field: income_tax_rate
+    type: f32
+    kind: state
+    default: '0.15'
+    description: Average rate
+    soa: false
+  - field: corporate_tax_rate
+    type: f32
+    kind: state
+    default: '0.35'
+    description: Corp rate
+    soa: false
+  - field: payroll_tax_rate
+    type: f32
+    kind: state
+    default: '0.153'
+    description: FICA
+    soa: false
+  - field: transfer_spending
+    type: f64
+    kind: state
+    default: '-'
+    description: EITC/SNAP/UI
+    soa: false

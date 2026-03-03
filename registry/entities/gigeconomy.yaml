@@ -1,0 +1,34 @@
+registry_type: entity
+id: registry.entity.gigeconomy
+version: 0.1.0
+name: GigEconomy
+agent_count: 1
+description: Gig economy aggregate. Platform work, alternative employment.
+layout: struct
+scale_description: 1 gigeconomy
+last_updated: '2026-03-03'
+fields:
+  - field: platform_availability
+    type: f32
+    kind: state
+    default: varies
+    description: 0.0 (pre-2010) → 1.0 (post-2020)
+    soa: false
+  - field: avg_hourly_rate
+    type: f64
+    kind: state
+    default: '0'
+    description: Average gig wage
+    soa: false
+  - field: n_active_gig_workers
+    type: u32
+    kind: state
+    default: '0'
+    description: Currently working gig
+    soa: false
+  - field: saturation_factor
+    type: f32
+    kind: state
+    default: '1.0'
+    description: When too many workers → lower earnings
+    soa: false

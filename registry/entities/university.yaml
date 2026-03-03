@@ -1,0 +1,64 @@
+registry_type: entity
+id: registry.entity.university
+version: 0.1.0
+name: University
+agent_count: 0
+description: University/education institution. Tuition, student debt.
+layout: struct_of_arrays
+scale_description: 0 universitys
+last_updated: '2026-03-03'
+fields:
+  - field: id
+    type: u32
+    kind: config
+    default: auto
+    description: Institution ID
+    soa: false
+  - field: type
+    type: InstType
+    kind: config
+    default: 4yr
+    description: 2yr/4yr/grad/profit
+    soa: false
+  - field: n_students
+    type: u32
+    kind: state
+    default: '-'
+    description: Enrollment
+    soa: true
+  - field: tuition
+    type: f64
+    kind: state
+    default: '10000'
+    description: Annual tuition
+    soa: true
+  - field: n_faculty
+    type: u16
+    kind: state
+    default: '-'
+    description: Tenure-track
+    soa: false
+  - field: endowment
+    type: f64
+    kind: state
+    default: '-'
+    description: Assets
+    soa: false
+  - field: graduation_rate
+    type: f32
+    kind: state
+    default: '0.60'
+    description: 6-year rate
+    soa: true
+  - field: avg_student_debt
+    type: f64
+    kind: state
+    default: '-'
+    description: Borrowing
+    soa: true
+  - field: default_rate
+    type: f32
+    kind: state
+    default: '0.05'
+    description: Cohort default
+    soa: false

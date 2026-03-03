@@ -1,0 +1,990 @@
+registry_type: parameters
+id: registry.parameters.housing_market_params
+version: 0.1.0
+runtime_group: housing_market
+slice: housing_market
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/housing_market_params.yaml
+parameters:
+  - id: param.housing_market.base_appreciation
+    name: Base Appreciation
+    type: float64
+    default: 0.045
+    class: fixed_exogenous
+    units: fraction_per_year
+    description: |
+      Long-run annual home price appreciation rate.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Value of 4.5% is reasonable — sits near the upper end of historical norms but accounts for occasional corrections. The historical range shows the model should allow both crashes (-15%) and booms (+12%).
+    historical_range:
+      - -0.25
+      - 0.18
+    historical_range_note: |
+      Case-Shiller annual returns ranged from -15.0% (2008) to +6-7% (mid-2000s boom). The 1987-2025 CAGR was ~3.9% nominal. In real terms, long-run appreciation is ~1-2%/year after inflation. The -15% floor reflects the 2008 GFC crash; the +12% ceiling captures the 2020-2022 pandemic boom when prices surged 15-20% annually. Source: FRED CSUSHPISA, S&P Dow Jones Indices.
+    tolerance: 0.03
+    tolerance_note: |
+      ±3% tolerance allows for variance in bubble/crash scenarios. The model uses stochastic appreciation that can exceed historical extremes briefly during extreme bubbles, but sustained deviations beyond ±15% would indicate miscalibration.
+    data_kind: range_empirical
+    impact: |
+      If too high (>0.07): housing becomes unrealistic wealth engine, bubbles inflate beyond historical precedent, wealth effects dominate consumption incorrectly. If too low (<0.02): housing underperforms, reduces wealth effects, may not generate realistic bubble dynamics.
+    sources:
+      - FRED CSUSHPISA — S&P CoreLogic Case-Shiller U.S. National Home Price Index
+      - S&P Dow Jones Indices LLC, S&P CoreLogic Case-Shiller Home Price Indices
+      - Shiller, R. (2000). Irrational Exuberance. Historical home price data.
+    value: 0.045
+    value_note: |
+      4.5%/year nominal appreciation. Historical US home prices have grown ~3-4%/year nominal over long periods (Case-Shiller 1890-2020). Using 4.5% compensates for occasional corrections in our stochastic model.
+    consumed_by_rules:
+      - rule.housing.price_appreciation
+    linked_flows:
+      - flow.market_to_household.capital_gain
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#base_appreciation
+  - id: param.housing_market.appreciation_volatility
+    name: Appreciation Volatility
+    type: float64
+    default: 0.004
+    class: simulation_knob
+    units: fraction_per_month
+    description: |
+      Monthly standard deviation of home price changes.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      0.004 monthly (4.8% annualized) is reasonable for a model that already generates additional volatility through bubble/crash mechanics.
+    calibration_note: |
+      Monthly volatility of 0.4% (~4.8% annualized). Lower than stocks (4% monthly) but significant. Reduced from prior 0.5% for stability — housing is less volatile than stocks.
+    historical_range:
+      - 0.002
+      - 0.008
+    historical_range_note: |
+      Monthly home price volatility ranges from ~0.2% (stable periods) to ~0.8% (crisis periods). Annualized, this is roughly 2.4% to 9.6%. The Case-Shiller index shows higher monthly volatility during crisis periods (2008-2012) and lower during stable periods (1990s). Source: FRED CSUSHPISA monthly changes.
+    tolerance: 0.002
+    tolerance_note: |
+      ±0.002 monthly tolerance accounts for regime shifts between calm and volatile housing markets. The model should exhibit different volatility in bubble vs. normal periods.
+    impact: |
+      If too high (>0.008): excessive housing market noise, unrealistic month-to-month swings that don't reflect actual housing market sluggishness. If too low (<0.002): unrealistically smooth prices that don't capture the boom-bust dynamics of housing cycles.
+    sources:
+      - FRED CSUSHPISA — monthly percent change calculations
+      - Federal Reserve Bank of St. Louis. Housing price volatility analysis.
+    value: 0.004
+    consumed_by_rules:
+      - rule.housing.price_appreciation
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#appreciation_volatility
+  - id: param.housing_market.homeownership_rate
+    name: Homeownership Rate
+    type: float64
+    default: 0.65
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Target fraction of households who own homes.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      65% is well-calibrated to the historical range. The model should allow dynamics that can push homeownership up to ~69% (bubble) or down to ~63%.
+    historical_range:
+      - 0.629
+      - 0.692
+    historical_range_note: |
+      US homeownership rate ranged from 63.4% (2016 post-crisis low) to 69.0% (2004 peak). The 1986 rate was 63.8%. The 2024 rate is 65.6%. The long-run average (1986-2025) is approximately 65.5%. Source: Census Bureau HVS (Housing Vacancies and Homeownership), FRED RHORUSQ156N.
+    tolerance: 0.03
+    tolerance_note: |
+      ±3% tolerance allows for simulation of different housing cycle phases. The model should be able to represent both the pre-2008 boom (68-69%) and post-crisis trough (63-64%).
+    real_index_2025: 1.028
+    real_index_2025_note: |
+      2024 homeownership rate of 65.6% vs. 1986 rate of 63.8% = 1.028x. Slight increase over 40 years, but still below the 2004 peak of 69%.
+    impact: |
+      If too high (>0.70): excessive leverage, bubble risk, too many homeowners vulnerable to downturns. If too low (<0.60): limits wealth effects and housing demand, understates the role of housing in the economy.
+    sources:
+      - U.S. Census Bureau. Housing Vacancies and Homeownership (HVS).
+      - FRED RHORUSQ156N — Homeownership Rate in the United States.
+      - FRED USHOWN — Annual Homeownership Rate by State.
+    value: 0.65
+    value_note: |
+      65% target homeownership rate. Historical US has been 63-69% depending on cycle. The 65% rate is near the long-run average.
+    consumed_by_rules:
+      - rule.housing.homeownership
+    linked_flows:
+      - flow.bank_to_household.mortgage
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#homeownership_rate
+  - id: param.housing_market.initial_ltv_mean
+    name: Initial Ltv Mean
+    type: float64
+    default: 0.8
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Mean loan-to-value ratio for new mortgages.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      80% is the conventional standard. The tolerance allows the model to capture both the 1990s-tight credit environment and the 2005-2007 subprime era.
+    historical_range:
+      - 0.7
+      - 0.95
+    historical_range_note: |
+      LTV at origination varies by loan type: conventional loans average 75-85% (requiring 15-25% down), FHA loans allow 3.5% down (96.5% LTV), VA loans can be 0% down. During the subprime boom (2004-2007), average LTVs exceeded 90% with piggyback seconds. Post-crisis, lenders tightened standards, pushing average LTV down to 75-80%. Source: Freddie Mac, MBA, HUD.
+    tolerance: 0.1
+    tolerance_note: |
+      ±10% tolerance allows for modeling different credit regimes (subprime boom vs. post-crisis tightening). The model should support LTVs from 70% (tight credit) to 95% (bubble era).
+    impact: |
+      If too high (>0.90): more leverage, larger boom-bust cycles, higher default rates during downturns. If too low (<0.70): restricts homeownership, reduces demand, understates leverage in the housing system.
+    sources:
+      - Freddie Mac. Primary Mortgage Market Survey.
+      - HUD. FHA Loan Limits and Underwriting Requirements.
+      - MBA. Mortgage Credit Availability Index.
+    value: 0.8
+    value_note: |
+      Mean 80% LTV for new homebuyers. This is the conventional "20% down payment" standard. Allows some buyers with more equity and some with less (PMI).
+    consumed_by_rules:
+      - rule.housing.mortgage_origination
+    linked_flows:
+      - flow.bank_to_household.mortgage
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#initial_ltv_mean
+  - id: param.housing_market.initial_ltv_std
+    name: Initial Ltv Std
+    type: float64
+    default: 0.1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Standard deviation of initial LTV distribution.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      10% std captures meaningful heterogeneity while maintaining tractability.
+    historical_range:
+      - 0.05
+      - 0.15
+    historical_range_note: |
+      LTV dispersion varies by credit environment. During tight credit periods, most borrowers cluster near 80% (conventional) or 96.5% (FHA), creating bimodal distribution with low std. During bubble years, wide variety of products (subprime, Alt-A, option ARM) created high dispersion. Typical std is 8-12% in normal markets, up to 15% during bubble. Source: MBA, HUD.
+    tolerance: 0.05
+    tolerance_note: |
+      ±5% tolerance allows modeling of different credit market regimes. Tight credit environments have lower variance; bubble eras have higher.
+    impact: |
+      If too high (>0.15): excessive diversity in leverage, unpredictable default patterns. If too low (<0.05): homogeneous risk profiles, misses important heterogeneity in borrower types.
+    sources:
+      - MBA. Mortgage Credit Availability Index.
+      - Federal Reserve. Survey of Consumer Finances.
+    value: 0.1
+    value_note: |
+      Standard deviation of 10% on initial LTV. Captures variation around the 80% mean — some buyers put more down, some use low-down-payment programs (FHA 3.5%, VA 0%).
+    consumed_by_rules:
+      - rule.housing.mortgage_origination
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#initial_ltv_std
+  - id: param.housing_market.ltv_seasoning_rate
+    name: Ltv Seasoning Rate
+    type: float64
+    default: 0.002
+    class: fixed_exogenous
+    units: fraction_per_month
+    description: |
+      Monthly rate of LTV reduction from principal payments.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      0.002 is a reasonable approximation of 30-year amortization.
+    historical_range:
+      - 0.001
+      - 0.004
+    historical_range_note: |
+      Monthly principal paydown on a 30-year fixed at 6.5% is ~0.15-0.20% of initial balance initially, accelerating as more goes to principal. The 0.2% monthly rate approximates a 30-year amortizing loan. During low-rate refinancing waves (2012-2021), effective seasoning was lower as borrowers restarted 30-year clocks. Source: FHFA, typical amortization schedules.
+    tolerance: 0.001
+    tolerance_note: |
+      ±0.001 tolerance accounts for different loan types and refinancing behavior.
+    impact: |
+      If too high (>0.004): rapid deleveraging, faster equity building but may understate negative equity risk during crashes. If too low (<0.001): slow equity accumulation, extended negative equity periods during downturns.
+    sources:
+      - FHFA. House Price Index Working Paper.
+      - Federal Reserve. Amortization schedules.
+    value: 0.002
+    value_note: |
+      Monthly LTV reduction of 0.2% from principal paydown. On a 30-year mortgage, this accumulates to ~30% equity over the term. Reflects normal amortization.
+    consumed_by_rules:
+      - rule.housing.mortgage_amortization
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#ltv_seasoning_rate
+  - id: param.housing_market.bubble_growth_threshold
+    name: Bubble Growth Threshold
+    type: float64
+    default: 0.12
+    class: fixed_exogenous
+    units: fraction_per_year
+    description: |
+      Annual price growth rate above which bubble detection activates.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      12% is well-calibrated — above the 8-10% mid-2000s growth but below the 15-20% pandemic boom. Catches genuine bubbles without false positives.
+    historical_range:
+      - 0.08
+      - 0.2
+    historical_range_note: |
+      Annual home price growth has ranged from ~8% (early 2000s boom) to 15-20% (2020-2022 pandemic boom). The 2006 bubble peak saw ~10% annual growth. A threshold of 12% is above normal cyclical booms but captures extreme appreciation periods. Source: Case-Shiller annual returns.
+    tolerance: 0.04
+    tolerance_note: |
+      ±4% tolerance allows the model to detect bubbles at different intensity levels. Lower thresholds catch bubbles earlier; higher thresholds require more extreme conditions.
+    impact: |
+      If too high (>0.15): bubbles not detected until very late, allowing extreme overvaluation to persist. If too low (<0.08): normal booms trigger bubble response prematurely, creating too-frequent bubble mechanics.
+    sources:
+      - FRED CSUSHPISA — annual percent change
+      - Case-Shiller. National Home Price Index annual changes.
+      - Zillow. Housing bubble analysis.
+    value: 0.12
+    value_note: |
+      12% annual appreciation triggers bubble detection. Historical bubbles: 2003-2006 saw 8-10%/year; 2020-2022 saw 15-20%/year. Using 12% distinguishes boom from bubble.
+    consumed_by_rules:
+      - rule.housing.bubble_detection
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#bubble_growth_threshold
+  - id: param.housing_market.bubble_years_trigger
+    name: Bubble Years Trigger
+    type: int
+    default: 4
+    class: fixed_exogenous
+    units: years
+    description: |
+      Years of above-threshold growth needed to flag bubble.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      4 years is reasonable — captures the multi-year nature of housing bubbles.
+    historical_range:
+      - 3
+      - 6
+    historical_range_note: |
+      The 2000s housing bubble accumulated over 5-6 years (2001-2006). Normal housing cycles typically have 3-5 year upswings before correction. Using 4 years as the trigger balances early detection against false positives. Source: Case-Shiller timeline.
+    tolerance: 2
+    tolerance_note: |
+      ±2 years tolerance allows flexibility in bubble detection timing. Shorter triggers catch bubbles earlier; longer triggers require sustained overheating.
+    impact: |
+      If too high (>5): bubble builds too long before response, allowing extreme overvaluation. If too low (<3): normal cycles trigger bubble mechanics, creating excessive instability.
+    sources:
+      - Case-Shiller. Housing bubble timeline (2000-2012).
+      - Federal Reserve. Housing market cycle analysis.
+    value: 4
+    value_note: |
+      4 consecutive years of overheating trigger bubble state. The 2000s bubble built from 2001-2006 (~5 years). Using 4 years catches bubble buildup without triggering on normal cycles.
+    consumed_by_rules:
+      - rule.housing.bubble_detection
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#bubble_years_trigger
+  - id: param.housing_market.price_to_income_bubble
+    name: Price To Income Bubble
+    type: float64
+    default: 5.5
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Price-to-income ratio threshold for bubble detection.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      5.5x aligns with the 2006 bubble peak of 5.4x. Good calibration.
+    historical_range:
+      - 4.5
+      - 7.5
+    historical_range_note: |
+      Price-to-income ratio ranged from ~3.0-3.5x (1980s-1990s normal) to 5.4x (2006 bubble peak). The pandemic boom pushed ratios to 5-6x again (2021-2023). A threshold of 5.5x captures genuine bubble territory without triggering on tight-supply markets. Source: Census Bureau, NAR, longtermtrends.com.
+    tolerance: 1
+    tolerance_note: |
+      ±1.0 tolerance allows for different bubble intensities. The model should detect bubbles when P/I exceeds 4.5-5.5x.
+    impact: |
+      If too high (>6.0): bubbles not detected until extreme overvaluation. If too low (<4.5): normal tight markets trigger bubble response incorrectly.
+    sources:
+      - Census Bureau. Median Household Income.
+      - Case-Shiller. Median home prices.
+      - NAR. Existing Home Sales.
+      - Longtermtrends.com. Home Price to Income Ratio.
+    value: 5.5
+    value_note: |
+      Price-to-income ratio of 5.5 indicates bubble. Historical peak in 2006 was ~5.4 (median home price / median HH income). Normal ratio is ~3.0-3.5. Using 5.5 captures genuine bubble territory.
+    consumed_by_rules:
+      - rule.housing.bubble_detection
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#price_to_income_bubble
+  - id: param.housing_market.crash_prob_base
+    name: Crash Prob Base
+    type: float64
+    default: 0.002
+    class: simulation_knob
+    units: probability_per_month
+    description: |
+      Monthly crash probability when housing is in bubble territory.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      0.2% monthly is appropriate for housing's less-volatile nature.
+    calibration_note: |
+      0.2% monthly crash probability when in bubble. Housing crashes are rare — this produces ~1-2 crashes per 40-year simulation. Lower than stocks (2%) because housing is less liquid and more "sticky."
+    historical_range:
+      - 0.001
+      - 0.005
+    historical_range_note: |
+      Housing crashes are infrequent. The 2006-2012 correction unfolded over ~6 years with gradual price decline, not a sudden crash. Monthly crash probability during bubble should be low (0.1-0.5%). The parameter is calibrated to produce 1-2 major corrections per 40-year simulation. Source: Case-Shiller, housing crash frequency analysis.
+    tolerance: 0.002
+    tolerance_note: |
+      ±0.002 tolerance allows for varying crash frequency. Higher values produce more frequent corrections; lower values allow longer bubbles.
+    impact: |
+      If too high (>0.005): too many housing crashes, preventing realistic multi-year bubble buildups. If too low (<0.001): bubbles never correct, creating permanently overvalued housing.
+    sources:
+      - Case-Shiller. Historical housing crash frequency.
+      - Federal Reserve. Housing market cycle analysis.
+    value: 0.002
+    consumed_by_rules:
+      - rule.housing.crash_trigger
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#crash_prob_base
+  - id: param.housing_market.crash_duration_years_min
+    name: Crash Duration Years Min
+    type: float64
+    default: 3
+    class: fixed_exogenous
+    units: years
+    description: |
+      Minimum duration of housing crash/recovery cycle.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      3-year minimum reflects the slow, multi-year nature of housing corrections.
+    historical_range:
+      - 2
+      - 6
+    historical_range_note: |
+      The 2006-2012 housing correction took ~6 years (peak to trough). Other notable corrections: 1989-1991 (~3 years), 2022-2023 soft landing (~1 year). The typical housing crash lasts 3-6 years. Source: Case-Shiller.
+    tolerance: 1
+    tolerance_note: |
+      ±1 year tolerance allows for different crash severities. Shorter crashes are mild corrections; longer crashes are severe crises.
+    impact: |
+      If too short (<2 years): crashes too quick, unrealistic for housing's sticky nature. If too long (>5 years): prolonged depression effects, may not recover.
+    sources:
+      - Case-Shiller. National Home Price Index (2006-2012).
+      - Federal Reserve. Housing market timeline.
+    value: 3
+    value_note: |
+      Minimum 3-year crash duration. Housing crashes are slow — the 2006-2012 correction took ~6 years. Using 3-year minimum prevents instant V-shaped recoveries.
+    consumed_by_rules:
+      - rule.housing.crash_mechanics
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#crash_duration_years_min
+  - id: param.housing_market.crash_duration_years_max
+    name: Crash Duration Years Max
+    type: float64
+    default: 5
+    class: fixed_exogenous
+    units: years
+    description: |
+      Maximum duration of housing crash/recovery cycle.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      5-year max aligns with the historical worst case (~6 years).
+    historical_range:
+      - 4
+      - 7
+    historical_range_note: |
+      The worst modern housing crash (2006-2012) lasted ~6 years. This sets the upper bound. Most crashes resolve within 4-6 years. Source: Case-Shiller.
+    tolerance: 1.5
+    tolerance_note: |
+      ±1.5 years tolerance covers the range from mild (4 years) to severe (6+ years) crashes.
+    impact: |
+      If too short (<4 years): recoveries too quick, doesn't capture depth of severe crashes. If too long (>7 years): depression scenarios beyond typical housing cycles.
+    sources:
+      - Case-Shiller. Historical crash durations.
+    value: 5
+    value_note: |
+      Maximum 5-year crash duration. Covers the typical post-bubble correction period (Case-Shiller 2006 trough was ~6 years).
+    consumed_by_rules:
+      - rule.housing.crash_mechanics
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#crash_duration_years_max
+  - id: param.housing_market.crash_magnitude_mean
+    name: Crash Magnitude Mean
+    type: float64
+    default: -0.2
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Mean housing price decline during crash.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      -20% mean is well-calibrated to the historical -27% worst case.
+    historical_range:
+      - -0.3
+      - -0.1
+    historical_range_note: |
+      The 2006-2012 crash saw -27% peak to trough (Case-Shiller). The 2022-2023 "correction" was only -3% to -5%. The 1989-1991 dip was ~-7%. A mean of -20% captures the typical severe crash while allowing milder corrections. Source: Case-Shiller, FRED CSUSHPISA.
+    tolerance: 0.1
+    tolerance_note: |
+      ±10% tolerance allows for both mild corrections (-10%) and severe crashes (-30%). The model should generate a range of crash sizes.
+    impact: |
+      If too severe (<-0.30): excessive wealth destruction, deep recessions. If too mild (> -0.10): insufficient recession depth, housing crashes don't meaningfully impact consumption.
+    sources:
+      - FRED CSUSHPISA — Case-Shiller National Home Price Index.
+      - Case-Shiller. National Home Price Index (2006-2012).
+    value: -0.2
+    value_note: |
+      Mean crash magnitude of -20%. Case-Shiller peaked at 2006, troughed at 2012 — roughly -27% peak to trough. Using -20% as baseline mean.
+    consumed_by_rules:
+      - rule.housing.crash_mechanics
+    linked_flows: []
+    linked_invariants:
+      - inv.housing.price_bounded
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#crash_magnitude_mean
+  - id: param.housing_market.crash_magnitude_std
+    name: Crash Magnitude Std
+    type: float64
+    default: 0.05
+    class: simulation_knob
+    units: fraction
+    description: |
+      Standard deviation of crash magnitude.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      5% std is appropriate for housing's lower volatility vs. stocks.
+    calibration_note: |
+      5% standard deviation around -20% mean. Produces crash range of roughly -10% to -30%, covering mild corrections to severe crises. Lower than stocks (10%) because housing is less volatile.
+    historical_range:
+      - 0.03
+      - 0.08
+    historical_range_note: |
+      Housing crash magnitude variance is lower than stocks. Typical corrections are -5% to -10%, severe crashes -20% to -30%. The 5% std produces this range naturally. Source: Case-Shiller.
+    tolerance: 0.03
+    tolerance_note: |
+      ±3% tolerance allows varying crash severity distributions.
+    impact: |
+      If too high (>0.08): unpredictable crash sizes, some trivially small, others catastrophically large. If too low (<0.03): homogeneous crash outcomes, reduces scenario diversity.
+    sources:
+      - Case-Shiller. Historical crash magnitudes.
+    value: 0.05
+    consumed_by_rules:
+      - rule.housing.crash_mechanics
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#crash_magnitude_std
+  - id: param.housing_market.crash_floor
+    name: Crash Floor
+    type: float64
+    default: -0.3
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Maximum (most severe) housing price decline.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      -30% floor is slightly below the historical -27% worst case.
+    historical_range:
+      - -0.35
+      - -0.25
+    historical_range_note: |
+      The worst modern housing crash was -27% (2006-2012 Case-Shiller). The Great Depression saw larger declines but that's outside the 1986-present focus. A floor of -30% prevents depression scenarios while capturing the worst modern crash. Source: Case-Shiller.
+    tolerance: 0.05
+    tolerance_note: |
+      ±5% tolerance allows modeling of slightly more severe or mild crashes.
+    impact: |
+      If too severe (<-0.35): can create economy-destroying crashes that prevent recovery. If too mild (> -0.25): understates crisis severity, wealth effects too small.
+    sources:
+      - Case-Shiller. Historical worst declines.
+      - FRED CSUSHPISA.
+    value: -0.3
+    value_note: |
+      Maximum -30% crash. Historical worst in modern era was -27% (2006-2012). This caps crashes to prevent depression scenarios.
+    consumed_by_rules:
+      - rule.housing.crash_mechanics
+    linked_flows: []
+    linked_invariants:
+      - inv.housing.price_floor
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#crash_floor
+  - id: param.housing_market.recovery_years
+    name: Recovery Years
+    type: float64
+    default: 5
+    class: fixed_exogenous
+    units: years
+    description: |
+      Expected years to recover to pre-crash price levels.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      5 years is reasonable for the typical post-bubble recovery.
+    historical_range:
+      - 4
+      - 15
+    historical_range_note: |
+      Recovery from the 2006 peak to new highs took ~6 years (2012-2018). The 2022-2023 correction recovered in ~1 year. Typical housing recoveries take 4-6 years. Source: Case-Shiller.
+    tolerance: 2
+    tolerance_note: |
+      ±2 years allows for both quick corrections (2-3 years) and prolonged recoveries (6-8 years).
+    impact: |
+      If too short (<3 years): rapid V-shaped recoveries, understates the lasting wealth effects of crashes. If too long (>7 years): prolonged depression, prevents re-bubbling.
+    sources:
+      - Case-Shiller. Recovery timelines.
+    value: 5
+    value_note: |
+      5-year average recovery to previous peak. The 2006-2012 crash took ~6 years to recover to 2006 levels. Using 5 years as expected recovery timeline.
+    consumed_by_rules:
+      - rule.housing.recovery
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#recovery_years
+  - id: param.housing_market.wealth_effect_mpc
+    name: Wealth Effect Mpc
+    type: float64
+    default: 0.07
+    class: fixed_exogenous
+    units: fraction_per_dollar
+    description: |
+      Marginal propensity to consume from housing wealth changes.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      7% is at the upper end of estimates but reasonable for capturing housing's stronger wealth effect vs. stocks.
+    historical_range:
+      - 0.02
+      - 0.12
+    historical_range_note: |
+      The housing wealth effect literature estimates MPC of 5-8%: - Case, Quigley & Shiller (2005): 5-8% - Carroll, Otsuka & Slacalek (2011): 5-7% - Bond, Magnusson & others: 3-8% Housing wealth effects are larger than stock wealth effects (2-4%) because housing is more visible and feels more permanent. Source: Academic literature on wealth effects.
+    tolerance: 0.02
+    tolerance_note: |
+      ±2% tolerance captures the range of estimates in the literature. Different studies find different values depending on methodology.
+    impact: |
+      If too high (>0.10): excessive consumption volatility from housing, housing crashes cause severe recessions. If too low (<0.05): housing wealth disconnected from economy, understates wealth effect channel.
+    sources:
+      - Case, K., Quigley, J. & Shiller, R. (2005). 'Comparing Wealth Effects.' Advances in Macroeconomics 5(1).
+      - Carroll, C., Otsuka, M. & Slacalek, J. (2011). 'How Large Are Housing and Financial Wealth Effects?' Journal of Money, Credit and Banking.
+      - Lettau, M. & Ludvigson, S. (2004). 'Understanding Trend and Cycle in Asset Values.' AER 94(1).
+    value: 0.07
+    value_note: |
+      MPC of $0.07 per dollar of housing wealth. Housing wealth effect is stronger than stocks ($0.03) because housing is more "real" — people feel richer and spend more freely. Literature estimates 5-8% MPC.
+    consumed_by_rules:
+      - rule.housing.wealth_effect
+    linked_flows:
+      - flow.market_to_household.wealth_effect
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#wealth_effect_mpc
+  - id: param.housing_market.wealth_effect_loss_mult
+    name: Wealth Effect Loss Mult
+    type: float64
+    default: 1.3
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Asymmetry multiplier for negative housing wealth effects.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      1.3x is conservative — less extreme than stocks but captures the asymmetry.
+    historical_range:
+      - 1
+      - 2.5
+    historical_range_note: |
+      Prospect theory suggests loss aversion of 2:1 for risky gambles, but wealth effects operate on paper wealth, not realized losses. Housing-specific estimates suggest 1.2-1.5x asymmetry — less extreme than stocks because housing is more visible and feels more permanent. The 1.3x value is conservative. Source: Kahneman & Tversky prospect theory, housing wealth effect literature.
+    tolerance: 0.3
+    tolerance_note: |
+      ±0.3 tolerance captures the range of loss aversion estimates.
+    impact: |
+      If too high (>1.5): crashes cause excessive consumption drops, deeper recessions than observed. If too low (1.0): symmetric wealth effects, undersells severity of housing downturns.
+    sources:
+      - Kahneman, D. & Tversky, A. (1979). 'Prospect Theory.' Econometrica 47(2).
+      - Camerer, C. (2005). 'Three Cheers—Psychological, Theoretical, Empirical—for Loss Aversion.' Journal of Marketing Research.
+      - Housing-specific loss aversion estimates from wealth effect literature.
+    value: 1.3
+    value_note: |
+      Losses hurt 30% more than gains boost consumption. Housing loss aversion is less extreme than stocks (1.5x) because housing is more "real" wealth. But losses still sting more than equivalent gains help.
+    consumed_by_rules:
+      - rule.housing.wealth_effect
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#wealth_effect_loss_mult
+  - id: param.housing_market.mortgage_rate
+    name: Mortgage Rate
+    type: float64
+    default: 0.065
+    class: fixed_exogenous
+    units: fraction_per_year
+    description: |
+      Baseline 30-year fixed mortgage interest rate.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      6.5% is reasonable as a long-run average. The tolerance allows the model to represent both the low-rate environment (2020-2021) and high-rate periods.
+    historical_range:
+      - 0.0296
+      - 0.1076
+    historical_range_note: |
+      30-year fixed mortgage rates ranged from ~3% (2020-2021) to ~10% (1986-1989). The 1986-2025 average is ~6.1%. Rates peaked      at 16%+ in early 1980s before the simulation start. The long-run average (1971-2025) is ~7.7%. Source: Freddie Mac PMMS, FRED MORTGAGE30US.
+    tolerance: 0.02
+    tolerance_note: |
+      ±2% tolerance covers the range from low-rate environments (3-4%) to high-rate periods (8-10%). Allows modeling of different monetary policy regimes.
+    real_index_2025: 0.65
+    real_index_2025_note: |
+      2024-2025 mortgage rates around 6.6-6.8% vs. 1986 rate of ~10%. In real terms (adjusted for inflation), current rates are much lower. Index: 6.7% / 10.2% ≈ 0.66x.
+    impact: |
+      If too high (>0.08): expensive homeownership, reduced demand, lower bubble risk. If too low (<0.04): bubble risk from cheap credit, but also higher home sales.
+    sources:
+      - Freddie Mac. Primary Mortgage Market Survey (PMMS).
+      - FRED MORTGAGE30US — 30-Year Fixed Rate Mortgage Average.
+      - Bankrate.com. Historical mortgage rates.
+    value: 0.065
+    value_note: |
+      6.5% annual mortgage rate. Historical average has been 6-8% depending on era. The ~4% rates of 2020-2021 were historically unusual. Using 6.5% as long-run average.
+    consumed_by_rules:
+      - rule.housing.mortgage_pricing
+    linked_flows:
+      - flow.bank_to_household.mortgage
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#mortgage_rate
+  - id: param.housing_market.mortgage_term_years
+    name: Mortgage Term Years
+    type: int
+    default: 30
+    class: fixed_exogenous
+    units: years
+    description: |
+      Mortgage term in years.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      30 years is the correct US baseline.
+    historical_range:
+      - 15
+      - 30
+    historical_range_note: |
+      The 30-year fixed is the US standard (~70-75% of originations). 15-year fixed comprises ~15-20%. Other terms (20, 25, 40 year) exist but are minor. Source: MBA, Freddie Mac.
+    tolerance: 5
+    tolerance_note: |
+      ±5 years allows modeling of different mortgage products. The default should remain 30 years for the US baseline.
+    impact: |
+      If shorter: higher payments, faster payoff, less total interest. If longer (e.g., 40-year): lower payments but more interest, higher leverage.
+    sources:
+      - MBA. Mortgage Market Indicators.
+      - Freddie Mac. Primary Mortgage Market Survey.
+    value: 30
+    value_note: |
+      30-year term is the US standard. Some 15-year mortgages exist, but 30-year dominates. This is the baseline for payment calculations.
+    consumed_by_rules:
+      - rule.housing.mortgage_pricing
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#mortgage_term_years
+  - id: param.housing_market.foreclosure_months
+    name: Foreclosure Months
+    type: int
+    default: 12
+    class: fixed_exogenous
+    units: months
+    description: |
+      Months of mortgage delinquency before foreclosure initiates.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      12 months is a reasonable conservative baseline that captures both normal and crisis-era timelines.
+    historical_range:
+      - 4
+      - 24
+    historical_range_note: |
+      Foreclosure timelines vary: non-judicial states (most) take 3-6 months of delinquency before foreclosure sale. Judicial states take 12-18 months. During crisis (2008-2012), timelines extended to 12-24 months due to volume. Source: ATTOM Data, MBA.
+    tolerance: 6
+    tolerance_note: |
+      ±6 months tolerance covers the range from quick judicial processes (3 months) to extended crisis timelines (18 months).
+    impact: |
+      If too short (<3 months): excessive foreclosures, bank losses, rapid inventory flooding. If too long (>18 months): prolonged distress, zombie mortgages, delayed market clearing.
+    sources:
+      - ATTOM Data. Foreclosure timelines.
+      - Mortgage Bankers Association. Foreclosure rates.
+      - CoreLogic. Foreclosure report.
+    value: 12
+    value_note: |
+      12 months delinquent before foreclosure. Historical practice varies by lender and era. During crisis, some extend this; normally 3-6 months is common. Using 12 months as conservative baseline.
+    consumed_by_rules:
+      - rule.housing.foreclosure
+    linked_flows:
+      - flow.bank_to_household.foreclosure
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#foreclosure_months
+  - id: param.housing_market.home_purchase_rate
+    name: Home Purchase Rate
+    type: float64
+    default: 0.008
+    class: simulation_knob
+    units: fraction_per_month
+    description: |
+      Monthly rate at which renters transition to homeowners.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      0.8% monthly (~10%/year) is reasonable for baseline transition dynamics.
+    calibration_note: |
+      0.8% of eligible renters become homeowners per month. This creates ~10% annual transition rate, matching the "housing turnover" concept. Provides mechanism for homeownership to increase post-crash.
+    historical_range:
+      - 0.005
+      - 0.015
+    historical_range_note: |
+      Monthly home purchase rates vary: during boom (2003-2005), ~1% monthly (~12%/year). During bust (2008-2010), dropped to ~0.5% monthly (~6%/year). Recent 2021-2023: ~0.6-0.7% monthly. The parameter controls the baseline transition rate. Source: NAR, Census.
+    tolerance: 0.005
+    tolerance_note: |
+      ±0.005 tolerance allows modeling of different market conditions.
+    impact: |
+      If too high (>0.015): unrealistic homeownership gains, overshoot sustainable homeownership rate. If too low (<0.005): homeownership only decreases (viaforeclosures), no mechanism for recovery.
+    sources:
+      - NAR. Existing Home Sales.
+      - Census Bureau. Housing Vacancies and Homeownership.
+    value: 0.008
+    consumed_by_rules:
+      - rule.housing.home_purchase
+    linked_flows:
+      - flow.bank_to_household.mortgage
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#home_purchase_rate
+  - id: param.housing_market.min_employment_months_to_buy
+    name: Min Employment Months To Buy
+    type: int
+    default: 6
+    class: fixed_exogenous
+    units: months
+    description: |
+      Minimum employment duration for mortgage eligibility.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      6 months is reasonable for baseline modeling.
+    historical_range:
+      - 3
+      - 24
+    historical_range_note: |
+      Underwriting standards vary: conventional loans typically require 2 years employment, but 6 months can qualify with compensating factors. FHA/VHA often allow 6-12 months. During subprime era, "no doc" loans required no employment verification. Post-crisis, standards tightened to 2 years typical. Source: HUD, Freddie Mac, Wells Fargo.
+    tolerance: 6
+    tolerance_note: |
+      ±6 months tolerance allows modeling of different credit standards.
+    impact: |
+      If too high (>12 months): restricts homeownership, especially for young workers and job-changers. If too low (<3 months): unqualified borrowers, higher default risk.
+    sources:
+      - HUD. Mortgage underwriting guidelines.
+      - Freddie Mac. Seller requirements.
+      - Wells Fargo. Mortgage eligibility.
+    value: 6
+    value_note: |
+      6 months at current job to qualify for mortgage. Reflects employment stability requirement. Some lenders use 2 years, but 6 months is common for qualified borrowers.
+    consumed_by_rules:
+      - rule.housing.home_purchase
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#min_employment_months_to_buy
+  - id: param.housing_market.housing_turnover_rate
+    name: Housing Turnover Rate
+    type: float64
+    default: 0.004
+    class: fixed_exogenous
+    units: fraction_per_month
+    description: |
+      Monthly rate of homeowner turnover (sell and rebuy).
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      0.4% monthly is consistent with historical ~5% annual turnover.
+    historical_range:
+      - 0.002
+      - 0.006
+    historical_range_note: |
+      Housing turnover: 2025 is 2.8% (historical low), 2021 peak was 4.4%, pre-2008 normal was 4-6%. The long-run average is ~5%/year. Monthly 0.4% = 4.8%/year. Source: Redfin, NAR, Census.
+    tolerance: 0.002
+    tolerance_note: |
+      ±0.002 monthly tolerance covers the range from tight markets (3%) to active markets (6%).
+    impact: |
+      If too high (>0.006): excessive transaction volumes, high moving rates, more volatile housing market. If too low (<0.003): stagnant market, limited rebalancing, illiquid.
+    sources:
+      - Census Bureau. Housing turnover data.
+      - NAR. Existing Home Sales.
+      - Redfin. Home Sale Data.
+    value: 0.004
+    value_note: |
+      0.4% monthly turnover = ~5%/year. US housing turnover is historically ~5-6% annually. This captures existing homeowners selling and buying (not new construction).
+    consumed_by_rules:
+      - rule.housing.turnover
+    linked_flows:
+      - flow.market_to_household.home_sale
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#housing_turnover_rate
+  - id: param.housing_market.base_price_to_income
+    name: Base Price To Income
+    type: float64
+    default: 3
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      Target price-to-income ratio for housing valuation.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      3.0 is a reasonable equilibrium anchor for normal markets.
+    historical_range:
+      - 3
+      - 5.6
+    historical_range_note: |
+      Price-to-income ratio: 1980s-1990s normal ~3.0-3.5x; 2006 bubble peak 5.4x; 2022-2023 tight markets ~5-6x. The long-run equilibrium is ~3.0-3.5x. Source: Census Bureau, NAR, longtermtrends.com.
+    tolerance: 1
+    tolerance_note: |
+      ±1.0 tolerance allows modeling of both normal markets (2.5-3.5x) and bubble/tight markets (4.5-5.5x).
+    impact: |
+      If too high (>4.0): expensive housing, restricted ownership, bubble-prone. If too low (<2.5): housing underpriced, supply constraints, unrealistic affordability.
+    sources:
+      - Census Bureau. Median income and home prices.
+      - NAR. Housing Affordability Index.
+      - Longtermtrends.com. Home Price to Income Ratio.
+    value: 3
+    value_note: |
+      Home price = 3x annual income. Historical norm is ~3.0-3.5. The 2006 bubble peaked at ~5.4. Using 3.0 as equilibrium anchor.
+    consumed_by_rules:
+      - rule.housing.price_valuation
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#base_price_to_income
+  - id: param.housing_market.min_down_payment_pct
+    name: Min Down Payment Pct
+    type: float64
+    default: 0.2
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Minimum down payment as fraction of home price.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      20% is the conventional standard; tolerance allows FHA/VA products.
+    historical_range:
+      - 0
+      - 0.25
+    historical_range_note: |
+      Down payments: conventional ~20% (PMI threshold), FHA 3.5%, VA 0%. During subprime, "no down payment" was common. Post-crisis, conventional stayed at ~20%, FHA increased to 3.5%. Average down payment 2023: ~7% (all loans), ~15% (conventional). Source: NAR, MBA.
+    tolerance: 0.1
+    tolerance_note: |
+      ±10% tolerance allows modeling of different loan products.
+    impact: |
+      If too high (>0.25): restricts homeownership, especially for first-time buyers. If too low (<0.05): more leverage, higher default risk, but increased access to homeownership.
+    sources:
+      - Freddie Mac. Conventional loan requirements.
+      - HUD. FHA loan limits.
+      - NAR. Profile of Home Buyers and Sellers.
+    value: 0.2
+    value_note: |
+      20% minimum down payment. Conventional loans require 20% to avoid PMI. FHA allows 3.5%, VA 0%. Using 20% as baseline.
+    consumed_by_rules:
+      - rule.housing.mortgage_origination
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#min_down_payment_pct
+  - id: param.housing_market.speculation_momentum
+    name: Speculation Momentum
+    type: float64
+    default: 0
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Strength of speculation/momentum in housing prices.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Default 0 is correct; preset to 0.03-0.05 for bubble scenarios.
+    calibration_note: |
+      Default 0 = stable market. Set to 0.03 for "real_us_economy" preset to model FOMO-driven buying that pushes prices above fundamentals. Housing momentum is slower than stocks.
+    historical_range:
+      - 0
+      - 0.05
+    historical_range_note: |
+      Housing speculation is harder to quantify than stocks. During bubbles, momentum can be significant (FOMO buying, investor speculation). The parameter should be low (0.01-0.05) even in bubble mode because housing is less "speculative" than stocks. Source: Case-Shiller, academic literature.
+    tolerance: 0.03
+    tolerance_note: |
+      ±0.03 allows varying degrees of speculation from zero (fundamental-only) to moderate bubble-mode momentum.
+    impact: |
+      If zero: fundamental-driven prices only, no bubble mechanics. If positive: bubble-prone, self-reinforcing cycles, but less extreme than stocks due to housing's lower turnover.
+    sources:
+      - Case-Shiller. Housing market dynamics.
+      - Glaeser, Gyourko & Saiz. Housing supply elasticity.
+    value: 0
+    consumed_by_rules:
+      - rule.housing.momentum
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#speculation_momentum
+  - id: param.housing_market.momentum_persistence
+    name: Momentum Persistence
+    type: float64
+    default: 0.9
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      How long housing momentum persists.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      0.9 is appropriate for housing's sticky, multi-year trends.
+    calibration_note: |
+      0.9 persistence = very sticky momentum. Housing trends persist for years, unlike stocks which reverse quickly. This captures the "housing only goes up" psychology during booms and "housing never recovers" during busts.
+    historical_range:
+      - 0.8
+      - 0.95
+    historical_range_note: |
+      Housing momentum is highly persistent. Trends build over years (2001-2006 bubble) and reverse slowly (2006-2012 bust). The 0.9 value captures this stickiness. Source: Case-Shiller, empirical housing cycles.
+    tolerance: 0.1
+    tolerance_note: |
+      ±0.1 allows variation in momentum stickiness.
+    impact: |
+      If too high (>0.95): permanent trends, no natural reversal. If too low (<0.8): trends reverse too quickly, no sustained bubbles.
+    sources:
+      - Case-Shiller. Housing market momentum.
+      - Federal Reserve. Housing cycle analysis.
+    value: 0.9
+    consumed_by_rules:
+      - rule.housing.momentum
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: housing_market_params.yaml#momentum_persistence

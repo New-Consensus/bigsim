@@ -1,0 +1,52 @@
+registry_type: entity
+id: registry.entity.housingmarket
+version: 0.1.0
+name: HousingMarket
+agent_count: 1
+description: Housing market aggregate. Price index, foreclosure tracking.
+layout: struct
+scale_description: 1 housingmarket
+last_updated: '2026-03-03'
+fields:
+  - field: price_index
+    type: f64
+    kind: state
+    default: '100.0'
+    description: Case-Shiller proxy
+    soa: true
+  - field: price_to_income
+    type: f32
+    kind: state
+    default: '3.5'
+    description: P/I ratio
+    soa: false
+  - field: is_in_bubble
+    type: bool
+    kind: state
+    default: 'false'
+    description: Bubble detection
+    soa: false
+  - field: is_crashing
+    type: bool
+    kind: state
+    default: 'false'
+    description: Crash status
+    soa: false
+  - field: homeownership_rate
+    type: f32
+    kind: state
+    default: '0.65'
+    description: Owner rate
+    soa: true
+  - field: avg_ltv
+    type: f32
+    kind: state
+    default: '0.60'
+    description: Average LTV
+    soa: true
+  - field: foreclosures_this_month
+    type: u32
+    kind: state
+    default: '0'
+    description: New forecls
+    soa: true

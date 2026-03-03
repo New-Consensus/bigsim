@@ -1,42 +1,166 @@
-registry_type: entities
-id: registry.entities.firm
+registry_type: entity
+id: registry.entity.firm
 version: 0.1.0
-slice: taxation
-status: assumption
-last_updated: "2026-03-02"
-source_refs:
-  - .archive/julia-v1/econsim/types/firm.jl
-  - .archive/julia-v1/econsim/step_phases.jl
-entities:
-  - id: entity.firm.taxable_corporation
-    name: Taxable Corporation
-    class: firm
-    description: Minimal firm state required for corporate and employer payroll tax.
-    status: assumption
-    fields:
-      - id: field.firm.profit_before_tax
-        type: float64
-        units: usd_per_month
-        role: tax_base
-      - id: field.firm.taxable_profit
-        type: float64
-        units: usd_per_month
-        role: derived
-      - id: field.firm.corporate_tax_due
-        type: float64
-        units: usd_per_month
-        role: liability
-      - id: field.firm.fica_employer_tax_due
-        type: float64
-        units: usd_per_month
-        role: liability
-      - id: field.firm.cash_after_tax
-        type: float64
-        units: usd_per_month
-        role: accounting
-    linked_rules:
-      - rule.taxation.corporate_tax_liability
-      - rule.taxation.fica_employer_match
-    linked_flows:
-      - flow.firm_to_government.corporate_tax
-      - flow.firm_to_government.fica_employer
+name: Firm
+agent_count: 100000
+description: Business firm producing goods/services. Sector-differentiated productivity.
+layout: struct_of_arrays
+scale_description: 100,000 firms
+last_updated: '2026-03-03'
+fields:
+  - field: id
+    type: u32
+    kind: config
+    default: auto
+    description: Unique identifier
+    soa: false
+  - field: name
+    type: String
+    kind: config
+    default: '-'
+    description: Firm name
+    soa: false
+  - field: sector
+    type: Sector
+    kind: config
+    default: random
+    description: Industry sector
+    soa: false
+  - field: subsector
+    type: u8
+    kind: config
+    default: '-'
+    description: NAICS 2-digit
+    soa: false
+  - field: is_active
+    type: bool
+    kind: state
+    default: 'true'
+    description: Firm status
+    soa: false
+  - field: age_months
+    type: u32
+    kind: state
+    default: '0'
+    description: Firm age
+    soa: false
+  - field: n_employees
+    type: i32
+    kind: state
+    default: random
+    description: Employee count
+    soa: true
+  - field: wage_offer
+    type: f64
+    kind: state
+    default: '1961'
+    description: Starting wage
+    soa: true
+  - field: productivity
+    type: f64
+    kind: state
+    default: '1.0'
+    description: TFP multiplier
+    soa: true
+  - field: revenue
+    type: f64
+    kind: state
+    default: '0'
+    description: Monthly revenue
+    soa: true
+  - field: costs
+    type: f64
+    kind: state
+    default: '0'
+    description: Monthly costs
+    soa: false
+  - field: profit
+    type: f64
+    kind: state
+    default: '0'
+    description: Monthly profit
+    soa: true
+  - field: cash
+    type: f64
+    kind: state
+    default: '40000'
+    description: Cash reserves
+    soa: false
+  - field: inventory
+    type: f64
+    kind: state
+    default: 2.9mo
+    description: Inventory (months)
+    soa: false
+  - field: capital
+    type: f64
+    kind: state
+    default: '50000'
+    description: Physical capital
+    soa: false
+  - field: debt
+    type: f64
+    kind: state
+    default: '0'
+    description: Total debt
+    soa: true
+  - field: debt_service_monthly
+    type: f64
+    kind: state
+    default: '0'
+    description: Monthly payment
+    soa: false
+  - field: markup
+    type: f32
+    kind: state
+    default: '0.28'
+    description: Price markup
+    soa: false
+  - field: price
+    type: f64
+    kind: state
+    default: '1.0'
+    description: Output price
+    soa: false
+  - field: target_inventory
+    type: f64
+    kind: state
+    default: '1.5'
+    description: Desired inventory
+    soa: false
+  - field: is_insolvent
+    type: bool
+    kind: state
+    default: 'false'
+    description: Debt distress
+    soa: false
+  - field: insolvency_months
+    type: u8
+    kind: state
+    default: '0'
+    description: Months insolvent
+    soa: false
+  - field: bank_id
+    type: u8
+    kind: state
+    default: assigned
+    description: Primary bank
+    soa: false
+  - field: has_government_contract
+    type: bool
+    kind: state
+    default: 'false'
+    description: Gov contractor
+    soa: false
+  - field: contract_revenue
+    type: f64
+    kind: state
+    default: '0'
+    description: Gov contract income
+    soa: false
+  - field: ai_adoption
+    type: f32
+    kind: state
+    default: '0.0'
+    description: AI automation level
+    soa: true

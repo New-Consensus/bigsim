@@ -1,0 +1,435 @@
+registry_type: parameters
+id: registry.parameters.pricing_params
+version: 0.1.0
+runtime_group: pricing
+slice: pricing
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/pricing_params.yaml
+parameters:
+  - id: param.pricing.min_markup
+    name: Min Markup
+    type: float64
+    default: 0.1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Floor for markup (cost markup over marginal cost).
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Conservative floor. BEA data shows profit margins rarely dip below 8-10% even in recessions. Setting floor at 10% prevents unrealistic price wars while allowing normal competitive pressure.
+    historical_range:
+      - 0.08
+      - 0.15
+    historical_range_note: |
+      US corporate sectors rarely show markups below 8% except during severe distress (e.g., 2008-2009). The 10th percentile of sectoral markups from BEA data is ~8-10%. Minimum markups of 10% capture the floor needed for firm survival. Source: BEA NIPA Table 1.14, BLS productivity data.
+    tolerance: 0.03
+    tolerance_note: |
+      3% absolute tolerance allows floor to range 7-13%, capturing distressed conditions vs. normal minimum margins.
+    impact: |
+      If too low: allows unrealistic low-price competition. If too high: prevents price competition benefits to consumers.
+    sources:
+      - BEA NIPA Table 1.14 — Corporate Profits with IVA and CCAdj
+      - BLS Labor Productivity and Costs
+      - Nakamura & Steinsson (2008). 'Five Facts About Price Rigidity.'
+    value: 0.1
+    value_note: |
+      Minimum 10% markup. Prevents race-to-bottom pricing that would indicate unsustainable business conditions.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#min_markup
+  - id: param.pricing.max_markup
+    name: Max Markup
+    type: float64
+    default: 0.35
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Ceiling for markup.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Reasonable ceiling. Allows for sector variation from competitive (20-25%) to high-pricing-power sectors (35-40%).
+    historical_range:
+      - 0.25
+      - 0.45
+    historical_range_note: |
+      High-markup sectors (pharma, software, luxury goods) can reach 40-50% markups. The 85th percentile of sectoral markups is ~35-40%. Source: Damodaran industry margins, BEA sector data.
+    tolerance: 0.1
+    tolerance_note: |
+      10% absolute tolerance allows range 25-45%, covering both competitive and monopolistic sectors.
+    impact: |
+      If too low: prevents realistic high-markup sectors. If too high: allows monopolistic pricing.
+    sources:
+      - Damodaran, A. 'Industry Cost of Capital and Returns.' NYU Stern.
+      - BEA NIPA sectoral data
+      - FRED profit margin series
+    value: 0.35
+    value_note: |
+      Maximum 35% markup. Provides room above target for pricing power.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#max_markup
+  - id: param.pricing.target_markup
+    name: Target Markup
+    type: float64
+    default: 0.28
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Baseline target markup firms aim for.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      Slightly elevated vs. BEA historical average (~23-25% markup). The 28% value may be appropriate for capturing pricing power in high-margin sectors but risks overstating economy-wide margins. Consider 0.25 as alternative for tighter calibration to historical data.
+    historical_range:
+      - 0.18
+      - 0.3
+    historical_range_note: |
+      Nonfinancial corporate profit margins (BEA NIPA) averaged 17-20% of value-added 1986-2025, corresponding to markups of 20-25%. Recent 2023-2024 margins ~19-21% → markup ~23-27%. Pre-2000 average was lower (~15-17% margin → 18-20% markup). Source: BEA NIPA Table 1.14, FRED CPROFIT series.
+    tolerance: 0.05
+    tolerance_note: |
+      5% absolute tolerance allows range 23-33%. This covers the secular increase in markups from ~20% (1980s) to ~25% (2010s).
+    impact: |
+      If too low: understates firm profitability. If too high: overstates margins vs real US data.
+    sources:
+      - BEA NIPA Table 1.14 — Corporate Profits with IVA and CCAdj
+      - FRED series CPROFIT — Corporate Profits per Unit of Real Gross Value Added
+      - Damodaran industry margins data
+      - Traina, J. (2018). 'Is Corporate Profitability Really Declining?' Chicago Booth
+    value: 0.28
+    value_note: |
+      28% target markup. Anchors margins at ~8-10% net after costs. US corporate average profit margin is 5-8%, which corresponds to ~20-30% markup over costs.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#target_markup
+  - id: param.pricing.markup_adjustment_speed
+    name: Markup Adjustment Speed
+    type: float64
+    default: 0.004
+    class: simulation_knob
+    units: fraction_per_period
+    description: |
+      How fast markup adjusts toward target based on inventory signals.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Conservative calibration. Matches the insight that inventory signals are one of multiple pricing drivers, and full price stickiness (~14 month duration) limits how fast markup can adjust to any single signal.
+    calibration_note: |
+      0.4% per period from inventory signal. Tuned to push inflation solidly above 1%. Controls how quickly firms adjust markup based on inventory signals.
+    historical_range:
+      - 0.001
+      - 0.015
+    historical_range_note: |
+      Price adjustment frequency from Nakamura & Steinsson: regular prices change ~6.9% per month (duration 14.5 months). Converting to markup adjustment speed implies ~0.05-0.10 monthly reversion if fully flexible. Our 0.004 per period is conservative — inventory signals are one driver, not full price adjustment. The implied half-life is ~173 periods, indicating slow adjustment to inventory signals specifically. Source: Nakamura & Steinsson (2008) NBER Working Paper 16099.
+    tolerance: 0.003
+    tolerance_note: |
+      ±0.003 allows range 0.001-0.007. Lower values make pricing more inventory-insensitive; higher values create more volatile pricing.
+    impact: |
+      If too high: markup too volatile, creates price instability. If too low: markup sluggish, prevents price adjustment.
+    sources:
+      - Nakamura, E. & Steinsson, J. (2008). 'Five Facts About Price Rigidity.' NBER Working Paper 16099.
+      - Bils, M. & Klenow, P. (2004). 'Some Evidence on the Importance of Sticky Prices.' Journal of Political Economy.
+      - Klenow, P. & Kryvtsov, O. (2008). 'State-Dependent or Time-Dependent Pricing.'
+    value: 0.004
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#markup_adjustment_speed
+  - id: param.pricing.markup_reversion_speed
+    name: Markup Reversion Speed
+    type: float64
+    default: 0.06
+    class: simulation_knob
+    units: fraction_per_period
+    description: |
+      Speed at which markup reverts to target when not driven by inventory.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Well-calibrated to the 6.9% monthly price adjustment frequency found in BLS micro data (excluding sales). This is the "regular" price change rate that matters for macro dynamics.
+    calibration_note: |
+      6% of gap per period toward target. Slower reversion means firms hold higher markups → more price pressure.
+    historical_range:
+      - 0.02
+      - 0.12
+    historical_range_note: |
+      Nakamura & Steinsson find regular prices change ~6.9% monthly. Markup reversion at 6%/month is consistent with this frequency — roughly matches the rate at which prices adjust to cost shocks. Source: Nakamura & Steinsson (2008) micro price data.
+    tolerance: 0.04
+    tolerance_note: |
+      ±0.04 allows range 0.02-0.10. Lower = stickier (closer to 14-month duration); higher = more flexible (closer to 4-month duration with sales).
+    impact: |
+      If too high: prices too responsive, prevents persistent markups. If too low: markups too sticky, prices don't reflect costs.
+    sources:
+      - Nakamura, E. & Steinsson, J. (2008). 'Five Facts About Price Rigidity.'
+      - Blinder, A. (1994). 'On Sticky Prices.' Journal of Economic Perspectives.
+    value: 0.06
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#markup_reversion_speed
+  - id: param.pricing.high_inventory_threshold
+    name: High Inventory Threshold
+    type: float64
+    default: 3
+    class: fixed_exogenous
+    units: months
+    description: |
+      Months of inventory above which firms cut prices.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Conservative threshold. At 2x normal inventory levels, price cuts are warranted. Prevents reacting to normal month-to-month variation while catching genuine demand shortfalls.
+    historical_range:
+      - 1.5
+      - 4.5
+    historical_range_note: |
+      Census M3 shows manufacturing inventories-to-shipments ratio averaging ~1.5-1.6 months in normal times (Dec 2025: 1.56). During recessions, this spikes to 2.0-3.0+ months. A 3-month threshold represents elevated but not extreme inventory — roughly 2x normal levels. Source: Census M3, FRED MNFCTRIMNSA.
+    tolerance: 1
+    tolerance_note: |
+      ±1.0 month allows range 2-4 months. Lower = more aggressive price cuts; higher = wait for extreme inventory buildup.
+    impact: |
+      If too low: premature price cuts during normal fluctuations. If too high: prices don't adjust to clear excess inventory.
+    sources:
+      - U.S. Census Bureau M3 Survey — Inventories to Shipments Ratio
+      - FRED series MNFCTRIMNSA — Manufacturers' Inventories
+      - FRED series UMTMTI — Total Manufacturing Inventories
+    value: 3
+    value_note: |
+      Cut prices when inventory exceeds 3.0 months of demand.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#high_inventory_threshold
+  - id: param.pricing.low_inventory_threshold
+    name: Low Inventory Threshold
+    type: float64
+    default: 0.5
+    class: fixed_exogenous
+    units: months
+    description: |
+      Months of inventory below which firms raise prices.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Appropriate threshold. At ~1/3 of normal inventory, supply is genuinely tight and price increases are justified. Avoids reacting to normal variation.
+    historical_range:
+      - 0.3
+      - 1
+    historical_range_note: |
+      Just-in-time systems have reduced optimal inventory to ~1-1.5 months. A 0.5-month threshold is below normal (1.5 months), representing tight supply conditions. During severe shortages (1970s oil, 2021-2022), inventories can approach zero. Source: Census M3, ISM manufacturing data.
+    tolerance: 0.3
+    tolerance_note: |
+      ±0.3 allows range 0.2-0.8 months. Lower = more tolerant of shortages; higher = more responsive to inventory depletion.
+    impact: |
+      If too low: delayed price increases during shortages. If too high: premature price hikes.
+    sources:
+      - Census M3 current indicator
+      - ISM Manufacturing PMI — Inventories Index
+      - Federal Reserve Economic Data on supply chains
+    value: 0.5
+    value_note: |
+      Raise prices when inventory falls below 0.5 months of demand.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#low_inventory_threshold
+  - id: param.pricing.price_adjustment_speed_up
+    name: Price Adjustment Speed Up
+    type: float64
+    default: 0.5
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Speed of price increases when demand exceeds supply.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Well-grounded in menu cost literature. The 2:1 asymmetry (0.50 vs 0.25) reflects the empirical finding that prices rise more easily than they fall.
+    calibration_note: |
+      50% per period fast repricing upward. Captures menu cost asymmetry: firms raise prices quickly but are slower to cut.
+    historical_range:
+      - 0.3
+      - 0.7
+    historical_range_note: |
+      Menu cost literature (Blinder 1994, Bhattacharya 1999) documents asymmetric adjustment: prices increase more easily than they decrease. Survey evidence shows menu costs ~0.7% of revenue, with the "menu" more easily raised than lowered due to loss aversion and customer relations. The ~2:1 ratio of upward vs. downward flexibility is consistent with this. Source: Blinder et al. (1998) 'Asking About Prices', Hashimoto (1997).
+    tolerance: 0.2
+    tolerance_note: |
+      ±0.20 allows range 0.30-0.70. Captures variation across sectors and time periods.
+    impact: |
+      If too low: slow price response to demand shocks. If too high: excessive price volatility upward.
+    sources:
+      - Blinder, A. et al. (1998). 'Asking About Prices.' Russell Sage Foundation.
+      - Blinder, A. (1994). 'On Sticky Prices.' Journal of Economic Perspectives.
+      - Peltzman, S. (2000). 'Prices Rise Faster Than They Fall.' Journal of Political Economy.
+    value: 0.5
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#price_adjustment_speed_up
+  - id: param.pricing.price_adjustment_speed_down
+    name: Price Adjustment Speed Down
+    type: float64
+    default: 0.25
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Speed of price decreases when supply exceeds demand.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Reflects empirical finding of downward price rigidity. Together with price_adjustment_speed_up, captures the documented menu cost asymmetry in US micro data.
+    calibration_note: |
+      25% per period - sticky downward. Menu costs and loss aversion make firms slower to cut prices than raise them.
+    historical_range:
+      - 0.15
+      - 0.4
+    historical_range_note: |
+      Menu cost studies find prices fall less easily than they rise. This "downward nominal rigidity" is especially pronounced at zero — firms resist cutting prices even when costs fall. The 0.25 value captures this ~2:1 asymmetry documented in the literature. Source: Blinder (1994), Peltzman (2000), Klenow & Kryvtsov (2008).
+    tolerance: 0.1
+    tolerance_note: |
+      ±0.10 allows range 0.15-0.35. Captures sector variation from highly flexible (retail) to sticky (manufacturing).
+    impact: |
+      If too high: prices fall too easily (unrealistic). If too low: prices too sticky downward (realistic but affects recession dynamics).
+    sources:
+      - Blinder, A. (1994). 'On Sticky Prices.' JEP.
+      - Peltzman, S. (2000). 'Prices Rise Faster Than They Fall.' JPE.
+      - Klenow, P. & Kryvtsov, O. (2008). 'State-Dependent or Time-Dependent Pricing.'
+    value: 0.25
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#price_adjustment_speed_down
+  - id: param.pricing.weak_demand_pressure_threshold
+    name: Weak Demand Pressure Threshold
+    type: float64
+    default: 1
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Demand pressure threshold for activating weak-demand damping.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      Calibration parameter without direct empirical counterpart. Value of 1.0 is model-consistent. Recommend testing sensitivity against recession depth and duration.
+    calibration_note: |
+      Start damping as soon as realized pressure drops below neutral (1.0). Prevents weak-demand drift.
+    historical_range:
+      - 0.8
+      - 1.2
+    historical_range_note: |
+      Neutral demand pressure = 1.0 (steady state). Below 1.0 indicates demand below trend; above 1.0 indicates demand above trend. The threshold of 1.0 activates damping immediately when demand turns negative, preventing cumulative weakness. Source: Model-consistent definition, calibrated to recession detection.
+    tolerance: 0.2
+    tolerance_note: |
+      ±0.20 allows range 0.80-1.20. Lower = wait longer to activate damping; higher = activate sooner in the cycle.
+    impact: |
+      If too high: premature damping of price adjustments. If too low: delayed response to demand weakness.
+    value: 1
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    source_ref: pricing_params.yaml#weak_demand_pressure_threshold
+  - id: param.pricing.weak_demand_markup_upshift_floor
+    name: Weak Demand Markup Upshift Floor
+    type: float64
+    default: 0.4
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Minimum fraction of markup increase to preserve during weak demand.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      Calibration parameter. Empirical calibration would require microdata on markup cyclicality across business cycles.
+    calibration_note: |
+      Keep at least 40% of markup-up impulse under severe weakness.
+    historical_range:
+      - 0.2
+      - 0.6
+    historical_range_note: |
+      During demand weakness, firms retain some pricing power rather than cutting to marginal cost. The 40% floor ensures markups still respond to supply conditions even in downturns. This prevents complete price rigidity during recessions. Source: Calibration to preserve markup cyclicality.
+    tolerance: 0.2
+    tolerance_note: |
+      ±0.20 allows range 0.20-0.60. Higher = more flexible pricing in downturns; lower = more rigid.
+    impact: |
+      If too low: insufficient pricing power in downturns. If too high: excessive pricing rigidity.
+    value: 0.4
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    source_ref: pricing_params.yaml#weak_demand_markup_upshift_floor
+  - id: param.pricing.weak_demand_markup_downshift_floor
+    name: Weak Demand Markup Downshift Floor
+    type: float64
+    default: 0.55
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Minimum fraction of markup decrease to preserve during weak demand.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      Calibration parameter. Empirical benchmark would require sector-level markup data during recessions (e.g., 2008-2009).
+    calibration_note: |
+      Keep at least 55% of markdown impulse under severe weakness.
+    historical_range:
+      - 0.3
+      - 0.7
+    historical_range_note: |
+      During weak demand, firms reduce markups but not to zero. The 55% floor allows significant markdown pressure while preserving some pricing discipline. Balances recession dynamics with realistic firm behavior. Source: Calibration target.
+    tolerance: 0.2
+    tolerance_note: |
+      ±0.20 allows range 0.35-0.75. Higher = less markdown in downturns; lower = more aggressive price cutting.
+    impact: |
+      If too low: excessive price cutting in downturns. If too high: insufficient price flexibility.
+    value: 0.55
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    source_ref: pricing_params.yaml#weak_demand_markup_downshift_floor
+  - id: param.pricing.weak_demand_price_cut_floor
+    name: Weak Demand Price Cut Floor
+    type: float64
+    default: 0.5
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Minimum fraction of downward price adjustment speed during weak demand.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Grounded in price stickiness research. During severe demand weakness, adjustment frequencies likely decline but don't vanish. The 50% floor is a reasonable assumption pending further calibration.
+    calibration_note: |
+      Keep at least 50% of downward repricing speed under severe weakness.
+    historical_range:
+      - 0.25
+      - 0.75
+    historical_range_note: |
+      Even during severe demand weakness, price adjustment doesn't completely stop. The 50% floor preserves half the normal downward flexibility, capturing empirical finding that prices adjust but at reduced speed during recessions. Source: Calibration to Nakamura-Steinsson adjustment frequencies.
+    tolerance: 0.25
+    tolerance_note: |
+      ±0.25 allows range 0.25-0.75. Wide range reflects uncertainty about pricing behavior during severe downturns.
+    impact: |
+      If too low: prices fall too fast in recessions. If too high: prices too rigid in downturns.
+    sources:
+      - Nakamura, E. & Steinsson, J. (2008). 'Five Facts About Price Rigidity.'
+    value: 0.5
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: pricing_params.yaml#weak_demand_price_cut_floor

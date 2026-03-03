@@ -1,0 +1,154 @@
+registry_type: entity
+id: registry.entity.household
+version: 0.1.0
+name: Household
+agent_count: 35000000
+description: Household container for Individuals. Pooled finances, consumption decisions.
+layout: struct_of_arrays
+scale_description: 35,000,000 households
+last_updated: '2026-03-03'
+fields:
+  - field: id
+    type: u64
+    kind: config
+    default: auto
+    description: Unique identifier
+    soa: false
+  - field: age
+    type: u8
+    kind: state
+    default: 18-65 (dist)
+    description: Census age distribution
+    soa: false
+  - field: birth_month
+    type: u16
+    kind: config
+    default: random
+    description: For demographic dynamics
+    soa: false
+  - field: education
+    type: EducationLevel
+    kind: config
+    default: dist
+    description: HS/some college/BA/grad
+    soa: false
+  - field: occupation
+    type: Occupation
+    kind: state
+    default: random
+    description: SOC code broad category
+    soa: false
+  - field: employment_status
+    type: EmploymentStatus
+    kind: state
+    default: employed
+    description: employed/unemployed/NILF/caregiver
+    soa: false
+  - field: sector
+    type: Sector
+    kind: state
+    default: random
+    description: private/govt/nonprofit/etc.
+    soa: false
+  - field: wage
+    type: f64
+    kind: state
+    default: '1961.0'
+    description: Monthly wage (1986$)
+    soa: false
+  - field: reservation_wage
+    type: f64
+    kind: state
+    default: wage×1.05
+    description: Minimum to accept job
+    soa: false
+  - field: prior_wage
+    type: f64
+    kind: config
+    default: wage
+    description: For UI calculations
+    soa: false
+  - field: months_employed
+    type: u16
+    kind: state
+    default: '0'
+    description: Tenure at current job
+    soa: false
+  - field: months_unemployed
+    type: u16
+    kind: state
+    default: '0'
+    description: Unemployment duration
+    soa: false
+  - field: months_at_job
+    type: u16
+    kind: state
+    default: '0'
+    description: Months at current employer
+    soa: false
+  - field: health
+    type: u8
+    kind: state
+    default: good
+    description: 0-100 health score
+    soa: false
+  - field: is_caregiver
+    type: bool
+    kind: state
+    default: 'false'
+    description: Primary caregiver status
+    soa: false
+  - field: caregiving_hours
+    type: f32
+    kind: state
+    default: '0.0'
+    description: Hours/week caregiving
+    soa: false
+  - field: skills
+    type: SkillVector
+    kind: state
+    default: random
+    description: Human capital / AI exposure
+    soa: false
+  - field: ai_exposure
+    type: f32
+    kind: state
+    default: '0.0'
+    description: 0-1 AI automation risk
+    soa: false
+  - field: individual_income
+    type: f64
+    kind: state
+    default: wage
+    description: Post-tax individual income
+    soa: false
+  - field: wealth_quintile
+    type: u8
+    kind: state
+    default: computed
+    description: 1-5 wealth quintile
+    soa: false
+  - field: credit_score
+    type: i16
+    kind: state
+    default: '650'
+    description: 300-850 credit score
+    soa: false
+  - field: eviction_credit_lockout
+    type: i16
+    kind: state
+    default: '0'
+    description: Months locked from buying
+    soa: false
+  - field: household_id
+    type: u64
+    kind: state
+    default: '-1'
+    description: Link to containing HH
+    soa: false
+  - field: is_head
+    type: bool
+    kind: state
+    default: '-'
+    description: Primary earner flag
+    soa: false

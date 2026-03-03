@@ -2,170 +2,545 @@ registry_type: parameters
 id: registry.parameters.transfer_params
 version: 0.1.0
 runtime_group: transfer
-slice: taxation
+slice: transfer
 status: mixed
-last_updated: "2026-03-02"
+last_updated: '2026-03-03'
 source_refs:
   - config/param_metadata/transfer_params.yaml
-  - config/param_metadata/stimulus_params.yaml
-  - .archive/julia-v1/econsim/types/government.jl
 parameters:
   - id: param.transfer.eitc_enabled
-    name: EITC Enabled
+    name: Eitc Enabled
     type: bool
     default: true
-    units: dimensionless
     class: simulation_knob
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-27"
-      web_verified: "2026-02-28"
-      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
-    source_ref: config/param_metadata/transfer_params.yaml#eitc_enabled
-    consumed_by_rules:
-      - rule.taxation.eitc_credit
+    units: dimensionless
+    description: |
+      Enable/disable EITC program.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Correctly set to enabled. EITC is a major automatic stabilizer representing ~$60-70B/year in transfers.
+    calibration_note: |
+      Enables EITC transfer program.
+    historical_range:
+      - true
+      - true
+    historical_range_note: |
+      EITC has been continuously enabled since 1975 (Tax Reduction Act), expanded significantly in 1986 (TRA86), 1990, 1993, and 2009 (ARRA). No period of disablement in 1986-2025.
+    tolerance: 0
+    tolerance_note: |
+      Binary parameter — either enabled or disabled.
+    data_kind: range_empirical
+    impact: |
+      If disabled: removes significant automatic stabilizer.
+    sources:
+      - IRS EITC eligibility rules (2024)
+      - Tax Policy Center EITC brief
+      - CBO Earned Income Tax Credit analysis
+    value: true
+    consumed_by_rules: []
     linked_flows:
-      - flow.government_to_individual.eitc_refund
-    evidence_ids:
-      - ev.fiscal.transfer.eitc_schedule
-
+      - flow.government_to_household.eitc
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#eitc_enabled
   - id: param.transfer.eitc_income_threshold
-    name: EITC Income Threshold
+    name: Eitc Income Threshold
     type: float64
-    default: 0.80
-    units: fraction_of_median_wage
+    default: 0.8
     class: fixed_exogenous
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-27"
-      web_verified: "2026-02-28"
-      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
-    source_ref: config/param_metadata/transfer_params.yaml#eitc_income_threshold
-    consumed_by_rules:
-      - rule.taxation.eitc_credit
-    linked_flows:
-      - flow.government_to_individual.eitc_refund
-    evidence_ids:
-      - ev.fiscal.transfer.eitc_schedule
-
+    units: fraction
+    description: |
+      Income threshold for EITC eligibility.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Reasonable for 1986 baseline. Note that EITC is more restrictive than modeled (varies by children), but 80% is a reasonable average.
+    historical_range:
+      - 0.6
+      - 0.9
+    historical_range_note: |
+      EITC eligibility phase-out thresholds (as % of median wage) vary by number of qualifying children. For 2024 with 2+ children, phase-out complete at ~$55-63k on ~$80k median = 69-79%. In 1986, median HH income ~$24,900, max phase-out ~$23k = ~92%. The 0.80 (80%) threshold is at the high end but reasonable for 1986 calibration.
+    tolerance: 0.15
+    tolerance_note: |
+      ±15% tolerance allows for variation across family types and years. Higher threshold for families with children is well-documented.
+    data_kind: range_empirical
+    impact: |
+      If too high: over-inclusive, costly. If too low: excludes needed recipients.
+    sources:
+      - IRS EITC eligibility rules (2024)
+      - Tax Policy Center EITC brief
+      - CBO EITC analysis
+    value: 0.8
+    value_note: |
+      Eligible if income < 80% of median wage.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#eitc_income_threshold
   - id: param.transfer.eitc_max_benefit_rate
-    name: EITC Max Benefit Rate
+    name: Eitc Max Benefit Rate
     type: float64
     default: 0.008
-    units: fraction_of_median_wage_per_month
     class: fixed_exogenous
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-28"
-      web_verified: "2026-02-28"
-      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data; value corrected to match published benefit levels.
-    source_ref: config/param_metadata/transfer_params.yaml#eitc_max_benefit_rate
-    consumed_by_rules:
-      - rule.taxation.eitc_credit
-    linked_flows:
-      - flow.government_to_individual.eitc_refund
-    evidence_ids:
-      - ev.fiscal.transfer.eitc_schedule
-
-  - id: param.transfer.eitc_phase_in_rate
-    name: EITC Phase-In Rate
-    type: float64
-    default: 0.30
     units: fraction
-    class: fixed_exogenous
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-27"
-      web_verified: "2026-02-28"
-      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
-    source_ref: config/param_metadata/transfer_params.yaml#eitc_phase_in_rate
-    consumed_by_rules:
-      - rule.taxation.eitc_credit
-    linked_flows:
-      - flow.government_to_individual.eitc_refund
-    evidence_ids:
-      - ev.fiscal.transfer.eitc_schedule
-
+    description: |
+      Maximum EITC benefit as fraction of median wage.
+    verdict: 🟢
+    last_audited: '2026-02-28'
+    web_verified: '2026-02-28'
+    audit_note: |
+      CORRECTED: Previous 15% monthly was ~55x too high. Actual 1986 max was $800/yr = 0.27% of monthly median. Updated to 0.8% (central value) to approximate average benefit across family types.
+    historical_range:
+      - 0.003
+      - 0.012
+    historical_range_note: |
+      1986 max EITC = $800 on $24,900 median = 3.2% annually = 0.27%/month. 2024 max EITC = $7,830 on $80,610 median = 9.7% annually = 0.81%/month. Range [0.003, 0.012] monthly covers historical variation (0.3-1.2% of median).
+    tolerance: 0.003
+    tolerance_note: |
+      ±0.3% accounts for variation across family types and years.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive transfer, work disincentive. If too low: insufficient support.
+    sources:
+      - 'IRS EITC maximum benefits (2024): $7,830 for 3+ children'
+      - 'Tax Reform Act of 1986: max EITC was $800/yr'
+      - CBO EITC analysis
+    value: 0.008
+    value_note: |
+      Max benefit = 0.8% of median wage per month. ~$17/mo at 1986 median. Actual 1986 max EITC was $800/yr on $24,900 median = 3.2% annually = 0.27% monthly. Updated to reflect empirical data.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#eitc_max_benefit_rate
   - id: param.transfer.eitc_phase_out_start
-    name: EITC Phase-Out Start
+    name: Eitc Phase Out Start
     type: float64
-    default: 0.40
-    units: fraction_of_median_wage
+    default: 0.4
     class: fixed_exogenous
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-27"
-      web_verified: "2026-02-28"
-      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
-    source_ref: config/param_metadata/transfer_params.yaml#eitc_phase_out_start
-    consumed_by_rules:
-      - rule.taxation.eitc_credit
-    linked_flows:
-      - flow.government_to_individual.eitc_refund
-    evidence_ids:
-      - ev.fiscal.transfer.eitc_schedule
-
-  - id: param.transfer.eitc_phase_out_rate
-    name: EITC Phase-Out Rate
-    type: float64
-    default: 0.20
     units: fraction
-    class: fixed_exogenous
-    status: audited
-    audit:
-      verdict: "🟢"
-      last_audited: "2026-02-27"
-      web_verified: "2026-02-28"
-      note: Verified against IRS Publication 596 EITC schedule and Tax Policy Center data.
-    source_ref: config/param_metadata/transfer_params.yaml#eitc_phase_out_rate
-    consumed_by_rules:
-      - rule.taxation.eitc_credit
-    linked_flows:
-      - flow.government_to_individual.eitc_refund
-    evidence_ids:
-      - ev.fiscal.transfer.eitc_schedule
-
-  - id: param.transfer.fica_employee_rate
-    name: FICA Employee Rate
+    description: |
+      Income at which EITC benefit begins phasing out.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Within historical range. Higher than modern values but appropriate for 1986 calibration.
+    historical_range:
+      - 0.3
+      - 0.6
+    historical_range_note: |
+      Phase-out start varies by family size. 2024: for 2 children, phase-out begins at ~$19,340 (single) on $80k median = 24%. In 1986, phase-out started at ~$6,000-12,000 depending on children, or ~24-48% of median. The 40% is within range but on the high side.
+    tolerance: 0.15
+    tolerance_note: |
+      ±15% allows for family type variation.
+    data_kind: range_empirical
+    impact: |
+      If too low: phase out starts too early. If too high: late phase out, expensive.
+    sources:
+      - IRS EITC phase-out thresholds (2024)
+      - CBO historical EITC parameters
+    value: 0.4
+    value_note: |
+      Phase out starts at 40% of median wage.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#eitc_phase_out_start
+  - id: param.transfer.eitc_phase_out_rate
+    name: Eitc Phase Out Rate
     type: float64
-    default: 0.0765
-    units: fraction_of_payroll
+    default: 0.2
     class: fixed_exogenous
-    status: assumption
-    audit:
-      verdict: null
-      last_audited: null
-      web_verified: null
-      note: unaudited; adapted from archived government comment (FICA ~7.65%) because current transfer metadata has no explicit FICA field.
-    source_ref: .archive/julia-v1/econsim/types/government.jl#L36
-    consumed_by_rules:
-      - rule.taxation.fica_withholding
-    linked_flows:
-      - flow.individual_to_government.fica_employee
-    evidence_ids:
-      - ev.fiscal.tax.fica_rates_assumption
-
-  - id: param.transfer.fica_employer_rate
-    name: FICA Employer Rate
+    units: fraction
+    description: |
+      Rate at which EITC benefit phases out.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Matches the 21% historical rate for families with children. Good calibration.
+    historical_range:
+      - 0.0765
+      - 0.2106
+    historical_range_note: |
+      2024 phase-out rates: 7.65% (no children), 15.98% (1 child), 21.06% (2-3+ children). 1986 rates were similar: ~21% for families with children. The 20% rate is at the high end of historical range, matching the 2+ child rate.
+    tolerance: 0.05
+    tolerance_note: |
+      ±5% allows for family type variation.
+    data_kind: range_empirical
+    impact: |
+      If too high: steep phase-out, cliff effects. If too low: gradual phase-out.
+    sources:
+      - IRS EITC parameters
+      - Tax Policy Center EITC data
+    value: 0.2
+    value_note: |
+      Reduces by 20 cents per dollar above phase_out_start.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#eitc_phase_out_rate
+  - id: param.transfer.eitc_phase_in_rate
+    name: Eitc Phase In Rate
     type: float64
-    default: 0.0765
-    units: fraction_of_payroll
+    default: 0.3
     class: fixed_exogenous
-    status: assumption
-    audit:
-      verdict: null
-      last_audited: null
-      web_verified: null
-      note: unaudited; symmetric employer-side FICA assumption for first slice.
-    source_ref: .archive/julia-v1/econsim/types/government.jl#L36
-    consumed_by_rules:
-      - rule.taxation.fica_employer_match
+    units: fraction
+    description: |
+      Rate at which EITC benefit phases in.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Within historical range. Reasonable for 1986 baseline.
+    historical_range:
+      - 0.1
+      - 0.45
+    historical_range_note: |
+      2024 phase-in rates: 7.65% (no children), 34% (1 child), 40% (2+ children). 1986 phase-in rates: ~10-34% depending on income and children. The 30% rate is within historical range, slightly below the modern 2+ child rate.
+    tolerance: 0.1
+    tolerance_note: |
+      ±10% allows for significant variation across family types.
+    data_kind: range_empirical
+    impact: |
+      If too low: slow phase-in, weak work incentive. If too high: rapid phase-in, high cost.
+    sources:
+      - IRS EITC parameters
+      - CBO EITC work incentive analysis
+    value: 0.3
+    value_note: |
+      30 cents per dollar earned in phase-in range.
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#eitc_phase_in_rate
+  - id: param.transfer.snap_enabled
+    name: Snap Enabled
+    type: bool
+    default: true
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Enable/disable SNAP program.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Correctly enabled. SNAP is a major automatic stabilizer, spending peaked at ~$125B during COVID, ~$100B in FY2024.
+    calibration_note: |
+      Enables SNAP transfer program (strong automatic stabilizer).
+    historical_range:
+      - true
+      - true
+    historical_range_note: |
+      SNAP (formerly Food Stamps) has been continuously enabled since 1964. Major expansions in 2009 (ARRA) and 2021 (P-EBT). No disablement in 1986-2025.
+    tolerance: 0
+    tolerance_note: |
+      Binary parameter.
+    data_kind: range_empirical
+    impact: |
+      If disabled: removes major automatic stabilizer.
+    sources:
+      - USDA SNAP program history
+      - FNS SNAP annual summaries
+    value: true
+    consumed_by_rules: []
     linked_flows:
-      - flow.firm_to_government.fica_employer
-    evidence_ids:
-      - ev.fiscal.tax.fica_rates_assumption
+      - flow.government_to_household.snap
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#snap_enabled
+  - id: param.transfer.snap_income_threshold
+    name: Snap Income Threshold
+    type: float64
+    default: 0.5
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Income threshold for SNAP eligibility.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Deliberately higher than real SNAP (130% FPL ≈ 20% of median) to provide broader automatic stabilization. Acceptable given explicit model choice, but note this expands the transfer base significantly.
+    historical_range:
+      - 0.4
+      - 0.65
+    historical_range_note: |
+      SNAP gross income limit = 130% FPL. 2024: 130% FPL = 19% of median. The model uses 50%, which is ~2.4× actual eligibility — a modeling choice for broader consumption support. In 1986: 130% FPL = 21% of median.
+    tolerance: 0.15
+    tolerance_note: |
+      ±15% accounts for modeling choice to over-estimate eligibility.
+    data_kind: range_empirical
+    impact: |
+      If too high: over-inclusive. If too low: excludes hungry households.
+    sources:
+      - USDA SNAP eligibility rules
+      - 'Federal Poverty Level (2024: $15,060/year)'
+      - CBO SNAP baseline
+    value: 0.5
+    value_note: |
+      Eligible if income < 50% of median wage (~130% FPL).
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#snap_income_threshold
+  - id: param.transfer.snap_max_benefit
+    name: Snap Max Benefit
+    type: float64
+    default: 0.08
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Maximum SNAP benefit as fraction of median wage.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Reasonable for 1986 calibration (~$200/mo on ~$2,100 median = 9.5%). Note this is higher than modern benefits relative to median.
+    historical_range:
+      - 0.05
+      - 0.12
+    historical_range_note: |
+      2024 max SNAP: $292/mo (1 person), $975/mo (4 persons). On $80k median, that's 4.4%/yr for 1 person. In 1986, max benefit was ~$200/mo for family of 4 on ~$2,100 median = 9.5%/mo. The 8% monthly rate is approximately correct for 1986 baseline.
+    tolerance: 0.03
+    tolerance_note: |
+      ±3% accounts for variation by household size.
+    data_kind: range_empirical
+    impact: |
+      If too high: excessive benefit. If too low: insufficient food assistance.
+    sources:
+      - USDA SNAP benefit tables (2024)
+      - FNS SNAP annual summary
+    value: 0.08
+    value_note: |
+      Max monthly benefit = 8% of median wage (~$400/mo at 1986 median).
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#snap_max_benefit
+  - id: param.transfer.snap_benefit_reduction_rate
+    name: Snap Benefit Reduction Rate
+    type: float64
+    default: 0.3
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Rate at which SNAP benefit reduces with income.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Exactly matches real SNAP formula (30% reduction rate).
+    historical_range:
+      - 0.24
+      - 0.36
+    historical_range_note: |
+      Actual SNAP benefit reduction is ~30% of net income. For every $100 above the threshold, benefit reduces by ~$30. The model exactly matches this: 30 cents per dollar.
+    tolerance: 0.05
+    tolerance_note: |
+      ±5% is standard tolerance.
+    data_kind: range_empirical
+    impact: |
+      If too high: steep reduction, work disincentive. If too low: gradual reduction.
+    sources:
+      - USDA SNAP benefit calculation
+      - CBO SNAP analysis
+    value: 0.3
+    value_note: |
+      Benefit reduces by 30 cents per dollar of income (gross income test).
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#snap_benefit_reduction_rate
+  - id: param.transfer.snap_recession_multiplier
+    name: Snap Recession Multiplier
+    type: float64
+    default: 0.15
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      SNAP spending increase per percentage point of unemployment above baseline.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Within historical range. Captures the counter-cyclical nature of SNAP. ARPA temporarily boosted benefits by ~15% (2021-2023).
+    calibration_note: |
+      +15% spending per 1pp unemployment above baseline. Models enhanced SNAP during recessions (ARPA enhanced benefits expired 2023).
+    historical_range:
+      - 0.1
+      - 0.25
+    historical_range_note: |
+      Historical: 1pp increase in unemployment → 2-3 million more SNAP participants. During Great Recession (2008-2010), SNAP spending doubled in real terms (~$35B → $70B). Unemployment rose from ~5% to ~10%. This implies ~$7B increase per 1pp unemployment = ~20% per 1pp. COVID: spending rose from $70B (2019) to $125B (2021), ~$8B per 1pp. The 15% multiplier is within historical range.
+    tolerance: 0.05
+    tolerance_note: |
+      ±5% accounts for policy variation across recessions.
+    data_kind: range_empirical
+    impact: |
+      If too low: insufficient automatic stabilization. If too high: excessive SNAP expansion.
+    sources:
+      - USDA SNAP spending data
+      - CBO recession spending analysis
+      - 'USDA research: 1pp unemployment = 2-3 million participants'
+    value: 0.15
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#snap_recession_multiplier
+  - id: param.transfer.snap_baseline_unemployment
+    name: Snap Baseline Unemployment
+    type: float64
+    default: 0.05
+    class: fixed_exogenous
+    units: unemployment_rate
+    description: |
+      Unemployment rate considered baseline for SNAP calculation.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Matches the historical "full employment" unemployment rate for much of 1986-2019. Good baseline choice.
+    historical_range:
+      - 0.035
+      - 0.1
+    historical_range_note: |
+      US unemployment rate history 1986-2025: 1986~7%, 2000~4%, 2009-2010~10%, 2020~14.7%, 2024~4%. Natural rate (NAIRU) estimated at 5-6% historically. Using 5% as baseline is reasonable for 1986 calibration.
+    tolerance: 0.02
+    tolerance_note: |
+      ±2% is tight but appropriate given well-known unemployment rates.
+    data_kind: range_empirical
+    impact: |
+      If too low: SNAP activates too easily. If too high: SNAP activates too late.
+    sources:
+      - FRED UNRATE series
+      - BLS labor market statistics
+      - Historical unemployment data
+    value: 0.05
+    value_note: |
+      Baseline unemployment for recession calculation (5% = "normal").
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#snap_baseline_unemployment
+  - id: param.transfer.medicaid_enabled
+    name: Medicaid Enabled
+    type: bool
+    default: true
+    class: simulation_knob
+    units: dimensionless
+    description: |
+      Enable/disable Medicaid program.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Correctly enabled. Medicaid spending ~$600B+/year in 2024, largest means-tested program.
+    calibration_note: |
+      Enables Medicaid (modeled as consumption boost for eligible households).
+    historical_range:
+      - true
+      - true
+    historical_range_note: |
+      Medicaid has been continuously enabled since 1965 (Title XIX). Major expansions: 1988 (pregnant children), 1990 (children), 1996 (state flexibility), 2010 (ACA expansion, 2014+). No disablement in 1986-2025.
+    tolerance: 0
+    tolerance_note: |
+      Binary parameter.
+    data_kind: range_empirical
+    impact: |
+      If disabled: removes healthcare transfer.
+    sources:
+      - CMS Medicaid program history
+      - Medicaid.gov
+    value: true
+    consumed_by_rules: []
+    linked_flows:
+      - flow.government_to_household.medicaid
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#medicaid_enabled
+  - id: param.transfer.medicaid_income_threshold
+    name: Medicaid Income Threshold
+    type: float64
+    default: 0.55
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Income threshold for Medicaid eligibility.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Deliberately higher than real Medicaid (138% FPL ≈ 20-25% of median) to provide broader consumption support. Similar to SNAP, this is an explicit model choice that expands the transfer base. Acceptable given stated modeling intent.
+    historical_range:
+      - 0.4
+      - 0.6
+    historical_range_note: |
+      Pre-ACA (1986-2013): Medicaid eligibility varied by state. Generally: Adults without children ~0-50% FPL (typically ineligible), Parents ~35-70% FPL, Children ~133-200% FPL, Pregnant women ~133-185% FPL. Post-ACA expansion states (2014+): 138% FPL for adults. In 2024: 138% FPL = ~$20,782/yr on $80,610 median = 26% of median. The 55% threshold is ~2× actual eligibility — a modeling choice. In 1986: FPL ~$5,360, median ~$24,900, 138% FPL = 22% of median.
+    tolerance: 0.15
+    tolerance_note: |
+      ±15% accounts for modeling choice to expand eligibility.
+    data_kind: range_empirical
+    impact: |
+      If too high: over-inclusive. If too low: excludes eligible households.
+    sources:
+      - CMS Medicaid eligibility rules
+      - KFF Medicaid analysis
+      - ACA Medicaid expansion (138% FPL)
+    value: 0.55
+    value_note: |
+      Eligible if income < 55% of median (~138% FPL, close to Medicaid threshold).
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#medicaid_income_threshold
+  - id: param.transfer.medicaid_consumption_boost
+    name: Medicaid Consumption Boost
+    type: float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Consumption boost for Medicaid-eligible households.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Conservative estimate. In-kind transfers are hard to value; 5% is reasonable for modeling purposes. Could be refined with actual per-enrollee spending data.
+    historical_range:
+      - 0.03
+      - 0.08
+    historical_range_note: |
+      Medicaid per-enrollee spending: ~$6,000-8,000/year (2024). For a low-income adult (~$20k income), this is 30-40% of income. The Oregon Health Insurance experiment (Finkelstein) found significant consumption smoothing but modest labor supply effects. 5% consumption boost is a conservative estimate of in-kind value.
+    tolerance: 0.02
+    tolerance_note: |
+      ±2% accounts for uncertainty in valuing in-kind transfers.
+    data_kind: range_empirical
+    impact: |
+      If too low: undervalues Medicaid. If too high: overstates healthcare value.
+    sources:
+      - CMS Medicaid spending data
+      - KFF healthcare cost estimates
+      - Finkelstein Oregon Health Insurance experiment
+    value: 0.05
+    value_note: |
+      Effectively increases disposable income by 5% (models healthcare value).
+    consumed_by_rules: []
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#medicaid_consumption_boost

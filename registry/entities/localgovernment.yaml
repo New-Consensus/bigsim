@@ -1,0 +1,64 @@
+registry_type: entity
+id: registry.entity.localgovernment
+version: 0.1.0
+name: LocalGovernment
+agent_count: 50000
+description: Local government (state/county/city). Property tax, spending.
+layout: struct_of_arrays
+scale_description: 50,000 localgovernments
+last_updated: '2026-03-03'
+fields:
+  - field: id
+    type: u32
+    kind: config
+    default: '-'
+    description: Jurisdiction ID
+    soa: false
+  - field: name
+    type: String
+    kind: config
+    default: '-'
+    description: e.g., California
+    soa: false
+  - field: level
+    type: GovtLevel
+    kind: config
+    default: state
+    description: state/county/city
+    soa: false
+  - field: population
+    type: u32
+    kind: state
+    default: '-'
+    description: Residents
+    soa: true
+  - field: spending
+    type: f64
+    kind: state
+    default: '-'
+    description: Expenditure
+    soa: true
+  - field: property_tax_rate
+    type: f32
+    kind: state
+    default: '0.01'
+    description: ~1% avg
+    soa: false
+  - field: property_tax_revenue
+    type: f64
+    kind: state
+    default: '-'
+    description: Property tax
+    soa: true
+  - field: sales_tax_rate
+    type: f32
+    kind: state
+    default: '0.05'
+    description: Avg local
+    soa: false
+  - field: fund_balance
+    type: f64
+    kind: state
+    default: '-'
+    description: Rainy day fund
+    soa: true

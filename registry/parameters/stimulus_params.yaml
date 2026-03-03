@@ -1,0 +1,1113 @@
+registry_type: parameters
+id: registry.parameters.stimulus_params
+version: 0.1.0
+runtime_group: stimulus
+slice: stimulus
+status: mixed
+last_updated: '2026-03-03'
+source_refs:
+  - config/param_metadata/stimulus_params.yaml
+parameters:
+  - id: param.stimulus.ui_weeks
+    name: Ui Weeks
+    type: int
+    default: 26
+    class: fixed_exogenous
+    units: weeks
+    description: |
+      Maximum weeks of unemployment insurance benefits.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      26 weeks is the federal baseline, well-established since 1970. Extensions during 2009 (up to 73-99 weeks) and 2020 (39 weeks) are handled via enhanced_ui_enabled parameter. Value is appropriate for baseline simulation.
+    historical_range:
+      - 26
+      - 99
+    historical_range_note: |
+      Standard state UI: 26 weeks (all states since 1970s). During 2009-2010 Great Recession, extensions reached up to 99 weeks in high-unemployment states (26 regular + 33 EUC + 20 Extended Benefits). COVID-19: 39 weeks (26 + 13 PEUC). Source: DOL Unemployment Insurance Weekly Claims, State Duration Tables.
+    tolerance: 4
+    tolerance_note: |
+      4-week tolerance accounts for state variation (some states offer 20-30 weeks even in normal times) and minor extensions during moderate recessions beyond the 26-week baseline.
+    impact: |
+      If too short: inadequate safety net, faster poverty, reduced automatic stabilization during recessions. If too long: disincentivizes job search, creates moral hazard, fiscal cost escalates.
+    sources:
+      - DOL. Unemployment Insurance Weekly Claims Report.
+      - DOL. State Unemployment Insurance Benefits (duration by state).
+      - CBO. Unemployment Insurance Benefit Duration Analysis (2009-2010 extensions).
+      - 'CRS Report R40368: Emergency Unemployment Compensation.'
+    value: 26
+    value_note: |
+      Standard 26 weeks of UI benefits. This is the federal baseline — some states provide more. During crises, extensions can add more weeks (13-20 extra in 2009).
+    consumed_by_rules:
+      - rule.fiscal.ui_benefits
+    linked_flows:
+      - flow.government_to_household.ui
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ui_weeks
+  - id: param.stimulus.ui_replacement_rate
+    name: Ui Replacement Rate
+    type: float64
+    default: 0.43
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment insurance benefit as fraction of prior wage.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Updated from 0.50 to 0.43 to match actual historical average (40-43%). The CARES Act expansion (to 100%+) is captured via enhanced_ui_enabled and ui_bonus parameters. Value is well-supported by empirical literature.
+    historical_range:
+      - 0.3
+      - 1.34
+    historical_range_note: |
+      Pre-pandemic baseline (2019): 40-45% average nationally, range 31-56% by state (DOL UI Replacement Rates). During CARES Act (2020): 100-134% median replacement due to $600/week FPUC bonus (NBER Working Paper 27216). Pre-1980: varied more widely. Source: DOL Oui.doleta.gov, NBER.
+    tolerance: 0.1
+    tolerance_note: |
+      10% tolerance reflects significant state variation (some states replace 30-35%, others 50-55%) and allows for modeling different policy regimes.
+    data_kind: range_empirical
+    impact: |
+      If too high: significantly reduces job search effort, extends unemployment duration, creates disincentive effects documented in economics literature. If too low: insufficient income support, increased poverty, reduced automatic stabilization effectiveness.
+    sources:
+      - DOL. UI Replacement Rates by State.
+      - 'NBER Working Paper 27216: How Much Has Unemployment Insurance Increased Unemployment Durations?'
+      - CEA. Unemployment Insurance Modernization (2009).
+      - Brookings Institution. How Does Unemployment Insurance Work?
+    value: 0.43
+    value_note: |
+      43% wage replacement. Research shows typical UI replaces 40-50% of prior wages. The 50% rate balances incentive compatibility with adequate support.
+    consumed_by_rules:
+      - rule.fiscal.ui_benefits
+    linked_flows:
+      - flow.government_to_household.ui
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ui_replacement_rate
+  - id: param.stimulus.ui_payroll_tax_rate
+    name: Ui Payroll Tax Rate
+    type: float64
+    default: 0.006
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Federal unemployment insurance payroll tax rate.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Well-established federal rate at 0.6% since 1983. State UI taxes (SUTA) are separate (~1-2%) and would be modeled elsewhere if needed. Value is correct and stable.
+    historical_range:
+      - 0.003
+      - 0.006
+    historical_range_note: |
+      FUTA effective rate has been 0.6% since 1983 (when raised from 0.5%). Earlier: 0.3% (pre-1965), 0.4% (1965-1969), 0.5% (1970-1982). Gross FUTA rate is 6% on first $7,000 of wages; employers receive 5.4% credit for state UI taxes, resulting in 0.6% effective rate. Source: IRS Form 940 instructions, CRS R44527.
+    tolerance: 0.001
+    tolerance_note: |
+      0.1% tolerance accounts for state variation and occasional credit reductions in states with outstanding federal loans.
+    impact: |
+      If too high: adds to labor costs, potentially reduces hiring, but ensures UI trust fund solvency. If too low: insufficient UI funding, trust fund depletion, requires federal subsidies.
+    sources:
+      - IRS. Form 940 Instructions (FUTA Tax).
+      - 'CRS Report R44527: The Federal Unemployment Tax Act (FUTA).'
+      - DOL. FUTA Credit Reduction.
+      - Oyounek. FUTA Historical Rates.
+    value: 0.006
+    value_note: |
+      0.6% FUTA (Federal Unemployment Tax Act) rate. This is the standard federal UI tax. State taxes add another ~1-2%. Total UI tax burden is ~2% of wages.
+    consumed_by_rules:
+      - rule.fiscal.ui_tax
+    linked_flows:
+      - flow.household_to_government.ui_tax
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ui_payroll_tax_rate
+  - id: param.stimulus.ui_max_weekly_benefit
+    name: Ui Max Weekly Benefit
+    type: float64
+    default: 500
+    class: fixed_exogenous
+    units: sim_dollar_per_week
+    description: |
+      Maximum weekly UI benefit amount.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      $500 is a reasonable midpoint representing moderate state maximums. Actual state variation is large ($275-$900), but $500 captures the "typical high cap" state. Good for baseline simulation.
+    historical_range:
+      - 300
+      - 900
+    historical_range_note: |
+      2024 state maximum weekly benefits range from ~$275 (Mississippi) to ~$900+ (Washington, Massachusetts). National average maximum ~$500. Pre-pandemic (2019) average weekly benefit was ~$372, maximums varied $330-$823. The $500 figure represents a moderate cap for simulation. Source: DOL National Average Weekly Benefit Amount, Tax Foundation.
+    tolerance: 100
+    tolerance_note: |
+      $100 tolerance accounts for significant state variation and allows modeling of different state-level generosity.
+    impact: |
+      If too high: high earners receive generous benefits relative to prior wages, reducing job search incentive. If too low: insufficient support even at low wages, fails to provide adequate safety net.
+    sources:
+      - DOL. Average Weekly Benefit Amounts (H.2. Weekly Claims).
+      - DOL. Maximum Weekly Benefit Amounts by State.
+      - Tax Foundation. State Unemployment Insurance Maximum Benefits.
+      - UI Calculator. State-by-State Maximum Benefits.
+    value: 500
+    value_note: |
+      $500/week cap. State averages are ~$450/week; maxes vary from ~$300 (low states) to ~$900 (high states). Using $500 as moderate baseline.
+    consumed_by_rules:
+      - rule.fiscal.ui_benefits
+    linked_flows:
+      - flow.government_to_household.ui
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ui_max_weekly_benefit
+  - id: param.stimulus.ui_enabled
+    name: Ui Enabled
+    type: bool
+    default: true
+    class: simulation_knob
+    units: boolean
+    description: |
+      Toggle for unemployment insurance system.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Boolean toggle for counterfactual scenarios. Default true is appropriate for realistic US simulation.
+    calibration_note: |
+      Default enabled = automatic stabilizers on. Disable for counterfactual "no safety net" scenarios.
+    impact: |
+      If disabled: no automatic stabilization, deeper recessions, faster poverty onset, more firm failures due to reduced consumer demand. If enabled: automatic cushion against unemployment shocks, smooths consumption, reduces severity of recessions.
+    value: true
+    consumed_by_rules:
+      - rule.fiscal.ui_benefits
+    linked_flows:
+      - flow.government_to_household.ui
+    linked_invariants: []
+    source_ref: stimulus_params.yaml#ui_enabled
+  - id: param.stimulus.progressive_tax_enabled
+    name: Progressive Tax Enabled
+    type: bool
+    default: false
+    class: simulation_knob
+    units: boolean
+    description: |
+      Toggle for progressive tax bracket system.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      This is a simulation knob for alternative scenarios. US has progressive taxes (tax_brackets, tax_rates), so disabling this is a simplification. Consider enabling by default for realism.
+    calibration_note: |
+      Disabled by default. The model uses flat income tax. Enable for progressive taxation scenarios.
+    impact: |
+      If enabled: more redistributive tax system, affects inequality dynamics, changes marginal incentives across income distribution. If disabled: flat tax, simpler, but less realistic for US context.
+    value: false
+    consumed_by_rules:
+      - rule.fiscal.income_tax
+    linked_flows:
+      - flow.household_to_government.income_tax
+    linked_invariants: []
+    source_ref: stimulus_params.yaml#progressive_tax_enabled
+  - id: param.stimulus.tax_brackets
+    name: Tax Brackets
+    type: vector{float64}
+    default:
+      - 2500
+      - 8333
+      - 16667
+    class: time_varying_exogenous
+    units: sim_dollar_per_month
+    description: |
+      Income thresholds for progressive tax brackets.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Schedule captures major legislation correctly. Brackets are time-varying with step interpolation, which is appropriate for discrete legislative changes.
+    historical_range:
+      - 625
+      - 10167
+    historical_range_note: |
+      First bracket threshold (monthly): $625 in 1986 -> $1,525 in 2018. In inflation-adjusted terms, brackets have remained relatively stable or declined slightly. TCJA nearly doubled standard deduction but kept bracket structure similar. Source: IRS Revenue Procedures, Tax Policy Center.
+    tolerance: 0.15
+    tolerance_note: |
+      15% tolerance allows for bracket creep and indexing adjustments across different legislative periods.
+    data_kind: timeseries
+    impact: |
+      See progressive_tax_enabled. Incorrect brackets affect tax revenue, labor supply incentives, and distribution of tax burden.
+    sources:
+      - IRS. Tax Bracket History (Revenue Procedures).
+      - Tax Policy Center. Historical Federal Tax Brackets.
+      - Congressional Research Service. The 2017 Tax Revision (TCJA).
+      - Tax Foundation. Federal Individual Income Tax Brackets History.
+    schedule:
+      1986-01:
+        - 625
+        - 2083
+        - 4167
+      1993-01:
+        - 1041
+        - 3472
+        - 6944
+      2001-01:
+        - 1166
+        - 3888
+        - 7778
+      2002-01:
+        - 1333
+        - 4444
+        - 8889
+      2003-01:
+        - 1383
+        - 4611
+        - 9222
+      2018-01:
+        - 1525
+        - 5083
+        - 10167
+    interpolation: step
+    schedule_note: |
+      Tax brackets have changed multiple times. The schedule captures major legislation: 1993 Omnibus Budget Reconciliation Act, 2001/2003 Bush tax cuts, 2017 TCJA (which shifted brackets). Step interpolation is correct — brackets change on specific effective dates.
+    consumed_by_rules:
+      - rule.fiscal.income_tax
+    linked_flows:
+      - flow.household_to_government.income_tax
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#tax_brackets
+  - id: param.stimulus.tax_rates
+    name: Tax Rates
+    type: vector{float64}
+    default:
+      - 0.1
+      - 0.22
+      - 0.32
+      - 0.37
+    class: time_varying_exogenous
+    units: fraction
+    description: |
+      Marginal tax rates for each bracket.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Schedule captures major tax legislation. TCJA sunset provisions (2025) are not modeled, which is reasonable for 1986-2025 simulation. Rates are historically accurate.
+    historical_range:
+      - 0.1
+      - 0.5
+    historical_range_note: |
+      Top marginal rates: 1986: 50%, 1993: 39.6% (revenue act), 2001/2003: 35% (Bush cuts), 2018: 37% (TCJA). Bottom rate dropped from 11-12% (1986) to 10% (2001+). Rates shown are current law for simulation period. Source: IRS Tax Rate Schedules, Tax Policy Center.
+    tolerance: 0.03
+    tolerance_note: |
+      3% tolerance reflects minor legislative adjustments and differences between statutory and effective rates.
+    data_kind: timeseries
+    impact: |
+      See progressive_tax_enabled. Affects labor supply, investment, tax revenue, and income distribution significantly.
+    sources:
+      - IRS. Tax Rate Schedules (historical).
+      - Congressional Research Service. Federal Income Tax Brackets.
+      - Tax Foundation. Historical Top Marginal Tax Rates.
+      - Tax Policy Center. Tax Rates History.
+    schedule:
+      1986-01:
+        - 0.11
+        - 0.12
+        - 0.22
+        - 0.28
+      1993-01:
+        - 0.15
+        - 0.28
+        - 0.31
+        - 0.36
+      2001-01:
+        - 0.1
+        - 0.27
+        - 0.3
+        - 0.35
+      2003-01:
+        - 0.1
+        - 0.25
+        - 0.28
+        - 0.35
+      2018-01:
+        - 0.1
+        - 0.22
+        - 0.24
+        - 0.37
+    interpolation: step
+    schedule_note: |
+      Marginal tax rates by bracket. The schedule reflects major tax legislation. Note: the 2018 TCJA was sunsetted in 2025 (not modeled here).
+    consumed_by_rules:
+      - rule.fiscal.income_tax
+    linked_flows:
+      - flow.household_to_government.income_tax
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#tax_rates
+  - id: param.stimulus.stimulus_unemployment_trigger
+    name: Stimulus Unemployment Trigger
+    type: float64
+    default: 0.06
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Unemployment rate for activating discretionary stimulus.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    web_verified: '2026-02-28'
+    audit_note: |
+      Updated from 0.08 to 0.06. Historical stimulus enacted at 4% (2001), 7%+ (2009), 6%+ (2021) (2001 at ~4%, 2021 at ~6%). Consider lowering to 0.06 for more realistic behavior. 0.06 is appropriate - captures 2001 and 2021 stimulus triggers.
+    historical_range:
+      - 0.04
+      - 0.12
+    historical_range_note: |
+      Discretionary stimulus has been enacted at various unemployment levels: - 2001 recession: ~4% unemployment (small tax cuts) - 2008-2009: 7%+ (ARRA, significant stimulus) - 2020: 14.7% peak (CARES Act, massive stimulus) - 2021: 6%+ (ARP) The 8% threshold is conservative — it would have triggered for 2009 but not 2001. Source: BLS URATE, FRED.
+    tolerance: 0.02
+    tolerance_note: |
+      2% tolerance allows for modeling different policy thresholds and historical variation in what unemployment level triggers response.
+    data_kind: range_empirical
+    impact: |
+      If too high: stimulus activates too late, after recession has deepened, reducing effectiveness. If too low: premature fiscal activation, potential inflationary pressure, political constraints may prevent actual enactment.
+    sources:
+      - CBO. Discretionary Spending and Economic Conditions.
+      - FRED series UNRATE (Civilian Unemployment Rate).
+      - CRP. Fiscal Stimulus Response to Recessions.
+      - NBER. Timing of Fiscal Multipliers.
+    value: 0.06
+    value_note: |
+      6% unemployment triggers discretionary stimulus. This is significantly above the 6.5% rate-cut trigger — fiscal stimulus is more "emergency" than monetary.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_activation
+    linked_flows:
+      - flow.government_to_household.stimulus
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_unemployment_trigger
+  - id: param.stimulus.stimulus_gdp_decline_trigger
+    name: Stimulus Gdp Decline Trigger
+    type: float64
+    default: -0.02
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      GDP decline threshold for activating stimulus.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      US fiscal stimulus is not traditionally triggered by GDP decline rules — this is a simulation abstraction. The -2% quarterly threshold is reasonable but somewhat arbitrary. Consider this a calibration parameter.
+    historical_range:
+      - -0.01
+      - -0.1
+    historical_range_note: |
+      GDP triggers are not traditionally used in US fiscal policy — stimulus decisions are discretionary and political, not rule-based. However, for simulation purposes: COVID saw -5% Q2 2020 quarterly (-31% annual rate), GFC saw -4% quarterly peak. A -2% quarterly threshold represents significant stress. Source: BEA GDP data.
+    tolerance: 0.01
+    tolerance_note: |
+      1% tolerance allows for variation in crisis severity and modeling different activation thresholds.
+    impact: |
+      If too severe: stimulus too slow, activates only in extreme crises. If too mild: unnecessary stimulus activation during normal fluctuations.
+    sources:
+      - BEA. GDP and GNI Data (Quarterly).
+      - FRED GDP series (GDPC1).
+      - BLS. GDP Deflator.
+    value: -0.02
+    value_note: |
+      -2% quarterly GDP decline triggers stimulus. Equivalent to -8% annual rate — significant contraction.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_activation
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_gdp_decline_trigger
+  - id: param.stimulus.stimulus_cooldown_months
+    name: Stimulus Cooldown Months
+    type: int
+    default: 24
+    class: fixed_exogenous
+    units: months
+    description: |
+      Months between stimulus program activations.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      24 months matches ARRA's ~2-year implementation period. Reasonable baseline for simulation. Cooldown prevents rapid re-triggering.
+    historical_range:
+      - 12
+      - 36
+    historical_range_note: |
+      ARRA: enacted Feb 2009, spending spread over ~2 years (2009-2011), some programs extended longer. CARES Act: March 2020, major programs through July 2020, some extensions to Sept 2020/early 2021. Typical lag from crisis to enactment: 2-6 months. Source: CBO ARRA timeline.
+    tolerance: 6
+    tolerance_note: |
+      6-month tolerance allows for modeling faster or slower legislative response and different program durations.
+    impact: |
+      If too short: stimulus oscillates on/off, undermines planning, creates volatility in government spending expectations. If too long: delayed response to new crises, insufficient countercyclical policy during prolonged downturns.
+    sources:
+      - 'CBO. American Recovery and Reinvestment Act: Overview.'
+      - CBO. ARRA Spending Timeline.
+      - Treasury. COVID Stimulus Implementation.
+    value: 24
+    value_note: |
+      24-month cooldown prevents rapid on/off switching. ARRA lasted ~24 months; typical stimulus packages have duration. 2-year cooldown prevents gaming the system.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_activation
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_cooldown_months
+  - id: param.stimulus.stimulus_gdp_share
+    name: Stimulus Gdp Share
+    type: float64
+    default: 0.05
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Total discretionary stimulus as fraction of annual GDP.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      5% GDP is between ARRA (3.3%) and CARES/ARP (8-10%). Represents "large crisis response" and is reasonable for simulation. Historical range shows capability for much larger (15%+ total) responses.
+    historical_range:
+      - 0.01
+      - 0.15
+    historical_range_note: |
+      Historical US stimulus as % GDP: - 2001 tax cuts: ~1% GDP - ARRA 2009: 3.3% GDP ($787B) - CARES Act 2020: 10%+ GDP ($2.2T) — largest peacetime - ARP 2021: 8.8% GDP ($1.9T) - 2020-2021 combined: ~15% GDP over two years Source: CBO cost estimates, CRFB.
+    tolerance: 0.03
+    tolerance_note: |
+      3% tolerance covers range from modest (2001) to massive (2020-2021) stimulus packages.
+    impact: |
+      If too high: excessive fiscal stimulus, rapid debt accumulation, potential inflation, crowding out. If too low: insufficient demand support, deeper/longer recessions, higher real GDP loss.
+    sources:
+      - CBO. ARRA Cost Estimate ($787B).
+      - CBO. CARES Act Cost Estimate ($2.2T).
+      - CBO. American Rescue Plan Cost Estimate ($1.9T).
+      - CRFB. COVID Stimulus Spending Tracker.
+      - BEA. GDP Data (for scaling).
+    value: 0.05
+    value_note: |
+      5% of annual GDP = ~$1T at 2024 scale. ARRA was ~$831B (~3.3% of GDP). 5% represents a large but realistic crisis response.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_package
+    linked_flows:
+      - flow.government_to_household.stimulus
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_gdp_share
+  - id: param.stimulus.stimulus_tax_share
+    name: Stimulus Tax Share
+    type: float64
+    default: 0.33
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Fraction of stimulus as tax cuts/rebates.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      33% is close to ARRA's 29% and within historical range. Tax cuts are consistently 25-35% of US stimulus packages. Value is appropriate.
+    historical_range:
+      - 0.2
+      - 0.45
+    historical_range_note: |
+      Historical composition: - ARRA 2009: 29% tax cuts ($212-288B of $787B) - CARES 2020: ~25% tax cuts/credits - ARP 2021: ~30% tax cuts/credits Tax cuts typically 25-35% of total stimulus packages. Source: CBO, Tax Policy Center.
+    tolerance: 0.1
+    tolerance_note: |
+      10% tolerance allows for significant variation across different stimulus packages and policy designs.
+    impact: |
+      If too high: less effective stimulus overall (low MPC for tax cuts), benefits skew toward higher-income who save more. If too low: more direct spending/transfers, higher multiplier, but may face political resistance.
+    sources:
+      - Tax Policy Center. ARRA Tax Cut Composition.
+      - CBO. ARRA Outlays by Category.
+      - CRFB. COVID Tax Provisions.
+      - Bipartisan Policy Center. Stimulus Composition.
+    value: 0.33
+    value_note: |
+      33% as tax cuts. ARRA had ~29% in tax cuts. Tax cuts are the least effective stimulus (MPC ~0.5).
+    consumed_by_rules:
+      - rule.fiscal.stimulus_tax_cuts
+    linked_flows:
+      - flow.government_to_household.tax_cut
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_tax_share
+  - id: param.stimulus.stimulus_spending_share
+    name: Stimulus Spending Share
+    type: float64
+    default: 0.4
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Fraction of stimulus as direct government spending.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      40% is close to ARRA's 43% and within historical range. Direct spending is the most effective stimulus channel. Value is appropriate.
+    historical_range:
+      - 0.25
+      - 0.5
+    historical_range_note: |
+      Historical composition: - ARRA 2009: 43% direct spending ($357B of $787B) - CARES 2020: ~40% direct spending (including PPP) - ARP 2021: ~35% direct spending Direct spending typically 35-45% of stimulus. Source: CBO.
+    tolerance: 0.1
+    tolerance_note: |
+      10% tolerance allows for variation across different stimulus designs.
+    impact: |
+      If too high: more direct economic impact, highest multiplier, but political constraints and implementation lag. If too low: less effective stimulus, over-reliance on transfers/tax cuts.
+    sources:
+      - CBO. ARRA Outlays by Category.
+      - CBO. CARES Act Spending.
+      - CBO. ARP Outlays.
+      - Brookings. Recovery Act Spending Analysis.
+    value: 0.4
+    value_note: |
+      40% as government spending. ARRA had ~43% in spending. Direct spending has highest multiplier (~1.5-2.0).
+    consumed_by_rules:
+      - rule.fiscal.stimulus_spending
+    linked_flows:
+      - flow.government_to_firm.contract
+      - flow.government_to_household.transfer
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_spending_share
+  - id: param.stimulus.stimulus_safety_net_share
+    name: Stimulus Safety Net Share
+    type: float64
+    default: 0.27
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Fraction of stimulus as safety net transfers.
+    verdict: 🟡
+    last_audited: '2026-02-27'
+    audit_note: |
+      27% is between ARRA's 18% and CARES/ARP's 35%. The parameter may need adjustment depending on whether modeling recession (lower) or pandemic (higher) scenarios. Consider making this time-varying.
+    historical_range:
+      - 0.1
+      - 0.35
+    historical_range_note: |
+      Historical composition: - ARRA 2009: 18% state fiscal relief + safety net ($144B) - CARES 2020: ~35% enhanced UI + transfers - ARP 2021: ~35% child tax credit, enhanced UI Safety net share varies significantly based on crisis type. Source: CBO, CRFB.
+    tolerance: 0.1
+    tolerance_note: |
+      10% tolerance accounts for variation between recession (more UI) and pandemic (broader transfers) scenarios.
+    impact: |
+      If too high: more to poor (high MPC), strong multiplier, but expensive. If too low: less targeted stimulus, lower multiplier.
+    sources:
+      - CBO. Transfer Payments in ARRA.
+      - CBO. Enhanced UI in CARES.
+      - CRFB. COVID Transfer Payments.
+      - Center on Budget and Policy Priorities.
+    value: 0.27
+    value_note: |
+      27% as safety net transfers. ARRA had ~18% in enhanced UI and SNAP, but safety net expansions are important automatic stabilizers too.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_transfers
+    linked_flows:
+      - flow.government_to_household.transfer
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_safety_net_share
+  - id: param.stimulus.stimulus_duration_months
+    name: Stimulus Duration Months
+    type: int
+    default: 24
+    class: fixed_exogenous
+    units: months
+    description: |
+      Duration of discretionary stimulus program.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      24 months matches ARRA's implementation period. Reasonable baseline.
+    historical_range:
+      - 6
+      - 36
+    historical_range_note: |
+      Historical stimulus duration: - ARRA 2009: ~24 months implementation, some programs longer - CARES 2020: 3-6 months primary (FPUC $600), some through 2020 - ARP 2021: ~12 months primary, some through 2025 Typical major stimulus: 12-24 months of implementation spending. Source: CBO implementation schedules.
+    tolerance: 6
+    tolerance_note: |
+      6-month tolerance allows for modeling faster or slower implementation and program extensions.
+    impact: |
+      If too short: insufficient sustained support, front-loaded but short-lived impact. If too long: delayed fiscal consolidation, sustained deficit spending, potential inflation.
+    sources:
+      - CBO. ARRA Spending Timeline.
+      - CBO. COVID Stimulus Duration.
+      - Treasury. Stimulus Disbursement Schedules.
+    value: 24
+    value_note: |
+      24-month stimulus duration. ARRA was signed Feb 2009, spending was spread over ~2 years. Using 24 months as standard program length.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_disbursement
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_duration_months
+  - id: param.stimulus.tax_multiplier
+    name: Tax Multiplier
+    type: float64
+    default: 0.75
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      GDP impact per dollar of tax cuts.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      0.75 is within CBO's typical range (0.4-1.0) for tax cuts outside of extreme conditions. Well-supported by literature. Good baseline.
+    historical_range:
+      - 0.4
+      - 1.9
+    historical_range_note: |
+      CBO estimates tax cut multipliers range 0.4-1.9, typically below 1.0. Ramey (2011) finds tax multipliers around 0.6-1.2 depending on timing. Mertens & Ravn (2014): 0.8-1.5. In recessions, multipliers are higher (up to 1.5-2.0). At ZLB, can exceed 1.0. Source: CBO Working Paper 2012-01, NBER.
+    tolerance: 0.25
+    tolerance_note: |
+      0.25 tolerance accounts for significant variation by economic conditions and tax cut design (refundable vs non-refundable).
+    impact: |
+      If too high: overstates tax cut effectiveness, underestimates crowding out, misrepresents distributional effects. If too low: understates stimulus impact, particularly for refundable credits to low-income households.
+    sources:
+      - CBO. Fiscal Multipliers (Working Paper 2012-01, updated 2020).
+      - Ramey, V. (2011). 'Can Government Purchases Stimulate the Economy?' Journal of Economic Literature.
+      - Mertens, K. & Ravn, M. (2014). 'The Dynamic Effects of Personal and Corporate Tax Cuts in the United States.' American Economic Review.
+      - Blanchard, O. & Leigh, D. (2013). 'Growth Forecast Errors and Fiscal Multipliers.' IMF Working Paper.
+    value: 0.75
+    value_note: |
+      0.75x fiscal multiplier for tax cuts. Research shows tax cuts have multipliers of 0.5-1.0 depending on design. The 0.75 reflects distribution to broad population.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_tax_cuts
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#tax_multiplier
+  - id: param.stimulus.spending_multiplier
+    name: Spending Multiplier
+    type: float64
+    default: 1.7
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      GDP impact per dollar of government spending.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      1.70 is near CBO's central estimate (1.5) and well within the empirical range. Appropriate for baseline simulation. Higher values (1.8-2.0) may be justified during severe recessions.
+    historical_range:
+      - 0.5
+      - 2.5
+    historical_range_note: |
+      CBO central estimate: 1.5x for government spending. Range 0.5-2.5 depending on economic conditions. Ramey (2011): spending multipliers 1.0-1.8. During recessions/ZLB: 1.5-2.5. Blanchard & Leigh (2013) found multipliers of 0.8-1.5 for ARRA. Source: CBO, Ramey (2011), IMF.
+    tolerance: 0.5
+    tolerance_note: |
+      0.5 tolerance covers wide range of estimates from literature and accounts for variation by spending type and conditions.
+    impact: |
+      If too high: overstates government spending effectiveness, underestimates debt sustainability concerns, crowding out effects. If too low: underestimates countercyclical effectiveness of spending, particularly during deep recessions.
+    sources:
+      - CBO. Fiscal Multipliers (Working Paper 2012-01).
+      - Ramey, V. (2011). 'Can Government Purchases Stimulate the Economy?' Journal of Economic Literature.
+    value: 1.7
+    value_note: |
+      1.7x multiplier for government spending. Infrastructure and direct spending have highest multipliers (1.5-2.0). Using 1.7 as baseline.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_spending
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#spending_multiplier
+  - id: param.stimulus.transfer_multiplier
+    name: Transfer Multiplier
+    type: float64
+    default: 1.5
+    class: fixed_exogenous
+    units: dimensionless
+    description: |
+      GDP impact per dollar of transfer payments.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      1.5 is within CBO range and matches academic estimates. Good baseline.
+    historical_range:
+      - 0.5
+      - 1.7
+    historical_range_note: |
+      CBO transfer payment multipliers: 0.5-1.5 depending on recipient. Low-income transfers (UI, SNAP, CTC) have highest MPC (>0.5), so multipliers can exceed 1.0. Sahm (2019) finds direct payments 1.2-1.8. Source: CBO, NBER.
+    tolerance: 0.3
+    tolerance_note: |
+      0.30 tolerance accounts for variation by transfer type and recipient.
+    impact: |
+      If too high: overstates redistribution effectiveness. If too low: underestimates high MPC of low-income transfers.
+    sources:
+      - CBO. Transfer Payment Multipliers.
+      - Sahm, C. (2019). 'Direct Stimulus Payments to Individuals.' In Recession Ready.
+      - NBER. Stimulus Effectiveness Studies.
+    value: 1.5
+    value_note: |
+      1.5x multiplier for transfers to low-income. Transfers to the poor have highest MPC (they spend most of it) — multiplier 1.5-1.7 is well-documented.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_transfers
+    linked_flows: []
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#transfer_multiplier
+  - id: param.stimulus.enhanced_ui_enabled
+    name: Enhanced Ui Enabled
+    type: bool
+    default: false
+    class: simulation_knob
+    units: boolean
+    description: |
+      Toggle for enhanced unemployment insurance.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Boolean toggle for crisis scenarios. Default false is appropriate for baseline; enable for CARES-like events.
+    calibration_note: |
+      Disabled by default. Enable for "crisis mode" scenarios where UI is extended like CARES Act ($600/week bonus).
+    impact: |
+      If enabled: more generous UI during crises, higher replacement rates (can exceed 100%), extended duration, but may reduce job search effort. If disabled: baseline UI only.
+    sources:
+      - DOL. CARES Act UI provisions.
+      - DOL. PUA and PEUC program details.
+    value: false
+    consumed_by_rules:
+      - rule.fiscal.enhanced_ui
+    linked_flows:
+      - flow.government_to_household.ui
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#enhanced_ui_enabled
+  - id: param.stimulus.ui_bonus
+    name: Ui Bonus
+    type: float64
+    default: 600
+    class: fixed_exogenous
+    units: sim_dollar_per_week
+    description: |
+      Extra weekly benefit during enhanced UI.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      $600 is the CARES Act FPUC amount. 2021 reduced to $300. Value is historically accurate for major crisis scenarios.
+    historical_range:
+      - 300
+      - 600
+    historical_range_note: |
+      CARES Act FPUC: $600/week (March-July 2020). Consolidated Appropriations Act 2021: $300/week (Dec 2020-March 2021). American Rescue Plan: $300/week (Sept 2021 - Sept 2022, plus child tax credit enhancements). Source: DOL, Treasury.
+    tolerance: 100
+    tolerance_note: |
+      $100 tolerance allows for modeling different bonus levels.
+    impact: |
+      If too high: very generous, significantly reduces job search, may exceed prior wages (replacement >100%). If too low: insufficient crisis support, less demand stimulus.
+    sources:
+      - DOL. CARES Act UI bonus (FPUC).
+      - DOL. PUA Program Details.
+      - Treasury. COVID Unemployment Benefit Implementation.
+    value: 600
+    value_note: |
+      $600/week bonus. This was the CARES Act enhancement (March-July 2020). A major boost to UI.
+    consumed_by_rules:
+      - rule.fiscal.enhanced_ui
+    linked_flows:
+      - flow.government_to_household.ui
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ui_bonus
+  - id: param.stimulus.ui_extension_weeks
+    name: Ui Extension Weeks
+    type: int
+    default: 13
+    class: fixed_exogenous
+    units: weeks
+    description: |
+      Additional weeks of UI during enhanced phase.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      13 weeks matches CARES Act PEUC. Appropriate for crisis scenarios.
+    historical_range:
+      - 13
+      - 20
+    historical_range_note: |
+      2009: EUC Tier 2 added 13 weeks. CARES PEUC added 13 weeks. Great Recession Extended Benefits: up to 13-20 weeks in high-UI states. Source: DOL.
+    tolerance: 4
+    tolerance_note: |
+      4-week tolerance accounts for variation in extension programs.
+    impact: |
+      If too long: extended income support, but also extended duration out of workforce. If too short: insufficient crisis coverage.
+    sources:
+      - DOL. Pandemic Unemployment Assistance (PUA).
+      - DOL. Pandemic Emergency Unemployment Compensation (PEUC).
+      - CBO. UI Extension Analysis.
+    value: 13
+    value_note: |
+      13 extra weeks. The CARES Act provided PUA for up to 39 weeks total (26 base + 13 extension). Using 13 weeks as the extension amount.
+    consumed_by_rules:
+      - rule.fiscal.enhanced_ui
+    linked_flows:
+      - flow.government_to_household.ui
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ui_extension_weeks
+  - id: param.stimulus.stimulus_check_amount
+    name: Stimulus Check Amount
+    type: float64
+    default: 0
+    class: simulation_knob
+    units: sim_dollar
+    description: |
+      Amount per adult for direct stimulus payments.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Zero by default (simulation knob). When enabled, typical values are $600-$1,400 per adult. Historically accurate.
+    calibration_note: |
+      Zero by default. Set to non-zero (e.g., $600-$1400) to enable direct payment "stimulus checks."
+    historical_range:
+      - 600
+      - 1800
+    historical_range_note: |
+      EIP1 (2020): $1,200 single, $2,400 joint, $500/child. EIP2 (Dec 2020): $600 single, $1,200 joint, $600/child. EIP3 (2021): $1,400 single, $2,800 joint, $1,400/dependent. Total per adult across all rounds: $3,200. Source: IRS, Treasury.
+    tolerance: 400
+    tolerance_note: |
+      $400 tolerance allows for modeling different check amounts.
+    impact: |
+      If zero: no direct payments, less fiscal stimulus. If positive: direct demand injection, high MPC if targeted to low-income.
+    sources:
+      - Treasury. Economic Impact Payments.
+      - IRS. EIP Eligibility and Amounts.
+      - Tax Policy Center. Stimulus Check Analysis.
+    value: 0
+    consumed_by_rules:
+      - rule.fiscal.stimulus_checks
+    linked_flows:
+      - flow.government_to_household.stimulus_check
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_check_amount
+  - id: param.stimulus.stimulus_income_cutoff
+    name: Stimulus Income Cutoff
+    type: float64
+    default: 75000
+    class: fixed_exogenous
+    units: sim_dollar_per_year
+    description: |
+      Annual income at which stimulus checks begin phasing out.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      $75K matches all three EIP rounds exactly. Historically accurate.
+    historical_range:
+      - 75000
+      - 80000
+    historical_range_note: |
+      EIP1 & EIP2: phaseout started at $75K (single), $150K (joint). EIP3: phaseout started at $75K (single), $150K (joint). All three rounds used identical thresholds. Source: IRS EIP guidelines.
+    tolerance: 10000
+    tolerance_note: |
+      $10K tolerance allows for modeling different cutoff thresholds.
+    impact: |
+      If too high: high-income get checks they don't need, lower redistributive impact. If too low: excludes many middle-class recipients.
+    sources:
+      - IRS. Economic Impact Payment eligibility.
+      - IRS. EIP Phaseout Schedules.
+      - Tax Policy Center. EIP Analysis.
+    value: 75000
+    value_note: |
+      $75K annual income cutoff. The 2020/2021 checks began phasing out at $75K. This is the middle-class threshold.
+    consumed_by_rules:
+      - rule.fiscal.stimulus_checks
+    linked_flows:
+      - flow.government_to_household.stimulus_check
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_income_cutoff
+  - id: param.stimulus.stimulus_income_phaseout
+    name: Stimulus Income Phaseout
+    type: float64
+    default: 25000
+    class: fixed_exogenous
+    units: sim_dollar_per_year
+    description: |
+      Income range over which stimulus checks phase out.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      $25K phaseout range ($5 per $100 rate) matches EIPs. Historically accurate.
+    historical_range:
+      - 25000
+      - 50000
+    historical_range_note: |
+      Phaseout rate: $5 per $100 = $50 per $1,000 = $25,000 per $500. Full phaseout at: $99,000 (EIP1/2 single), $80,000 (EIP3 single). Range varies slightly by round. Source: IRS.
+    tolerance: 5000
+    tolerance_note: |
+      $5K tolerance allows for modeling different phaseout rates.
+    impact: |
+      If too narrow: cliff effects, sudden cutoff, more political issues. If too wide: gradual phaseout, but more high-income recipients.
+    sources:
+      - IRS. EIP phaseout schedules.
+      - IRS. Recovery Rebate Credit guidance.
+    value: 25000
+    value_note: |
+      $25K phaseout range. Above $75K, checks reduced by $50 per $1000 income. Full phaseout at $100K (single) / $200K (joint).
+    consumed_by_rules:
+      - rule.fiscal.stimulus_checks
+    linked_flows:
+      - flow.government_to_household.stimulus_check
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#stimulus_income_phaseout
+  - id: param.stimulus.ppp_enabled
+    name: Ppp Enabled
+    type: bool
+    default: false
+    class: simulation_knob
+    units: boolean
+    description: |
+      Toggle for PPP-style firm grants.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      Boolean toggle for crisis scenarios (CARES 2020). Default false appropriate for baseline.
+    calibration_note: |
+      Disabled by default. Enable for PPP-style firm support programs.
+    impact: |
+      If enabled: firms get payroll subsidies, maintain employment, reduced layoffs during crises. If disabled: no firm-level crisis support.
+    sources:
+      - SBA. Paycheck Protection Program.
+    value: false
+    consumed_by_rules:
+      - rule.fiscal.ppp_grants
+    linked_flows:
+      - flow.government_to_firm.ppp
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ppp_enabled
+  - id: param.stimulus.ppp_months_covered
+    name: Ppp Months Covered
+    type: int
+    default: 2
+    class: fixed_exogenous
+    units: months
+    description: |
+      Months of payroll covered by PPP grant.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      2 months (8 weeks) was the original PPP design. Appropriate baseline.
+    historical_range:
+      - 2
+      - 8
+    historical_range_note: |
+      PPP original: 8 weeks (~2 months). Later extended to 24 weeks. EIDL: 3-6 months operating expenses. Source: SBA PPP guidelines.
+    tolerance: 2
+    tolerance_note: |
+      2-month tolerance allows for modeling different coverage periods.
+    impact: |
+      If too short: insufficient firm support, rapid layoffs. If too long: excessive fiscal cost.
+    sources:
+      - SBA. PPP loan details.
+      - SBA. PPP Flexibility Act (extension to 24 weeks).
+    value: 2
+    value_note: |
+      2 months of payroll. PPP originally covered 8 weeks (2 months), then was extended.
+    consumed_by_rules:
+      - rule.fiscal.ppp_grants
+    linked_flows:
+      - flow.government_to_firm.ppp
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ppp_months_covered
+  - id: param.stimulus.ppp_forgiveness_rate
+    name: Ppp Forgiveness Rate
+    type: float64
+    default: 1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Fraction of PPP grant forgiven if conditions met.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      100% is correct — PPP was designed as near-full forgiveness if conditions met. Actual rate ~95%. Good baseline.
+    historical_range:
+      - 0.8
+      - 1
+    historical_range_note: |
+      PPP: 100% forgiveness if headcount maintained and funds used for payroll (60%)/other eligible expenses (40%). Actual forgiveness rate: ~95% of applications (as of 2024). Source: SBA PPP data.
+    tolerance: 0.1
+    tolerance_note: |
+      10% tolerance accounts for partial forgiveness scenarios.
+    impact: |
+      If too low: firms don't participate, reduced employment retention. If too high: less incentive to maintain employment.
+    sources:
+      - SBA. PPP forgiveness requirements.
+      - SBA. PPP Forgiveness Data.
+    value: 1
+    value_note: |
+      100% forgiveness if headcount maintained. The key PPP feature: grants become loans if employees are laid off. Full forgiveness requires maintaining headcount.
+    consumed_by_rules:
+      - rule.fiscal.ppp_forgiveness
+    linked_flows:
+      - flow.government_to_firm.ppp
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ppp_forgiveness_rate
+  - id: param.stimulus.ppp_eligibility_threshold
+    name: Ppp Eligibility Threshold
+    type: float64
+    default: 500
+    class: fixed_exogenous
+    units: employees
+    description: |
+      Maximum employees for PPP eligibility.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      500 employees is the standard PPP threshold. Historically accurate.
+    historical_range:
+      - 300
+      - 500
+    historical_range_note: |
+      Standard: <500 employees. Some industries had higher limits (500 per location). Self-employed, gig workers included in PUA. Source: SBA PPP program rules.
+    tolerance: 100
+    tolerance_note: |
+      100 employee tolerance allows for variation in eligibility rules.
+    impact: |
+      If too low: excludes many small businesses. If too high: large firms get subsidies, less targeted.
+    sources:
+      - SBA. PPP eligibility requirements.
+      - SBA. PPP Industry Guidelines.
+    value: 500
+    value_note: |
+      500 employee threshold. PPP was for small businesses (<500 employees, with exceptions). This is the standard cutoff.
+    consumed_by_rules:
+      - rule.fiscal.ppp_grants
+    linked_flows:
+      - flow.government_to_firm.ppp
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ppp_eligibility_threshold
+  - id: param.stimulus.ppp_headcount_tolerance
+    name: Ppp Headcount Tolerance
+    type: float64
+    default: 0.1
+    class: fixed_exogenous
+    units: fraction
+    description: |
+      Headcount reduction tolerated before forgiveness reduced.
+    verdict: 🟢
+    last_audited: '2026-02-27'
+    audit_note: |
+      10% tolerance was built into PPP. Appropriate baseline.
+    historical_range:
+      - 0.1
+      - 0.25
+    historical_range_note: |
+      PPP: forgiveness required maintaining headcount as of Feb 15, 2020. 10% tolerance built in for rehiring difficulties. SBA Safe Harbor allowed exemptions for documented hiring difficulties. Source: SBA PPP forgiveness rules.
+    tolerance: 0.05
+    tolerance_note: |
+      5% tolerance allows for modeling different forgiveness standards.
+    impact: |
+      If too low: strict, less forgiveness, firms may not participate. If too high: firms can cut staff significantly and keep money.
+    sources:
+      - SBA. PPP forgiveness rules.
+      - SBA. PPP Safe Harbor provisions.
+    value: 0.1
+    value_note: |
+      10% headcount tolerance. PPP forgiveness required maintaining headcount within 10% of baseline. This slight tolerance reflects normal turnover.
+    consumed_by_rules:
+      - rule.fiscal.ppp_forgiveness
+    linked_flows:
+      - flow.government_to_firm.ppp
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: stimulus_params.yaml#ppp_headcount_tolerance

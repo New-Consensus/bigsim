@@ -1,0 +1,46 @@
+registry_type: entity
+id: registry.entity.mbspool
+version: 0.1.0
+name: MBSPool
+agent_count: 1
+description: MBS pool. Mortgage-backed securities aggregation.
+layout: struct
+scale_description: 1 mbspool
+last_updated: '2026-03-03'
+fields:
+  - field: total_outstanding
+    type: f64
+    kind: state
+    default: $12T
+    description: Total MBS outstanding (agency + private)
+    soa: false
+  - field: agency_share
+    type: f32
+    kind: state
+    default: '0.46'
+    description: Fraction that is agency MBS (rises to ~68% by 2023)
+    soa: false
+  - field: monthly_principal_payments
+    type: f64
+    kind: state
+    default: '0'
+    description: Cash flow from mortgage payments
+    soa: false
+  - field: monthly_defaults
+    type: f64
+    kind: state
+    default: '0'
+    description: Mortgage defaults absorbed
+    soa: false
+  - field: fed_holdings
+    type: f64
+    kind: state
+    default: '0'
+    description: MBS held by Federal Reserve (QE)
+    soa: false
+  - field: pension_fund_holdings
+    type: f64
+    kind: state
+    default: '0'
+    description: Held by retirement funds
+    soa: false

@@ -1,0 +1,112 @@
+registry_type: entity
+id: registry.entity.commercialbank
+version: 0.1.0
+name: CommercialBank
+agent_count: 14
+description: Commercial bank. 5 big banks + regional/community sector.
+layout: struct
+scale_description: 14 commercialbanks
+last_updated: '2026-03-03'
+fields:
+  - field: id
+    type: u8
+    kind: config
+    default: 1-14
+    description: Bank identifier
+    soa: false
+  - field: name
+    type: String
+    kind: config
+    default: '-'
+    description: e.g., JPMorgan
+    soa: false
+  - field: market_share
+    type: f32
+    kind: config
+    default: real data
+    description: US bank shares
+    soa: false
+  - field: assets
+    type: f64
+    kind: state
+    default: '-'
+    description: Total assets
+    soa: true
+  - field: mortgage_loans
+    type: f64
+    kind: state
+    default: '-'
+    description: Mortgage portfolio
+    soa: true
+  - field: firm_loans
+    type: f64
+    kind: state
+    default: '-'
+    description: Commercial loans
+    soa: false
+  - field: liabilities
+    type: f64
+    kind: state
+    default: '-'
+    description: Deposits
+    soa: false
+  - field: equity
+    type: f64
+    kind: state
+    default: '-'
+    description: Capital
+    soa: false
+  - field: capital_ratio
+    type: f32
+    kind: state
+    default: '0.10'
+    description: Equity/assets
+    soa: true
+  - field: is_insolvent
+    type: bool
+    kind: state
+    default: 'false'
+    description: Insolvency status
+    soa: true
+  - field: bad_debt
+    type: f64
+    kind: state
+    default: '0'
+    description: Period losses
+    soa: false
+  - field: cumulative_bad_debt
+    type: f64
+    kind: state
+    default: '0'
+    description: Total losses
+    soa: false
+  - field: loan_loss_reserves
+    type: f64
+    kind: state
+    default: 1% assets
+    description: Loss provisions
+    soa: false
+  - field: interest_income
+    type: f64
+    kind: state
+    default: '0'
+    description: Period income
+    soa: false
+  - field: operating_costs
+    type: f64
+    kind: state
+    default: '0'
+    description: Period costs
+    soa: false
+  - field: dividends_paid
+    type: f64
+    kind: state
+    default: '0'
+    description: Period dividends
+    soa: false
+  - field: net_income
+    type: f64
+    kind: state
+    default: '0'
+    description: Period profit
+    soa: false
