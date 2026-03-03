@@ -4017,6 +4017,280 @@
         "issue": "Price formation - affects inflation"
       }
     ],
-    "structCount": 34
+    "structCount": 34,
+    "structs": [
+      {
+        "name": "BailoutParams",
+        "domain": "Fiscal",
+        "domainColor": "#EF4444",
+        "paramCount": 12,
+        "auditedCount": 12,
+        "description": "Parameters controlling government bailouts of banks and (optionally) homeowners during financial crises. These implement the \"Too Big To Fail\" (TBTF) doctrine and the political decision of whether to bail out distressed homeowners."
+      },
+      {
+        "name": "BankingParams",
+        "domain": "Finance",
+        "domainColor": "#8B5CF6",
+        "paramCount": 13,
+        "auditedCount": 13,
+        "description": "Parameters controlling individual bank balance sheets, capital requirements, credit crunch mechanics, and the distribution of loan losses across the banking sector."
+      },
+      {
+        "name": "BuybackParams",
+        "domain": "Other",
+        "domainColor": "#9CA3AF",
+        "paramCount": 4,
+        "auditedCount": 4,
+        "description": "Parameters controlling corporate profit allocation between buybacks, dividends, and reinvestment. This is a major structural change since 1986 that affects wealth concentration and investment dynamics."
+      },
+      {
+        "name": "ConcentrationParams",
+        "domain": "Other",
+        "domainColor": "#9CA3AF",
+        "paramCount": 5,
+        "auditedCount": 5,
+        "description": "Parameters controlling market concentration, barriers to entry, pricing power, and winner-take-all dynamics. Concentration has increased significantly since 1986, affecting inequality and growth."
+      },
+      {
+        "name": "CreditParams",
+        "domain": "Finance",
+        "domainColor": "#8B5CF6",
+        "paramCount": 7,
+        "auditedCount": 7,
+        "description": "Parameters for central bank lending (lender of last resort) and commercial bank operations (reserve requirements, capital ratios). These control the credit channel of monetary transmission and financial stability. Getting these right is critical for modeling recessions, financial crises, and the role of banks in the economy."
+      },
+      {
+        "name": "EconomyParams",
+        "domain": "Core",
+        "domainColor": "#6B7280",
+        "paramCount": 17,
+        "auditedCount": 17,
+        "description": "Core parameters for economy initialization and simulation. These set the fundamental scale and starting conditions of the model \u2014 number of agents, initial wealth distribution, debt levels, and sector composition. These parameters anchor the simulation to 1986 US economic conditions."
+      },
+      {
+        "name": "EducationParams",
+        "domain": "Other",
+        "domainColor": "#9CA3AF",
+        "paramCount": 6,
+        "auditedCount": 6,
+        "description": "Parameters controlling tuition costs, enrollment, graduation rates, student debt, and the returns to education. These affect labor market dynamics and household finances."
+      },
+      {
+        "name": "FedParams",
+        "domain": "Monetary",
+        "domainColor": "#14B8A6",
+        "paramCount": 15,
+        "auditedCount": 15,
+        "description": "Parameters controlling Federal Reserve monetary policy, including the Fed funds rate, crisis triggers, Taylor rule parameters, and interest rate spreads for mortgages and corporate borrowing."
+      },
+      {
+        "name": "FirmDebtParams",
+        "domain": "Firms",
+        "domainColor": "#10B981",
+        "paramCount": 7,
+        "auditedCount": 7,
+        "description": "Parameters controlling firm debt levels, leverage limits, debt service, and insolvency triggers. These parameters determine financial fragility and the propagation of debt distress through the economy."
+      },
+      {
+        "name": "FirmDynamicsParams",
+        "domain": "Firms",
+        "domainColor": "#10B981",
+        "paramCount": 20,
+        "auditedCount": 20,
+        "description": "Parameters controlling firm entry, exit, and population dynamics. These parameters determine how new firms are created, how existing firms survive or fail, and how the firm population evolves over time."
+      },
+      {
+        "name": "FiscalLaborStabilizerParams",
+        "domain": "Fiscal",
+        "domainColor": "#EF4444",
+        "paramCount": 35,
+        "auditedCount": 35,
+        "description": "Parameters controlling automatic fiscal stabilizers \u2014 the government's built-in economic shock absorbers. These parameters model how transfer spending automatically increases during recessions and how fiscal policy responds to debt levels."
+      },
+      {
+        "name": "ForeclosureParams",
+        "domain": "Housing",
+        "domainColor": "#F59E0B",
+        "paramCount": 4,
+        "auditedCount": 4,
+        "description": "Parameters controlling foreclosure cascade dynamics and fire sale price impacts. When homeowners default, their homes go into REO (Real Estate Owned) and are sold at discounts, potentially triggering further defaults in a downward spiral."
+      },
+      {
+        "name": "GigEconomyParams",
+        "domain": "Other",
+        "domainColor": "#9CA3AF",
+        "paramCount": 4,
+        "auditedCount": 4,
+        "description": "Parameters controlling gig platform availability, wages, saturation, and benefits coverage. The gig economy emerged 2010-2020 as a major labor market force."
+      },
+      {
+        "name": "HealthcareParams",
+        "domain": "Other",
+        "domainColor": "#9CA3AF",
+        "paramCount": 4,
+        "auditedCount": 4,
+        "description": "Parameters controlling healthcare costs, employer coverage, and the individual insurance market. Healthcare costs have grown from 10% to 18% of GDP since 1986."
+      },
+      {
+        "name": "HousingMarketParams",
+        "domain": "Housing",
+        "domainColor": "#F59E0B",
+        "paramCount": 28,
+        "auditedCount": 28,
+        "description": "Parameters controlling housing market valuation, bubble detection, crash mechanics, wealth effects, and mortgage dynamics. Housing is a key channel for wealth effects and inflation in the model."
+      },
+      {
+        "name": "HousingParams",
+        "domain": "Housing",
+        "domainColor": "#F59E0B",
+        "paramCount": 7,
+        "auditedCount": 7,
+        "description": "Parameters controlling housing market dynamics: rent-setting, vacancy, construction, operating costs, and landlord share. These parameters determine how the housing sector interacts with the broader economy."
+      },
+      {
+        "name": "InventoryParams",
+        "domain": "Firms",
+        "domainColor": "#10B981",
+        "paramCount": 12,
+        "auditedCount": 12,
+        "description": "Parameters for inventory management and production adjustment. These control how firms balance production against expected demand, manage inventory buffers, and adjust to changing market conditions. Getting these right is critical for realistic business cycles, supply dynamics, and the propagation of demand shocks."
+      },
+      {
+        "name": "InvestmentParams",
+        "domain": "Firms",
+        "domainColor": "#10B981",
+        "paramCount": 12,
+        "auditedCount": 12,
+        "description": "Parameters controlling firm investment decisions, capital accumulation, and dividend policies. These parameters determine how firms allocate profits between investment, retained earnings, and shareholder returns."
+      },
+      {
+        "name": "JobSearchParams",
+        "domain": "Labor",
+        "domainColor": "#3B82F6",
+        "paramCount": 10,
+        "auditedCount": 10,
+        "description": "Parameters controlling how workers search for jobs and how firms set wages. These parameters determine job matching, turnover rates, and wage dispersion in the labor market. Getting these right is critical for realistic wage growth, unemployment dynamics, and labor market churn."
+      },
+      {
+        "name": "LaborForceParams",
+        "domain": "Labor",
+        "domainColor": "#3B82F6",
+        "paramCount": 17,
+        "auditedCount": 17,
+        "description": "Parameters controlling who counts as employed, unemployed, or out of the labor force \u2014 and how people move between these statuses. The official unemployment rate (U-3) only counts people actively looking for work, but broader measures (U-6) include discouraged workers. These parameters let the model capture both the headline unemployment number and the full labor market health."
+      },
+      {
+        "name": "LandlordMBSParams",
+        "domain": "Other",
+        "domainColor": "#9CA3AF",
+        "paramCount": 7,
+        "auditedCount": 7,
+        "description": "Parameters controlling landlord types (small vs. institutional), mortgage securitization, rent stickiness, and eviction dynamics."
+      },
+      {
+        "name": "MarketParams",
+        "domain": "Pricing",
+        "domainColor": "#F97316",
+        "paramCount": 7,
+        "auditedCount": 7,
+        "description": "Parameters for goods market clearing mechanism. These control how supply and demand are balanced, price sensitivity, consumption behavior, and wealth effects. Getting these right is critical for realistic demand dynamics, inflation, and the propagation of shocks through the economy."
+      },
+      {
+        "name": "NonprofitParams",
+        "domain": "Fiscal",
+        "domainColor": "#EF4444",
+        "paramCount": 7,
+        "auditedCount": 7,
+        "description": "Parameters controlling nonprofit and religious organization funding: overhead, grants, donations, tithes, fees, and government transfers. US charitable giving is ~2% of GDP; religious orgs receive ~31% of that."
+      },
+      {
+        "name": "PassiveInvestingParams",
+        "domain": "Other",
+        "domainColor": "#9CA3AF",
+        "paramCount": 3,
+        "auditedCount": 3,
+        "description": "Parameters controlling passive investing growth, inflows, and valuation sensitivity. Passive funds have grown from ~1% to ~50% of equity fund assets since 1986."
+      },
+      {
+        "name": "PricingParams",
+        "domain": "Pricing",
+        "domainColor": "#F97316",
+        "paramCount": 13,
+        "auditedCount": 13,
+        "description": "Parameters controlling firm pricing dynamics, markup adjustment, and price stickiness. These parameters determine how firms set prices in response to inventory levels, demand conditions, and competitive pressures. Critical for inflation dynamics and business cycle modeling."
+      },
+      {
+        "name": "ProductivityParams",
+        "domain": "Firms",
+        "domainColor": "#10B981",
+        "paramCount": 3,
+        "auditedCount": 3,
+        "description": "Parameters for productivity growth dynamics. These control the long-run growth rate of output per worker in the economy. Productivity growth is the primary driver of sustainable increases in living standards over time. Getting these right is critical for realistic long-term economic growth and the evolution of wages and profits."
+      },
+      {
+        "name": "QEParams",
+        "domain": "Monetary",
+        "domainColor": "#14B8A6",
+        "paramCount": 8,
+        "auditedCount": 8,
+        "description": "Parameters controlling the Federal Reserve's Quantitative Easing (QE) program \u2014 large-scale asset purchases designed to lower long-term interest rates and provide monetary stimulus when conventional rate policy reaches the zero lower bound."
+      },
+      {
+        "name": "RetirementParams",
+        "domain": "Other",
+        "domainColor": "#9CA3AF",
+        "paramCount": 6,
+        "auditedCount": 6,
+        "description": "Parameters controlling retirement account enrollment, contributions, and the shift from defined benefit (DB) to defined contribution (DC) plans. $44T in total retirement assets."
+      },
+      {
+        "name": "SectorParams",
+        "domain": "Core",
+        "domainColor": "#6B7280",
+        "paramCount": 42,
+        "auditedCount": 42,
+        "description": "Parameters for multi-sector economy (private, contractor, nonprofit, government, religious, self_employed). Controls employment shares, wage differentials, hiring/firing speeds, entry/exit rates, government spending channel allocation, and reserve targets. These parameters determine how the labor market segments across different employer types."
+      },
+      {
+        "name": "StimulusParams",
+        "domain": "Fiscal",
+        "domainColor": "#EF4444",
+        "paramCount": 30,
+        "auditedCount": 30,
+        "description": "Parameters controlling automatic fiscal stabilizers (unemployment insurance) and discretionary fiscal stimulus programs. These represent the government's ability to respond to recessions."
+      },
+      {
+        "name": "StockMarketParams",
+        "domain": "Finance",
+        "domainColor": "#8B5CF6",
+        "paramCount": 20,
+        "auditedCount": 20,
+        "description": "Parameters controlling stock market dynamics, bubble/crash mechanics, wealth effects on consumption, and speculation/momentum dynamics. The stock market is the primary channel through which asset price changes affect household wealth and consumer spending. Getting these right is critical for modeling wealth inequality, financial crises, and the distributional effects of monetary policy."
+      },
+      {
+        "name": "TransferParams",
+        "domain": "Fiscal",
+        "domainColor": "#EF4444",
+        "paramCount": 15,
+        "auditedCount": 15,
+        "description": "Parameters for government transfer programs: EITC, SNAP, Medicaid. These represent ~$870B/year in real-world transfers that act as automatic stabilizers. Transfers are the primary channel for fiscal policy automatic stabilization in the simulation."
+      },
+      {
+        "name": "UnionParams",
+        "domain": "Other",
+        "domainColor": "#9CA3AF",
+        "paramCount": 5,
+        "auditedCount": 5,
+        "description": "Parameters controlling union density, wage premiums, and the structural decline in private-sector unionization since 1986."
+      },
+      {
+        "name": "WageParams",
+        "domain": "Labor",
+        "domainColor": "#3B82F6",
+        "paramCount": 15,
+        "auditedCount": 15,
+        "description": "Parameters controlling wage dynamics and labor market adjustment. Wages are the primary transmission channel between labor markets and consumer demand \u2014 getting these right is critical for realistic inflation, inequality, and business cycle behavior."
+      }
+    ]
   }
 }

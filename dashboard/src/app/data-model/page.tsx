@@ -80,7 +80,7 @@ interface DataModelData {
   occupations: { code: number; name: string; employmentThousands: number; employmentShare: number; meanAnnualWage: number; aiExposure: number; collarType: string }[];
   industries: { code: number; name: string; employmentThousands: number; firmCountThousands: number; avgAnnualWage: number; gdpShare: number }[];
   industryOccupationMix: { industryCode: number; industryName: string; occupationMix: Record<string, number> }[];
-  parameters: { totalParams: number; byDomain: Record<string, number>; byVerdict: { green: number; yellow: number; red: number }; redFlagged: { name: string; struct: string; issue: string }[]; structCount: number };
+  parameters: { totalParams: number; byDomain: Record<string, number>; byVerdict: { green: number; yellow: number; red: number }; redFlagged: { name: string; struct: string; issue: string }[]; structCount: number; structs: { name: string; domain: string; domainColor: string; paramCount: number; auditedCount: number; description: string }[] };
   regimeEvents: RegimeEvent[];
   structuralTrends: StructuralTrend[];
   counterfactualScenarios: CounterfactualScenario[];
@@ -134,6 +134,7 @@ export default function DataModelPage() {
   const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
   const [selectedTrend, setSelectedTrend] = useState<string | null>(null);
   const [selectedScenario, setSelectedScenario] = useState<string | null>(null);
+  const [selectedStruct, setSelectedStruct] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
@@ -233,7 +234,7 @@ export default function DataModelPage() {
             ].map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => { setActiveTab(tab.id); setSelectedEntity(null); setSelectedEvent(null); setSelectedTrend(null); setSelectedScenario(null); }}
+                onClick={() => { setActiveTab(tab.id); setSelectedEntity(null); setSelectedEvent(null); setSelectedTrend(null); setSelectedScenario(null); setSelectedStruct(null); }}
                 className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition ${
                   activeTab === tab.id
                     ? "bg-[var(--nc-yellow)] text-[var(--nc-dark)]"
@@ -518,6 +519,68 @@ export default function DataModelPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            <div className="card">
+              <h3 className="font-semibold mb-4 flex items-center gap-2">
+                <Database className="w-5 h-5 text-[var(--nc-blue)]" />
+                Parameter Groups ({data.parameters.structs.length})
+              </h3>
+              <p className="text-sm text-gray-600 mb-4">
+                Click a group to see its parameters. Visit{" "}
+                <Link href="/parameters" className="text-[var(--nc-blue)] hover:underline">
+                  /parameters
+                </Link>{" "}
+                for the full explorer with search and filters.
+              </p>
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {data.parameters.structs.map((struct) => {
+                  const isExpanded = selectedStruct === struct.name;
+                  const auditPct = struct.auditedCount > 0 
+                    ? Math.round((struct.auditedCount / struct.paramCount) * 100) 
+                    : 0;
+                  
+                  return (
+                    <div key={struct.name} className="border border-gray-200 rounded-lg overflow-hidden">
+                      <button
+                        onClick={() => setSelectedStruct(isExpanded ? null : struct.name)}
+                        className="w-full text-left px-4 py-3 hover:bg-gray-50 transition flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span 
+                            className="px-2 py-1 rounded text-xs font-medium"
+                            style={{ backgroundColor: struct.domainColor + '20', color: struct.domainColor }}
+                          >
+                            {struct.domain}
+                          </span>
+                          <span className="font-medium">{struct.name}</span>
+                          <span className="text-sm text-gray-500">{struct.paramCount} params</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className={`text-xs px-2 py-1 rounded ${auditPct === 100 ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                            {auditPct}% Audited
+                          </span>
+                          {isExpanded ? <ArrowUp className="w-4 h-4 text-gray-400" /> : <ArrowDown className="w-4 h-4 text-gray-400" />}
+                        </div>
+                      </button>
+                      
+                      {isExpanded && (
+                        <div className="px-4 py-3 bg-gray-50 border-t border-gray-200">
+                          {struct.description && (
+                            <p className="text-sm text-gray-600 mb-3">{struct.description}</p>
+                          )}
+                          <Link 
+                            href={`/parameters?struct=${struct.name}`}
+                            className="text-sm text-[var(--nc-blue)] hover:underline"
+                          >
+                            View all {struct.paramCount} parameters in {struct.name} →
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
