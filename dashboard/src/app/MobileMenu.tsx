@@ -7,11 +7,13 @@ import {
   Menu,
   X,
   Database,
+  FileText,
   Github,
   ExternalLink,
 } from "lucide-react";
 
 const navItems = [
+  { href: "/methodology", label: "Methodology", icon: FileText },
   { href: "/registry", label: "Registry", icon: Database },
 ];
 

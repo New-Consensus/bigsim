@@ -35,8 +35,15 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap gap-4">
             <Link
-              href="/registry"
+              href="/methodology"
               className="btn btn-primary inline-flex items-center gap-2"
+            >
+              How It Works
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/registry"
+              className="btn btn-outline border-white text-white hover:bg-white hover:text-[var(--nc-dark)] inline-flex items-center gap-2"
             >
               Explore the Registry
               <ArrowRight className="w-4 h-4" />
