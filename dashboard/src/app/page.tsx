@@ -1,8 +1,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  FileText,
-  Network,
   Users,
   Factory,
   Landmark,
@@ -37,18 +35,11 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap gap-4">
             <Link
-              href="/methodology"
+              href="/registry"
               className="btn btn-primary inline-flex items-center gap-2"
             >
-              How It Works
+              Explore the Registry
               <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/data-model"
-              className="btn btn-outline border-white text-white hover:bg-white hover:text-[var(--nc-dark)] inline-flex items-center gap-2"
-            >
-              Explore the Data Model
-              <Network className="w-4 h-4" />
             </Link>
           </div>
         </div>
@@ -108,8 +99,8 @@ export default function Home() {
             counterfactual policy paths.
           </p>
           <div className="mt-6">
-            <Link href="/methodology" className="text-[var(--nc-blue)] hover:underline inline-flex items-center gap-1 text-sm font-medium">
-              Read the full methodology <ArrowRight className="w-3.5 h-3.5" />
+            <Link href="/registry" className="text-[var(--nc-blue)] hover:underline inline-flex items-center gap-1 text-sm font-medium">
+              Browse the registry <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
@@ -150,8 +141,8 @@ export default function Home() {
               icon={<Search className="w-5 h-5" />}
               title="Review parameters"
               description="Browse the data model and check if our assumptions match reality. Flag anything that looks wrong."
-              link="/data-model"
-              linkText="Open Data Model"
+              link="/registry?type=parameter"
+              linkText="Browse Parameters"
             />
             <HelpCard
               icon={<Lightbulb className="w-5 h-5" />}

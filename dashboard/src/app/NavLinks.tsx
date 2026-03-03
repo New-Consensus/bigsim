@@ -2,17 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Database,
-  FileText,
-  Network,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Database } from "lucide-react";
 
 const navItems = [
-  { href: "/methodology", label: "Methodology", icon: FileText },
-  { href: "/data-model", label: "Data Model", icon: Network },
-  { href: "/parameters", label: "Parameters", icon: SlidersHorizontal },
   { href: "/registry", label: "Registry", icon: Database },
 ];
 
