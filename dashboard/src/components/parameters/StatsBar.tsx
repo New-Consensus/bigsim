@@ -7,8 +7,8 @@ interface StatsBarProps {
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="text-center">
-      <div className="text-2xl font-bold text-white">{value}</div>
-      <div className="text-xs text-gray-400 mt-0.5">{label}</div>
+      <div className="text-2xl font-bold text-[var(--color-ink)]">{value}</div>
+      <div className="text-xs text-[var(--nc-dark-50)] mt-0.5">{label}</div>
     </div>
   );
 }

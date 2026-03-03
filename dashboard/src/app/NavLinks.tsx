@@ -3,19 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Beaker,
   FileText,
-  Database,
   Network,
-  FolderTree,
+  SlidersHorizontal,
 } from "lucide-react";
 
 const navItems = [
-  { href: "/simulate", label: "Run the Simulator", icon: Beaker },
   { href: "/methodology", label: "Methodology", icon: FileText },
-  { href: "/parameters", label: "Parameters", icon: Database },
   { href: "/data-model", label: "Data Model", icon: Network },
-  { href: "/registry", label: "Registry", icon: FolderTree },
+  { href: "/parameters", label: "Parameters", icon: SlidersHorizontal },
 ];
 
 export function NavLinks() {

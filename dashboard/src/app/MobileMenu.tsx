@@ -6,19 +6,17 @@ import { usePathname } from "next/navigation";
 import {
   Menu,
   X,
-  Beaker,
   FileText,
-  Database,
-  FolderTree,
+  Network,
+  SlidersHorizontal,
   Github,
   ExternalLink,
 } from "lucide-react";
 
 const navItems = [
-  { href: "/simulate", label: "Run the Simulator", icon: Beaker },
   { href: "/methodology", label: "Methodology", icon: FileText },
-  { href: "/parameters", label: "Parameters", icon: Database },
-  { href: "/registry", label: "Registry", icon: FolderTree },
+  { href: "/data-model", label: "Data Model", icon: Network },
+  { href: "/parameters", label: "Parameters", icon: SlidersHorizontal },
 ];
 
 export function MobileMenu() {
