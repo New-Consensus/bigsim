@@ -68,7 +68,7 @@ export default function Home() {
               work in the real world.
             </p>
             <p>
-              We&apos;re simulating the economy with hundreds of parameters and interacting entity
+              We&apos;re simulating the economy with over 400 parameters and 16 interacting entity
               types so we can move beyond slogans to plans grounded in how the economy actually
               behaves — including frictions, stickiness, institutional quirks, and feedback loops
               that standard models often smooth away.
@@ -121,12 +121,13 @@ export default function Home() {
             BigSim is in active development. Here&apos;s what exists and what we&apos;re working on:
           </p>
           <div className="grid md:grid-cols-2 gap-4">
-            <StatusItem status="done" text="Entity data model — 13+ agent types with real BLS occupation and industry data" />
-            <StatusItem status="done" text="376 parameters documented with sources, ranges, and audit status" />
-            <StatusItem status="done" text="42 economic flows mapped between entities" />
-            <StatusItem status="done" text="Historical regime events (1986–2024) for calibration" />
-            <StatusItem status="done" text="Counterfactual scenario framework" />
-            <StatusItem status="wip" text="Rust simulation engine (replacing earlier Julia prototype)" />
+            <StatusItem status="done" text="16 entity types — households, firms, banks, government, markets, and more with real BLS/Census/FDIC data" />
+            <StatusItem status="done" text="420+ parameters documented with sources, ranges, and audit status" />
+            <StatusItem status="done" text="59 economic flows mapped between entities" />
+            <StatusItem status="done" text="52 rules defining agent behavior across 10 simulation phases" />
+            <StatusItem status="done" text="89 historical regime events (1986–2024) for calibration" />
+            <StatusItem status="done" text="12 counterfactual and AI displacement scenarios" />
+            <StatusItem status="done" text="Julia simulation engine — agent-based, monthly time steps" />
             <StatusItem status="wip" text="Declarative rule system — define model behavior in YAML, not code" />
             <StatusItem status="planned" text="Interactive simulator — download and run scenarios on your own hardware" />
           </div>
@@ -141,13 +142,13 @@ export default function Home() {
             The hardest part of building an economic simulator isn&apos;t the code — it&apos;s getting the
             parameters and behavioral rules right. We document assumptions with sources so collaborators can
             audit, challenge, and improve them. We need contributors who will hunt inaccurate representations
-            of behaviors, flows, policies, and other aspects of the data model.
+            of behaviors, flows, policies, and other aspects of the model.
           </p>
           <div className="grid md:grid-cols-3 gap-6">
             <HelpCard
               icon={<Search className="w-5 h-5" />}
               title="Review parameters"
-              description="Browse the data model and check if our assumptions match reality. Flag anything that looks wrong."
+              description="Browse the registry and check if our assumptions match reality. Flag anything that looks wrong."
               link="/registry?type=parameter"
               linkText="Browse Parameters"
             />
