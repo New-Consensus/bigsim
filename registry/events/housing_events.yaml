@@ -1,0 +1,62 @@
+registry_type: events
+id: registry.events.housing_events
+version: 0.1.0
+slice: housing
+status: assumption
+last_updated: "2026-03-03"
+source_refs:
+  - docs/architecture/regime-event-system.md
+  - dashboard/public/data/datamodel.json
+events:
+  - id: event.housing.bubble_formation_2003
+    name: Housing Bubble Formation
+    category: housing_policy
+    enacted_date: "2003-01-01"
+    effective_date: "2003-01-01"
+    end_date: "2007-06-30"
+    status: assumption
+    description: >
+      Converging factors create housing bubble: Fed funds at 1%, extremely loose
+      lending standards (approval rate ~100%), 5x MBS creation rate, 30:1 bank
+      leverage, 25% of purchases speculative. Home purchase probability doubles.
+    mode_default: seeded
+    counterfactual_question: "What if lending standards hadn't loosened?"
+    evidence_ids:
+      - ev.housing.2024.price_cycle_dynamics
+      - ev.housing.2024.mortgage_foreclosure_pipeline
+    effects:
+      - id: effect.housing.bubble.speculation
+        parameter_id: param.housing_market.speculation_momentum
+        field: schedule.2003-01
+        before: 0.1
+        after: 0.4
+        status: assumption
+        note: "Speculative momentum increased during bubble formation."
+      - id: effect.housing.bubble.lending
+        parameter_id: param.housing_market.min_down_payment_pct
+        field: schedule.2003-01
+        before: 0.10
+        after: 0.03
+        status: assumption
+        note: "Extremely loose lending standards during bubble."
+      - id: effect.housing.bubble.home_purchase_rate
+        parameter_id: param.housing_market.home_purchase_rate
+        field: schedule.2003-01
+        before: 0.005
+        after: 0.01
+        status: assumption
+        note: "Home purchase probability doubles under easy credit conditions."
+      - id: effect.housing.bubble.credit_procyclicality
+        parameter_id: param.banking.credit_procyclicality
+        field: schedule.2003-01
+        before: 0.5
+        after: 0.8
+        status: assumption
+        note: "Lending standards at peak looseness — risk-on behavior dominates."
+      - id: effect.housing.bubble.bubble_threshold
+        parameter_id: param.housing_market.bubble_growth_threshold
+        field: schedule.2003-01
+        before: 0.05
+        after: 0.08
+        status: assumption
+        note: "Higher threshold delays bubble detection as rapid growth is normalized."

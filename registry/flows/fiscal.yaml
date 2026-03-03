@@ -1,0 +1,214 @@
+registry_type: flows
+id: registry.flows.fiscal
+version: 0.1.0
+slice: fiscal
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/flows.yaml
+flows:
+  - id: flow.government_to_gov_firm.payroll
+    source_entity_id: entity.government
+    sink_entity_id: entity.firm
+    instrument: wage
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: direct-payroll channel funds government establishments based on operating cash gaps and reserve targets
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.sector.govt_direct_payroll_share
+    linked_rule_ids:
+      - rule.fiscal.government_flow_allocation
+
+  - id: flow.government_to_nonprofit_firm.grant
+    source_entity_id: entity.government
+    sink_entity_id: entity.firm
+    instrument: grant
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: grant channel fills residual nonprofit funding gaps after donations and fee collections
+    conservation_treatment: redistribution
+    gdp_treatment: indirect
+    linked_param_ids:
+      - param.sector.govt_grants_share
+    linked_rule_ids:
+      - rule.fiscal.government_flow_allocation
+
+  - id: flow.government_to_contractor_firm.contract
+    source_entity_id: entity.government
+    sink_entity_id: entity.firm
+    instrument: contract
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: contractor firms receive government contract revenue with unemployment-sensitive multiplier and smoothing
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.sector.contract_smoothing_weight
+      - param.sector.contract_stimulus_cap
+      - param.sector.contract_stimulus_threshold
+      - param.sector.govt_contracts_share
+    linked_rule_ids:
+      - rule.fiscal.contractor_stimulus_channel
+      - rule.fiscal.government_flow_allocation
+
+  - id: flow.government_to_household.transfer
+    source_entity_id: entity.government
+    sink_entity_id: entity.household
+    instrument: transfer
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: government transfer channel distributed to unemployed and lower-wealth households
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.sector.govt_transfers_share
+      - param.fiscal_labor_stabilizer.enabled
+      - param.fiscal_labor_stabilizer.max_transfer_uplift
+      - param.fiscal_labor_stabilizer.smoothing_months
+      - param.fiscal_labor_stabilizer.u3_response_gain
+      - param.nonprofit.transfer_bottom_pct
+    linked_rule_ids:
+      - rule.fiscal.government_flow_allocation
+      - rule.fiscal.labor_slack_debt_brake_stabilizer
+
+  - id: flow.government_to_household.transfer_program
+    source_entity_id: entity.government
+    sink_entity_id: entity.household
+    instrument: transfer
+    phase_id: phase.05.transfers
+    status: audited
+    formula_summary: EITC/SNAP/Medicaid transfer programs applied after taxes and before consumption
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.transfer.eitc_enabled
+      - param.transfer.eitc_income_threshold
+      - param.transfer.snap_enabled
+      - param.transfer.snap_income_threshold
+      - param.transfer.medicaid_enabled
+      - param.transfer.medicaid_income_threshold
+    linked_rule_ids:
+      - rule.fiscal.means_tested_transfers
+      - rule.fiscal.labor_slack_debt_brake_stabilizer
+
+  - id: flow.government_to_household.ui_benefit
+    source_entity_id: entity.government
+    sink_entity_id: entity.household
+    instrument: transfer
+    phase_id: phase.08.accounting_close
+    status: audited
+    formula_summary: duration-limited unemployment benefits paid to actively unemployed households
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.stimulus.ui_enabled
+      - param.stimulus.ui_replacement_rate
+      - param.fiscal_labor_stabilizer.enabled
+      - param.fiscal_labor_stabilizer.max_transfer_uplift
+      - param.fiscal_labor_stabilizer.u3_response_gain
+    linked_rule_ids:
+      - rule.fiscal.ui_automatic_stabilizer
+      - rule.fiscal.labor_slack_debt_brake_stabilizer
+
+  - id: flow.government_to_household.stimulus_transfer
+    source_entity_id: entity.government
+    sink_entity_id: entity.household
+    instrument: transfer
+    phase_id: phase.08.accounting_close
+    status: assumption
+    formula_summary: crisis discretionary transfers and tax-cut rebates distributed to targeted households
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.stimulus.stimulus_check_amount
+    linked_rule_ids:
+      - rule.fiscal.discretionary_checks_ppp
+
+  - id: flow.government_to_private_firm.grant
+    source_entity_id: entity.government
+    sink_entity_id: entity.firm
+    instrument: grant
+    phase_id: phase.08.accounting_close
+    status: assumption
+    formula_summary: PPP-style stimulus grants disbursed to private firms under crisis policy activation
+    conservation_treatment: redistribution
+    gdp_treatment: indirect
+    linked_param_ids:
+      - param.stimulus.ppp_enabled
+    linked_rule_ids:
+      - rule.fiscal.discretionary_checks_ppp
+
+  - id: flow.government_to_contractor_firm.grant
+    source_entity_id: entity.government
+    sink_entity_id: entity.firm
+    instrument: grant
+    phase_id: phase.08.accounting_close
+    status: assumption
+    formula_summary: PPP-style stimulus grants disbursed to contractor firms under crisis policy activation
+    conservation_treatment: redistribution
+    gdp_treatment: indirect
+    linked_param_ids:
+      - param.stimulus.ppp_enabled
+    linked_rule_ids:
+      - rule.fiscal.discretionary_checks_ppp
+
+  - id: flow.household_to_government.ui_payroll_tax
+    source_entity_id: entity.household
+    sink_entity_id: entity.government
+    instrument: tax
+    phase_id: phase.08.accounting_close
+    status: audited
+    formula_summary: employed households pay payroll contributions to unemployment insurance fund
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.stimulus.ui_enabled
+      - param.stimulus.ui_payroll_tax_rate
+    linked_rule_ids:
+      - rule.fiscal.ui_automatic_stabilizer
+
+  - id: flow.household_to_nonprofit_firm.donation
+    source_entity_id: entity.household
+    sink_entity_id: entity.firm
+    instrument: donation
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: employed households donate a capped share of income/wealth to nonprofit establishments
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.nonprofit.donation_rate
+      - param.nonprofit.donation_safety_cap
+    linked_rule_ids:
+      - rule.backbone.fiscal_phase
+
+  - id: flow.household_to_nonprofit_firm.fee
+    source_entity_id: entity.household
+    sink_entity_id: entity.firm
+    instrument: fee
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: employed households pay income-proportional nonprofit service fees capped by nonprofit funding gaps
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.nonprofit.fee_coverage_rate
+    linked_rule_ids:
+      - rule.backbone.fiscal_phase
+
+  - id: flow.household_to_religious_firm.donation
+    source_entity_id: entity.household
+    sink_entity_id: entity.firm
+    instrument: donation
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: subset of employed households pays tithe-style donations to religious establishments
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.nonprofit.donation_safety_cap
+      - param.nonprofit.tithe_rate
+    linked_rule_ids:
+      - rule.backbone.fiscal_phase

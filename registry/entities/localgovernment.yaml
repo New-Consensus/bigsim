@@ -29,14 +29,14 @@ fields:
   - field: id
     type: u32
     kind: config
-    default: -
+    default: "~"
     description: Jurisdiction ID
     soa: false
 
   - field: name
     type: String
     kind: config
-    default: -
+    default: "~"
     description: e.g., California
     soa: false
 
@@ -51,7 +51,7 @@ fields:
   - field: population
     type: u32
     kind: state
-    default: -
+    default: "~"
     description: Residents
     soa: true
 
@@ -59,7 +59,7 @@ fields:
   - field: spending
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Total expenditure
     soa: true
 
@@ -73,7 +73,7 @@ fields:
   - field: property_tax_revenue
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Property tax revenue
     soa: true
 
@@ -87,6 +87,6 @@ fields:
   - field: fund_balance
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Rainy day fund balance
     soa: true

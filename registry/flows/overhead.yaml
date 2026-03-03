@@ -1,0 +1,50 @@
+registry_type: flows
+id: registry.flows.overhead
+version: 0.1.0
+slice: overhead
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/flows.yaml
+flows:
+  - id: flow.gov_firm_to_private_firm.overhead_procurement
+    source_entity_id: entity.firm
+    sink_entity_id: entity.firm
+    instrument: contract
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: government-establishment overhead outlays recirculated into private-sector revenue allocation
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.nonprofit.overhead_multiplier
+    linked_rule_ids:
+      - rule.backbone.housing_goods_phase
+
+  - id: flow.nonprofit_firm_to_private_firm.overhead_procurement
+    source_entity_id: entity.firm
+    sink_entity_id: entity.firm
+    instrument: contract
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: nonprofit overhead payments recirculated into private-sector goods/services demand
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.nonprofit.overhead_multiplier
+    linked_rule_ids:
+      - rule.backbone.housing_goods_phase
+
+  - id: flow.religious_firm_to_private_firm.overhead_procurement
+    source_entity_id: entity.firm
+    sink_entity_id: entity.firm
+    instrument: contract
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: religious-organization overhead outlays recirculated into private-sector revenue
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.nonprofit.overhead_multiplier
+    linked_rule_ids:
+      - rule.backbone.housing_goods_phase

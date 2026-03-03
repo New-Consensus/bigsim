@@ -1,0 +1,36 @@
+registry_type: scenarios
+id: scenario.unions_didnt_decline
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - dashboard/public/data/datamodel.json
+  - docs/architecture/regime-event-system.md
+
+name: "Unions Didn't Decline (Counterfactual)"
+description: >
+  Union density stays at 1980s levels (~15% private sector). Higher wages,
+  more DB pensions, stronger bargaining power. Tests whether union decline
+  is a primary driver of inequality growth and middle class erosion.
+
+start_year: 1986
+start_month: 1
+end_year: 2026
+end_month: 12
+
+parameter_overrides: {}
+
+events:
+  - id: event.policy.tra_1986
+    mode: enabled
+  - id: event.trend.union_decline
+    mode: disabled
+  - id: event.trend.db_to_dc_shift
+    mode: disabled
+  - id: event.crisis.housing_2008
+    mode: enabled
+  - id: event.crisis.covid_2020
+    mode: enabled
+  - id: event.trend.buyback_rise
+    mode: enabled
+  - id: event.trend.market_concentration
+    mode: enabled

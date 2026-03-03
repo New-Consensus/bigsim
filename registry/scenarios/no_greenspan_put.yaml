@@ -1,0 +1,37 @@
+registry_type: scenarios
+id: scenario.no_greenspan_put
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - dashboard/public/data/datamodel.json
+  - docs/architecture/regime-event-system.md
+
+name: "No Greenspan Put (Counterfactual)"
+description: >
+  Disable Fed aggressive crisis intervention doctrine established after Black Monday 1987.
+  Markets correct more sharply in each crisis but don't build the moral hazard that
+  contributed to the 2008 crisis scale. Tests whether less Fed intervention produces
+  more frequent but smaller corrections.
+
+start_year: 1986
+start_month: 1
+end_year: 2026
+end_month: 12
+
+parameter_overrides: {}
+
+events:
+  - id: event.policy.tra_1986
+    mode: enabled
+  - id: event.policy.greenspan_put_1987
+    mode: disabled
+  - id: event.crisis.housing_2008
+    mode: enabled
+  - id: event.crisis.covid_2020
+    mode: enabled
+  - id: event.policy.tcja_2017
+    mode: enabled
+  - id: event.trend.union_decline
+    mode: enabled
+  - id: event.trend.financialization
+    mode: enabled

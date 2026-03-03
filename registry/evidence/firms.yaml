@@ -1,0 +1,77 @@
+registry_type: evidence
+id: registry.evidence.firms
+version: 0.1.0
+slice: firms
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/evidence.yaml
+evidence:
+  - id: ev.firm.2024.business_dynamics_entry_exit
+    title: "Firm entry-exit churn and population stability anchors"
+    source_type: dataset
+    confidence: medium
+    geography: US
+    era_start: 2000
+    era_end: 2024
+    citation: "US Census Business Dynamics Statistics and BLS Business Employment Dynamics churn tables."
+    measurement_definition: "Firm entry/exit churn envelope used for population-stability and bankruptcy/entry controls."
+    notes: "Model entry rules include crisis-response and sector-composition constraints beyond what aggregate churn tables directly report."
+    value_or_range: "Business dynamics data show ongoing churn with entry and exit rates typically in the high-single-digit to low-double-digit annual range."
+    validates:
+      parameters:
+        - param.firm_dynamics.entry_rate
+        - param.firm_dynamics.exit_loss_months
+        - param.firm_dynamics.insolvency_recovery_rate
+        - param.firm_dynamics.insolvency_recovery_threshold
+        - param.firm_dynamics.max_firms
+        - param.firm_dynamics.min_firm_employees
+        - param.firm_dynamics.min_unemployment_for_entry
+      rules:
+        - rule.backbone.profit_investment_phase
+        - rule.firm.entry_exit_dynamics
+
+  - id: ev.firm.2024.startup_financing_constraints
+    title: "Startup financing constraints for new-firm formation"
+    source_type: dataset
+    confidence: medium
+    geography: US
+    era_start: 2010
+    era_end: 2024
+    citation: "Federal Reserve Small Business Credit Survey, Kauffman startup-financing studies, and SBA lending summaries."
+    measurement_definition: "Startup cash/capital and minimum credit-availability envelope for firm-entry gating."
+    notes: "Emergency-entry financing in the model is a policy-response abstraction layered on top of private startup-financing evidence."
+    value_or_range: "Startup financing needs and underwriting constraints imply meaningful credit thresholds for small-firm formation."
+    validates:
+      parameters:
+        - param.firm_dynamics.entry_profit_threshold
+        - param.firm_dynamics.min_entry_credit
+        - param.firm_dynamics.startup_capital
+        - param.firm_dynamics.startup_cash
+      rules:
+        - rule.firm.entry_exit_dynamics
+
+  - id: ev.inventory.2024.inventory_to_sales_buffers
+    title: "Inventory buffer and inventory-to-sales calibration envelope"
+    source_type: historical_series
+    confidence: medium
+    geography: US
+    era_start: 1992
+    era_end: 2024
+    citation: "US Census Manufacturing and Trade Inventories/Sales ratios and Federal Reserve inventory-cycle analyses."
+    measurement_definition: "Inventory coverage and adjustment-speed envelope for production-buffer controls."
+    notes: "Inventory adjustment-speed and depreciation controls are reduced-form translation of aggregate inventory-to-sales dynamics."
+    value_or_range: "Inventory-to-sales ratios for private production/distribution commonly span around one to a few months, with downturn and supply-shock excursions."
+    validates:
+      parameters:
+        - param.inventory.depreciation_rate
+        - param.inventory.max_months
+        - param.inventory.min_demand_fraction
+        - param.inventory.min_months
+        - param.inventory.production_adjustment_speed
+        - param.inventory.production_buffer
+        - param.inventory.replenishment_speed
+        - param.inventory.target_months
+      rules:
+        - rule.goods.inventory_replenishment
+        - rule.goods.inventory_depreciation

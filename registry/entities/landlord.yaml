@@ -52,7 +52,7 @@ fields:
   - field: household_id
     type: Option<u64>
     kind: config
-    default: -
+    default: "~"
     description: Link to owner's household (SmallIndividual/MidSize only; None for REIT)
     soa: false
 
@@ -67,7 +67,7 @@ fields:
   - field: total_property_value
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Portfolio market value
     soa: true
 
@@ -119,14 +119,14 @@ fields:
     type: u8
     kind: config
     default: varies
-    description: Months willing to hold vacant before lowering rent (SmallIndividual: 3-6, REIT: 6-12)
+    description: "Months willing to hold vacant before lowering rent (SmallIndividual: 3-6, REIT: 6-12)"
     soa: true
 
   - field: rent_downward_stickiness
     type: f32
     kind: config
     default: varies
-    description: Max % rent reduction per adjustment (SmallIndividual: 5%, REIT: 2-3%)
+    description: "Max percent rent reduction per adjustment (SmallIndividual: 5%, REIT: 2-3%)"
     soa: true
 
   # === Distress ===
@@ -148,7 +148,7 @@ fields:
   - field: tenant_household_ids
     type: Vec<u64>
     kind: state
-    default: -
+    default: "~"
     description: Links to renting Households
     soa: false
 

@@ -1,0 +1,323 @@
+registry_type: events
+id: registry.events.policy_changes
+version: 0.1.0
+slice: policy
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - docs/architecture/regime-event-system.md
+  - dashboard/public/data/datamodel.json
+  - config/param_metadata/stimulus_params.yaml
+events:
+  - id: event.policy.tra_1986
+    name: Tax Reform Act of 1986
+    category: policy
+    enacted_date: "1986-10-22"
+    effective_date: "1987-01-01"
+    status: audited
+    description: >
+      Collapsed 15 tax brackets to 2 (15%, 28%), lowered top rate from 50% to 28%,
+      reduced corporate rate from 46% to 34%. Most significant tax simplification
+      in modern history. Expanded EITC.
+    mode_default: enabled
+    counterfactual_question: "What if top rates stayed at 50%?"
+    evidence_ids:
+      - ev.fiscal.tax.federal_rate_path_1986_2026
+    effects:
+      - id: effect.policy.tra86.individual_rates
+        parameter_id: param.stimulus.tax_rates
+        field: schedule.1986-01
+        before: [0.14, 0.15, 0.28, 0.50]
+        after: [0.11, 0.12, 0.22, 0.28]
+        status: assumption
+        note: "Pre-change vector inferred; post-change from audited metadata."
+      - id: effect.policy.tra86.eitc_expansion
+        parameter_id: param.transfer.eitc_max_benefit_rate
+        field: default
+        before: 0.003
+        after: 0.008
+        status: audited
+        note: "EITC expanded significantly under TRA86."
+      - id: effect.policy.tra86.corporate_rate
+        parameter_id: param.economy.corporate_tax_rate
+        field: schedule.1987-01
+        before: 0.46
+        after: 0.34
+        status: audited
+        note: "Corporate rate cut from 46% to 34%."
+
+  - id: event.policy.greenspan_put_1987
+    name: Greenspan Put Doctrine
+    category: policy
+    enacted_date: "1987-10-19"
+    effective_date: "1987-10-19"
+    status: assumption
+    description: >
+      After Black Monday crash, Fed establishes implicit market floor through aggressive
+      rate cuts. Creates moral hazard as investors and firms increase leverage expecting
+      Fed backstop. Foundation of modern "too big to fail" mentality.
+    mode_default: enabled
+    counterfactual_question: "Markets correct more sharply but don't build to 2008 scale?"
+    evidence_ids: []
+    effects:
+      - id: effect.policy.greenspan_put.crisis_response
+        parameter_id: param.fed.emergency_cut_increment
+        field: schedule.1987-10
+        before: 0.005
+        after: 0.01
+        status: assumption
+        note: "More aggressive crisis rate cutting established as doctrine."
+      - id: effect.policy.greenspan_put.risk_tolerance
+        parameter_id: param.stock_market.investor_risk_tolerance
+        field: schedule.1987-10
+        before: 1.0
+        after: 1.2
+        status: assumption
+        note: "Implicit market floor increases investor willingness to hold risk."
+      - id: effect.policy.greenspan_put.firm_leverage
+        parameter_id: param.firm_debt.max_leverage
+        field: schedule.1987-10
+        before: 1.0
+        after: 1.15
+        status: assumption
+        note: "Firms increase leverage tolerance expecting Fed backstop."
+      - id: effect.policy.greenspan_put.risk_appetite
+        parameter_id: param.stock_market.speculation_momentum
+        field: schedule.1987-10
+        before: 0.15
+        after: 0.20
+        status: assumption
+        note: "Household investor risk appetite increases with perceived safety net."
+
+  - id: event.policy.nafta_1994
+    name: NAFTA Implementation
+    category: policy
+    enacted_date: "1994-01-01"
+    effective_date: "1994-01-01"
+    status: assumption
+    description: >
+      North American Free Trade Agreement increases trade openness, gradually reduces
+      manufacturing labor demand while lowering input costs.
+    mode_default: enabled
+    counterfactual_question: "No NAFTA — less outsourcing but higher consumer prices"
+    evidence_ids: []
+    effects:
+      - id: effect.policy.nafta.trade_openness
+        parameter_id: param.economy.trade_openness
+        field: schedule.1994-01
+        before: 1.0
+        after: 1.3
+        status: assumption
+        note: "Trade openness multiplied by 1.3x over implementation period."
+      - id: effect.policy.nafta.manufacturing_labor_demand
+        parameter_id: param.economy.manufacturing_labor_demand
+        field: schedule.1994-01
+        before: 1.0
+        after: 0.95
+        status: assumption
+        note: "Manufacturing labor demand reduced 5% as production shifts abroad."
+      - id: effect.policy.nafta.input_costs
+        parameter_id: param.economy.manufacturing_input_costs
+        field: schedule.1994-01
+        before: 1.0
+        after: 0.90
+        status: assumption
+        note: "Input costs reduced 10% from cheaper imports and supply chain integration."
+
+  - id: event.policy.glass_steagall_repeal_1999
+    name: Glass-Steagall Repeal
+    category: policy
+    enacted_date: "1999-11-12"
+    effective_date: "1999-11-12"
+    status: assumption
+    description: >
+      Gramm-Leach-Bliley Act repeals Glass-Steagall separation of commercial and investment
+      banking. Unlocks massive securitization capacity and allows banks to engage in
+      securities trading and MBS creation.
+    mode_default: enabled
+    counterfactual_question: "Banks stay separated from investment banks. 2008 crisis smaller?"
+    evidence_ids: []
+    effects:
+      - id: effect.policy.glass_steagall.leverage_ratio
+        parameter_id: param.banking.max_leverage_ratio
+        field: schedule.1999-11
+        before: 1.0
+        after: 1.5
+        status: assumption
+        note: "Banks can now take on 50% more leverage via combined banking/investment activities."
+      - id: effect.policy.glass_steagall.mbs_creation
+        parameter_id: param.landlord_mbs.securitization_rate
+        field: schedule.1999-11
+        before: 0.50
+        after: 0.55
+        status: assumption
+        note: "MBS creation rate triples as banks can now securitize and trade their own mortgage pools."
+      - id: effect.policy.glass_steagall.credit_procyclicality
+        parameter_id: param.banking.credit_procyclicality
+        field: schedule.1999-11
+        before: 0.3
+        after: 0.5
+        status: assumption
+        note: "Lending standards become more procyclical as combined entities chase returns."
+
+  - id: event.policy.bush_tax_cuts_2001
+    name: Bush Tax Cuts (EGTRRA/JGTRRA)
+    category: policy
+    enacted_date: "2001-06-07"
+    effective_date: "2001-07-01"
+    status: audited
+    description: >
+      EGTRRA (2001) and JGTRRA (2003) cut top individual rate from 39.6% to 35%,
+      added 10% bracket, cut capital gains to 15% and qualified dividends to 15%.
+    mode_default: enabled
+    counterfactual_question: "Clinton-era rates continue. Higher revenue, less debt, less inequality?"
+    evidence_ids:
+      - ev.fiscal.tax.federal_rate_path_1986_2026
+    effects:
+      - id: effect.policy.bush_cuts.income_tax
+        parameter_id: param.economy.income_tax_rate
+        field: schedule.2001-07
+        before: 0.22
+        after: 0.19
+        status: assumption
+        note: "Effective rate reduction from bracket changes."
+      - id: effect.policy.bush_cuts.capital_gains
+        parameter_id: param.stock_market.capital_gains_rate
+        field: schedule.2003-06
+        before: 0.20
+        after: 0.15
+        status: audited
+        note: "Capital gains rate cut to 15%."
+      - id: effect.policy.bush_cuts.dividend_tax
+        parameter_id: param.stock_market.dividend_tax_rate
+        field: schedule.2003-06
+        before: 0.35
+        after: 0.15
+        status: audited
+        note: "Qualified dividends taxed at 15% instead of ordinary income rates."
+      - id: effect.policy.bush_cuts.disposable_income
+        parameter_id: param.economy.income_tax_rate
+        field: schedule.2003-06
+        before: 0.19
+        after: 0.18
+        status: assumption
+        note: "Effective rate further reduced by JGTRRA additional bracket changes."
+      - id: effect.policy.bush_cuts.dividend_attractiveness
+        parameter_id: param.stock_market.dividend_yield
+        field: schedule.2003-06
+        before: 0.015
+        after: 0.02
+        status: assumption
+        note: "Lower dividend taxes increase dividend attractiveness by ~30%."
+
+  - id: event.policy.sec_leverage_2004
+    name: SEC Leverage Rule Change
+    category: policy
+    enacted_date: "2004-04-28"
+    effective_date: "2004-04-28"
+    status: assumption
+    description: >
+      SEC allows investment banks to increase leverage from ~12:1 to 30:1.
+      Enables massive MBS position accumulation that later contributed to 2008 crisis.
+    mode_default: enabled
+    counterfactual_question: "Investment banks stay at 12:1 leverage. 2008 crisis far less severe?"
+    evidence_ids: []
+    effects:
+      - id: effect.policy.sec_leverage.max_leverage
+        parameter_id: param.banking.max_leverage_ratio
+        field: schedule.2004-04
+        before: 0.083
+        after: 0.033
+        status: assumption
+        note: "Capital ratio floor effectively lowered from ~12:1 (8.3%) to ~30:1 (3.3%) for large banks."
+      - id: effect.policy.sec_leverage.mbs_holdings
+        parameter_id: param.banking.mbs_holding_multiplier
+        field: schedule.2004-04
+        before: 1.0
+        after: 3.0
+        status: assumption
+        note: "Large banks can now hold 3x more MBS positions, concentrating mortgage risk."
+
+  - id: event.policy.tcja_2017
+    name: Tax Cuts and Jobs Act
+    category: policy
+    enacted_date: "2017-12-22"
+    effective_date: "2018-01-01"
+    status: audited
+    description: >
+      Cut corporate rate from 35% to 21% (largest corporate tax cut in history),
+      cut top individual rate from 39.6% to 37%, doubled standard deduction,
+      limited SALT deductions. Triggered record buyback spike.
+    mode_default: enabled
+    counterfactual_question: "What if corporate rate stayed at 35%? $1T+ less in buybacks?"
+    evidence_ids:
+      - ev.fiscal.tax.federal_rate_path_1986_2026
+      - ev.fiscal.tax.corporate_rate_path_1986_2026
+    effects:
+      - id: effect.policy.tcja.individual_rates
+        parameter_id: param.stimulus.tax_rates
+        field: schedule.2018-01
+        before: [0.10, 0.25, 0.28, 0.35]
+        after: [0.10, 0.22, 0.24, 0.37]
+        status: audited
+        note: "Verified against IRS historical rate schedules."
+      - id: effect.policy.tcja.brackets
+        parameter_id: param.stimulus.tax_brackets
+        field: schedule.2018-01
+        before: [1383.0, 4611.0, 9222.0]
+        after: [1525.0, 5083.0, 10167.0]
+        status: audited
+        note: "Verified against IRS historical rate schedules."
+      - id: effect.policy.tcja.corporate_rate
+        parameter_id: param.economy.corporate_tax_rate
+        field: default
+        before: 0.35
+        after: 0.21
+        status: audited
+        note: "Corporate rate cut from 35% to 21%."
+
+  - id: event.policy.zirp_2009
+    name: Zero Interest Rate Policy (ZIRP)
+    category: policy
+    enacted_date: "2009-01-01"
+    effective_date: "2009-01-01"
+    end_date: "2015-12-31"
+    status: audited
+    description: >
+      Fed holds rates at near-zero for 7 years. Creates TINA effect (There Is No
+      Alternative) driving risk-seeking behavior. Savings rates collapse, stock
+      market risk tolerance rises, firm leverage increases.
+    mode_default: enabled
+    counterfactual_question: "What if Fed raised rates sooner (2011-2012)?"
+    evidence_ids: []
+    effects:
+      - id: effect.policy.zirp.fed_rate
+        parameter_id: param.fed.fed_funds_rate
+        field: schedule.2009-01
+        before: 0.02
+        after: 0.0025
+        status: audited
+        note: "Fed funds rate dropped to 0-0.25% effective range."
+
+  - id: event.policy.rate_hike_2022
+    name: Aggressive Rate Hike Cycle
+    category: policy
+    enacted_date: "2022-03-16"
+    effective_date: "2022-03-16"
+    end_date: "2023-07-26"
+    status: audited
+    description: >
+      Fastest rate hike cycle in 40 years. Fed funds from 0.25% to 5.50%.
+      Mortgage rates jump from 3% to 7.5%. Housing market freezes (lock-in effect).
+      Regional bank bond losses (SVB-style).
+    mode_default: enabled
+    counterfactual_question: "What if Fed hiked more slowly?"
+    evidence_ids: []
+    effects:
+      - id: effect.policy.rate_hike.schedule
+        parameter_id: param.fed.fed_funds_rate
+        field: schedule.2022-03
+        before: 0.0025
+        after: 0.055
+        status: audited
+        note: "Gradual schedule: 0.25% → 1.5% → 4.25% → 5.5%"

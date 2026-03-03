@@ -1,0 +1,37 @@
+registry_type: scenarios
+id: scenario.no_tcja_2017
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - dashboard/public/data/datamodel.json
+  - docs/architecture/regime-event-system.md
+
+name: "No TCJA 2017 (Counterfactual)"
+description: >
+  Corporate rate stays at 35% — Tax Cuts and Jobs Act never passes.
+  $1T+ less in stock buybacks, higher government revenue, different
+  debt trajectory. Tests whether TCJA was the structural change that
+  locked in K-shaped corporate behavior.
+
+start_year: 1986
+start_month: 1
+end_year: 2026
+end_month: 12
+
+parameter_overrides: {}
+
+events:
+  - id: event.policy.tra_1986
+    mode: enabled
+  - id: event.policy.bush_tax_cuts_2001
+    mode: enabled
+  - id: event.policy.tcja_2017
+    mode: disabled
+  - id: event.crisis.housing_2008
+    mode: enabled
+  - id: event.crisis.covid_2020
+    mode: enabled
+  - id: event.trend.buyback_rise
+    mode: enabled
+  - id: event.trend.union_decline
+    mode: enabled

@@ -1,0 +1,89 @@
+registry_type: events
+id: registry.events.tech_shocks
+version: 0.1.0
+slice: tech
+status: assumption
+last_updated: "2026-03-03"
+source_refs:
+  - docs/architecture/regime-event-system.md
+  - dashboard/public/data/datamodel.json
+events:
+  - id: event.tech.china_wto_2001
+    name: China WTO Entry (China Shock)
+    category: trade_shock
+    enacted_date: "2001-12-11"
+    effective_date: "2001-12-11"
+    status: assumption
+    description: >
+      China's WTO entry triggers massive import surge. 2-2.4M manufacturing jobs lost
+      1999-2011. Consumer purchasing power rises ~5% from cheaper goods, but manufacturing
+      competitive pressure doubles. Gradual structural shift over 10 years.
+    mode_default: enabled
+    counterfactual_question: "No China shock — manufacturing employment stays higher, middle class larger, but consumer prices higher"
+    evidence_ids: []
+    effects:
+      - id: effect.tech.china_wto.imports
+        parameter_id: param.economy.import_multiplier
+        field: schedule.2001-12
+        before: 1.0
+        after: 2.5
+        status: assumption
+        note: "Imports multiply 2.5x over 10 years as Chinese manufacturing scales."
+      - id: effect.tech.china_wto.manufacturing_pressure
+        parameter_id: param.economy.manufacturing_competitive_pressure
+        field: schedule.2001-12
+        before: 1.0
+        after: 2.0
+        status: assumption
+        note: "Manufacturing competitive pressure doubles from cheap imports."
+      - id: effect.tech.china_wto.manufacturing_employment
+        parameter_id: param.economy.manufacturing_employment_share
+        field: schedule.2001-12
+        before: 0.12
+        after: 0.08
+        status: assumption
+        note: "Manufacturing employment share drops ~30% over decade (2-2.4M jobs lost)."
+      - id: effect.tech.china_wto.consumer_purchasing_power
+        parameter_id: param.market.consumer_purchasing_power
+        field: schedule.2001-12
+        before: 1.0
+        after: 1.05
+        status: assumption
+        note: "Cheaper imported goods increase consumer purchasing power ~5%."
+
+  - id: event.tech.gig_economy_birth_2010
+    name: Gig Economy Platform Birth
+    category: tech_shock
+    enacted_date: "2010-01-01"
+    effective_date: "2010-01-01"
+    status: assumption
+    description: >
+      Uber (2010), TaskRabbit, Instacart, DoorDash launch platform gig economy.
+      Rapid entry to gig work becomes available. Workers earn 50-70% of prior W2 wage
+      but gain immediate employment flexibility.
+    mode_default: enabled
+    counterfactual_question: "What if platform gig economy never developed?"
+    evidence_ids: []
+    effects:
+      - id: effect.tech.gig_birth.platform_availability
+        parameter_id: param.gig_economy.platform_availability
+        field: schedule.2010-01
+        before: 0.05
+        after: 0.10
+        status: assumption
+        note: "Gradual platform rollout beginning 2010."
+
+  - id: event.tech.ai_deployment_2024
+    name: AI Mass Deployment
+    category: tech_shock
+    enacted_date: "2024-01-01"
+    effective_date: "2024-01-01"
+    status: assumption
+    description: >
+      Large language models and AI agents begin mass deployment. Core thesis of the
+      simulation: demand spiral when AI causes mass layoffs, tax-for-UBI fails,
+      public AI services as alternative. Scenario-dependent parameters.
+    mode_default: enabled
+    counterfactual_question: "What if AI deployment was delayed or regulated?"
+    evidence_ids: []
+    effects: []

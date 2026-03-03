@@ -100,21 +100,21 @@ fields:
   - field: pension_fund_holdings
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Held by retirement funds
     soa: true
 
   - field: foreign_holdings
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Held by foreign investors
     soa: true
 
   - field: bank_retained
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Held by originating banks (smaller share post-securitization)
     soa: true
 

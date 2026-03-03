@@ -1,0 +1,145 @@
+registry_type: flows
+id: registry.flows.financial
+version: 0.1.0
+slice: financial
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/flows.yaml
+flows:
+  - id: flow.banking_sector_to_private_firm.working_capital_loan
+    source_entity_id: entity.commercialbank
+    sink_entity_id: entity.firm
+    instrument: loan_principal
+    phase_id: phase.02.production
+    status: audited
+    formula_summary: commercial-bank working-capital credit originated for private firms when cash buffers fall below operating-cost targets
+    conservation_treatment: money_creation
+    gdp_treatment: indirect
+    linked_param_ids:
+      - param.credit.capital_requirement
+      - param.credit.max_loan_to_value
+      - param.credit.max_single_loan
+      - param.credit.reserve_ratio
+    linked_rule_ids:
+      - rule.credit.working_capital_lending
+      - rule.firm.entry_exit_dynamics
+
+  - id: flow.banking_sector_to_contractor_firm.working_capital_loan
+    source_entity_id: entity.commercialbank
+    sink_entity_id: entity.firm
+    instrument: loan_principal
+    phase_id: phase.02.production
+    status: audited
+    formula_summary: commercial-bank working-capital credit originated for contractor firms under same collateral and capacity constraints
+    conservation_treatment: money_creation
+    gdp_treatment: indirect
+    linked_param_ids:
+      - param.credit.capital_requirement
+      - param.credit.max_loan_to_value
+      - param.credit.max_single_loan
+      - param.credit.reserve_ratio
+    linked_rule_ids:
+      - rule.credit.working_capital_lending
+      - rule.firm.entry_exit_dynamics
+
+  - id: flow.banking_sector_to_self_employed_firm.working_capital_loan
+    source_entity_id: entity.commercialbank
+    sink_entity_id: entity.firm
+    instrument: loan_principal
+    phase_id: phase.02.production
+    status: audited
+    formula_summary: commercial-bank working-capital credit available to self-employed establishments under same collateral constraints
+    conservation_treatment: money_creation
+    gdp_treatment: indirect
+    linked_param_ids:
+      - param.credit.capital_requirement
+      - param.credit.max_loan_to_value
+      - param.credit.max_single_loan
+      - param.credit.reserve_ratio
+    linked_rule_ids:
+      - rule.credit.working_capital_lending
+      - rule.firm.entry_exit_dynamics
+
+  - id: flow.private_firm_to_banking_sector.working_capital_debt_service
+    source_entity_id: entity.firm
+    sink_entity_id: entity.commercialbank
+    instrument: debt_service
+    phase_id: phase.02.production
+    status: audited
+    formula_summary: private firms make working-capital interest and principal payments, with distress logic when cash cannot cover scheduled service
+    conservation_treatment: money_destruction
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.credit.spread
+      - param.firm_debt.distress_cash_threshold
+      - param.firm_debt.principal_repayment_rate
+    linked_rule_ids:
+      - rule.credit.loan_servicing_pressure
+      - rule.firm.entry_exit_dynamics
+
+  - id: flow.contractor_firm_to_banking_sector.working_capital_debt_service
+    source_entity_id: entity.firm
+    sink_entity_id: entity.commercialbank
+    instrument: debt_service
+    phase_id: phase.02.production
+    status: audited
+    formula_summary: contractor firms service working-capital debt under same payment-ordering and distress mechanics as private firms
+    conservation_treatment: money_destruction
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.credit.spread
+      - param.firm_debt.distress_cash_threshold
+      - param.firm_debt.principal_repayment_rate
+    linked_rule_ids:
+      - rule.credit.loan_servicing_pressure
+      - rule.firm.entry_exit_dynamics
+
+  - id: flow.self_employed_firm_to_banking_sector.working_capital_debt_service
+    source_entity_id: entity.firm
+    sink_entity_id: entity.commercialbank
+    instrument: debt_service
+    phase_id: phase.02.production
+    status: audited
+    formula_summary: self-employed establishments service working-capital debt with distress behavior governed by shared debt-service pipeline
+    conservation_treatment: money_destruction
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.credit.spread
+      - param.firm_debt.distress_cash_threshold
+      - param.firm_debt.principal_repayment_rate
+    linked_rule_ids:
+      - rule.credit.loan_servicing_pressure
+      - rule.firm.entry_exit_dynamics
+
+  - id: flow.government_to_banking_sector.recapitalization
+    source_entity_id: entity.government
+    sink_entity_id: entity.commercialbank
+    instrument: subsidy
+    phase_id: phase.08.accounting_close
+    status: audited
+    formula_summary: Fed-directed bank recapitalization injects fiscal backstop funds into undercapitalized banks per bailout tier coverage rules
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.bailout.tier1_threshold
+      - param.bailout.tier2_threshold
+      - param.bailout.tier3_coverage
+      - param.banking.target_capital_ratio
+    linked_rule_ids:
+      - rule.fed.bank_recap_failure_handling
+
+  - id: flow.fed_to_stockmarket.qe_purchases
+    source_entity_id: entity.federalreserve
+    sink_entity_id: entity.stockmarket
+    instrument: asset_purchase
+    phase_id: phase.08.accounting_close
+    status: audited
+    formula_summary: QE monthly purchases expand Fed balance sheet and support asset prices
+    conservation_treatment: money_creation
+    gdp_treatment: indirect
+    linked_param_ids:
+      - param.qe.monthly_purchases
+      - param.qe.max_balance_sheet
+    linked_rule_ids:
+      - rule.fed.qe_activation_taper

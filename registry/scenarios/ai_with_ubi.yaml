@@ -1,0 +1,59 @@
+registry_type: scenarios
+id: scenario.ai_with_ubi
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - config/scenarios.yaml
+  - config/scenario_criteria.yaml
+
+name: "AI Displacement + Universal Basic Income"
+description: >
+  AI replaces 25% of workers over 5 years. UBI of $1000/household/month
+  funded by 30% corporate tax increase starting in year 2. Tests whether
+  tax-funded UBI can sustain demand during AI transition.
+
+start_year: 2024
+start_month: 1
+end_year: 2034
+end_month: 12
+
+parameter_overrides:
+  ai_adoption_rate: 0.10
+  ai_productivity_multiplier: 3.0
+  ai_labor_displacement_rate: 0.25
+  ubi_amount_per_household: 1000
+  ubi_funding_source: corporate_tax
+  ubi_tax_rate_increase: 0.30
+
+events:
+  - id: event.tech.ai_deployment_2024
+    mode: enabled
+  - id: event.trend.market_concentration
+    mode: enabled
+
+success_criteria:
+  no_collapse:
+    description: "Economy does not spiral into depression"
+    metrics:
+      unemployment:
+        target: 0.10
+        max: 0.30
+        weight: 0.50
+      gdp_vs_peak:
+        target: 1.0
+        min: 0.50
+        weight: 0.50
+  shared_prosperity:
+    description: "AI benefits are broadly shared across population"
+    metrics:
+      median_income_growth:
+        target: 0.03
+        min: 0.00
+        weight: 0.35
+      bottom_quintile_growth:
+        target: 0.03
+        min: 0.00
+        weight: 0.35
+    hard_constraints:
+      - "bottom_quintile_income >= initial_bottom_quintile_income"
+      - "gini_coefficient <= 0.50"

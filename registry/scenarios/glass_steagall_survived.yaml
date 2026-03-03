@@ -1,0 +1,35 @@
+registry_type: scenarios
+id: scenario.glass_steagall_survived
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - dashboard/public/data/datamodel.json
+  - docs/architecture/regime-event-system.md
+
+name: "Glass-Steagall Survived (Counterfactual)"
+description: >
+  Glass-Steagall separation of commercial and investment banking stays in place.
+  Banks cannot engage in securities trading or MBS creation at scale.
+  Tests the hypothesis that the 2008 crisis would have been smaller or
+  wouldn't have happened with banking separation intact.
+
+start_year: 1986
+start_month: 1
+end_year: 2026
+end_month: 12
+
+parameter_overrides: {}
+
+events:
+  - id: event.policy.tra_1986
+    mode: enabled
+  - id: event.policy.glass_steagall_repeal_1999
+    mode: disabled
+  - id: event.policy.sec_leverage_2004
+    mode: disabled
+  - id: event.crisis.housing_2008
+    mode: enabled
+  - id: event.crisis.covid_2020
+    mode: enabled
+  - id: event.trend.financialization
+    mode: enabled

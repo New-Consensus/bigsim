@@ -1,0 +1,190 @@
+registry_type: rules
+id: registry.rules.transfers
+version: 0.1.0
+slice: fiscal
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/rules.yaml
+  - .archive/julia-v1/econsim/step.jl
+  - .archive/julia-v1/econsim/step_phases.jl
+rules:
+  - id: rule.fiscal.means_tested_transfers
+    name: Means-Tested Transfers
+    phase_id: phase.05.transfers
+    status: audited
+    intent: Computes EITC/SNAP/Medicaid-style means-tested transfers for eligible households.
+    function_path: .archive/julia-v1/econsim/step.jl::process_government_transfers!
+    reads_params:
+      - param.transfer.eitc_enabled
+      - param.transfer.eitc_income_threshold
+      - param.transfer.eitc_max_benefit_rate
+      - param.transfer.eitc_phase_in_rate
+      - param.transfer.eitc_phase_out_start
+      - param.transfer.eitc_phase_out_rate
+      - param.transfer.snap_enabled
+      - param.transfer.snap_income_threshold
+      - param.transfer.snap_max_benefit
+      - param.transfer.snap_benefit_reduction_rate
+      - param.transfer.snap_baseline_unemployment
+      - param.transfer.snap_recession_multiplier
+      - param.transfer.medicaid_enabled
+      - param.transfer.medicaid_income_threshold
+    reads_entities:
+      - entity.individual
+      - entity.government
+    writes_entities:
+      - entity.individual
+      - entity.government
+    emits_flows:
+      - flow.government_to_household.transfer_program
+    evidence_ids:
+      - ev.transfer.2024.eitc_schedule
+      - ev.transfer.2024.snap_program_design
+    invariant_ids:
+      - inv.fiscal.stock_flow.stabilizer_transfer_reconciliation
+
+  - id: rule.fiscal.government_flow_allocation
+    name: Government Flow Allocation
+    phase_id: phase.04.taxation
+    status: audited
+    intent: Allocates government spending across payroll, grants, contracts, and transfers channels.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::fiscal_phase!
+    reads_params:
+      - param.sector.govt_direct_payroll_share
+      - param.sector.govt_grants_share
+      - param.sector.govt_contracts_share
+      - param.sector.govt_transfers_share
+      - param.sector.govt_excess_stabilization_hold_share
+    reads_entities:
+      - entity.government
+      - entity.firm
+    writes_entities:
+      - entity.government
+      - entity.firm
+    emits_flows:
+      - flow.government_to_gov_firm.payroll
+      - flow.government_to_nonprofit_firm.grant
+      - flow.government_to_contractor_firm.contract
+      - flow.government_to_household.transfer
+    evidence_ids:
+      - ev.fiscal.2024.sector_employment_shares
+      - ev.fiscal.2024.govt_flow_channel_mix
+    invariant_ids:
+      - inv.fiscal.stock_flow.government_channel_reconciliation
+      - inv.fiscal.stock_flow.government_debt_recurrence
+
+  - id: rule.fiscal.contractor_stimulus_channel
+    name: Contractor Stimulus Channel
+    phase_id: phase.06.housing_goods
+    status: assumption
+    intent: Adds contractor-demand stimulus when unemployment exceeds configured thresholds.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::housing_and_goods_phase!
+    reads_params:
+      - param.sector.contract_stimulus_threshold
+      - param.sector.contract_stimulus_cap
+      - param.sector.contract_smoothing_weight
+      - param.sector.govt_contracts_share
+    reads_entities:
+      - entity.firm
+      - entity.government
+    writes_entities:
+      - entity.firm
+    emits_flows:
+      - flow.government_to_contractor_firm.contract
+    evidence_ids:
+      - ev.fiscal.2024.contractor_stimulus_assumption
+    invariant_ids: []
+    failure_modes:
+      - "Uncapped stimulus can produce implausible contractor revenue spikes."
+    expected_directions:
+      - "Higher unemployment threshold delays stimulus activation."
+
+  - id: rule.fiscal.ui_automatic_stabilizer
+    name: UI Automatic Stabilizer
+    phase_id: phase.08.accounting_close
+    status: audited
+    intent: Applies UI stabilizer settings as part of recession response pipeline.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::stabilizer_and_accounting_phase!
+    reads_params:
+      - param.stimulus.ui_enabled
+      - param.stimulus.ui_replacement_rate
+      - param.stimulus.ui_weeks
+      - param.stimulus.ui_payroll_tax_rate
+    reads_entities:
+      - entity.household
+      - entity.government
+    writes_entities:
+      - entity.household
+      - entity.government
+    emits_flows:
+      - flow.government_to_household.ui_benefit
+      - flow.household_to_government.ui_payroll_tax
+    evidence_ids:
+      - ev.stimulus.2024.ui_stabilizer_defaults
+    invariant_ids:
+      - inv.fiscal.stock_flow.stabilizer_transfer_reconciliation
+      - inv.fiscal.stock_flow.stabilizer_multiplier_bounds
+
+  - id: rule.fiscal.discretionary_checks_ppp
+    name: Discretionary Stimulus Checks and PPP
+    phase_id: phase.08.accounting_close
+    status: assumption
+    intent: Applies discretionary checks and PPP-style support during crisis periods.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::stabilizer_and_accounting_phase!
+    reads_params:
+      - param.stimulus.stimulus_check_amount
+      - param.stimulus.ppp_enabled
+      - param.stimulus.ppp_eligibility_threshold
+      - param.stimulus.ppp_forgiveness_rate
+      - param.stimulus.ppp_months_covered
+      - param.stimulus.stimulus_unemployment_trigger
+    reads_entities:
+      - entity.household
+      - entity.firm
+      - entity.government
+    writes_entities:
+      - entity.household
+      - entity.firm
+      - entity.government
+    emits_flows:
+      - flow.government_to_household.stimulus_transfer
+      - flow.government_to_private_firm.grant
+      - flow.government_to_contractor_firm.grant
+    evidence_ids:
+      - ev.stimulus.2021.checks_ppp_crisis_programs
+    invariant_ids: []
+    failure_modes:
+      - "Untargeted disbursement can produce implausible fiscal costs."
+    expected_directions:
+      - "Higher stimulus amounts and lower triggers increase fiscal stimulus intensity."
+
+  - id: rule.fiscal.labor_slack_debt_brake_stabilizer
+    name: Labor Slack Debt Brake Stabilizer
+    phase_id: phase.04.taxation
+    status: assumption
+    intent: Computes a bounded, smoothed transfer/UI uplift from labor slack and debt brake conditions.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::fiscal_phase!
+    reads_params:
+      - param.fiscal_labor_stabilizer.enabled
+      - param.fiscal_labor_stabilizer.u3_target
+      - param.fiscal_labor_stabilizer.u3_response_gain
+      - param.fiscal_labor_stabilizer.max_transfer_uplift
+      - param.fiscal_labor_stabilizer.smoothing_months
+      - param.fiscal_labor_stabilizer.debt_brake_start
+      - param.fiscal_labor_stabilizer.debt_brake_full
+    reads_entities:
+      - entity.government
+      - entity.household
+    writes_entities:
+      - entity.government
+      - entity.household
+    emits_flows:
+      - flow.government_to_household.transfer
+      - flow.government_to_household.ui_benefit
+    evidence_ids:
+      - ev.fiscal.2026.auto_stabilizer_response_envelope
+      - ev.fiscal.2026.debt_brake_guardrail_assumption
+    invariant_ids:
+      - inv.fiscal.stock_flow.stabilizer_multiplier_bounds
+      - inv.fiscal.stock_flow.stabilizer_transfer_reconciliation

@@ -1,0 +1,36 @@
+registry_type: scenarios
+id: scenario.no_china_shock
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - dashboard/public/data/datamodel.json
+  - docs/architecture/regime-event-system.md
+
+name: "No China Shock (Counterfactual)"
+description: >
+  China does not enter WTO — no massive import competition in manufacturing.
+  Manufacturing employment stays higher, middle class larger, but consumer
+  prices higher. Tests the "China Shock" thesis of Autor, Dorn, and Hanson.
+
+start_year: 1986
+start_month: 1
+end_year: 2026
+end_month: 12
+
+parameter_overrides: {}
+
+events:
+  - id: event.policy.tra_1986
+    mode: enabled
+  - id: event.tech.china_wto_2001
+    mode: disabled
+  - id: event.policy.nafta_1994
+    mode: enabled
+  - id: event.crisis.housing_2008
+    mode: enabled
+  - id: event.crisis.covid_2020
+    mode: enabled
+  - id: event.trend.union_decline
+    mode: enabled
+  - id: event.trend.market_concentration
+    mode: enabled

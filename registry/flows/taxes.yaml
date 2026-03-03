@@ -74,3 +74,32 @@ flows:
       - param.transfer.eitc_phase_out_rate
     linked_rule_ids:
       - rule.taxation.eitc_credit
+
+  - id: flow.household_to_government.property_tax
+    source_entity_id: entity.household
+    sink_entity_id: entity.government
+    instrument: tax
+    phase_id: phase.06.housing_goods
+    status: assumption
+    formula_summary: home_value * property_tax_rate / 12, paid by homeowners and landlords
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.housing.property_tax_rate
+    linked_rule_ids:
+      - rule.backbone.housing_goods_phase
+
+  - id: flow.individual_to_government.self_employment_tax
+    source_entity_id: entity.individual
+    sink_entity_id: entity.government
+    instrument: tax
+    phase_id: phase.04.taxation
+    status: assumption
+    formula_summary: gig_monthly_income * 0.153 (full FICA — both employer and employee share)
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.transfer.fica_employee_rate
+      - param.transfer.fica_employer_rate
+    linked_rule_ids:
+      - rule.taxation.fica_withholding

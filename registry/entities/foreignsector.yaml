@@ -41,14 +41,14 @@ fields:
   - field: exports
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Goods exports (sold abroad)
     soa: true
 
   - field: imports
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Goods imports (consumed domestically)
     soa: true
 
@@ -62,7 +62,7 @@ fields:
   - field: trade_deficit
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Trade deficit (imports > exports)
     soa: true
 
@@ -70,14 +70,14 @@ fields:
   - field: current_account
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Current account (trade + net income + transfers)
     soa: true
 
   - field: capital_account
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Capital account (offsets current account)
     soa: false
 
@@ -85,35 +85,35 @@ fields:
   - field: fdi_inflow
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Foreign Direct Investment inflows
     soa: true
 
   - field: fdi_outflow
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: US Direct Investment abroad
     soa: true
 
   - field: portfolio_investment_inflow
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Portfolio investment inflows (equity + bonds)
     soa: true
 
   - field: portfolio_investment_outflow
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: US portfolio investment abroad
     soa: true
 
   - field: treasury_purchases
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: US Treasury securities purchased by foreign entities
     soa: true
 

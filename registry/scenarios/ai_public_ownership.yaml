@@ -1,0 +1,53 @@
+registry_type: scenarios
+id: scenario.ai_public_ownership
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - config/scenarios.yaml
+  - config/scenario_criteria.yaml
+
+name: "AI Displacement + Public Ownership"
+description: >
+  AI replaces 25% of workers over 5 years. Public takeover of high-profit
+  AI firms when profit margin exceeds 40% and market share exceeds 20%.
+  Dividends distributed equal per-capita with stakeholder governance.
+  Tests the thesis: public AI services as alternative to UBI.
+
+start_year: 2024
+start_month: 1
+end_year: 2034
+end_month: 12
+
+parameter_overrides:
+  ai_adoption_rate: 0.10
+  ai_productivity_multiplier: 3.0
+  ai_labor_displacement_rate: 0.25
+  public_ownership_trigger_profit_margin: 0.40
+  public_ownership_trigger_market_share: 0.20
+  public_ownership_dividend_distribution: equal_per_capita
+
+events:
+  - id: event.tech.ai_deployment_2024
+    mode: enabled
+  - id: event.trend.market_concentration
+    mode: enabled
+
+success_criteria:
+  no_collapse:
+    description: "Economy does not spiral into depression"
+    metrics:
+      unemployment:
+        target: 0.10
+        max: 0.30
+        weight: 0.50
+  shared_prosperity:
+    description: "AI benefits are broadly shared"
+    metrics:
+      median_income_growth:
+        target: 0.03
+        min: 0.00
+        weight: 0.35
+      bottom_quintile_growth:
+        target: 0.03
+        min: 0.00
+        weight: 0.35

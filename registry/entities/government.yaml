@@ -40,21 +40,21 @@ fields:
   - field: spending
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Total government spending
     soa: true
 
   - field: tax_revenue
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Total tax revenue (federal + state + local)
     soa: true
 
   - field: deficit
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Monthly deficit (spending - revenue)
     soa: true
 
@@ -113,48 +113,48 @@ fields:
   - field: transfer_spending
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Total transfer spending (EITC, SNAP, UI, Social Security, Medicare, Medicaid)
     soa: true
 
   - field: social_security_spending
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Social Security benefit payments
     soa: false
 
   - field: medicare_spending
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Medicare benefit payments
     soa: false
 
   - field: medicaid_spending
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Medicaid benefit payments
     soa: false
 
   - field: unemployment_insurance_spending
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Unemployment insurance payments
     soa: false
 
   - field: snap_spending
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: SNAP/food stamp payments
     soa: false
 
   - field: discretionary_spending
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Discretionary spending (defense + non-defense)
     soa: false

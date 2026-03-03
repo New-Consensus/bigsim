@@ -1,0 +1,338 @@
+registry_type: events
+id: registry.events.structural_trends
+version: 0.1.0
+slice: structural
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - docs/architecture/regime-event-system.md
+  - dashboard/public/data/datamodel.json
+events:
+  - id: event.trend.buyback_rise
+    name: Corporate Stock Buybacks Rise
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Buybacks grow from near-zero (1986) to ~60% of corporate cash allocation (2024).
+      Primary mechanism for corporate profits flowing to shareholders instead of workers.
+      Reduces shares outstanding, increases EPS, supports stock prices.
+    mode_default: enabled
+    counterfactual_question: "What if buybacks stayed illegal?"
+    keyframes:
+      - year: 1986
+        value: 0.05
+      - year: 1995
+        value: 0.15
+      - year: 2000
+        value: 0.25
+      - year: 2005
+        value: 0.40
+      - year: 2010
+        value: 0.35
+      - year: 2015
+        value: 0.50
+      - year: 2018
+        value: 0.60
+      - year: 2024
+        value: 0.60
+    linked_param_ids:
+      - param.buyback.*
+
+  - id: event.trend.union_decline
+    name: Private Union Membership Decline
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Private-sector union density falls from 15% (1986) to 6% (2024).
+      Reduces worker bargaining power, slows wage growth, increases inequality.
+      ~15% wage premium for union workers gradually erodes.
+    mode_default: enabled
+    counterfactual_question: "What if unions hadn't declined?"
+    keyframes:
+      - year: 1986
+        value: 0.15
+      - year: 1990
+        value: 0.12
+      - year: 2000
+        value: 0.09
+      - year: 2010
+        value: 0.07
+      - year: 2020
+        value: 0.06
+      - year: 2024
+        value: 0.06
+    linked_param_ids:
+      - param.union.*
+
+  - id: event.trend.db_to_dc_shift
+    name: Defined Benefit to 401(k) Shift
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Private DB pension coverage falls from 38% (1986) to 9% (2024).
+      Shifts retirement risk from employers to individuals. Increases
+      stock market sensitivity of retirement wealth.
+    mode_default: enabled
+    counterfactual_question: "What if DB pensions survived?"
+    keyframes:
+      - year: 1986
+        value: 0.38
+      - year: 1995
+        value: 0.25
+      - year: 2005
+        value: 0.15
+      - year: 2015
+        value: 0.10
+      - year: 2024
+        value: 0.09
+    linked_param_ids:
+      - param.retirement.*
+
+  - id: event.trend.passive_investing_rise
+    name: Passive Index Fund Growth
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Passive share of equity fund assets rises from 1% (1986) to 50%+ (2024).
+      Removes natural price correction mechanism. Amplifies bubbles during booms.
+      Active share shrinks, stabilizer weakens.
+    mode_default: enabled
+    counterfactual_question: "What if all investing stayed active?"
+    keyframes:
+      - year: 1986
+        value: 0.01
+      - year: 1995
+        value: 0.05
+      - year: 2000
+        value: 0.10
+      - year: 2010
+        value: 0.20
+      - year: 2015
+        value: 0.35
+      - year: 2020
+        value: 0.45
+      - year: 2024
+        value: 0.50
+    linked_param_ids:
+      - param.passive_investing.*
+
+  - id: event.trend.gig_economy_rise
+    name: Gig Economy Platform Availability
+    category: structural_trend
+    effective_date: "2010-01-01"
+    status: assumption
+    description: >
+      Platform gig work availability rises from 5% (pre-2010) to 100% (2020+).
+      Provides rapid but low-quality employment alternative for displaced workers.
+      Workers earn 50-70% of W2 equivalent, pay full FICA (15.3%).
+    mode_default: enabled
+    counterfactual_question: "What if no gig platforms?"
+    keyframes:
+      - year: 1986
+        value: 0.05
+      - year: 2010
+        value: 0.05
+      - year: 2012
+        value: 0.10
+      - year: 2015
+        value: 0.30
+      - year: 2018
+        value: 0.60
+      - year: 2020
+        value: 1.00
+      - year: 2024
+        value: 1.00
+    linked_param_ids:
+      - param.gig_economy.*
+
+  - id: event.trend.healthcare_cost_rise
+    name: Healthcare Cost Share of Income
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Healthcare as share of GDP rises from 10% (1986) to 18% (2024).
+      Employer premium per employee grows from ~$2K to ~$24K/year.
+      Gig/uninsured pay 1.5x individual market premium.
+    mode_default: enabled
+    counterfactual_question: "What if healthcare costs stayed at 10% GDP?"
+    keyframes:
+      - year: 1986
+        value: 0.10
+      - year: 1995
+        value: 0.12
+      - year: 2005
+        value: 0.15
+      - year: 2015
+        value: 0.17
+      - year: 2024
+        value: 0.18
+    linked_param_ids:
+      - param.healthcare.*
+
+  - id: event.trend.market_concentration
+    name: Market Concentration Index
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Top 4 firm market share rises from 25% (1986) to 40% (2024).
+      Average markup increases from 1.18 to 1.45. Barriers to entry increase.
+      Large firms charge higher markups. AI accelerates concentration.
+    mode_default: enabled
+    counterfactual_question: "What if antitrust was enforced?"
+    keyframes:
+      - year: 1986
+        value: 0.25
+      - year: 1995
+        value: 0.28
+      - year: 2005
+        value: 0.32
+      - year: 2015
+        value: 0.36
+      - year: 2024
+        value: 0.40
+    linked_param_ids:
+      - param.concentration.*
+
+  - id: event.trend.tuition_inflation
+    name: College Tuition Real Growth Rate
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Real tuition growth rate varies from 3% (1986) to 2% (2024) annually.
+      Creates growing student debt burden and delayed household formation.
+    mode_default: enabled
+    counterfactual_question: "What if tuition tracked inflation?"
+    keyframes:
+      - year: 1986
+        value: 0.03
+      - year: 1995
+        value: 0.04
+      - year: 2005
+        value: 0.05
+      - year: 2015
+        value: 0.03
+      - year: 2024
+        value: 0.02
+    linked_param_ids:
+      - param.education.*
+
+  - id: event.trend.securitization_rate
+    name: Mortgage Securitization Rate
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Agency MBS share of mortgages rises from 46% (1986) to 68% (2024).
+      Shifts risk from originating banks to broader financial system.
+    mode_default: enabled
+    counterfactual_question: "What if mortgages stayed on bank books?"
+    keyframes:
+      - year: 1986
+        value: 0.46
+      - year: 1995
+        value: 0.50
+      - year: 2005
+        value: 0.55
+      - year: 2015
+        value: 0.65
+      - year: 2024
+        value: 0.68
+    linked_param_ids: []
+
+  - id: event.trend.housing_supply_constraint
+    name: Housing Construction Elasticity Decline
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Housing construction elasticity falls from 0.80 (1986) to 0.35 (2024)
+      due to NIMBY zoning, regulatory barriers, and land constraints.
+      Contributes to housing affordability crisis.
+    mode_default: enabled
+    counterfactual_question: "What if NIMBY zoning was overridden?"
+    keyframes:
+      - year: 1986
+        value: 0.80
+      - year: 1995
+        value: 0.70
+      - year: 2005
+        value: 0.60
+      - year: 2015
+        value: 0.40
+      - year: 2024
+        value: 0.35
+    linked_param_ids:
+      - param.housing.*
+
+  - id: event.trend.immigration_rate
+    name: Annual Immigration Level
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Annual immigration varies from ~800K (1986) to ~1.2M (2024).
+      Immigrants enter with age/education/occupation distribution from Census data.
+    mode_default: enabled
+    counterfactual_question: "What if immigration was halved/doubled?"
+    keyframes:
+      - year: 1986
+        value: 800000
+      - year: 1995
+        value: 900000
+      - year: 2005
+        value: 1100000
+      - year: 2015
+        value: 1000000
+      - year: 2024
+        value: 1200000
+    linked_param_ids: []
+
+  - id: event.trend.financialization
+    name: Financial Sector Income Share
+    category: structural_trend
+    effective_date: "1986-01-01"
+    status: assumption
+    description: >
+      Financial sector share of corporate income rises from 10% (1986) to 22% (2024).
+      Finance becomes increasingly dominant in profit extraction.
+    mode_default: enabled
+    counterfactual_question: "What if finance stayed a smaller sector?"
+    keyframes:
+      - year: 1986
+        value: 0.10
+      - year: 1995
+        value: 0.15
+      - year: 2005
+        value: 0.25
+      - year: 2015
+        value: 0.20
+      - year: 2024
+        value: 0.22
+    linked_param_ids: []
+
+  - id: event.trend.institutional_sfr_wave
+    name: Institutional Single-Family Rental Wave
+    category: structural_trend
+    effective_date: "2012-01-01"
+    end_date: "2015-12-31"
+    status: assumption
+    description: >
+      Post-crisis institutional investors (REITs) buy foreclosed homes in bulk.
+      Acquisition rate 10x normal. Homeownership rate drops ~2%.
+      Rents don't fall despite increased rental supply (pricing power).
+    mode_default: enabled
+    counterfactual_question: "What if institutional buyers were blocked from bulk SFR purchases?"
+    keyframes:
+      - year: 2012
+        value: 1.0
+      - year: 2015
+        value: 0.0
+    linked_param_ids:
+      - param.housing_market.*

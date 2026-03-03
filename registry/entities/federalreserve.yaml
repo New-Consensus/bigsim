@@ -41,21 +41,21 @@ fields:
   - field: total_reserves
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Bank reserves
     soa: true
 
   - field: monetary_base
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: M0 money base
     soa: true
 
   - field: money_supply
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: M1 money supply proxy
     soa: true
 

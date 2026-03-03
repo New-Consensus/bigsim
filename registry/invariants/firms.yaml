@@ -1,0 +1,58 @@
+registry_type: invariants
+id: registry.invariants.firms
+version: 0.1.0
+slice: firms
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/invariants.yaml
+invariants:
+  - id: inv.firm.metrics.active_firm_count_sector_consistency
+    name: Active Firm Count Sector Consistency
+    severity: P1
+    scope: step
+    expression_description: "Active firm count must equal the sum of sector-level active-firm counts each step."
+    tolerance: 0.0
+    failure_message: "Active firm count diverged from sector-count decomposition."
+    linked_entity_ids:
+      - entity.firm
+    linked_flow_ids:
+      - flow.banking_sector_to_private_firm.working_capital_loan
+      - flow.banking_sector_to_contractor_firm.working_capital_loan
+      - flow.banking_sector_to_self_employed_firm.working_capital_loan
+      - flow.self_employed_firm_to_household.wage
+    linked_rule_ids:
+      - rule.backbone.profit_investment_phase
+      - rule.firm.entry_exit_dynamics
+
+  - id: inv.firm.inventory.non_negative
+    name: Inventory Non-Negative
+    severity: P1
+    scope: step
+    expression_description: "Aggregate inventory and inventory coverage metrics must remain non-negative throughout production and goods clearing."
+    tolerance: 1.0e-8
+    failure_message: "Negative inventory metric detected despite inventory floor/depreciation guards."
+    linked_entity_ids:
+      - entity.firm
+    linked_flow_ids:
+      - flow.housing_sector_to_private_firm.maintenance
+    linked_rule_ids:
+      - rule.goods.inventory_replenishment
+      - rule.goods.inventory_depreciation
+
+  - id: inv.hard_invariant.debt_explosion_absent
+    name: Debt Explosion Absent
+    severity: P0
+    scope: run
+    expression_description: "Hard gate: government debt-to-GDP ratio must not exceed 2.0 for any sustained 12-month interval."
+    tolerance: 0.0
+    failure_message: "Hard invariant violated: sustained debt-to-GDP explosion detected (ratio > 2.0 for >=12 months)."
+    linked_entity_ids:
+      - entity.government
+    linked_flow_ids:
+      - flow.individual_to_government.income_tax
+      - flow.firm_to_government.corporate_tax
+      - flow.government_to_individual.eitc_refund
+    linked_rule_ids:
+      - rule.backbone.stabilizer_accounting_phase
+      - rule.fiscal.government_flow_allocation

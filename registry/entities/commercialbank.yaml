@@ -47,7 +47,7 @@ fields:
   - field: name
     type: String
     kind: config
-    default: -
+    default: "~"
     description: Bank name (e.g., JPMorgan, Bank of America) or "Community Banks"
     soa: false
 
@@ -63,21 +63,21 @@ fields:
   - field: assets
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Total assets
     soa: true
 
   - field: liabilities
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Deposits and other liabilities
     soa: true
 
   - field: equity
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Capital / equity
     soa: true
 
@@ -85,14 +85,14 @@ fields:
   - field: mortgage_loans
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Mortgage loan portfolio
     soa: true
 
   - field: firm_loans
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Commercial and industrial loans
     soa: true
 

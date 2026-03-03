@@ -33,9 +33,9 @@ source_refs:
 # - Immigration: ~800K-1.2M/year depending on era, from DHS Yearbook of Immigration Statistics
 # - Household formation: Leave home (~18-22), Marriage (~24-32), Divorce, Children, Death
 
-fields Core identifiers ===
-  -:
-  # === field: id
+fields:
+  # === Core identifiers ===
+  - field: id
     type: u64
     kind: config
     default: auto
@@ -234,7 +234,7 @@ fields Core identifiers ===
   - field: is_head
     type: bool
     kind: state
-    default: -
+    default: "~"
     description: Primary earner flag
     soa: true
 
@@ -300,14 +300,14 @@ fields Core identifiers ===
     type: f32
     kind: state
     default: 0.06
-    description: % of wage contributed to retirement (DC only)
+    description: "Percent of wage contributed to retirement (DC only)"
     soa: true
 
   - field: vested_db_benefit
     type: f64
     kind: state
     default: 0
-    description: DB: monthly benefit earned so far
+    description: "DB: monthly benefit earned so far"
     soa: true
 
   - field: is_retired

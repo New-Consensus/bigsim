@@ -1,0 +1,169 @@
+registry_type: flows
+id: registry.flows.expansion
+version: 0.1.0
+slice: expansion
+status: assumption
+last_updated: "2026-03-03"
+source_refs:
+  - dashboard/public/data/datamodel.json
+  - docs/architecture/entity-spec-expansion-v2.md
+description: >
+  Flows for expansion entities: RetirementFund, University, Landlord, MBSPool, GigEconomy.
+  These support the AI cascade analysis and demographic dynamics.
+flows:
+  # === Retirement / 401(k) / Pension ===
+
+  - id: flow.individual_to_retirementfund.contribution
+    source_entity_id: entity.individual
+    sink_entity_id: entity.retirementfund
+    instrument: contribution
+    phase_id: phase.07.profit_investment
+    status: assumption
+    formula_summary: wage * contribution_rate (6-15% for DC/401k), employer may match
+    conservation_treatment: asset_swap
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.retirement.default_contribution_rate
+      - param.retirement.employer_match_rate
+    linked_rule_ids: []
+
+  - id: flow.retirementfund_to_individual.withdrawal
+    source_entity_id: entity.retirementfund
+    sink_entity_id: entity.individual
+    instrument: withdrawal
+    phase_id: phase.07.profit_investment
+    status: assumption
+    formula_summary: varies by fund type — DC withdrawals based on balance, DB based on benefit formula
+    conservation_treatment: asset_swap
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.retirement.withdrawal_rate
+    linked_rule_ids: []
+
+  - id: flow.retirementfund_to_individual.db_pension_benefit
+    source_entity_id: entity.retirementfund
+    sink_entity_id: entity.individual
+    instrument: pension_benefit
+    phase_id: phase.07.profit_investment
+    status: assumption
+    formula_summary: percent_per_year * years_of_service * final_salary, paid monthly to retirees
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.retirement.db_benefit_pct_per_year
+    linked_rule_ids: []
+
+  - id: flow.retirementfund_to_stockmarket.equity_purchases
+    source_entity_id: entity.retirementfund
+    sink_entity_id: entity.stockmarket
+    instrument: equity_purchase
+    phase_id: phase.07.profit_investment
+    status: assumption
+    formula_summary: monthly_contributions * equity_allocation, passive index buying
+    conservation_treatment: asset_swap
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.retirement.equity_allocation
+      - param.passive_investing.passive_share
+    linked_rule_ids: []
+
+  # === Education / Student Debt ===
+
+  - id: flow.individual_to_university.tuition
+    source_entity_id: entity.individual
+    sink_entity_id: entity.university
+    instrument: tuition
+    phase_id: phase.06.housing_goods
+    status: assumption
+    formula_summary: annual_tuition / 12, paid monthly while enrolled
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.education.base_tuition
+      - param.education.tuition_growth_rate
+    linked_rule_ids: []
+
+  - id: flow.commercialbank_to_individual.student_loan_origination
+    source_entity_id: entity.commercialbank
+    sink_entity_id: entity.individual
+    instrument: loan_principal
+    phase_id: phase.06.housing_goods
+    status: assumption
+    formula_summary: tuition - financial_aid - family_contribution, originated per semester
+    conservation_treatment: money_creation
+    gdp_treatment: indirect
+    linked_param_ids:
+      - param.education.avg_financial_aid_rate
+    linked_rule_ids: []
+
+  - id: flow.individual_to_commercialbank.student_loan_repayment
+    source_entity_id: entity.individual
+    sink_entity_id: entity.commercialbank
+    instrument: debt_service
+    phase_id: phase.08.accounting_close
+    status: assumption
+    formula_summary: 10-year standard repayment after graduation + 6-month grace period
+    conservation_treatment: money_destruction
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.education.student_loan_rate
+    linked_rule_ids: []
+
+  # === Gig Economy ===
+
+  - id: flow.household_to_individual.gig_platform_revenue
+    source_entity_id: entity.household
+    sink_entity_id: entity.individual
+    instrument: gig_income
+    phase_id: phase.03.wage_labor
+    status: assumption
+    formula_summary: 50-70% of prior W2 wage, varies by platform type and saturation
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.gig_economy.wage_ratio
+      - param.gig_economy.platform_availability
+      - param.gig_economy.saturation_factor
+    linked_rule_ids: []
+
+  # === Landlord / MBS ===
+
+  - id: flow.landlord_to_commercialbank.mortgage_payment
+    source_entity_id: entity.landlord
+    sink_entity_id: entity.commercialbank
+    instrument: debt_service
+    phase_id: phase.06.housing_goods
+    status: assumption
+    formula_summary: P&I on rental property mortgages, may feed into MBS pool
+    conservation_treatment: money_destruction
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.landlord_mbs.rental_mortgage_rate
+    linked_rule_ids: []
+
+  - id: flow.mbspool_to_retirementfund.cashflow_distribution
+    source_entity_id: entity.mbspool
+    sink_entity_id: entity.retirementfund
+    instrument: interest
+    phase_id: phase.08.accounting_close
+    status: assumption
+    formula_summary: principal + interest flow-through to MBS holders (pension funds, Fed, foreign)
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.landlord_mbs.securitization_rate
+    linked_rule_ids: []
+
+  - id: flow.commercialbank_to_landlord.foreclosure_bulk_sale
+    source_entity_id: entity.commercialbank
+    sink_entity_id: entity.landlord
+    instrument: asset_sale
+    phase_id: phase.08.accounting_close
+    status: assumption
+    formula_summary: post-crisis bulk purchase of foreclosed properties by institutional/REIT landlords at discount
+    conservation_treatment: asset_swap
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.landlord_mbs.institutional_acquisition_discount
+    linked_rule_ids:
+      - rule.fed.foreclosure_fire_sale_loop

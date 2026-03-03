@@ -1,0 +1,65 @@
+registry_type: flows
+id: registry.flows.wages
+version: 0.1.0
+slice: wages
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/flows.yaml
+flows:
+  - id: flow.gov_firm_to_household.wage
+    source_entity_id: entity.firm
+    sink_entity_id: entity.household
+    instrument: wage
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: government establishments pay wages to employed households from funded cash positions
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids: []
+    linked_rule_ids:
+      - rule.backbone.fiscal_phase
+      - rule.backbone.wage_labor_phase
+
+  - id: flow.nonprofit_firm_to_household.wage
+    source_entity_id: entity.firm
+    sink_entity_id: entity.household
+    instrument: wage
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: nonprofit establishments pay wages from grants, donations, and fee-funded cash
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids: []
+    linked_rule_ids:
+      - rule.backbone.fiscal_phase
+      - rule.backbone.wage_labor_phase
+
+  - id: flow.religious_firm_to_household.wage
+    source_entity_id: entity.firm
+    sink_entity_id: entity.household
+    instrument: wage
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: religious establishments pay wages with cash-constrained wage scaling when underfunded
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids: []
+    linked_rule_ids:
+      - rule.backbone.fiscal_phase
+      - rule.backbone.wage_labor_phase
+
+  - id: flow.self_employed_firm_to_household.wage
+    source_entity_id: entity.firm
+    sink_entity_id: entity.household
+    instrument: wage
+    phase_id: phase.04.taxation
+    status: audited
+    formula_summary: self-employed establishments pay owner-labor wages through same fiscal wage pipeline as other private firms
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids: []
+    linked_rule_ids:
+      - rule.backbone.fiscal_phase
+      - rule.backbone.wage_labor_phase
+      - rule.firm.entry_exit_dynamics

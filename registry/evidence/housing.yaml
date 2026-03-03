@@ -1,0 +1,107 @@
+registry_type: evidence
+id: registry.evidence.housing
+version: 0.1.0
+slice: housing
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/evidence.yaml
+evidence:
+  - id: ev.housing.2024.homeownership_affordability
+    title: "Homeownership and affordability anchors"
+    source_type: dataset
+    confidence: medium
+    geography: US
+    era_start: 2000
+    era_end: 2024
+    citation: "US Census homeownership series, FHFA affordability indicators, and NAR affordability snapshots."
+    measurement_definition: "Owner-occupancy and affordability envelope used to anchor renter-to-owner transition controls."
+    notes: "Model compresses heterogeneous mortgage underwriting into reduced-form home-purchase and affordability controls."
+    value_or_range: "US homeownership has typically ranged around the mid-60% band, while owner-entry affordability is tightly linked to house-price-to-income ratios."
+    validates:
+      parameters:
+        - param.housing_market.base_price_to_income
+        - param.housing_market.home_purchase_rate
+        - param.housing_market.homeownership_rate
+        - param.housing_market.min_employment_months_to_buy
+        - param.housing_market.price_to_income_bubble
+      rules:
+        - rule.housing.renter_to_owner_flow
+        - rule.housing.price_bubble_crash_dynamics
+        - rule.backbone.housing_goods_phase
+
+  - id: ev.housing.2024.mortgage_foreclosure_pipeline
+    title: "Mortgage-rate and foreclosure-pipeline envelope"
+    source_type: government_report
+    confidence: medium
+    geography: US
+    era_start: 2005
+    era_end: 2024
+    citation: "Mortgage Bankers Association survey data, HUD/FHFA mortgage market reports, and CFPB foreclosure-timeline summaries."
+    measurement_definition: "Mortgage pricing, LTV, and foreclosure-timeline evidence supporting household mortgage stress and turnover controls."
+    notes: "Foreclosure timing is jurisdiction-sensitive; registry row captures broad national envelope for simulation calibration."
+    value_or_range: "30-year mortgage rates have cycled roughly 3-8%, while foreclosure resolution commonly spans about 9-15 months depending on legal regime."
+    validates:
+      parameters:
+        - param.housing_market.foreclosure_months
+        - param.housing_market.housing_turnover_rate
+        - param.housing_market.initial_ltv_mean
+        - param.housing_market.initial_ltv_std
+        - param.housing_market.ltv_seasoning_rate
+        - param.housing_market.min_down_payment_pct
+        - param.housing_market.mortgage_rate
+        - param.housing_market.mortgage_term_years
+      rules:
+        - rule.housing.mortgage_burden_and_delinquency
+        - rule.housing.mortgage_pool_refresh
+        - rule.housing.renter_to_owner_flow
+
+  - id: ev.housing.2024.price_cycle_dynamics
+    title: "Housing price-cycle dynamics and wealth effects"
+    source_type: historical_series
+    confidence: medium
+    geography: US
+    era_start: 1987
+    era_end: 2024
+    citation: "S&P CoreLogic Case-Shiller, FHFA house-price indices, and Federal Reserve housing wealth-effect research."
+    measurement_definition: "House-price appreciation, bubble/crash persistence, and housing-wealth transmission envelope."
+    notes: "Crash-probability and momentum controls are stylized reduced-form levers fit to broad cycle behavior, not direct structural estimates."
+    value_or_range: "Nominal home-price growth is usually low-to-mid single digits, with occasional boom-bust episodes featuring multi-year drawdowns near 20-30%."
+    validates:
+      parameters:
+        - param.housing_market.appreciation_volatility
+        - param.housing_market.base_appreciation
+        - param.housing_market.bubble_growth_threshold
+        - param.housing_market.bubble_years_trigger
+        - param.housing_market.crash_duration_years_max
+        - param.housing_market.crash_duration_years_min
+        - param.housing_market.crash_floor
+        - param.housing_market.crash_magnitude_mean
+        - param.housing_market.crash_magnitude_std
+        - param.housing_market.crash_prob_base
+        - param.housing_market.momentum_persistence
+        - param.housing_market.recovery_years
+        - param.housing_market.speculation_momentum
+        - param.housing_market.wealth_effect_loss_mult
+        - param.housing_market.wealth_effect_mpc
+      rules:
+        - rule.housing.price_bubble_crash_dynamics
+        - rule.housing.wealth_effect_on_demand
+
+  - id: ev.housing.2024.rent_maintenance_recirculation
+    title: "Rent burden and maintenance-recirculation assumptions"
+    source_type: paper
+    confidence: low
+    geography: US
+    era_start: 2000
+    era_end: 2024
+    citation: "Harvard JCHS rental housing reports, BLS consumer expenditure data, and landlord operating-cost studies."
+    measurement_definition: "Rent-burden and landlord operating-cost share assumptions used for housing-demand recirculation channels."
+    notes: "Operating-cost recirculation share is a stylized simulator channel informed by rental-housing cost-structure studies."
+    value_or_range: "Rental burden commonly sits around 25-35% of household income, and a large share of rental receipts is recirculated through maintenance/operations."
+    validates:
+      parameters: []
+      rules:
+        - rule.housing.rent_collection
+        - rule.housing.landlord_profit_distribution
+        - rule.housing.maintenance_recirculation

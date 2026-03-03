@@ -1,0 +1,36 @@
+registry_type: scenarios
+id: scenario.buybacks_stayed_illegal
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - dashboard/public/data/datamodel.json
+  - docs/architecture/regime-event-system.md
+
+name: "Buybacks Stayed Illegal (Counterfactual)"
+description: >
+  Corporate stock buybacks remain illegal (pre-1982 SEC Rule 10b-18).
+  Profits flow to wages, dividends, and reinvestment instead.
+  Tests the thesis that buybacks are the primary mechanism for K-shaped
+  recovery and corporate profits flowing to shareholders instead of workers.
+
+start_year: 1986
+start_month: 1
+end_year: 2026
+end_month: 12
+
+parameter_overrides:
+  buyback_propensity: 0.0
+
+events:
+  - id: event.policy.tra_1986
+    mode: enabled
+  - id: event.trend.buyback_rise
+    mode: disabled
+  - id: event.trend.union_decline
+    mode: enabled
+  - id: event.crisis.housing_2008
+    mode: enabled
+  - id: event.crisis.covid_2020
+    mode: enabled
+  - id: event.policy.tcja_2017
+    mode: enabled

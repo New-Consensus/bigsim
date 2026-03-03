@@ -1,0 +1,50 @@
+registry_type: scenarios
+id: scenario.homeowner_bailout
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - config/scenarios.yaml
+  - .archive/julia-v1/econsim/presets/homeowner_bailout.jl
+
+name: "Homeowner Bailout (2008 Counterfactual)"
+description: >
+  Historical baseline through 2008, then redirect $700B TARP bank bailout
+  to mortgage principal reduction for underwater homeowners. Tests the
+  counterfactual: "What if we bailed out homeowners instead of banks?"
+
+start_year: 1986
+start_month: 1
+end_year: 2026
+end_month: 12
+
+parameter_overrides: {}
+
+events:
+  - id: event.policy.tra_1986
+    mode: enabled
+  - id: event.policy.bush_tax_cuts_2001
+    mode: enabled
+  - id: event.policy.tcja_2017
+    mode: enabled
+  - id: event.crisis.housing_2008
+    mode: modified
+    modifications:
+      - "Redirect TARP to mortgage principal reduction"
+      - "No bank bailout — banks must self-recapitalize or fail"
+  - id: event.crisis.covid_2020
+    mode: enabled
+  - id: event.trend.union_decline
+    mode: enabled
+  - id: event.trend.financialization
+    mode: enabled
+  - id: event.trend.buyback_rise
+    mode: enabled
+
+success_criteria:
+  no_collapse:
+    description: "Economy recovers from crisis"
+    metrics:
+      unemployment:
+        target: 0.08
+        max: 0.20
+        weight: 0.50

@@ -1,0 +1,135 @@
+registry_type: rules
+id: registry.rules.backbone
+version: 0.1.0
+slice: backbone
+status: audited
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/rules.yaml
+  - .archive/julia-v1/econsim/step_phases.jl
+  - .archive/julia-v1/econsim/step.jl
+rules:
+  - id: rule.backbone.banking_phase
+    name: Banking Phase Orchestrator
+    phase_id: phase.01.banking
+    status: audited
+    intent: Reset household income, process banking income/expenses, and transmit policy-rate effects.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::banking_phase!
+    reads_params:
+      - param.banking.*
+      - param.fed.*
+    reads_entities:
+      - entity.household
+      - entity.commercialbank
+      - entity.federalreserve
+    writes_entities:
+      - entity.household
+      - entity.commercialbank
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Income-reset regressions can silently inflate household income over time."
+    expected_directions:
+      - "Higher fed policy rates tighten borrowing conditions and slow credit-sensitive demand."
+
+  - id: rule.backbone.wage_labor_phase
+    name: Wage and Labor Phase Orchestrator
+    phase_id: phase.03.wage_labor
+    status: audited
+    intent: Update wage pressure, labor matching, and participation-state transitions.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::wage_and_labor_phase!
+    reads_params:
+      - param.wage.*
+      - param.labor_force.*
+      - param.job_search.*
+    reads_entities:
+      - entity.household
+      - entity.firm
+    writes_entities:
+      - entity.household
+      - entity.firm
+    emits_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+    evidence_ids:
+      - ev.labor.2024.wage_growth_anchors
+    invariant_ids:
+      - inv.labor.metrics.participation_identity
+      - inv.labor.metrics.unemployment_consistency
+      - inv.hard_invariant.labor_state_possible
+      - inv.hard_invariant.participation_state_possible
+    failure_modes:
+      - "Unbounded wage responses can create unstable wage-price dynamics."
+    expected_directions:
+      - "Tighter labor markets increase wages and reduce unemployment."
+
+  - id: rule.backbone.fiscal_phase
+    name: Fiscal Phase Orchestrator
+    phase_id: phase.04.taxation
+    status: audited
+    intent: Route taxes, transfers, grants, contracts, and payroll flows across sectors.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::fiscal_phase!
+    reads_params:
+      - param.sector.*
+      - param.transfer.*
+      - param.nonprofit.*
+    reads_entities:
+      - entity.government
+      - entity.household
+      - entity.firm
+    writes_entities:
+      - entity.government
+      - entity.household
+      - entity.firm
+    emits_flows:
+      - flow.individual_to_government.income_tax
+      - flow.firm_to_government.corporate_tax
+      - flow.government_to_household.transfer
+    evidence_ids:
+      - ev.fiscal.2024.sector_employment_shares
+      - ev.fiscal.2024.govt_flow_channel_mix
+    invariant_ids:
+      - inv.fiscal.stock_flow.government_channel_reconciliation
+    failure_modes:
+      - "Flow-share accounting drift can break government-flow conservation semantics."
+    expected_directions:
+      - "Higher transfer/grant shares strengthen lower-income demand support in downturns."
+
+  - id: rule.backbone.stabilizer_accounting_phase
+    name: Stabilizer and Accounting Phase Orchestrator
+    phase_id: phase.08.accounting_close
+    status: audited
+    intent: Apply automatic stabilizers, Fed/QE actions, and period-close accounting updates.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::stabilizer_and_accounting_phase!
+    reads_params:
+      - param.stimulus.*
+      - param.fiscal_labor_stabilizer.*
+      - param.fed.*
+      - param.qe.*
+      - param.bailout.*
+      - param.foreclosure.*
+    reads_entities:
+      - entity.government
+      - entity.household
+      - entity.federalreserve
+      - entity.commercialbank
+    writes_entities:
+      - entity.government
+      - entity.household
+      - entity.federalreserve
+      - entity.commercialbank
+    emits_flows:
+      - flow.government_to_household.ui_benefit
+      - flow.government_to_household.stimulus_transfer
+      - flow.government_to_banking_sector.recapitalization
+    evidence_ids:
+      - ev.stimulus.2024.ui_stabilizer_defaults
+      - ev.stimulus.2021.checks_ppp_crisis_programs
+    invariant_ids:
+      - inv.fiscal.stock_flow.government_debt_recurrence
+      - inv.hard_invariant.debt_explosion_absent
+    failure_modes:
+      - "Stabilizer-feedback loops can amplify debt if debt-brake is misconfigured."
+    expected_directions:
+      - "Stronger stabilizers reduce unemployment volatility at fiscal cost."

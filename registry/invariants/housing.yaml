@@ -1,0 +1,62 @@
+registry_type: invariants
+id: registry.invariants.housing
+version: 0.1.0
+slice: housing
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/invariants.yaml
+invariants:
+  - id: inv.housing.metrics.homeownership_bounds
+    name: Homeownership Rate Bounds
+    severity: P1
+    scope: step
+    expression_description: "Homeownership rate must remain within [0,1] as renter-owner transitions and foreclosures are applied."
+    tolerance: 1.0e-10
+    failure_message: "Homeownership rate left [0,1], indicating a broken renter-owner accounting transition."
+    linked_entity_ids:
+      - entity.household
+      - entity.housingmarket
+    linked_flow_ids:
+      - flow.banking_sector_to_household.mortgage_credit
+      - flow.household_to_banking_sector.mortgage_payment
+    linked_rule_ids:
+      - rule.housing.renter_to_owner_flow
+      - rule.housing.mortgage_pool_refresh
+
+  - id: inv.housing.stock_flow.mortgage_debt_sync
+    name: Mortgage Debt Synchronization
+    severity: P1
+    scope: run
+    expression_description: "Aggregate household mortgage debt must reconcile to summed commercial-bank mortgage loan assets after housing-phase sync."
+    tolerance: 1.0e-6
+    failure_message: "Housing mortgage debt does not reconcile with banking-sector mortgage assets."
+    linked_entity_ids:
+      - entity.household
+      - entity.commercialbank
+      - entity.housingmarket
+    linked_flow_ids:
+      - flow.banking_sector_to_household.mortgage_credit
+      - flow.household_to_banking_sector.mortgage_payment
+    linked_rule_ids:
+      - rule.housing.mortgage_burden_and_delinquency
+      - rule.housing.mortgage_pool_refresh
+
+  - id: inv.housing.metrics.rent_growth_bounds
+    name: Rent Growth Bounds
+    severity: P2
+    scope: step
+    expression_description: "Monthly rent growth should stay within the explicit clamp used by housing rent collection logic."
+    tolerance: 1.0e-10
+    failure_message: "Housing rent growth exceeded clamp bounds, indicating rent dynamics regression."
+    linked_entity_ids:
+      - entity.household
+      - entity.housingmarket
+    linked_flow_ids:
+      - flow.household_to_housing_sector.rent
+      - flow.housing_sector_to_private_firm.maintenance
+      - flow.housing_sector_to_household.profit_distribution
+    linked_rule_ids:
+      - rule.housing.rent_collection
+      - rule.housing.landlord_profit_distribution
+      - rule.housing.maintenance_recirculation

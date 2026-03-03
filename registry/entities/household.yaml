@@ -54,14 +54,14 @@ fields:
   - field: head_id
     type: u64
     kind: state
-    default: -
+    default: "~"
     description: Primary earner / household head Individual ID
     soa: true
 
   - field: individual_ids
     type: Vec<u64>
     kind: state
-    default: -
+    default: "~"
     description: IDs of all member Individuals
     soa: false
 
@@ -90,7 +90,7 @@ fields:
   - field: liquid_wealth
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Cash + investments
     soa: true
 

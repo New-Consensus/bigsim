@@ -1,0 +1,182 @@
+registry_type: rules
+id: registry.rules.goods_market
+version: 0.1.0
+slice: goods
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/rules.yaml
+  - .archive/julia-v1/econsim/markets/goods_market.jl
+  - .archive/julia-v1/econsim/dynamics/inventory_dynamics.jl
+rules:
+  - id: rule.backbone.housing_goods_phase
+    name: Housing and Goods Phase Orchestrator
+    phase_id: phase.06.housing_goods
+    status: audited
+    intent: Couple housing dynamics with goods-market clearing and demand allocation.
+    function_path: .archive/julia-v1/econsim/step_phases.jl::housing_and_goods_phase!
+    reads_params:
+      - param.housing_market.*
+      - param.market.*
+      - param.inventory.*
+      - param.sector.*
+    reads_entities:
+      - entity.household
+      - entity.housingmarket
+      - entity.firm
+    writes_entities:
+      - entity.household
+      - entity.housingmarket
+      - entity.firm
+    emits_flows:
+      - flow.household_to_housing_sector.rent
+      - flow.housing_sector_to_private_firm.maintenance
+      - flow.housing_sector_to_household.profit_distribution
+      - flow.banking_sector_to_household.mortgage_credit
+      - flow.household_to_banking_sector.mortgage_payment
+    evidence_ids:
+      - ev.housing.2024.homeownership_affordability
+      - ev.housing.2024.rent_maintenance_recirculation
+    invariant_ids: []
+    failure_modes:
+      - "Housing-demand feedback loops can amplify revenue volatility if unclamped."
+    expected_directions:
+      - "Stronger housing wealth effects increase demand cyclicality."
+
+  - id: rule.goods.desired_consumption
+    name: Desired Consumption
+    phase_id: phase.06.housing_goods
+    status: audited
+    intent: Compute household desired consumption from income, wealth, and MPC controls.
+    function_path: .archive/julia-v1/econsim/markets/goods_market.jl::calculate_desired_consumption
+    reads_params:
+      - param.market.consumption_floor_pct
+      - param.market.wealth_draw_rate
+      - param.market.mpc_investment_floor
+      - param.market.mpc_investment_offset
+    reads_entities:
+      - entity.household
+    writes_entities:
+      - entity.household
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Floor-percentage miscalibration can create implausible minimum consumption."
+    expected_directions:
+      - "Higher wealth draw rate increases consumption from accumulated savings."
+
+  - id: rule.goods.inventory_replenishment
+    name: Inventory Replenishment
+    phase_id: phase.02.production
+    status: audited
+    intent: Coordinate inventory target replenishment with production and financing decisions.
+    function_path: .archive/julia-v1/econsim/dynamics/inventory_dynamics.jl::update_all_production_targets!
+    reads_params:
+      - param.inventory.target_months
+      - param.inventory.replenishment_speed
+      - param.inventory.production_buffer
+      - param.inventory.min_demand_fraction
+      - param.inventory.production_adjustment_speed
+      - param.inventory.min_months
+      - param.inventory.max_months
+    reads_entities:
+      - entity.firm
+    writes_entities:
+      - entity.firm
+    emits_flows: []
+    evidence_ids:
+      - ev.inventory.2024.inventory_to_sales_buffers
+    invariant_ids:
+      - inv.firm.inventory.non_negative
+    failure_modes:
+      - "Overshoot in replenishment speed can create inventory oscillations."
+    expected_directions:
+      - "Higher target months increase inventory buffers and production smoothing."
+
+  - id: rule.goods.inventory_depreciation
+    name: Inventory Depreciation
+    phase_id: phase.02.production
+    status: audited
+    intent: Apply inventory spoilage/obsolescence so stock buffers decay when replenishment is insufficient.
+    function_path: .archive/julia-v1/econsim/dynamics/inventory_dynamics.jl::apply_inventory_depreciation!
+    reads_params:
+      - param.inventory.depreciation_rate
+      - param.inventory.target_months
+    reads_entities:
+      - entity.firm
+    writes_entities:
+      - entity.firm
+    emits_flows: []
+    evidence_ids:
+      - ev.inventory.2024.inventory_to_sales_buffers
+    invariant_ids:
+      - inv.firm.inventory.non_negative
+    failure_modes:
+      - "Depreciation underflow can produce negative inventory."
+    expected_directions:
+      - "Higher depreciation rate increases minimum production required to maintain buffers."
+
+  - id: rule.goods.price_based_allocation
+    name: Price-Based Demand Allocation
+    phase_id: phase.06.housing_goods
+    status: audited
+    intent: Allocate household demand across firms based on relative prices.
+    function_path: .archive/julia-v1/econsim/markets/goods_market.jl::allocate_demand_by_price!
+    reads_params:
+      - param.market.price_sensitivity
+    reads_entities:
+      - entity.firm
+      - entity.household
+    writes_entities:
+      - entity.firm
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Extreme price sensitivity can cause demand concentration on a single firm."
+    expected_directions:
+      - "Higher price sensitivity increases demand reallocation toward cheaper firms."
+
+  - id: rule.goods.price_elasticity_scaling
+    name: Price Elasticity Market Clearing
+    phase_id: phase.06.housing_goods
+    status: audited
+    intent: Clear goods market using elasticity-aware demand and firm supply constraints.
+    function_path: .archive/julia-v1/econsim/markets/goods_market.jl::clear_goods_market!
+    reads_params:
+      - param.market.demand_price_elasticity
+    reads_entities:
+      - entity.firm
+      - entity.household
+    writes_entities:
+      - entity.firm
+      - entity.household
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Elasticity miscalibration can produce non-clearing or degenerate equilibria."
+    expected_directions:
+      - "More negative elasticity increases demand sensitivity to price changes."
+
+  - id: rule.goods.rationing_threshold
+    name: Rationing Threshold
+    phase_id: phase.06.housing_goods
+    status: assumption
+    intent: Switch between unconstrained and rationed clearing regimes during shortages.
+    function_path: .archive/julia-v1/econsim/markets/goods_market.jl::clear_goods_market!
+    reads_params:
+      - param.market.rationing_threshold
+    reads_entities:
+      - entity.firm
+      - entity.household
+    writes_entities:
+      - entity.household
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Incorrect threshold can trigger rationing during normal supply conditions."
+    expected_directions:
+      - "Lower threshold triggers rationing sooner during supply shortfalls."

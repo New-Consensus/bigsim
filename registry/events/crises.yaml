@@ -1,0 +1,138 @@
+registry_type: events
+id: registry.events.crises
+version: 0.1.0
+slice: crises
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - docs/architecture/regime-event-system.md
+  - dashboard/public/data/datamodel.json
+events:
+  - id: event.crisis.sl_crisis_1989
+    name: S&L Crisis
+    category: crisis
+    enacted_date: "1989-01-01"
+    effective_date: "1989-01-01"
+    end_date: "1991-12-31"
+    status: assumption
+    description: >
+      ~1,000 savings and loan institutions fail due to deregulation, speculative lending,
+      and interest rate volatility. Resolution Trust Corporation created to clean up,
+      costing ~$130B. Regional housing downturn.
+    mode_default: seeded
+    counterfactual_question: "What if S&L deregulation hadn't happened?"
+    evidence_ids: []
+    effects:
+      - id: effect.crisis.sl_1989.bank_bad_debt
+        parameter_id: param.banking.firm_default_recovery_rate
+        field: schedule.1989-01
+        before: 0.60
+        after: 0.30
+        status: assumption
+        note: "Recovery rates plunged during S&L resolution period."
+      - id: effect.crisis.sl_1989.housing_price
+        parameter_id: param.housing_market.base_appreciation
+        field: schedule.1989-01
+        before: 0.003
+        after: -0.005
+        status: assumption
+        note: "Regional housing price declines during S&L cleanup."
+
+  - id: event.crisis.dot_com_2000
+    name: Dot-Com Bubble and Bust
+    category: crisis
+    enacted_date: "2000-03-01"
+    effective_date: "2000-03-01"
+    end_date: "2002-10-31"
+    status: assumption
+    description: >
+      NASDAQ peaks March 2000, crashes ~78%. Broad market declines ~50%. Tech layoffs,
+      recession 2001. Fed cuts rates aggressively.
+    mode_default: enabled
+    counterfactual_question: "What if the bubble popped earlier or later?"
+    evidence_ids: []
+    effects:
+      - id: effect.crisis.dot_com.stock_crash
+        parameter_id: param.stock_market.crash_probability
+        field: schedule.2000-03
+        before: 0.0
+        after: 1.0
+        status: assumption
+        note: "Forced stock market crash trigger."
+
+  - id: event.crisis.housing_2008
+    name: Financial Crisis and Response
+    category: crisis
+    enacted_date: "2008-09-01"
+    effective_date: "2008-09-01"
+    end_date: "2010-06-30"
+    status: audited
+    description: >
+      Lehman Brothers collapse triggers global financial crisis. Housing prices crash ~35%,
+      foreclosure rate 10x, bank bad debt 20x. Response: TARP ($700B), ARRA ($787B),
+      QE ($85B/month), near-zero rates. Largest policy response since Great Depression.
+    mode_default: enabled
+    counterfactual_question: "What if we bailed out homeowners instead of banks?"
+    evidence_ids:
+      - ev.credit.2024.bank_capital_liquidity_constraints
+      - ev.housing.2024.price_cycle_dynamics
+    effects:
+      - id: effect.crisis.2008.foreclosure_spike
+        parameter_id: param.foreclosure.fire_sale_price_impact
+        field: schedule.2008-09
+        before: 0.0
+        after: 0.02
+        status: assumption
+        note: "Massive foreclosure wave drives fire-sale price impacts."
+      - id: effect.crisis.2008.qe_activation
+        parameter_id: param.qe.trigger_rate
+        field: schedule.2008-12
+        before: 0.02
+        after: 0.005
+        status: audited
+        note: "Fed drops rates to near zero, activating QE."
+      - id: effect.crisis.2008.bailout
+        parameter_id: param.bailout.tier1_coverage
+        field: schedule.2008-10
+        before: 0.50
+        after: 1.0
+        status: assumption
+        note: "Full coverage for tier-1 distressed banks under TARP."
+
+  - id: event.crisis.covid_2020
+    name: COVID-19 Pandemic and Response
+    category: crisis
+    enacted_date: "2020-03-13"
+    effective_date: "2020-03-01"
+    end_date: "2021-12-31"
+    status: assumption
+    description: >
+      Pandemic lockdowns cause 70% revenue loss for service/hospitality sectors.
+      Response: $5T+ in fiscal stimulus (3 rounds of checks, PPP, enhanced UI),
+      $120B/month QE, eviction moratorium, 35% remote work shift.
+    mode_default: enabled
+    counterfactual_question: "What if no stimulus? What if UBI instead of PPP?"
+    evidence_ids:
+      - ev.stimulus.2021.checks_ppp_crisis_programs
+    effects:
+      - id: effect.crisis.covid.stimulus_checks
+        parameter_id: param.stimulus.stimulus_check_amount
+        field: schedule.2020-04
+        before: 0.0
+        after: 1200.0
+        status: audited
+        note: "First round CARES Act stimulus: $1200 per person."
+      - id: effect.crisis.covid.ppp_activation
+        parameter_id: param.stimulus.ppp_enabled
+        field: schedule.2020-04
+        before: false
+        after: true
+        status: audited
+        note: "PPP launched April 2020."
+      - id: effect.crisis.covid.enhanced_ui
+        parameter_id: param.stimulus.ui_replacement_rate
+        field: schedule.2020-04
+        before: 0.45
+        after: 0.90
+        status: assumption
+        note: "$600/week federal UI supplement roughly doubled replacement rates."

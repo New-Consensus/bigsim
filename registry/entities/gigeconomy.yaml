@@ -52,7 +52,7 @@ fields:
   - field: avg_hourly_rate
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Average gig hourly wage
     soa: true
 

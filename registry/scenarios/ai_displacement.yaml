@@ -1,0 +1,68 @@
+registry_type: scenarios
+id: scenario.ai_displacement
+version: 0.1.0
+last_updated: "2026-03-03"
+source_refs:
+  - config/scenarios.yaml
+  - config/scenario_criteria.yaml
+
+name: "AI Displacement — No Policy Response"
+description: >
+  AI replaces 25% of workers over 5 years with no policy response.
+  Tests the core thesis: demand spiral when AI causes mass layoffs
+  without intervention. 3x productivity for affected firms, 75% fewer
+  workers needed.
+
+start_year: 2024
+start_month: 1
+end_year: 2034
+end_month: 12
+
+parameter_overrides:
+  ai_adoption_rate: 0.10
+  ai_productivity_multiplier: 3.0
+  ai_labor_displacement_rate: 0.25
+  adoption_curve: logistic
+
+events:
+  - id: event.tech.ai_deployment_2024
+    mode: enabled
+  - id: event.policy.tcja_2017
+    mode: enabled
+  - id: event.trend.market_concentration
+    mode: enabled
+  - id: event.trend.gig_economy_rise
+    mode: enabled
+  - id: event.trend.passive_investing_rise
+    mode: enabled
+
+success_criteria:
+  no_collapse:
+    description: "Economy does not spiral into depression"
+    metrics:
+      unemployment:
+        target: 0.10
+        max: 0.30
+        weight: 0.50
+      gdp_vs_peak:
+        target: 1.0
+        min: 0.50
+        weight: 0.50
+    hard_constraints:
+      - "unemployment < 0.30"
+      - "gdp > 0.50 * peak_gdp"
+  transition_success:
+    description: "Successful transition through AI disruption"
+    metrics:
+      peak_unemployment:
+        target: 0.10
+        max: 0.20
+        weight: 0.25
+      recovery_years:
+        target: 3.0
+        max: 10.0
+        weight: 0.25
+      final_gdp_per_capita:
+        target: 1.50
+        min: 0.80
+        weight: 0.25

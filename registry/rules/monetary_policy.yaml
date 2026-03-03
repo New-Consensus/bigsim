@@ -1,0 +1,159 @@
+registry_type: rules
+id: registry.rules.monetary_policy
+version: 0.1.0
+slice: monetary
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/rules.yaml
+  - .archive/julia-v1/econsim/types/federal_reserve.jl
+rules:
+  - id: rule.fed.taylor_emergency_policy
+    name: Taylor Rule and Emergency Rate Policy
+    phase_id: phase.08.accounting_close
+    status: audited
+    intent: Updates policy rate using Taylor-style and emergency cut conditions.
+    function_path: .archive/julia-v1/econsim/types/federal_reserve.jl::update_fed_rate!
+    reads_params:
+      - param.fed.normal_rate
+      - param.fed.rate_floor
+      - param.fed.rate_cut_threshold
+      - param.fed.rate_cut_increment
+      - param.fed.rate_hike_increment
+      - param.fed.emergency_cut_increment
+      - param.fed.inflation_target
+      - param.fed.neutral_unemployment
+    reads_entities:
+      - entity.federalreserve
+    writes_entities:
+      - entity.federalreserve
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Incorrect Taylor rule calibration can produce unstable rate oscillations."
+    expected_directions:
+      - "Higher inflation target leads to more accommodative rates."
+
+  - id: rule.fed.qe_activation_taper
+    name: QE Activation and Taper
+    phase_id: phase.08.accounting_close
+    status: audited
+    intent: Transitions QE state machine based on unemployment/rate triggers and taper logic.
+    function_path: .archive/julia-v1/econsim/types/federal_reserve.jl::update_qe_state!
+    reads_params:
+      - param.qe.trigger_rate
+      - param.qe.trigger_unemployment
+      - param.qe.monthly_purchases
+      - param.qe.taper_start_months
+      - param.qe.taper_step
+      - param.qe.max_balance_sheet
+    reads_entities:
+      - entity.federalreserve
+      - entity.stockmarket
+    writes_entities:
+      - entity.federalreserve
+      - entity.stockmarket
+    emits_flows:
+      - flow.fed_to_stockmarket.qe_purchases
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Delayed taper logic can produce excessive balance sheet expansion."
+    expected_directions:
+      - "Lower trigger unemployment activates QE sooner in downturns."
+
+  - id: rule.fed.bank_recap_failure_handling
+    name: Bank Recapitalization and Failure Handling
+    phase_id: phase.08.accounting_close
+    status: audited
+    intent: Recapitalizes weak banks under configured tier thresholds and coverage rates.
+    function_path: .archive/julia-v1/econsim/types/federal_reserve.jl::process_bank_bailouts!
+    reads_params:
+      - param.bailout.tier1_threshold
+      - param.bailout.tier1_coverage
+      - param.bailout.tier2_threshold
+      - param.bailout.tier2_coverage
+      - param.bailout.tier3_coverage
+      - param.banking.target_capital_ratio
+    reads_entities:
+      - entity.federalreserve
+      - entity.commercialbank
+      - entity.government
+    writes_entities:
+      - entity.commercialbank
+      - entity.government
+    emits_flows:
+      - flow.government_to_banking_sector.recapitalization
+    evidence_ids:
+      - ev.credit.2024.bank_capital_liquidity_constraints
+    invariant_ids:
+      - inv.credit.balance_sheet.bank_identity_consistency
+    failure_modes:
+      - "Insufficient bailout coverage can cascade into banking-system failure."
+    expected_directions:
+      - "Higher coverage rates reduce banking-system fragility at fiscal cost."
+
+  - id: rule.fed.corporate_rate_passthrough
+    name: Corporate Rate Passthrough
+    phase_id: phase.01.banking
+    status: audited
+    intent: Maps policy-rate stance plus risk premia to corporate borrowing rates.
+    function_path: .archive/julia-v1/econsim/types/federal_reserve.jl::get_corporate_rate
+    reads_params:
+      - param.fed.corporate_spread_base
+      - param.fed.fed_funds_rate
+    reads_entities:
+      - entity.federalreserve
+    writes_entities:
+      - entity.firm
+    emits_flows: []
+    evidence_ids:
+      - ev.credit.2024.corporate_credit_spreads
+    invariant_ids: []
+    failure_modes:
+      - "Stale spread calibration can misprice credit conditions."
+    expected_directions:
+      - "Higher policy rate plus spread increases corporate borrowing cost."
+
+  - id: rule.fed.mortgage_rate_passthrough
+    name: Mortgage Rate Passthrough
+    phase_id: phase.01.banking
+    status: audited
+    intent: Maps policy-rate stance plus spreads to mortgage borrowing rates.
+    function_path: .archive/julia-v1/econsim/types/federal_reserve.jl::get_mortgage_rate
+    reads_params:
+      - param.fed.mortgage_spread
+      - param.fed.fed_funds_rate
+    reads_entities:
+      - entity.federalreserve
+    writes_entities:
+      - entity.housingmarket
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Wider mortgage spreads tighten housing credit for the same policy rate."
+    expected_directions:
+      - "Higher policy rate raises mortgage rates via passthrough."
+
+  - id: rule.fed.foreclosure_fire_sale_loop
+    name: Foreclosure Fire Sale Loop
+    phase_id: phase.08.accounting_close
+    status: audited
+    intent: Applies foreclosure-driven fire-sale price impacts to housing market valuations.
+    function_path: .archive/julia-v1/econsim/types/federal_reserve.jl::apply_fire_sale_impact!
+    reads_params:
+      - param.foreclosure.fire_sale_price_impact
+      - param.foreclosure.max_monthly_price_impact
+    reads_entities:
+      - entity.housingmarket
+    writes_entities:
+      - entity.housingmarket
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Stronger fire-sale coefficients increase housing-bust persistence."
+    expected_directions:
+      - "Higher fire-sale impact deepens housing price crashes during foreclosure waves."

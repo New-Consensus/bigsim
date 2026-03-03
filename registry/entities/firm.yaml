@@ -73,7 +73,7 @@ fields:
   - field: subsector
     type: u8
     kind: config
-    default: -
+    default: "~"
     description: NAICS 2-digit subsector code
     soa: true
 

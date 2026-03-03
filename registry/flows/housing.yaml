@@ -1,0 +1,87 @@
+registry_type: flows
+id: registry.flows.housing
+version: 0.1.0
+slice: housing
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/flows.yaml
+flows:
+  - id: flow.household_to_housing_sector.rent
+    source_entity_id: entity.household
+    sink_entity_id: entity.housingmarket
+    instrument: rent
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: renter_households * vacancy_sensitive_rent_amount with delinquency and arrears handling
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.housing.rent_to_income_ratio
+      - param.housing.rent_growth_cap
+      - param.housing.vacancy_rent_sensitivity
+    linked_rule_ids:
+      - rule.housing.rent_collection
+
+  - id: flow.household_to_banking_sector.mortgage_payment
+    source_entity_id: entity.household
+    sink_entity_id: entity.commercialbank
+    instrument: debt_service
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: owner_households service mortgages, reducing household liquid wealth and amortizing banking-sector mortgage assets
+    conservation_treatment: money_destruction
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.housing_market.mortgage_rate
+      - param.housing_market.mortgage_term_years
+    linked_rule_ids:
+      - rule.housing.mortgage_burden_and_delinquency
+      - rule.housing.mortgage_pool_refresh
+
+  - id: flow.housing_sector_to_household.profit_distribution
+    source_entity_id: entity.housingmarket
+    sink_entity_id: entity.household
+    instrument: profit_distribution
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: housing-sector net landlord profits distributed to wealthier households as rental-asset income
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids: []
+    linked_rule_ids:
+      - rule.housing.landlord_profit_distribution
+
+  - id: flow.housing_sector_to_private_firm.maintenance
+    source_entity_id: entity.housingmarket
+    sink_entity_id: entity.firm
+    instrument: contract
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: housing operating costs recirculated as private-sector maintenance and property-service demand
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.nonprofit.overhead_multiplier
+    linked_rule_ids:
+      - rule.housing.maintenance_recirculation
+
+  - id: flow.banking_sector_to_household.mortgage_credit
+    source_entity_id: entity.commercialbank
+    sink_entity_id: entity.household
+    instrument: loan_principal
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: banks originate and refresh household mortgage balances during home purchases and turnover
+    conservation_treatment: asset_swap
+    gdp_treatment: indirect
+    linked_param_ids:
+      - param.housing_market.home_purchase_rate
+      - param.housing_market.homeownership_rate
+      - param.housing_market.base_price_to_income
+      - param.housing_market.housing_turnover_rate
+      - param.housing_market.initial_ltv_mean
+      - param.housing_market.min_down_payment_pct
+    linked_rule_ids:
+      - rule.housing.renter_to_owner_flow
+      - rule.housing.mortgage_pool_refresh

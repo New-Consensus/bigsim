@@ -1,31 +1,57 @@
 registry_type: phases
 id: registry.phases.monthly_pipeline
-version: 0.1.0
+version: 0.2.0
 slice: mixed
 status: mixed
-last_updated: "2026-03-02"
+last_updated: "2026-03-03"
+description: >
+  The monthly simulation pipeline. Every month, these phases execute in order.
+  Each phase fires its rules against the relevant entities.
 phases:
   - id: phase.01.banking
     order: 1
+    name: Banking
     cadence: monthly
     legacy_step: Step 1-2b Banking
+    description: "Reset household income, process banking income/expenses, transmit policy-rate effects"
     status: audited
+    rule_files:
+      - rules/backbone.yaml
+      - rules/monetary_policy.yaml
     rules:
       - rule.backbone.banking_phase
+      - rule.fed.corporate_rate_passthrough
+      - rule.fed.mortgage_rate_passthrough
 
   - id: phase.02.production
     order: 2
+    name: Production
     cadence: monthly
     legacy_step: Step 3-5f Production
+    description: "Credit access, production output, inventory management, near-term labor demand"
     status: audited
+    rule_files:
+      - rules/production.yaml
+      - rules/credit.yaml
+      - rules/goods_market.yaml
     rules:
       - rule.backbone.production_phase
+      - rule.credit.working_capital_lending
+      - rule.credit.loan_servicing_pressure
+      - rule.credit.credit_cycle_procyclicality
+      - rule.goods.inventory_replenishment
+      - rule.goods.inventory_depreciation
 
   - id: phase.03.wage_labor
     order: 3
+    name: Wage and Labor
     cadence: monthly
     legacy_step: Step 6-7b Wage/Labor
+    description: "Wage pressure, labor matching, layoffs/hiring, participation transitions"
     status: mixed
+    rule_files:
+      - rules/labor_market.yaml
+      - rules/backbone.yaml
     rules:
       - rule.backbone.wage_labor_phase
       - rule.labor.job_search_matching
@@ -37,45 +63,119 @@ phases:
 
   - id: phase.04.taxation
     order: 4
+    name: Taxation and Fiscal
     cadence: monthly
     legacy_step: Step 8-9a3 Fiscal (tax collection sub-phase)
+    description: "Tax collection, government flow allocation, nonprofit/religious sector flows"
     status: assumption
+    rule_files:
+      - rules/taxation.yaml
+      - rules/transfers.yaml
+      - rules/backbone.yaml
     rules:
+      - rule.backbone.fiscal_phase
       - rule.taxation.household_income_tax
       - rule.taxation.fica_withholding
       - rule.taxation.fica_employer_match
       - rule.taxation.corporate_tax_liability
+      - rule.fiscal.government_flow_allocation
+      - rule.fiscal.labor_slack_debt_brake_stabilizer
 
   - id: phase.05.transfers
     order: 5
+    name: Transfers
     cadence: monthly
     legacy_step: Step 8-9a3 Fiscal (transfer sub-phase)
+    description: "EITC, SNAP, Medicaid, and other means-tested transfer programs"
     status: audited
+    rule_files:
+      - rules/taxation.yaml
+      - rules/transfers.yaml
     rules:
       - rule.taxation.eitc_credit
       - rule.fiscal.means_tested_transfers
 
   - id: phase.06.housing_goods
     order: 6
+    name: Housing and Goods
     cadence: monthly
     legacy_step: Step 9b-12 Housing/Goods
+    description: "Housing dynamics, rent, mortgages, goods market clearing, demand allocation"
     status: audited
+    rule_files:
+      - rules/housing.yaml
+      - rules/goods_market.yaml
+      - rules/transfers.yaml
     rules:
       - rule.backbone.housing_goods_phase
+      - rule.housing.rent_collection
+      - rule.housing.landlord_profit_distribution
+      - rule.housing.maintenance_recirculation
+      - rule.housing.mortgage_burden_and_delinquency
+      - rule.housing.mortgage_pool_refresh
+      - rule.housing.price_bubble_crash_dynamics
+      - rule.housing.renter_to_owner_flow
+      - rule.housing.wealth_effect_on_demand
+      - rule.goods.desired_consumption
+      - rule.goods.price_based_allocation
+      - rule.goods.price_elasticity_scaling
+      - rule.goods.rationing_threshold
+      - rule.fiscal.contractor_stimulus_channel
 
   - id: phase.07.profit_investment
     order: 7
+    name: Profit and Investment
     cadence: monthly
     legacy_step: Step 13-14 Profit/Investment
+    description: "Revenue to profits, investment, leverage evolution, firm entry/exit"
     status: audited
+    rule_files:
+      - rules/production.yaml
+      - rules/credit.yaml
     rules:
       - rule.backbone.profit_investment_phase
+      - rule.firm.entry_exit_dynamics
+      - rule.investment.trigger_logic
+      - rule.investment.capital_accumulation
+      - rule.investment.financing_mix
 
   - id: phase.08.accounting_close
     order: 8
+    name: Stabilizer and Accounting Close
     cadence: monthly
     legacy_step: Step 15-17 Stabilizer/Accounting
+    description: "Automatic stabilizers, Fed/QE actions, bailouts, period-close accounting"
     status: assumption
+    rule_files:
+      - rules/monetary_policy.yaml
+      - rules/transfers.yaml
+      - rules/backbone.yaml
     rules:
       - rule.taxation.tax_ledger_close
       - rule.backbone.stabilizer_accounting_phase
+      - rule.fed.taylor_emergency_policy
+      - rule.fed.qe_activation_taper
+      - rule.fed.bank_recap_failure_handling
+      - rule.fed.foreclosure_fire_sale_loop
+      - rule.fiscal.ui_automatic_stabilizer
+      - rule.fiscal.discretionary_checks_ppp
+
+  - id: phase.09.events
+    order: 9
+    name: Event Processing
+    cadence: monthly
+    legacy_step: (no legacy equivalent)
+    description: "Check if any events trigger this month, apply parameter changes"
+    status: assumption
+    rule_files: []
+    rules: []
+
+  - id: phase.10.invariant_check
+    order: 10
+    name: Invariant Check
+    cadence: monthly
+    legacy_step: (no legacy equivalent)
+    description: "Run all invariants, log violations, halt if P0 violated"
+    status: assumption
+    rule_files: []
+    rules: []

@@ -1,0 +1,164 @@
+registry_type: rules
+id: registry.rules.credit
+version: 0.1.0
+slice: credit
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - .archive/julia-v1/registry/data/rules.yaml
+  - .archive/julia-v1/econsim/credit.jl
+  - .archive/julia-v1/econsim/dynamics/investment.jl
+  - .archive/julia-v1/econsim/presets/real_us_economy.jl
+rules:
+  - id: rule.credit.working_capital_lending
+    name: Working Capital Lending
+    phase_id: phase.02.production
+    status: audited
+    intent: Originates firm working-capital loans under collateral and size constraints.
+    function_path: .archive/julia-v1/econsim/credit.jl::process_loan_requests!
+    reads_params:
+      - param.credit.capital_requirement
+      - param.credit.max_loan_to_value
+      - param.credit.max_single_loan
+      - param.credit.reserve_ratio
+    reads_entities:
+      - entity.firm
+      - entity.commercialbank
+    writes_entities:
+      - entity.firm
+      - entity.commercialbank
+    emits_flows:
+      - flow.banking_sector_to_private_firm.working_capital_loan
+      - flow.banking_sector_to_contractor_firm.working_capital_loan
+      - flow.banking_sector_to_self_employed_firm.working_capital_loan
+    evidence_ids:
+      - ev.credit.2024.bank_capital_liquidity_constraints
+      - ev.credit.2024.sme_working_capital_terms
+    invariant_ids:
+      - inv.credit.metrics.credit_multiplier_bounds
+      - inv.credit.stock_flow.bank_loan_portfolio_sync
+    failure_modes:
+      - "Over-lending can destabilize firm leverage and banking capital ratios."
+    expected_directions:
+      - "Tighter capital requirements reduce loan origination volume."
+
+  - id: rule.credit.loan_servicing_pressure
+    name: Loan Servicing Pressure
+    phase_id: phase.02.production
+    status: audited
+    intent: Processes monthly debt service and updates default pressure on borrowers.
+    function_path: .archive/julia-v1/econsim/credit.jl::process_loan_payments!
+    reads_params:
+      - param.credit.spread
+      - param.firm_debt.distress_cash_threshold
+      - param.firm_debt.principal_repayment_rate
+    reads_entities:
+      - entity.firm
+      - entity.commercialbank
+    writes_entities:
+      - entity.firm
+      - entity.commercialbank
+    emits_flows:
+      - flow.private_firm_to_banking_sector.working_capital_debt_service
+      - flow.contractor_firm_to_banking_sector.working_capital_debt_service
+      - flow.self_employed_firm_to_banking_sector.working_capital_debt_service
+    evidence_ids:
+      - ev.credit.2024.corporate_credit_spreads
+      - ev.credit.2024.corporate_default_recovery
+    invariant_ids:
+      - inv.credit.stock_flow.bank_loan_portfolio_sync
+      - inv.credit.balance_sheet.bank_identity_consistency
+    failure_modes:
+      - "Missed distress logic can allow zombie firms to accumulate unbounded debt."
+    expected_directions:
+      - "Wider spreads increase debt-service burden and default pressure."
+
+  - id: rule.credit.credit_cycle_procyclicality
+    name: Credit Cycle Procyclicality
+    phase_id: phase.02.production
+    status: audited
+    intent: Updates credit-cycle stance used by lending and risk controls.
+    function_path: .archive/julia-v1/econsim/presets/real_us_economy.jl::update_credit_cycle!
+    reads_params:
+      - param.banking.credit_procyclicality
+      - param.banking.max_ltv_base
+    reads_entities:
+      - entity.commercialbank
+    writes_entities:
+      - entity.commercialbank
+    emits_flows: []
+    evidence_ids:
+      - ev.credit.2024.credit_cycle_lending_standards
+    invariant_ids:
+      - inv.credit.metrics.credit_multiplier_bounds
+    failure_modes:
+      - "Excessive procyclicality amplifies boom-bust credit dynamics."
+    expected_directions:
+      - "Higher procyclicality loosens standards in booms and tightens in busts."
+
+  - id: rule.investment.trigger_logic
+    name: Investment Trigger Logic
+    phase_id: phase.07.profit_investment
+    status: assumption
+    intent: Determines whether firms trigger investment from profitability and capacity gaps.
+    function_path: .archive/julia-v1/econsim/dynamics/investment.jl::should_invest
+    reads_params:
+      - param.investment.profit_threshold
+      - param.investment.capacity_gap_threshold
+      - param.investment.capital_productivity
+    reads_entities:
+      - entity.firm
+    writes_entities:
+      - entity.firm
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Over-sensitive triggers can cause investment volatility."
+    expected_directions:
+      - "Lower profit threshold increases investment propensity."
+
+  - id: rule.investment.capital_accumulation
+    name: Capital Accumulation
+    phase_id: phase.07.profit_investment
+    status: audited
+    intent: Executes investment and depreciation updates to firm capital stock.
+    function_path: .archive/julia-v1/econsim/dynamics/investment.jl::run_investment_phase!
+    reads_params:
+      - param.investment.investment_rate
+      - param.investment.depreciation_rate
+      - param.investment.capital_cost_base
+    reads_entities:
+      - entity.firm
+    writes_entities:
+      - entity.firm
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Incorrect depreciation can cause capital stock drift."
+    expected_directions:
+      - "Higher investment rate increases capital accumulation; higher depreciation reduces it."
+
+  - id: rule.investment.financing_mix
+    name: Investment Financing Mix
+    phase_id: phase.07.profit_investment
+    status: assumption
+    intent: Splits investment financing between internal cash and external borrowing.
+    function_path: .archive/julia-v1/econsim/dynamics/investment.jl::calculate_financing
+    reads_params:
+      - param.investment.internal_finance_rate
+      - param.investment.max_leverage
+    reads_entities:
+      - entity.firm
+      - entity.commercialbank
+    writes_entities:
+      - entity.firm
+      - entity.commercialbank
+    emits_flows: []
+    evidence_ids: []
+    invariant_ids: []
+    failure_modes:
+      - "Over-reliance on external financing increases systemic leverage."
+    expected_directions:
+      - "Higher internal finance rate reduces bank lending demand."

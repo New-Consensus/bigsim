@@ -57,14 +57,14 @@ fields:
   - field: n_students
     type: u32
     kind: state
-    default: -
+    default: "~"
     description: Current enrollment
     soa: true
 
   - field: max_enrollment
     type: u32
     kind: config
-    default: -
+    default: "~"
     description: Capacity
     soa: true
 
@@ -86,7 +86,7 @@ fields:
   - field: avg_financial_aid
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Average aid per student
     soa: true
 
@@ -109,7 +109,7 @@ fields:
   - field: n_faculty
     type: u16
     kind: state
-    default: -
+    default: "~"
     description: Tenure-track employees
     soa: true
 
@@ -117,7 +117,7 @@ fields:
   - field: endowment
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Investment assets
     soa: true
 
@@ -125,7 +125,7 @@ fields:
   - field: avg_student_debt_at_graduation
     type: f64
     kind: state
-    default: -
+    default: "~"
     description: Average debt at graduation
     soa: true
 

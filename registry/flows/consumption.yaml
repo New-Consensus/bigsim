@@ -1,0 +1,85 @@
+registry_type: flows
+id: registry.flows.consumption
+version: 0.1.0
+slice: consumption
+status: mixed
+last_updated: "2026-03-03"
+source_refs:
+  - dashboard/public/data/datamodel.json
+  - .archive/julia-v1/econsim/markets/goods_market.jl
+flows:
+  - id: flow.household_to_firm.consumption
+    source_entity_id: entity.household
+    sink_entity_id: entity.firm
+    instrument: purchase
+    phase_id: phase.06.housing_goods
+    status: audited
+    formula_summary: MPC * disposable_income + wealth_draw * liquid_wealth, allocated across firms by relative price
+    conservation_treatment: redistribution
+    gdp_treatment: included
+    linked_param_ids:
+      - param.market.consumption_floor_pct
+      - param.market.wealth_draw_rate
+      - param.market.mpc_investment_floor
+      - param.market.mpc_investment_offset
+      - param.market.demand_price_elasticity
+    linked_rule_ids:
+      - rule.goods.desired_consumption
+      - rule.goods.price_based_allocation
+      - rule.goods.price_elasticity_scaling
+
+  - id: flow.household_to_stockmarket.stock_investment
+    source_entity_id: entity.household
+    sink_entity_id: entity.stockmarket
+    instrument: equity_purchase
+    phase_id: phase.07.profit_investment
+    status: assumption
+    formula_summary: savings * investment_rate, allocated to stock market based on risk appetite
+    conservation_treatment: asset_swap
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.stock_market.household_investment_rate
+    linked_rule_ids:
+      - rule.backbone.profit_investment_phase
+
+  - id: flow.stockmarket_to_household.dividends
+    source_entity_id: entity.stockmarket
+    sink_entity_id: entity.household
+    instrument: dividend
+    phase_id: phase.07.profit_investment
+    status: assumption
+    formula_summary: shares_held * dividend_yield / 4 (quarterly)
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.stock_market.dividend_yield
+    linked_rule_ids:
+      - rule.backbone.profit_investment_phase
+
+  - id: flow.stockmarket_to_household.capital_gains
+    source_entity_id: entity.stockmarket
+    sink_entity_id: entity.household
+    instrument: capital_gain
+    phase_id: phase.07.profit_investment
+    status: assumption
+    formula_summary: (current_price - cost_basis) * shares_held, realized on sale events
+    conservation_treatment: asset_swap
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.stock_market.capital_gains_rate
+    linked_rule_ids:
+      - rule.backbone.profit_investment_phase
+
+  - id: flow.commercialbank_to_household.deposit_interest
+    source_entity_id: entity.commercialbank
+    sink_entity_id: entity.household
+    instrument: interest
+    phase_id: phase.01.banking
+    status: audited
+    formula_summary: household_deposits * deposit_rate / 12
+    conservation_treatment: redistribution
+    gdp_treatment: excluded
+    linked_param_ids:
+      - param.fed.fed_funds_rate
+    linked_rule_ids:
+      - rule.backbone.banking_phase
