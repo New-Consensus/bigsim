@@ -6,12 +6,26 @@ export interface RegistryParameter {
   units?: string;
   class?: string;
   status?: string;
+  description?: string;
   audit?: {
     verdict?: string | null;
     last_audited?: string | null;
     web_verified?: string | null;
     note?: string | null;
   };
+  verdict?: string;
+  last_audited?: string;
+  web_verified?: string;
+  audit_note?: string;
+  value?: unknown;
+  value_note?: string;
+  impact?: string;
+  sources?: string[];
+  historical_range?: number[];
+  historical_range_note?: string;
+  tolerance?: number;
+  tolerance_note?: string;
+  data_kind?: string;
   source_ref?: string;
   consumed_by_rules?: string[];
   linked_rules?: string[];

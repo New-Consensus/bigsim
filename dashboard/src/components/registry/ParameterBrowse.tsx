@@ -36,6 +36,10 @@ function ParamDetail({
 }) {
   const defaultVal = formatDefault(param);
 
+  const verdict = param.audit?.verdict ?? param.verdict;
+  const lastAudited = param.audit?.last_audited ?? param.last_audited;
+  const auditNote = param.audit?.note ?? param.audit_note;
+
   return (
     <div className="space-y-4">
       {/* Header */}
@@ -50,6 +54,12 @@ function ParamDetail({
           )}
         </div>
         <div className="font-mono text-xs text-[var(--nc-dark-50)] mb-2">{param.id}</div>
+
+        {/* Description */}
+        {param.description && (
+          <p className="text-sm text-[var(--nc-dark-70)] mb-3">{param.description}</p>
+        )}
+
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
           {defaultVal && (
             <div>
@@ -69,20 +79,75 @@ function ParamDetail({
               <div className="font-mono text-[var(--nc-dark)]">{param.type}</div>
             </div>
           )}
+          {param.historical_range && param.historical_range.length === 2 && (
+            <div>
+              <div className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Range</div>
+              <div className="font-mono text-[var(--nc-dark)]">
+                {param.units === "fraction" || param.units === "rate"
+                  ? `${(param.historical_range[0] * 100).toFixed(1)}% – ${(param.historical_range[1] * 100).toFixed(1)}%`
+                  : `${param.historical_range[0]} – ${param.historical_range[1]}`}
+              </div>
+            </div>
+          )}
+          {param.data_kind && (
+            <div>
+              <div className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Data Kind</div>
+              <div className="font-mono text-[var(--nc-dark)]">{param.data_kind.replace(/_/g, " ")}</div>
+            </div>
+          )}
         </div>
       </div>
 
+      {/* Value note — plain English explanation */}
+      {param.value_note && (
+        <div className="p-3 bg-blue-50 rounded-lg text-sm text-blue-900 border border-blue-200">
+          <div className="text-xs text-blue-600 uppercase tracking-wide font-semibold mb-1">What this means</div>
+          <p className="text-xs leading-relaxed">{param.value_note}</p>
+        </div>
+      )}
+
+      {/* Impact */}
+      {param.impact && (
+        <div className="p-3 bg-purple-50 rounded-lg text-sm border border-purple-200">
+          <div className="text-xs text-purple-600 uppercase tracking-wide font-semibold mb-1">Impact</div>
+          <p className="text-xs text-purple-900 leading-relaxed">{param.impact}</p>
+        </div>
+      )}
+
+      {/* Historical range note */}
+      {param.historical_range_note && (
+        <div className="p-3 bg-gray-50 rounded-lg text-sm border border-gray-200">
+          <div className="text-xs text-gray-500 uppercase tracking-wide font-semibold mb-1">Range Notes</div>
+          <p className="text-xs text-gray-700 leading-relaxed">{param.historical_range_note}</p>
+        </div>
+      )}
+
+      {/* Sources */}
+      {param.sources && param.sources.length > 0 && (
+        <div>
+          <div className="text-xs text-gray-500 uppercase tracking-wide font-semibold mb-1">Sources</div>
+          <ul className="space-y-0.5">
+            {param.sources.map((src, i) => (
+              <li key={i} className="text-xs text-gray-600 flex items-start gap-1.5">
+                <span className="text-gray-400 mt-0.5 shrink-0">-</span>
+                <span>{src}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* Audit */}
-      {param.audit && (
+      {(verdict || auditNote) && (
         <div className="p-3 bg-gray-50 rounded-lg text-sm border border-gray-200">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs text-gray-500 uppercase tracking-wide font-semibold">Audit</span>
-            {param.audit.verdict && <span>{param.audit.verdict}</span>}
-            {param.audit.last_audited && (
-              <span className="text-xs text-gray-400">Last: {param.audit.last_audited}</span>
+            {verdict && <span>{verdict}</span>}
+            {lastAudited && (
+              <span className="text-xs text-gray-400">Last: {lastAudited}</span>
             )}
           </div>
-          {param.audit.note && <p className="text-xs text-gray-600">{param.audit.note}</p>}
+          {auditNote && <p className="text-xs text-gray-600 leading-relaxed">{auditNote}</p>}
         </div>
       )}
 
@@ -329,8 +394,10 @@ export function ParameterBrowse({ data, initialSelectedId, onSelectId }: Paramet
                     <StatusBadge status={p.status} />
                   </div>
                 </div>
-                {p.class && (
-                  <div className="mt-1 text-xs text-gray-400">{p.class}</div>
+                {(p.description || p.class) && (
+                  <div className="mt-1 text-xs text-gray-400 line-clamp-2">
+                    {p.description ?? p.class}
+                  </div>
                 )}
               </button>
             );
