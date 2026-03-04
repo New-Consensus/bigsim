@@ -67,7 +67,7 @@ function RegistryContent({ data }: { data: UnifiedRegistryIndex }) {
     } else {
       params.delete("id");
     }
-    router.replace(`/registry?${params.toString()}`);
+    router.replace(`/registry?${params.toString()}`, { scroll: false });
   }
 
   function renderContent() {
