@@ -1,116 +1,234 @@
-# CrashLab Architecture
+# BigSim Architecture
+
+This document is the canonical vocabulary and direction-setting doc for the project.
+
+The terms below are not meant to freeze the project too early, but they should be the default language we use unless we have a good reason to change them.
+
+## Mission
+
+BigSim aims to become the richest, most realistic economic simulator we know how to build, and as far as we know it may become the richest one anyone has built.
+
+That means:
+
+- richer institutions,
+- richer relationships,
+- richer balance-sheet structure,
+- richer behavioral rules,
+- richer intervention logic,
+- stricter real-world grounding,
+- faster iteration than people usually expect from something this structurally ambitious.
+
+## Current Operating Mode
+
+We are building the **model definition first** and the **engine second**.
+
+The active theory of work is:
+
+1. define the world clearly in documents and registries,
+2. standardize terminology,
+3. audit realism against real-world evidence,
+4. make the definition coherent enough that it can drive an engine,
+5. build the engine in Rust to execute that definition at useful scale and speed.
+
+Archived Julia material may still contain ideas, but it is not the active implementation path.
 
 ## Vocabulary
 
-| Term | What It Is | Example |
-|------|-----------|---------|
-| **Parameter** | Any numeric value that controls model behavior | `base_markup = 0.35` |
-| **Rule** | A behavioral function that uses parameters | "Firms with margin < 10% don't raise wages" |
-| **Trigger** | A threshold that causes a state change | `pe_bubble_threshold = 23.0` → bubble mode |
-| **Response curve** | How strongly X responds to Y | Taylor rule: `rate = neutral + 0.5 × (inflation - target)` |
-| **Structural constant** | Things about the model's architecture | 14 banks, 6 sectors |
-| **Preset** | A named bundle of parameter overrides for a scenario | "Real US Economy" |
-| **Control** | Umbrella term for anything you can tune (parameter, rule, trigger, curve) | All of the above |
-| **Target** | What you're trying to hit (success criteria) | Unemployment 3-7% |
+### Recommended umbrella terms
 
-**Controls** are what you change. **Targets** are what you measure.
+| Term | Meaning | Why we use it |
+|---|---|---|
+| **Model definition** | The full document-defined specification of the simulation world. | Better than `data model` when we mean the whole system, not just schemas. |
+| **Registry** | A structured catalog of one class of model-definition records. | Good for machine-readable collections such as entities, rules, flows, evidence, or scenarios. |
+| **Control** | Any tunable model input: scalar parameter, threshold, schedule, table, response curve, policy lever, or other adjustable setting. | Better than `parameter` when the thing is not just a single numeric scalar. |
+| **Control record** | The full documented record for a control, including value, units, range, evidence, rationale, audit notes, and links. | Useful when we mean both the value and the metadata around it. |
 
-## Current Operational Mode (2026-02)
+### World-structure terms
 
-The active calibration workflow is focused on reproducing the first 40 years of
-the historical US economy. To support that:
+| Term | Meaning |
+|---|---|
+| **Entity** | A stateful modeled thing in the world. An entity can own state and participate in relationships, behaviors, or flows. |
+| **Actor** | An entity that makes decisions. Examples: individual, household, firm, bank, agency. |
+| **Institution** | An entity or structured subsystem that persists by rules rather than by a single agent's preferences. Examples: government body, nonprofit, market, policy program, retirement system. |
+| **Relationship** | A persistent typed connection between entities. Examples: employment, debt, ownership, tenancy, supplier relationship, eligibility, regulatory oversight. |
+| **Behavior** | A rule or process that updates state, creates or ends relationships, or changes flows. |
+| **Flow** | A transfer of money, goods, services, claims, or information between entities or subsystems. |
+| **State** | The current values held by entities, relationships, markets, and other modeled structures at a moment in simulated time. |
 
-1. Real-US behavior is treated as the active baseline.
-2. Parameter tuning should happen via overrides, not source edits, whenever possible.
-3. Logic changes are made only when parameter tuning cannot reproduce target behavior.
-4. Archived comparison presets may remain in-repo for later reuse, but are not part of the
-   normal run path.
+### Time and scenario terms
 
-Override precedence for runs is:
+| Term | Meaning |
+|---|---|
+| **Regime** | A historically or counterfactually coherent configuration of controls, institutions, and behaviors over time. |
+| **Intervention** | A deliberate change to controls, behaviors, relationships, or institutions in response to policy or system conditions. |
+| **Scenario** | A named setup for a run or family of runs. A scenario may include initial conditions, regimes, interventions, and measurement targets. |
+| **Evidence** | The source-backed record explaining why a control, structure choice, or expected behavior is plausible. |
 
-`defaults -> preset (if used) -> config/parameters.yaml -> explicit kwargs/API overrides`
+## Practical Terminology Rules
 
-## Directory Structure
+These rules are meant to reduce drift in everyday writing:
 
+1. Use **model definition** when you mean the whole document-defined world.
+2. Use **registry** when you mean a structured collection of records.
+3. Use **control** when `parameter` would be too narrow.
+4. Use **control record** when you mean the control plus its units, sources, range, audit status, and notes.
+5. Use **entity** for stateful world things, not as a synonym for every project artifact.
+6. Use **relationship** for persistent links, not `flow`.
+7. Use **flow** for transfers, not for all interactions.
+8. Use **behavior** for update logic, not for static structure.
+
+One especially important distinction:
+
+- `parameter` is still fine for a numeric scalar.
+- `control` is the better umbrella term for the whole family of tunable inputs.
+
+## Modeling Philosophy
+
+### 1. The world should be definable in documents
+
+The long-term target is a simulation whose structure is defined primarily in registries and supporting files:
+
+- entities,
+- controls,
+- relationships,
+- behaviors,
+- flows,
+- invariants,
+- evidence,
+- regimes,
+- interventions,
+- scenarios.
+
+The engine should execute the model definition, not quietly invent a second hidden model in code.
+
+### 2. Real-world grounding is mandatory
+
+We want the model to be based as directly as possible on the real world:
+
+- real-scale wages,
+- real-scale rents and prices,
+- real-scale debt and balance sheets,
+- real institutional relationships,
+- real policy channels where feasible,
+- explicit evidence for important controls.
+
+This implies an extended realism-audit phase. Web searches and primary-source checks are not cleanup work here; they are part of the core modeling method.
+
+### 3. Historical realism is approximate, not forced
+
+We want the model to produce something recognizably like the last 40 years of US economic development.
+
+That does **not** mean:
+
+- exact replay,
+- exact timing of every crisis,
+- forcing outputs to hug historical values month by month,
+- papering over structure gaps with arbitrary overrides.
+
+It means the system should produce the right kinds of patterns, distributions, and imbalances for believable reasons.
+
+### 4. Interventions are part of realism
+
+One of the key lessons so far is that a realistic economy should not be assumed to remain well-behaved forever without active response.
+
+The model should include:
+
+- policy interventions,
+- macro stabilizers,
+- institutional guardrails,
+- crisis responses,
+- endogenous adjustments when the system drifts.
+
+This is not a concession. It is part of what makes the model realistic.
+
+### 5. Imbalances do not need to disappear each year
+
+We are comfortable with debt and other imbalances building over time if:
+
+- they are explicitly represented,
+- the accounting is coherent,
+- the causal mechanisms are clear,
+- the resulting patterns resemble the real world.
+
+The goal is not to make everything wash out to equilibrium at short intervals. The goal is to make imbalance accumulation intelligible and believable.
+
+## Build Sequence
+
+The intended build order is:
+
+1. **Define the world**
+   - settle terminology
+   - specify entities, relationships, behaviors, flows, and controls
+2. **Harden the registries**
+   - improve schemas
+   - improve cross-linking
+   - improve evidence and audit coverage
+3. **Design the runtime contract**
+   - determine how Rust should load, validate, and execute the model definition
+4. **Build the Rust engine**
+   - fast enough for short iteration loops at working scale
+   - scalable enough for larger demonstration runs
+5. **Calibrate and validate**
+   - against broad historical realism bands, not exact historical replay
+
+## Scale Strategy
+
+We want two operating scales:
+
+### Working scale
+
+Large enough for meaningful emergent behavior, but small enough to run in seconds so we can iterate rapidly.
+
+### Showcase scale
+
+Large enough to demonstrate that the model really can run at a realistically scaled system size.
+
+The engine architecture should optimize first for rapid iteration at working scale while keeping the path to showcase scale open.
+
+## Rust Direction
+
+Rust is the planned engine language because we want:
+
+- predictable performance,
+- strong control over memory layout,
+- safe concurrency where useful,
+- a runtime that can handle large populations and many interacting subsystems quickly.
+
+The current repo does not yet contain the Rust engine. That is expected.
+
+## Research Posture
+
+There does not appear to be a large, obvious public literature that directly explains how to build a simulation with the exact richness and scale we want.
+
+So our research stance is:
+
+1. use primary empirical sources for realism,
+2. use economic and ABM literature where it helps,
+3. borrow simulation-engineering ideas from adjacent domains such as physics or game-style large-scale systems when useful,
+4. write down our own conventions when we discover what works.
+
+## Current Repo Shape
+
+```text
+registry/                 # Unified machine-readable model-definition registry
+config/param_metadata/    # Detailed control records still used by part of the build during migration
+docs/architecture/        # Deep design specs for entities, regimes, and registry structure
+dashboard/                # Next.js browser for exploring and presenting the model definition
+.archive/                 # Legacy material, including Julia-era code and plans
 ```
-src/econsim/
-  ├── types/               # Entity + parameter structs (primary control surface)
-  │   └── economy.jl       # EconomyParams, WageParams, CreditParams, etc.
-  ├── presets/             # Baseline profile(s) and archived alternatives
-  │   ├── real_us_economy.jl
-  │   └── archived/        # Optional historical presets
-  ├── dynamics/            # Behavioral rules (use params, don't define them)
-  ├── markets/             # Market clearing logic
-  ├── step.jl              # Main simulation loop (orchestration + param wiring)
-  ├── step_phases.jl       # Detailed phase logic
-  ├── config/              # Scenario parser/runner and YAML tooling
-  └── EconSim.jl           # Module entry point
 
-docs/
-  ├── ARCHITECTURE.md              # This file
-  ├── PARAMETER_CATALOG.md         # Human tuning guide (ranges, hypotheses, effects)
-  ├── parameter-reference.md       # Code-derived parameter reference (defaults/fields)
-  ├── LOGIC_CATALOG.md             # Rule map (function path -> params -> macro effect)
-  └── BASELINE_DEFAULTS_EXECUTION_PLAN.md  # Active cleanup/migration plan
-```
+## Active Open Question
 
-### Design Principle
+One terminology boundary is still intentionally flexible:
 
-**No magic numbers in behavioral code.** Every tunable value lives in a parameter struct. `step.jl` orchestrates — it reads parameters, calls functions, passes values. It doesn't define them.
+- some things may be represented as entities,
+- some as institutions,
+- some as policy objects,
+- some as relationships or regime/intervention records.
 
-## Parameter Registry (Phase 2 — Future)
+The practical rule for now is:
 
-Each parameter will have metadata:
+- if it carries state and participates directly in the world, it can be modeled as an entity;
+- if it mainly modifies other parts of the world, it may be better represented as behavior, regime, or intervention structure.
 
-```julia
-@parameter begin
-    id = "labor.max_layoff_rate"
-    name = "Maximum Monthly Layoff Rate"
-    domain = :labor
-    type = :rate
-    default = 0.02
-    range = (0.001, 0.10)
-    unit = "fraction/month"
-    description = "Cap on fraction of workforce a firm can lay off per month"
-    sensitivity = :high
-    last_changed = "2026-02-06"
-    notes = "Reduced from 0.05 to prevent initialization cascade"
-end
-```
-
-This enables:
-- Browsing all parameters by domain
-- Range validation (can't accidentally set markup to 350%)
-- Sensitivity tracking (which params matter most)
-- Change history
-- Automated parameter sweep experiments
-
-## Parameter Sweep Framework (Phase 3 — Future)
-
-```
-experiments/
-  ├── sweeps/              # Automated parameter sweeps
-  │   ├── sweep_config.toml
-  │   └── results/         # {param_id, value, seed, metrics} records
-  ├── sensitivity/         # Which params move which metrics
-  └── calibration/         # Targeting specific metric values
-```
-
-Run systematic sweeps, record `{parameter_id, value, metric_results}`, build an empirical map of what each parameter does to every metric. This replaces "fiddle and hope" with data-driven calibration.
-
-## Historical Three-Scenario Framework (Archived)
-
-| Scenario | Purpose | Key Difference |
-|----------|---------|----------------|
-| **Neolib Utopia** | Stable baseline, no bubbles | Government spending fills demand gap |
-| **Real US Economy** | Actual US pattern since ~1985 | Bubbles + bank bailouts + wealth concentration |
-| **Homeowner Bailout** | Counterfactual — what if we helped homeowners? | Same bubbles, different intervention |
-
-This framework is preserved for future comparative work. Current day-to-day model
-development is centered on a single Real-US baseline with controlled overrides.
-
-## Key Insight: Bubbles as Money Creation
-
-In the stable model (Neolib Utopia), government deficit spending is the primary source of demand beyond wages. In the bubble model (Real US Economy), asset inflation + credit expansion partially replace government spending as demand stimulus. This is why the stable model needs higher government spending — it lacks the bubble-driven wealth effect.
-
-This is the core thesis of the Mission for America economic argument: the US economy has been running on bubble stimulus since the 1980s, and each crash-bailout cycle concentrates wealth upward.
+That boundary can evolve, but the language above should keep us consistent while it does.

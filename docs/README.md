@@ -1,63 +1,99 @@
-# BeforeIT-Sim Docs Index
+# BigSim Docs Index
 
-Audited on 2026-02-28.
+Audited on 2026-04-27.
 
-This index covers all top-level files in `docs/` and the archived historical plans in `docs/archive/`.
+This file explains how to read the documentation set in its current state.
 
-Legend:
-- **Active**: Still relevant to current architecture/processes.
-- **Reference**: Useful background or generated documentation.
-- **Historical**: Completed/superseded execution docs, moved to `docs/archive/`.
-- **Review needed**: Kept in place conservatively because relevance is uncertain during the BigSim Rust transition.
+## Which README Is Which?
 
-## Active
+There are multiple README files, and each has a different job:
 
-| File | Status | Description |
-|---|---|---|
-| `README.md` | Active | This index and categorization guide for the docs directory. |
-| `ARCHITECTURE.md` | Active | Core vocabulary and current operating mode for model calibration workflow. |
-| `LONG_TERM_PLAN.md` | Active | Current multi-phase improvement plan and status tracker for realism work. |
-| `LOGIC_CATALOG.md` | Active | Mapping of key model rules to code paths, control params, and macro effects. |
-| `PARAMETERS.md` | Active | Parameter workflow index linking generated reference + tuning docs. |
-| `PARAMETER_CATALOG.md` | Active | Human tuning guide for parameter sweeps and YAML workflow discipline. |
-| `PARAMETER_PROFILE_RUNNER.md` | Active | How to run profile-driven tuning with YAML files and merge order. |
-| `PARAMETER_METADATA_SYSTEM_SPEC.md` | Active | Draft system spec for unified parameter metadata and evidence linkage. |
-| `REGIME_SCENARIOS.md` | Active | YAML regime scenario workflow for scheduled interventions. |
-| `BUGS.md` | Active — **Review needed** | Known-bugs audit log (dated 2026-02-06); may need pruning/update for BigSim. |
+| File | Purpose |
+|---|---|
+| `../README.md` | Repo-wide overview, mission, current direction, and high-level architecture stance. |
+| `docs/README.md` | This file. A map of the documentation set and which docs are current vs legacy. |
+| `dashboard/README.md` | Notes specific to the Next.js dashboard and registry browser. |
 
-## Reference
+## Current Rule of Thumb
 
-| File | Status | Description |
-|---|---|---|
-| `1986-calibration-values.md` | Reference | 1986 macro/household/firm calibration benchmark values. |
-| `FLOWS.md` | Reference | Stock-flow style map of entities and economic flow paths. |
-| `MODEL_DIAGRAM.md` | Reference | Detailed model documentation with mermaid flow diagrams and thresholds. |
-| `model-diagram.html` | Reference | Visual HTML rendering of model relationships/flow structure. |
-| `parameter-reference.md` | Reference | Generated source-of-truth parameter defaults from Julia structs. |
-| `PERFORMANCE.md` | Reference | Benchmark findings and performance optimization notes. |
-| `ABM_RESEARCH.md` | Reference — **Review needed** | Research/refactor plan for fuller agent-based modeling; Julia-era context. |
-| `DECLARATIVE_MODEL_DESIGN.md` | Reference — **Review needed** | Declarative architecture design proposal; not confirmed as active implementation path. |
-| `design-occupation-wage-dynamics.md` | Reference — **Review needed** | Unimplemented design for occupation-differentiated wage dynamics. |
-| `EXPERIMENTS.md` | Reference — **Review needed** | Historical experiment log from earlier tuning passes. |
-| `HISTORICAL_REALISM_LONG_TERM_PLAN.md` | Reference — **Review needed** | Earlier realism program plan; partly superseded by `LONG_TERM_PLAN.md`. |
-| `MODEL_AUDIT.md` | Reference — **Review needed** | Point-in-time model behavior/code audit from prior Julia cycle. |
+If a document assumes **Julia is the active engine**, treat it as legacy reference unless it has been explicitly updated to the Rust/model-definition-first direction.
 
-## Historical (Archived)
+The current implementation stance is:
 
-These completed/superseded docs were moved to `docs/archive/` with content unchanged.
+- model definition first,
+- registry-driven structure,
+- realism auditing against real-world sources,
+- Rust engine later,
+- archived Julia material as reference only.
+
+## Canonical Active Docs
+
+These are the best entry points for understanding the project right now.
 
 | File | Status | Description |
 |---|---|---|
-| `archive/ANCHOR_CALIBRATION_PASS_PLAN.md` | Historical | Phase 2 execution plan for 1986 anchor calibration loop. |
-| `archive/PHASE_2_EVALUATION_REPORT.md` | Historical | Outcome report for Phase 2 anchor calibration pass. |
-| `archive/STRUCTURE_GAP_DIAGNOSIS_PLAN.md` | Historical | Completed Phase 5 diagnosis and handoff plan. |
-| `archive/HISTORICAL_SCORECARD_CONTRACT_PLAN.md` | Historical | Completed Phase 1 contract-plan execution checklist. |
-| `archive/REALISM_REGISTRY_IMPLEMENTATION_PLAN.md` | Historical | Registry implementation rollout plan from earlier realism infrastructure build. |
-| `archive/META_LOOP_STATE.md` | Historical | Iteration state log for prior meta-loop runs. |
+| `ARCHITECTURE.md` | Active | Canonical vocabulary, model-definition terminology, and current architecture direction. |
+| `PARAMETER_METADATA_SYSTEM_SPEC.md` | Active | Metadata-system reference for controls and linked evidence. |
+| `../README.md` | Active | Repo-wide mission and current operating mode. |
 
-## Subdirectory relevance notes
+## Active Supporting Specs and References
 
-- `docs/architecture/` — **Active**. Keep structure as-is; contains architecture material currently in use.
-- `docs/registry/` — **Active**. Core machine-readable realism/registry assets.
-- `docs/meta_loop/` — **Relevant as historical process record**. Useful for prior loop design/logs/prompts; likely less central for BigSim implementation unless process is reused.
-- `docs/realism_scorecard/` — **Active**. Contract/data/artifacts remain useful for historical realism targets and could be reused in BigSim validation.
+These are still useful and broadly aligned, but they are not the main orientation docs.
+
+| File | Status | Description |
+|---|---|---|
+| `1986-calibration-values.md` | Reference | Historical benchmark values that may still help realism auditing. |
+| `FLOWS.md` | Reference | Flow map and conceptual relationships between parts of the economy. |
+| `MODEL_DIAGRAM.md` | Reference | Broad model structure and diagrams. |
+| `model-diagram.html` | Reference | HTML rendering of model structure. |
+| `DECLARATIVE_MODEL_DESIGN.md` | Reference | Early design notes that generally point in the same document-defined direction. |
+| `HISTORICAL_REALISM_LONG_TERM_PLAN.md` | Reference | Historical realism program framing; reuse carefully and update language if revived. |
+
+## Legacy or Julia-Era Reference
+
+These docs may still contain useful economic ideas, metrics, or research notes, but they should not be treated as instructions for the current engine architecture without review.
+
+| File | Status | Description |
+|---|---|---|
+| `LONG_TERM_PLAN.md` | Legacy reference | Improvement plan from the old simulator phase. |
+| `LOGIC_CATALOG.md` | Legacy reference | Maps logic to old implementation paths; useful conceptually, not as current code truth. |
+| `PARAMETERS.md` | Legacy reference | Earlier parameter workflow index. |
+| `PARAMETER_CATALOG.md` | Legacy reference | Human tuning guide from the prior simulator phase. |
+| `PARAMETER_PROFILE_RUNNER.md` | Legacy reference | Old profile-runner workflow. |
+| `REGIME_SCENARIOS.md` | Legacy reference | Older scenario workflow notes. |
+| `parameter-reference.md` | Legacy reference | Generated parameter reference from the Julia-era code path. |
+| `PERFORMANCE.md` | Legacy reference | Performance notes from the prior implementation phase. |
+| `ABM_RESEARCH.md` | Legacy reference | Research notes and open thinking from the earlier simulator effort. |
+| `design-occupation-wage-dynamics.md` | Legacy reference | Unimplemented design note from the prior phase. |
+| `EXPERIMENTS.md` | Legacy reference | Historical experiment log. |
+| `MODEL_AUDIT.md` | Legacy reference | Point-in-time audit of the old simulator. |
+| `BUGS.md` | Legacy reference | Bug notes from the old engine phase. |
+
+## Historical Archived Docs
+
+These have already been moved under `docs/archive/` and should generally stay there unless there is a deliberate reason to revive them.
+
+| File | Status | Description |
+|---|---|---|
+| `archive/ANCHOR_CALIBRATION_PASS_PLAN.md` | Historical | Old anchor-calibration execution plan. |
+| `archive/PHASE_2_EVALUATION_REPORT.md` | Historical | Historical report from a prior calibration pass. |
+| `archive/STRUCTURE_GAP_DIAGNOSIS_PLAN.md` | Historical | Historical structure-gap diagnosis plan. |
+| `archive/HISTORICAL_SCORECARD_CONTRACT_PLAN.md` | Historical | Historical Phase 1 scorecard contract plan. |
+| `archive/REALISM_REGISTRY_IMPLEMENTATION_PLAN.md` | Historical | Historical registry rollout plan. |
+| `archive/META_LOOP_STATE.md` | Historical | Iteration state log from a prior workflow. |
+
+## Subdirectory Notes
+
+- `docs/architecture/`: Active. Core design/spec material for the model definition.
+- `docs/realism_scorecard/`: Active reference. Useful for historical-target thinking and future validation design.
+- `docs/archive/`: Historical. Keep for context, not as current instructions.
+
+## Outside `docs/`
+
+Some of the most important project assets are not in this directory:
+
+- `registry/`: the main machine-readable model-definition registry
+- `config/param_metadata/`: detailed control records still used in part of the build
+- `dashboard/`: the current interface for browsing and presenting the model definition
+
+If you are unsure which terminology to use, start with `docs/ARCHITECTURE.md`.

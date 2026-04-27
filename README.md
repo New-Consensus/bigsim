@@ -1,113 +1,134 @@
 # BigSim
 
-Agent-based macroeconomic simulation for modeling AI-driven economic transitions (1986–2040+).
+BigSim is an attempt to build the richest, most realistic economic simulator we know how to build, and as far as we know it may end up being the richest one anyone has built.
 
-## Goal
+The goal is not a toy macro model, a representative-agent model, or a lightly dressed-up policy calculator. The goal is a large, document-defined simulation of a real economy: people, households, firms, banks, nonprofits, government bodies, markets, policies, financial claims, institutional relationships, and the feedback loops between them.
 
-Model the full cascade of what happens when AI transforms the labor market:
-1. The demand spiral when workers lose income
-2. Housing/rent crises from mass displacement
-3. Financial contagion through MBS, pension funds, stock markets
-4. Why "tax workerless companies for UBI" may not work mathematically
-5. Policy interventions and counterfactual analysis
-6. Path to a post-scarcity economy
+## Current Phase
 
-## Current Status: Model Design Phase
+We are building the **model definition first**.
 
-**The Julia simulation codebase has been archived** (`.archive/julia-v1/`). The model design has evolved far beyond what that code supported. We're now focused on getting the model *right* before building new infrastructure.
+That means the center of gravity of the project is not a simulation engine yet. It is the growing body of machine-readable definitions and supporting docs that describe:
 
-### What We Have
+- what kinds of things exist in the model,
+- how they behave,
+- how they relate to one another,
+- what flows between them,
+- what controls govern them,
+- what historical evidence supports those controls,
+- what scenarios, regimes, and interventions we want to test.
 
-**376 audited parameters** across 25 domains — each with real-world calibration data, sources, historical ranges, and audit verdicts. These YAML files (`config/param_metadata/`) are the primary work product.
+Our current theory is that if we define the world clearly enough first, we can then build the right engine to run it. The planned engine language is **Rust**, because we want the runtime to be fast enough for large-scale experimentation.
 
-**15 entity types** with detailed specifications:
-- P0 (core): Individual, Household, Firm, CommercialBank, FederalReserve, Government, StockMarket, HousingMarket
-- P1 (essential): Landlord/REIT, RetirementFund, MBSPool, University/Education, LocalGovernment
-- P2 (important): GigEconomy, ForeignSector
+## What We're Building
 
-**38 money flows** connecting all entities, plus 13 new flows from the expansion.
+The long-term target is a simulation that can:
 
-**17 historical events** (1986–2024) with behavioral transmission rules and toggle modes for counterfactual analysis.
+1. represent the economy in real-world units and relationships,
+2. reproduce the broad shape of the last 40 years of US economic history without being forced to match it exactly,
+3. support endogenous instability, debt buildup, policy response, and regime change,
+4. test future shocks such as AI displacement and different intervention strategies,
+5. run quickly enough for fast iteration at working scale, while also supporting much larger showcase runs.
 
-**12 structural trends** with parameter trajectories: buyback rise, union decline, market concentration, healthcare costs, passive investing, housing supply constraints, and more.
+## Working Terminology
 
-**Interactive dashboard** (Next.js) for exploring the model: entities, parameters, flows, occupations, industries, regime events, structural trends, and counterfactual scenarios.
+We are still standardizing terminology, but the current recommended terms are:
 
-### Architecture Direction
+- **Model definition**: the full document-defined specification of the simulation world.
+- **Registry**: a structured catalog of one kind of model-definition record.
+- **Entity**: a stateful thing in the world that can participate in relationships, behaviors, or flows.
+- **Actor**: an entity that makes decisions.
+- **Relationship**: a persistent typed link between entities.
+- **Behavior**: a rule or transition process that changes state.
+- **Flow**: a transfer of money, goods, services, claims, or information.
+- **Control**: any tunable model input, including scalar parameters, thresholds, schedules, lookup tables, policy levers, and response curves.
+- **Control record**: the full documented record for a control, including value, units, range, evidence, audit notes, and links.
 
-The model (entities, rules, parameters, events) lives in data files. The engine is just the thing that runs the model.
+The canonical vocabulary lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-1. Declarative entity definitions (YAML/TOML)
-2. Rules as separate, auditable units
-3. Execution engine reads definitions, builds dependency graph, runs rules
-4. Regime events as first-class data — toggleable, with behavioral transmissions
-5. Invariant checking after each rule
+## Realism Stance
 
-## Project Structure
+BigSim is intended to be grounded in the real world as directly as possible.
 
+- Dollar amounts should use real-world scales for wages, prices, rents, debt, output, and balance sheets.
+- Institutional relationships should reflect real institutions, not just abstract textbook categories.
+- When we set or change important controls, we should audit them against real-world sources.
+- We expect a significant period of source-auditing and realism review, using web research and primary sources where possible.
+
+The target is **historical plausibility**, not replay determinism. A good model should be able to produce something recognizably like the last 40 years of US economic development without being hard-coded to follow the exact historical path month by month.
+
+## Stability, Intervention, and Imbalance
+
+One of the main lessons so far is that we should not assume a "set it and forget it" economy that naturally stays well-behaved forever.
+
+The model should allow:
+
+- macroeconomic interventions,
+- policy interventions,
+- institutional guardrails,
+- endogenous responses when the system starts drifting off the rails,
+- historically plausible imbalance accumulation over time.
+
+Not everything needs to zero out every year. Debt, concentration, fragility, and other imbalances can build over time if they are represented coherently and resemble the kinds of imbalances we see in the real world.
+
+What matters is not static equilibrium. What matters is explicit structure, causal plausibility, and accounting that makes sense.
+
+## Scale Strategy
+
+We want two practical operating scales:
+
+1. **Working scale**: large enough for meaningful emergent behavior, but small enough to run in seconds so iteration stays fast.
+2. **Showcase scale**: much larger runs that demonstrate the model really can simulate a realistically scaled economy.
+
+The engine should be designed around the first use case, while still making the second use case possible.
+
+## Research Posture
+
+We have not found much public literature that directly explains how to build a simulation with the richness and scale we want. That means part of this project is methodological invention.
+
+We expect to borrow from several traditions:
+
+- agent-based modeling,
+- macroeconomic stock-flow reasoning,
+- simulation engineering,
+- data-oriented systems design,
+- large-scale physics and game-style simulation techniques where useful.
+
+Where the literature is thin, we should document our own conventions clearly as we discover them.
+
+## Current Repo Structure
+
+```text
+registry/                 # Unified model-definition registry (entities, rules, flows, evidence, events, scenarios, etc.)
+config/param_metadata/    # Detailed control records; still used by part of the dashboard build during migration
+docs/                     # Architecture, specs, research notes, historical plans, reference material
+docs/architecture/        # Entity specs, regime/event design, registry architecture notes
+dashboard/                # Next.js dashboard for exploring the model definition
+.archive/                 # Legacy material, including old Julia-era code and plans
 ```
-config/
-  param_metadata/        # 376+ parameters across 25+ YAML files (THE asset)
-  regimes/               # Historical regime definitions
-  dimensions/            # Occupation/industry dimensions
 
-docs/
-  architecture/          # Entity specs, regime events, expansion docs
-    entity-specification.md
-    entity-spec-expansion-v2.md
-    regime-event-system.md
-    SESSION-HANDOFF-2026-03-01.md
+## Which README Is Which?
 
-dashboard/               # Next.js visualization & model explorer
-  public/data/           # Built JSON data files
-  scripts/               # Build scripts (param JSON, data model JSON)
-  src/app/               # Pages: home, data-model, parameters, methodology, simulate
+There are multiple README-style entry points on purpose:
 
-data/
-  calibration/processed/ # Occupations, industries, industry-occupation mix CSVs
+- [README.md](README.md): repo-wide overview and current direction
+- [docs/README.md](docs/README.md): map of the documentation set
+- [dashboard/README.md](dashboard/README.md): dashboard-specific notes
 
-.archive/
-  julia-v1/              # Archived Julia codebase (58K lines)
-```
+## Current Emphasis
 
-## Dashboard
+Right now, the most important work is:
 
-```bash
-cd dashboard && npm run dev
-```
-
-The dashboard shows:
-- **Data Model** — entities, flows, occupations, industries, regime events, structural trends, counterfactuals
-- **Parameters** — full explorer with search, audit status, domain filtering
-- **Methodology** — design principles and model documentation
-- **Simulate** — (coming: run scenarios against the model)
-
-## Parameter System
-
-Each parameter in `config/param_metadata/*.yaml` includes:
-- Type, default, class (initial condition / fixed / time-varying / simulation knob)
-- Units, historical range, tolerance
-- Description, impact analysis, sensitivity notes
-- Real-world sources with citations
-- Linked rules, invariants, and flows
-- Audit verdict (🟢 correct / 🟡 roughly right / 🔴 wrong)
-
-**Audit results:** 298 correct, 72 roughly right, 6 wrong (across original 376 params).
-
-## Next Steps
-
-1. ~~Archive Julia code~~ ✅
-2. ~~Decouple parameter YAMLs from Julia references~~ ✅
-3. ~~Update entity priorities~~ ✅
-4. Add new parameter YAML files for expanded domains (in progress)
-5. Update dashboard with regime events & structural trends tabs (in progress)
-6. Socialize the dashboard — share with partners for feedback
-7. Settle the model design through iteration
-8. Build — prototype engine (Julia or Rust)
+1. defining the model clearly,
+2. tightening terminology,
+3. improving the registry structure,
+4. auditing realism against real-world evidence,
+5. preparing for a Rust engine that runs the document-defined model.
 
 ## See Also
 
-- [Entity Specification](docs/architecture/entity-specification.md)
-- [Entity Expansion v2](docs/architecture/entity-spec-expansion-v2.md)
-- [Regime & Event System](docs/architecture/regime-event-system.md)
-- [Session Handoff (2026-03-01)](docs/architecture/SESSION-HANDOFF-2026-03-01.md)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/README.md](docs/README.md)
+- [docs/architecture/entity-specification.md](docs/architecture/entity-specification.md)
+- [docs/architecture/entity-spec-expansion-v2.md](docs/architecture/entity-spec-expansion-v2.md)
+- [docs/architecture/regime-event-system.md](docs/architecture/regime-event-system.md)

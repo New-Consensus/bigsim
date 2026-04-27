@@ -1,126 +1,141 @@
-# AGENTS.md — BeforeIT Economic Simulator
+# AGENTS.md - BigSim
 
 ## Project Overview
 
-Agent-Based Model (ABM) economic simulator in Julia. Simulates ~10,000 households, ~1,000 firms, banking, government, housing, and labor markets at monthly time steps.
+BigSim is a realism-first economic simulation project. The ambition is to build the richest, most realistic economic simulator we know how to build, and possibly the richest one anyone has built so far.
 
-Current repo includes both:
-- Julia simulation backend
-- Next.js dashboard (`dashboard/`)
+The project is **not** currently centered on a live engine implementation. We are in a **model-definition-first** phase:
 
-## Setup & Running
+- define the world,
+- define its actors and institutions,
+- define their relationships and behaviors,
+- define the controls and evidence,
+- define the scenarios, regimes, and interventions,
+- then build the engine that runs that definition.
 
-```bash
-export PATH="/home/zack/.juliaup/bin:$PATH"
-cd /home/zack/repos/beforeit-sim
+We are **not doing Julia**. Old Julia code and Julia-era docs are archival reference only. The planned engine language is **Rust**.
 
-# Run the main 40-year simulation test
-julia --project=. scripts/scenarios/test_phase1_quick.jl
+## Current Repo Surfaces
 
-# If dependencies need updating
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
-```
+The current active surfaces are:
 
-## Codebase Layout
+- `registry/`
+  - Unified machine-readable model-definition files.
+  - Includes entities, rules, flows, evidence, invariants, events, phases, and scenarios.
+- `config/param_metadata/`
+  - Detailed control records with ranges, notes, sources, and audit information.
+  - Still feeds part of the dashboard build while migration continues.
+- `docs/`
+  - Architecture, vocabulary, specs, research notes, and historical reference material.
+- `dashboard/`
+  - Next.js registry browser and public-facing explainer UI.
+- `.archive/`
+  - Legacy material, including Julia-era code and plans. Not the current implementation path.
 
-All simulation source is in `src/econsim/`:
+## Canonical Terminology
 
-| Path | What it does |
-|------|-------------|
-| `types/economy.jl` | All parameter structs (EconomyParams, WageParams, CreditParams, etc.) |
-| `types/firm.jl` | Firm struct and helper functions |
-| `types/government.jl` | Government struct, fiscal policy params |
-| `types/banking_sector.jl` | Individual bank balance sheets (Phase 10) |
-| `types/household.jl` | Household struct |
-| `types/housing.jl`, `housing_market.jl` | Housing sector |
-| `types/federal_reserve.jl` | Fed and monetary policy |
-| `types/stock_market.jl` | Stock market |
-| `initialize.jl` | Economy initialization (~1200 lines) |
-| `step_phases.jl` | Main simulation step loop (~2900 lines, the core) |
-| `dynamics/wage_dynamics.jl` | Wage adjustment logic |
-| `dynamics/firm_dynamics.jl` | Firm entry and exit |
-| `dynamics/investment.jl` | Capital investment |
-| `dynamics/inventory_dynamics.jl` | Inventory management |
-| `markets/goods_market.jl` | Consumer demand and market clearing |
-| `markets/labor_market.jl` | Hiring and firing |
-| `markets/job_search.jl` | Agent-based job search |
-| `credit.jl` | Lending system (central + commercial bank) |
-| `calibration.jl` | Real-world data calibration (occupations, industries, wages) |
-| `scenario_simulation.jl` | Policy scenario runners |
-| `config/` | Runner configs and schemas |
+Use these terms unless there is a strong reason not to:
 
-Test/scenario scripts are in `scripts/scenarios/`.
+- **Model definition**: the full document-defined specification of the simulation world.
+- **Registry**: a structured collection of one class of model-definition records.
+- **Entity**: a stateful modeled thing.
+- **Actor**: an entity that makes decisions.
+- **Relationship**: a persistent typed link between entities.
+- **Behavior**: a rule, process, or transition that changes state.
+- **Flow**: a transfer of money, goods, services, claims, or information.
+- **Control**: any tunable model input. This is the umbrella term when `parameter` is too narrow.
+- **Control record**: the full metadata record for a control, including value, units, ranges, evidence, and audit notes.
+- **Regime**: a historically or counterfactually coherent configuration of controls and behaviors over time.
+- **Intervention**: a deliberate change to controls, behaviors, or institutions in response to conditions or policy choices.
 
-## Current Priority
+If a doc casually says "parameter" when it really means a wider class of tunable inputs, prefer rewriting it toward `control`.
 
-Primary active work is historical realism calibration and scorecard contract execution:
+`docs/ARCHITECTURE.md` is the canonical vocabulary reference.
 
-- Long-term program: `docs/HISTORICAL_REALISM_LONG_TERM_PLAN.md`
-- Detailed first-step execution plan: `docs/HISTORICAL_SCORECARD_CONTRACT_PLAN.md`
-- Registry implementation record: `docs/REALISM_REGISTRY_IMPLEMENTATION_PLAN.md`
+## Core Development Principles
 
-The old base-wage migration memo is archived at:
-`/.archive/2026-02-21_docs_cleanup/root/CODEX-MEMO.md`.
+- **Model first, engine second**: the world definition should be clear before engine internals harden.
+- **Documents define the model**: the long-term goal is for the model to be definable in registries and supporting files, not hidden in engine code.
+- **Rust is the target runtime**: new engine assumptions should be Rust-oriented, data-oriented, and performance-conscious.
+- **Real-world grounding matters**: wages, rents, prices, debt, balance sheets, sector relationships, and institutions should stay close to real-world scales and structures.
+- **Audit realism aggressively**: when changing realism-impacting controls, verify them against real-world sources. Prefer primary sources and cite them.
+- **Historical realism is approximate**: the model should produce something recognizably like the last 40 years of US history without being forced to replay exact historical values.
+- **Intervention is part of the system**: do not assume a permanently self-stabilizing economy. Guardrails, policy responses, and adaptive interventions are expected parts of the model.
+- **Imbalances may accumulate**: debt and other structural imbalances do not need to wash out every year if they are represented coherently and plausibly.
 
-## Conventions
+## Repo-Specific Guidance
 
-- **Julia style**: Use `@kwdef` structs for parameters. snake_case for variables and functions.
-- **Comments**: The codebase uses extensive docstrings and inline comments. Maintain that style — explain *why*, not just *what*.
-- **Phase system**: Features were added in numbered phases (Phase 1-15). Comments reference these. Don't remove phase references.
-- **Parameter changes**: When changing a numeric parameter, update the inline comment explaining its real-world basis (e.g., "1986 US median monthly household income").
-- **Testing**: Run `julia --project=. scripts/scenarios/test_phase1_quick.jl` after changes. Check Year 40 stats: target is 4-8% unemployment, stable firm count, no mid-simulation crashes.
-- **Don't change** the `wage_scale = base_wage / 4000.0` system in `calibration.jl` — it's working correctly.
-- **Scaling principle**: Dollar-denominated parameters should scale with `base_wage`. Dimensionless parameters (rates, ratios, multipliers) should stay as-is.
+- Do not reintroduce Julia assumptions into active docs or code.
+- Do not treat archived Julia paths as current architecture.
+- When editing the model definition, check whether the same concept exists in both `registry/` and `config/param_metadata/`. Keep them aligned or explicitly note the migration gap.
+- Favor updates in machine-readable artifacts and canonical docs over one-off prose descriptions.
+- Keep terminology consistent across `README.md`, `docs/ARCHITECTURE.md`, `docs/README.md`, `dashboard/README.md`, and registry-facing UI copy.
 
-## Simulation Scale Tiers (2026-02)
+## Scale Strategy
 
-- **Firm auto-scaling rule**: when `N_FIRMS` is not explicitly set, scale firms proportionally from the anchor `20000 households -> 920 firms`.
-- **Default quick/smoke scale**: `N_HOUSEHOLDS=1000` with auto-scaled firms (about `46`).
-- **Interpretation of 1000-household runs**: only rough smoke checks to verify code is working; not macro-calibration quality.
-- **Minimum for any dynamics signal**: do not treat runs below `1000` households as meaningful dynamics tests.
-- **Real dynamics/calibration scale**: use `N_HOUSEHOLDS=20000`, `N_FIRMS=920` (current diagnostic defaults) when evaluating realism/tuning.
-- **10k note**: `10000` households can be useful intermediate scale, but the current target for realistic firm-population dynamics is `20000`.
-- **Firm composition code paths**:
-  - Sector shares and wage multipliers: `src/econsim/types/economy.jl` (`SectorParams`).
-  - Sector-to-firm construction logic: `src/econsim/initialize.jl` (`generate_sector_firms`), including nonprofit, government, religious, contractor, and self-employed establishments.
+The intended runtime strategy is:
 
-## Baseline Defaults Workflow (2026-02)
+1. **Working scale** for daily iteration:
+   - large enough for meaningful emergent behavior,
+   - small enough to run in seconds on normal hardware.
+2. **Showcase scale** for realism and performance demonstration:
+   - large enough to show the model can simulate a realistically scaled economy.
 
-- **Active baseline**: Real US baseline is the default path.
-- **Preset policy**: Keep non-active presets archived; avoid introducing new hardcoded preset architectures for routine work.
-- **Runtime merge order**:
-  `defaults -> preset (if used) -> config/parameters.yaml/profile YAML -> explicit kwargs/API overrides`
-- **YAML-first scenario policy**:
-  - Static variants: `config/parameter_profiles/*.yaml`
-  - Scheduled interventions: `config/regimes/*.yaml`
-  - Use regime events for forced interventions (for example post-year-40 AI shocks), not direct macro forcing.
-- **Do not brute-force macro outcomes** (especially unemployment). Only tune inputs/policies/rules.
+When discussing scale, prefer this framing over hard-coded legacy household/firm counts unless a specific benchmark has been agreed.
 
-## Docs & Freshness
+## Research and Source Expectations
 
-- **Generated defaults reference**:
-  - Source: `docs/parameter-reference.md`
-  - Generator: `scripts/generate_parameter_reference.jl`
-- **Human tuning guide**: `docs/PARAMETER_CATALOG.md`
-- **Logic/function map**: `docs/LOGIC_CATALOG.md`
-- **Freshness check** (required for generated parameter docs):
-  - `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
-  - `scripts/ci/check_generated_docs.sh`
-- **CI workflow**: `.github/workflows/docs-freshness.yml`
+There is not much clear public literature on how to build exactly the kind of large-scale, high-richness economic simulation we want. That is normal here.
 
-## Verification Commands (Current Required Set)
+Use outside material in this order of trust:
 
-Run these after relevant changes:
+1. Primary empirical sources for realism values:
+   - BLS
+   - BEA
+   - Census
+   - FRED / Federal Reserve
+   - FDIC
+   - CBO
+   - IRS
+   - USDA / HUD / other domain agencies as relevant
+2. Strong secondary literature for modeling choices.
+3. Adjacent simulation-engineering patterns from agent-based modeling, physics simulation, or data-oriented systems work.
 
-1. `julia --project=. scripts/scenarios/test_phase1_quick.jl`
-2. `julia --project=. test/test_runtime_parameters.jl`
-3. `julia --project=. test/test_baseline_regression.jl`
-4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+When a realism-affecting claim is uncertain, search the web and record the source rather than guessing.
+
+## Validation Commands
+
+For the current repo shape, these are the main useful checks:
+
+1. `node scripts/registry/build-unified-index.js`
+2. `npm --prefix dashboard run build`
+3. `npm --prefix dashboard run lint`
+
+Notes:
+
+- The dashboard build regenerates `dashboard/public/data/parameters.json`.
+- The registry index build regenerates `dashboard/public/data/unified-registry-index.json`.
+- Those generated files may change timestamps even when content is otherwise stable.
+- Lint currently has known registry UI debt; do not introduce new issues, and do not assume a pre-existing lint failure came from your doc change.
+
+For docs-only edits, also run:
+
+4. `git diff --check`
+
+## Documentation Priorities
+
+The key orientation docs are:
+
+- `README.md` - repo-wide overview
+- `docs/ARCHITECTURE.md` - canonical vocabulary and architecture direction
+- `docs/README.md` - map of active vs legacy docs
+- `dashboard/README.md` - dashboard-specific guidance
+
+If you find old docs that still describe Julia as current, treat that as drift and fix it when relevant.
 
 ## Git Discipline
 
-- Commit after each logical chunk of work (feature/fix/refactor).
-- Push regularly; avoid ending sessions with unpushed critical work.
-- Do not end a session with uncommitted simulator changes unless explicitly requested.
-- Use descriptive commit messages (`fix: ...`, `feat: ...`, `refactor: ...`, `docs: ...`).
-- If asked to "commit everything," still split into logically distinct commits when possible.
+- Commit after each logical chunk of work.
+- Push regularly; do not let important work sit locally for long.
+- Use descriptive commit messages such as `docs: unify repo direction around rust and model-definition-first`.
+- If the task spans multiple distinct doc rewrites or code changes, split them into logically separate commits where possible.
