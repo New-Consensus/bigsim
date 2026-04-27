@@ -33,6 +33,7 @@ These are the best entry points for understanding the project right now.
 | File | Status | Description |
 |---|---|---|
 | `ARCHITECTURE.md` | Active | Canonical vocabulary, model-definition terminology, and current architecture direction. |
+| `architecture/model-structure-and-realism-audit-plan.md` | Active | Detailed plan for normalizing registry structure, adding relationships/regimes/interventions, and preparing the full realism audit. |
 | `PARAMETER_METADATA_SYSTEM_SPEC.md` | Active | Metadata-system reference for controls and linked evidence. |
 | `../README.md` | Active | Repo-wide mission and current operating mode. |
 

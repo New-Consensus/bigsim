@@ -217,6 +217,36 @@ dashboard/                # Next.js browser for exploring and presenting the mod
 .archive/                 # Legacy material, including Julia-era code and plans
 ```
 
+## Immediate Registry Direction
+
+The currently implemented registry surface under `registry/` is still the older 9-registry layout:
+
+- entities
+- parameters
+- rules
+- phases
+- flows
+- evidence
+- invariants
+- events
+- scenarios
+
+The recommended near-term target is now a 12-registry structure that adds:
+
+- relationships
+- regimes
+- interventions
+
+That means scenarios should increasingly become **composition objects** rather than catch-all containers. They should reference regimes, interventions, and events instead of quietly embedding those concepts.
+
+It also means control records should increasingly declare not just `type` and `class`, but the shape of their data and how they should be audited:
+
+- value shape
+- time behavior
+- audit method
+
+The active execution plan for this structure pass lives in [docs/architecture/model-structure-and-realism-audit-plan.md](architecture/model-structure-and-realism-audit-plan.md).
+
 ## Active Open Question
 
 One terminology boundary is still intentionally flexible:
@@ -231,4 +261,4 @@ The practical rule for now is:
 - if it carries state and participates directly in the world, it can be modeled as an entity;
 - if it mainly modifies other parts of the world, it may be better represented as behavior, regime, or intervention structure.
 
-That boundary can evolve, but the language above should keep us consistent while it does.
+That boundary can evolve, but relationships, regimes, and interventions are no longer recommended as deferred concepts. The open question is how broad or narrow each boundary should be, not whether those categories deserve explicit structural homes.
