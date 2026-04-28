@@ -2,14 +2,17 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://beforeit-sim.local/registry/schema/unified-registry.schema.json",
   "title": "Unified Registry Artifact",
-  "description": "Lightweight schema for unified 9-registry YAML artifacts.",
+  "description": "Schema for unified registry YAML artifacts, including both collection-style and singleton-style records.",
   "type": "object",
   "required": ["registry_type", "version"],
   "properties": {
     "registry_type": {
       "type": "string",
       "enum": [
+        "entity",
         "entities",
+        "relationship",
+        "relationships",
         "parameters",
         "rules",
         "phases",
@@ -17,6 +20,11 @@
         "evidence",
         "invariants",
         "events",
+        "regime",
+        "regimes",
+        "intervention",
+        "interventions",
+        "scenario",
         "scenarios"
       ]
     },
@@ -36,6 +44,32 @@
         }
       },
       "required": ["registry_type", "version", "entities"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "entity" }
+      },
+      "allOf": [
+        { "$ref": "#/$defs/entitySingletonRecord" }
+      ]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "relationships" },
+        "relationships": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/relationshipRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "relationships"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "relationship" }
+      },
+      "allOf": [
+        { "$ref": "#/$defs/relationshipRecord" }
+      ]
     },
     {
       "properties": {
@@ -110,6 +144,42 @@
     },
     {
       "properties": {
+        "registry_type": { "const": "regimes" },
+        "regimes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/regimeRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "regimes"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "regime" }
+      },
+      "allOf": [
+        { "$ref": "#/$defs/regimeRecord" }
+      ]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "interventions" },
+        "interventions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/interventionRecord" }
+        }
+      },
+      "required": ["registry_type", "version", "interventions"]
+    },
+    {
+      "properties": {
+        "registry_type": { "const": "intervention" }
+      },
+      "allOf": [
+        { "$ref": "#/$defs/interventionRecord" }
+      ]
+    },
+    {
+      "properties": {
         "registry_type": { "const": "scenarios" },
         "scenarios": {
           "type": "array",
@@ -117,32 +187,118 @@
         }
       },
       "required": ["registry_type", "version", "scenarios"]
+    },
+    {
+      "properties": {
+        "registry_type": { "enum": ["scenario", "scenarios"] }
+      },
+      "allOf": [
+        { "$ref": "#/$defs/scenarioRecord" }
+      ]
     }
   ],
   "$defs": {
-    "idString": {
+    "recordIdString": {
       "type": "string",
-      "pattern": "^(param|rule|flow|ev|inv|event|scenario|entity|field|phase)\\."
+      "pattern": "^(param|rule|flow|ev|inv|event|scenario|entity|field|phase|relationship|regime|intervention)\\."
+    },
+    "entityArtifactIdString": {
+      "type": "string",
+      "pattern": "^(registry\\.)?entity\\."
+    },
+    "fieldRecord": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": { "type": "string" },
+        "units": { "type": "string" },
+        "role": { "type": "string" },
+        "kind": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "timelineRecord": {
+      "type": "object",
+      "required": ["start_date", "end_date"],
+      "properties": {
+        "start_date": { "type": "string" },
+        "end_date": { "type": "string" },
+        "cadence": { "type": "string" }
+      }
     },
     "entityRecord": {
       "type": "object",
       "required": ["id", "name"],
       "properties": {
-        "id": { "$ref": "#/$defs/idString" },
+        "id": { "$ref": "#/$defs/recordIdString" },
         "name": { "type": "string" },
         "class": { "type": "string" },
         "description": { "type": "string" },
         "fields": {
           "type": "array",
+          "items": { "$ref": "#/$defs/fieldRecord" }
+        }
+      }
+    },
+    "entitySingletonRecord": {
+      "type": "object",
+      "required": ["registry_type", "version", "id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/entityArtifactIdString" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "layout": { "type": "string" },
+        "fields": {
+          "type": "array",
           "items": {
             "type": "object",
-            "required": ["id", "type"],
+            "required": ["field", "type"],
             "properties": {
-              "id": { "$ref": "#/$defs/idString" },
+              "field": { "type": "string" },
               "type": { "type": "string" },
-              "units": { "type": "string" }
+              "kind": { "type": "string" },
+              "units": { "type": "string" },
+              "description": { "type": "string" }
             }
           }
+        }
+      }
+    },
+    "relationshipRecord": {
+      "type": "object",
+      "required": ["id", "name", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/recordIdString" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "source_entity_classes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "target_entity_classes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "cardinality": { "type": "string" },
+        "fields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/fieldRecord" }
+        },
+        "linked_rules": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/recordIdString" }
+        },
+        "linked_flows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/recordIdString" }
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/recordIdString" }
         }
       }
     },
@@ -150,22 +306,22 @@
       "type": "object",
       "required": ["id", "name", "type", "default", "status"],
       "properties": {
-        "id": { "$ref": "#/$defs/idString" },
+        "id": { "$ref": "#/$defs/recordIdString" },
         "name": { "type": "string" },
         "type": { "type": "string" },
         "default": {},
         "status": { "type": "string" },
         "consumed_by_rules": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         },
         "linked_flows": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         },
         "evidence_ids": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         }
       }
     },
@@ -173,21 +329,21 @@
       "type": "object",
       "required": ["id", "name", "phase_id", "status"],
       "properties": {
-        "id": { "$ref": "#/$defs/idString" },
+        "id": { "$ref": "#/$defs/recordIdString" },
         "name": { "type": "string" },
-        "phase_id": { "$ref": "#/$defs/idString" },
+        "phase_id": { "$ref": "#/$defs/recordIdString" },
         "status": { "type": "string" },
         "reads_params": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         },
         "emits_flows": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         },
         "evidence_ids": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         }
       }
     },
@@ -195,12 +351,12 @@
       "type": "object",
       "required": ["id", "order", "rules"],
       "properties": {
-        "id": { "$ref": "#/$defs/idString" },
+        "id": { "$ref": "#/$defs/recordIdString" },
         "order": { "type": "integer" },
         "legacy_step": { "type": "string" },
         "rules": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         }
       }
     },
@@ -208,16 +364,16 @@
       "type": "object",
       "required": ["id", "source_entity_id", "sink_entity_id", "status"],
       "properties": {
-        "id": { "$ref": "#/$defs/idString" },
-        "source_entity_id": { "$ref": "#/$defs/idString" },
-        "sink_entity_id": { "$ref": "#/$defs/idString" },
+        "id": { "$ref": "#/$defs/recordIdString" },
+        "source_entity_id": { "$ref": "#/$defs/recordIdString" },
+        "sink_entity_id": { "$ref": "#/$defs/recordIdString" },
         "linked_param_ids": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         },
         "linked_rule_ids": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         },
         "status": { "type": "string" }
       }
@@ -226,20 +382,20 @@
       "type": "object",
       "required": ["id", "title", "status"],
       "properties": {
-        "id": { "$ref": "#/$defs/idString" },
+        "id": { "$ref": "#/$defs/recordIdString" },
         "title": { "type": "string" },
         "status": { "type": "string" },
         "mapped_param_ids": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         },
         "mapped_rule_ids": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         },
         "mapped_flow_ids": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         }
       }
     },
@@ -247,63 +403,141 @@
       "type": "object",
       "required": ["id", "scope", "severity", "status"],
       "properties": {
-        "id": { "$ref": "#/$defs/idString" },
+        "id": { "$ref": "#/$defs/recordIdString" },
         "scope": { "type": "string" },
         "severity": { "type": "string" },
         "status": { "type": "string" },
         "linked_rule_ids": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         },
         "linked_flow_ids": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
+          "items": { "$ref": "#/$defs/recordIdString" }
         }
+      }
+    },
+    "eventEffectRecord": {
+      "type": "object",
+      "required": ["parameter_id", "field", "after", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/recordIdString" },
+        "parameter_id": { "$ref": "#/$defs/recordIdString" },
+        "field": { "type": "string" },
+        "before": {},
+        "after": {},
+        "status": { "type": "string" }
       }
     },
     "eventRecord": {
       "type": "object",
       "required": ["id", "name", "effects"],
       "properties": {
-        "id": { "$ref": "#/$defs/idString" },
+        "id": { "$ref": "#/$defs/recordIdString" },
         "name": { "type": "string" },
         "effective_date": { "type": "string" },
         "effects": {
           "type": "array",
+          "items": { "$ref": "#/$defs/eventEffectRecord" }
+        }
+      }
+    },
+    "regimeRecord": {
+      "type": "object",
+      "required": ["registry_type", "version", "id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/recordIdString" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "timeline": { "$ref": "#/$defs/timelineRecord" },
+        "enabled_events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/recordIdString" }
+        },
+        "parameter_overrides": {
+          "type": "array",
           "items": {
             "type": "object",
-            "required": ["parameter_id", "field", "after", "status"],
             "properties": {
-              "id": { "$ref": "#/$defs/idString" },
-              "parameter_id": { "$ref": "#/$defs/idString" },
+              "parameter_id": { "$ref": "#/$defs/recordIdString" },
               "field": { "type": "string" },
-              "before": {},
               "after": {},
-              "status": { "type": "string" }
+              "note": { "type": "string" }
             }
           }
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/recordIdString" }
+        }
+      }
+    },
+    "interventionRecord": {
+      "type": "object",
+      "required": ["registry_type", "version", "id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/recordIdString" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "trigger": { "type": "object" },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "parameter_id": { "$ref": "#/$defs/recordIdString" },
+              "field": { "type": "string" },
+              "after": {},
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/recordIdString" }
         }
       }
     },
     "scenarioRecord": {
       "type": "object",
-      "required": ["id", "name", "timeline"],
+      "required": ["id", "name"],
       "properties": {
-        "id": { "$ref": "#/$defs/idString" },
+        "id": { "$ref": "#/$defs/recordIdString" },
         "name": { "type": "string" },
-        "timeline": {
-          "type": "object",
-          "required": ["start_date", "end_date"],
-          "properties": {
-            "start_date": { "type": "string" },
-            "end_date": { "type": "string" },
-            "cadence": { "type": "string" }
-          }
-        },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "timeline": { "$ref": "#/$defs/timelineRecord" },
         "included_events": {
           "type": "array",
-          "items": { "$ref": "#/$defs/idString" }
-        }
+          "items": { "$ref": "#/$defs/recordIdString" }
+        },
+        "enabled_rules": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/recordIdString" }
+        },
+        "tracked_invariants": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/recordIdString" }
+        },
+        "parameter_overrides": { "type": "object" },
+        "success_criteria": { "type": "object" },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "$ref": "#/$defs/recordIdString" },
+              "mode": { "type": "string" }
+            }
+          }
+        },
+        "start_year": { "type": "integer" },
+        "start_month": { "type": "integer" },
+        "end_year": { "type": "integer" },
+        "end_month": { "type": "integer" }
       }
     }
   }

@@ -35,9 +35,8 @@ function collectYamlFiles(dir: string): string[] {
 
 function inferRegistryType(relativeFile: string): string {
   const parts = relativeFile.split("/");
-  if (parts.length < 2) return "unknown";
-  if (parts[1] === "phases.yaml") return "phases";
-  return parts[1] || "unknown";
+  if (parts.length === 1 && parts[0] === "phases.yaml") return "phases";
+  return parts[0] || "unknown";
 }
 
 interface RawRecord {
@@ -45,11 +44,183 @@ interface RawRecord {
   [key: string]: unknown;
 }
 
-function addRecords(bucket: RawRecord[], records: unknown, sourceFile: string) {
+function normalizeRegistryType(rawType: string): string {
+  switch (rawType) {
+    case "entity":
+    case "entities":
+      return "entities";
+    case "relationship":
+    case "relationships":
+      return "relationships";
+    case "parameter":
+    case "parameters":
+      return "parameters";
+    case "rule":
+    case "rules":
+      return "rules";
+    case "phase":
+    case "phases":
+      return "phases";
+    case "flow":
+    case "flows":
+      return "flows";
+    case "evidence":
+      return "evidence";
+    case "invariant":
+    case "invariants":
+      return "invariants";
+    case "event":
+    case "events":
+      return "events";
+    case "regime":
+    case "regimes":
+      return "regimes";
+    case "intervention":
+    case "interventions":
+      return "interventions";
+    case "scenario":
+    case "scenarios":
+      return "scenarios";
+    default:
+      return rawType || "unknown";
+  }
+}
+
+function titleToSlug(value: unknown): string {
+  return String(value || "")
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .replace(/[^a-zA-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .toLowerCase();
+}
+
+function deriveEntityId(record: RawRecord, sourceFile: string): string {
+  if (typeof record.id === "string" && record.id.startsWith("entity.")) {
+    return record.id;
+  }
+  if (typeof record.id === "string" && record.id.startsWith("registry.entity.")) {
+    return record.id.replace(/^registry\./, "");
+  }
+  const fileSlug = path.basename(sourceFile, path.extname(sourceFile)).toLowerCase();
+  return `entity.${fileSlug}`;
+}
+
+function normalizeEntityFields(entityId: string, rawFields: unknown): RawRecord[] {
+  const entitySlug = entityId.replace(/^entity\./, "");
+  return ensureArray<RawRecord>(rawFields).map((field, index) => {
+    const rawId =
+      typeof field.id === "string"
+        ? field.id
+        : typeof field.field === "string"
+          ? `field.${entitySlug}.${titleToSlug(field.field)}`
+          : `field.${entitySlug}.unknown_${index}`;
+
+    return {
+      ...field,
+      id: rawId,
+      role: field.role || field.kind || undefined,
+    };
+  });
+}
+
+function toMonthDate(year: unknown, month: unknown): string | null {
+  if (!Number.isInteger(year) || !Number.isInteger(month)) return null;
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-01`;
+}
+
+function normalizeEntityRecord(record: RawRecord, sourceFile: string): RawRecord {
+  const entityId = deriveEntityId(record, sourceFile);
+  return {
+    ...record,
+    id: entityId,
+    class: record.class || titleToSlug(record.name || entityId.replace(/^entity\./, "")),
+    fields: normalizeEntityFields(entityId, record.fields),
+    _artifact_id: typeof record.id === "string" ? record.id : null,
+    _source_file: sourceFile,
+  };
+}
+
+function normalizeScenarioRecord(record: RawRecord, sourceFile: string): RawRecord {
+  const timelineRecord =
+    record.timeline && typeof record.timeline === "object"
+      ? (record.timeline as RawRecord)
+      : null;
+  const startDate = timelineRecord?.start_date || toMonthDate(record.start_year, record.start_month);
+  const endDate = timelineRecord?.end_date || toMonthDate(record.end_year, record.end_month);
+  const cadence = timelineRecord?.cadence || "monthly";
+  const includedEvents = Array.isArray(record.included_events)
+    ? record.included_events
+    : ensureArray<RawRecord>(record.events)
+        .map((event) => (typeof event.id === "string" ? event.id : null))
+        .filter((eventId): eventId is string => Boolean(eventId));
+  const eventSelections = Array.isArray(record.events)
+    ? ensureArray<RawRecord>(record.events)
+        .map((event) =>
+          typeof event.id === "string"
+            ? {
+                id: event.id,
+                mode: typeof event.mode === "string" ? event.mode : undefined,
+              }
+            : null
+        )
+        .filter((event): event is { id: string; mode: string | undefined } => Boolean(event))
+    : undefined;
+
+  return {
+    ...record,
+    status: record.status || "assumption",
+    timeline:
+      startDate && endDate
+        ? {
+            start_date: startDate,
+            end_date: endDate,
+            cadence,
+          }
+        : record.timeline,
+    included_events: includedEvents,
+    event_selections: eventSelections,
+    _source_file: sourceFile,
+  };
+}
+
+function normalizeSingletonRecord(normalizedType: string, record: RawRecord, sourceFile: string): RawRecord {
+  switch (normalizedType) {
+    case "entities":
+      return normalizeEntityRecord(record, sourceFile);
+    case "scenarios":
+      return normalizeScenarioRecord(record, sourceFile);
+    default:
+      return { ...record, _source_file: sourceFile };
+  }
+}
+
+function addRecords(
+  bucket: RawRecord[],
+  records: unknown,
+  sourceFile: string,
+  normalizedType: string,
+) {
   for (const record of ensureArray<RawRecord>(records)) {
     if (!record || typeof record !== "object") continue;
-    bucket.push({ ...record, _source_file: sourceFile });
+    bucket.push(normalizeSingletonRecord(normalizedType, record, sourceFile));
   }
+}
+
+function addSingletonRecord(
+  bucket: RawRecord[],
+  record: RawRecord,
+  sourceFile: string,
+  normalizedType: string,
+) {
+  if (!record || typeof record !== "object") return;
+  bucket.push(normalizeSingletonRecord(normalizedType, record, sourceFile));
+}
+
+function shouldUseSingletonShape(parsed: Record<string, unknown>, normalizedType: string): boolean {
+  if (normalizedType === "phases") return false;
+  if (!parsed.id) return false;
+  return !Array.isArray(parsed[normalizedType]);
 }
 
 interface Edge {
@@ -83,17 +254,21 @@ export async function loadRegistryIndex(): Promise<UnifiedRegistryIndex> {
   const yamlFiles = collectYamlFiles(REGISTRY_ROOT);
 
   const entities: RawRecord[] = [];
+  const relationships: RawRecord[] = [];
   const parameters: RawRecord[] = [];
   const rules: RawRecord[] = [];
   const flows: RawRecord[] = [];
   const evidence: RawRecord[] = [];
   const invariants: RawRecord[] = [];
   const events: RawRecord[] = [];
+  const regimes: RawRecord[] = [];
+  const interventions: RawRecord[] = [];
   const scenarios: RawRecord[] = [];
   const phases: RawRecord[] = [];
   const artifacts: Array<{
     file: string;
     registry_type: string;
+    declared_registry_type?: string | null;
     id: string | null;
     status: string | null;
     version: string | null;
@@ -105,37 +280,78 @@ export async function loadRegistryIndex(): Promise<UnifiedRegistryIndex> {
     if (!parsed || typeof parsed !== "object") continue;
 
     const relativeFile = toPosix(path.relative(repoRoot, file));
-    const registryType =
+    const declaredRegistryType =
       typeof parsed.registry_type === "string"
         ? parsed.registry_type
         : inferRegistryType(relativeFile.replace(/^registry\//, ""));
+    const registryType = normalizeRegistryType(declaredRegistryType);
 
     artifacts.push({
       file: relativeFile,
       registry_type: registryType,
+      declared_registry_type: declaredRegistryType,
       id: (parsed.id as string) || null,
       status: (parsed.status as string) || null,
       version: (parsed.version as string) || null,
     });
 
-    addRecords(entities, parsed.entities, relativeFile);
-    addRecords(parameters, parsed.parameters, relativeFile);
-    addRecords(rules, parsed.rules, relativeFile);
-    addRecords(flows, parsed.flows, relativeFile);
-    addRecords(evidence, parsed.evidence, relativeFile);
-    addRecords(invariants, parsed.invariants, relativeFile);
-    addRecords(events, parsed.events, relativeFile);
-    addRecords(scenarios, parsed.scenarios, relativeFile);
-    addRecords(phases, parsed.phases, relativeFile);
+    switch (registryType) {
+      case "entities":
+        if (Array.isArray(parsed.entities)) addRecords(entities, parsed.entities, relativeFile, registryType);
+        else if (shouldUseSingletonShape(parsed, registryType)) addSingletonRecord(entities, parsed, relativeFile, registryType);
+        break;
+      case "relationships":
+        if (Array.isArray(parsed.relationships)) addRecords(relationships, parsed.relationships, relativeFile, registryType);
+        else if (shouldUseSingletonShape(parsed, registryType)) addSingletonRecord(relationships, parsed, relativeFile, registryType);
+        break;
+      case "parameters":
+        addRecords(parameters, parsed.parameters, relativeFile, registryType);
+        break;
+      case "rules":
+        addRecords(rules, parsed.rules, relativeFile, registryType);
+        break;
+      case "phases":
+        addRecords(phases, parsed.phases, relativeFile, registryType);
+        break;
+      case "flows":
+        addRecords(flows, parsed.flows, relativeFile, registryType);
+        break;
+      case "evidence":
+        addRecords(evidence, parsed.evidence, relativeFile, registryType);
+        break;
+      case "invariants":
+        addRecords(invariants, parsed.invariants, relativeFile, registryType);
+        break;
+      case "events":
+        addRecords(events, parsed.events, relativeFile, registryType);
+        break;
+      case "regimes":
+        if (Array.isArray(parsed.regimes)) addRecords(regimes, parsed.regimes, relativeFile, registryType);
+        else if (shouldUseSingletonShape(parsed, registryType)) addSingletonRecord(regimes, parsed, relativeFile, registryType);
+        break;
+      case "interventions":
+        if (Array.isArray(parsed.interventions)) addRecords(interventions, parsed.interventions, relativeFile, registryType);
+        else if (shouldUseSingletonShape(parsed, registryType)) addSingletonRecord(interventions, parsed, relativeFile, registryType);
+        break;
+      case "scenarios":
+        if (Array.isArray(parsed.scenarios)) addRecords(scenarios, parsed.scenarios, relativeFile, registryType);
+        else if (shouldUseSingletonShape(parsed, registryType)) addSingletonRecord(scenarios, parsed, relativeFile, registryType);
+        break;
+      default:
+        break;
+    }
   }
 
   entities.sort(sortById);
+  relationships.sort(sortById);
   parameters.sort(sortById);
   rules.sort(sortById);
   flows.sort(sortById);
   evidence.sort(sortById);
   invariants.sort(sortById);
   events.sort(sortById);
+  regimes.sort(sortById);
+  interventions.sort(sortById);
   scenarios.sort(sortById);
   phases.sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
   artifacts.sort((a, b) => a.file.localeCompare(b.file));
@@ -347,6 +563,7 @@ export async function loadRegistryIndex(): Promise<UnifiedRegistryIndex> {
     counts: {
       artifact_files: artifacts.length,
       entities: entities.length,
+      relationships: relationships.length,
       parameters: parameters.length,
       rules: rules.length,
       phases: phases.length,
@@ -354,10 +571,13 @@ export async function loadRegistryIndex(): Promise<UnifiedRegistryIndex> {
       evidence: evidence.length,
       invariants: invariants.length,
       events: events.length,
+      regimes: regimes.length,
+      interventions: interventions.length,
       scenarios: scenarios.length,
     },
     artifacts,
     entities: entities as UnifiedRegistryIndex["entities"],
+    relationships: relationships as UnifiedRegistryIndex["relationships"],
     parameters: parameters as UnifiedRegistryIndex["parameters"],
     rules: rules as UnifiedRegistryIndex["rules"],
     phases: phases as UnifiedRegistryIndex["phases"],
@@ -365,6 +585,8 @@ export async function loadRegistryIndex(): Promise<UnifiedRegistryIndex> {
     evidence: evidence as UnifiedRegistryIndex["evidence"],
     invariants: invariants as UnifiedRegistryIndex["invariants"],
     events: events as UnifiedRegistryIndex["events"],
+    regimes: regimes as UnifiedRegistryIndex["regimes"],
+    interventions: interventions as UnifiedRegistryIndex["interventions"],
     scenarios: scenarios as UnifiedRegistryIndex["scenarios"],
     links: {
       parameters_to_rules: parametersToRules as UnifiedRegistryIndex["links"]["parameters_to_rules"],

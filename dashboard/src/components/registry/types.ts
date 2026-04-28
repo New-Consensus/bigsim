@@ -70,6 +70,9 @@ export interface EntityField {
   type?: string;
   units?: string;
   role?: string;
+  description?: string;
+  default?: unknown;
+  soa?: boolean;
 }
 
 export interface RegistryEntity {
@@ -81,6 +84,22 @@ export interface RegistryEntity {
   fields?: EntityField[];
   linked_rules?: string[];
   linked_flows?: string[];
+  _source_file?: string;
+  _artifact_id?: string;
+}
+
+export interface RegistryRelationship {
+  id: string;
+  name?: string;
+  description?: string;
+  status?: string;
+  source_entity_classes?: string[];
+  target_entity_classes?: string[];
+  cardinality?: string;
+  fields?: EntityField[];
+  linked_rules?: string[];
+  linked_flows?: string[];
+  evidence_ids?: string[];
   _source_file?: string;
 }
 
@@ -134,11 +153,49 @@ export interface RegistryEvent {
 export interface RegistryScenario {
   id: string;
   name?: string;
+  description?: string;
   status?: string;
-  timeline?: { start_date: string; end_date: string; cadence: string };
+  timeline?: { start_date: string; end_date: string; cadence?: string };
   included_events?: string[];
+  event_selections?: Array<{ id: string; mode?: string }>;
   enabled_rules?: string[];
   tracked_invariants?: string[];
+  parameter_overrides?: Record<string, unknown>;
+  success_criteria?: Record<string, unknown>;
+  _source_file?: string;
+}
+
+export interface RegistryRegime {
+  id: string;
+  name?: string;
+  description?: string;
+  status?: string;
+  timeline?: { start_date: string; end_date?: string; cadence?: string };
+  parameter_overrides?: Array<{
+    parameter_id?: string;
+    field?: string;
+    note?: string;
+    after?: unknown;
+  }>;
+  enabled_events?: string[];
+  evidence_ids?: string[];
+  _source_file?: string;
+}
+
+export interface RegistryIntervention {
+  id: string;
+  name?: string;
+  description?: string;
+  status?: string;
+  trigger?: Record<string, unknown>;
+  actions?: Array<{
+    parameter_id?: string;
+    field?: string;
+    after?: unknown;
+    note?: string;
+  }>;
+  evidence_ids?: string[];
+  _source_file?: string;
 }
 
 export interface EventEffect {
@@ -168,11 +225,13 @@ export interface UnifiedRegistryIndex {
   artifacts: Array<{
     file: string;
     registry_type: string;
+    declared_registry_type?: string | null;
     id: string | null;
     status: string | null;
     version: string | null;
   }>;
   entities: RegistryEntity[];
+  relationships: RegistryRelationship[];
   parameters: RegistryParameter[];
   rules: RegistryRule[];
   phases: RegistryPhase[];
@@ -180,6 +239,8 @@ export interface UnifiedRegistryIndex {
   evidence: RegistryEvidence[];
   invariants: RegistryInvariant[];
   events: RegistryEvent[];
+  regimes: RegistryRegime[];
+  interventions: RegistryIntervention[];
   scenarios: RegistryScenario[];
   links: {
     parameters_to_rules: Array<{ parameter_id: string; rule_id: string; source: string }>;

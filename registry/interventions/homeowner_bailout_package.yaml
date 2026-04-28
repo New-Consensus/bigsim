@@ -1,0 +1,26 @@
+registry_type: intervention
+id: intervention.fiscal.homeowner_bailout_package
+version: 0.1.0
+status: assumption
+last_updated: "2026-04-28"
+name: "Homeowner Bailout Package"
+description: >
+  Countercyclical intervention package that redirects crisis response toward
+  underwater homeowners through principal reduction and payment relief instead
+  of relying solely on bank recapitalization.
+trigger:
+  mode: discretionary
+  motivating_event_ids:
+    - event.crisis.housing_2008
+actions:
+  - parameter_id: param.bailout.homeowner_bailout_enabled
+    field: default
+    after: true
+    note: "Activate the homeowner bailout path."
+  - parameter_id: param.bailout.hamp_target_dti
+    field: default
+    note: "Use debt-to-income targeting as the main affordability rule."
+  - parameter_id: param.bailout.principal_reduction_ltv
+    field: default
+    note: "Permit principal reduction for deeply underwater mortgages."
+evidence_ids: []

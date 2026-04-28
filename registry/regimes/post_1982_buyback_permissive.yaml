@@ -1,0 +1,29 @@
+registry_type: regime
+id: regime.us.post_1982_buyback_permissive
+version: 0.1.0
+status: assumption
+last_updated: "2026-04-28"
+name: "Post-1982 Buyback-Permissive Corporate Finance Regime"
+description: >
+  Corporate finance regime beginning after SEC Rule 10b-18 in which stock
+  buybacks become a normal capital-allocation channel and increasingly shape
+  profit distribution, shareholder returns, and financialization dynamics.
+timeline:
+  start_date: "1982-11-10"
+  end_date: "2026-12-01"
+  cadence: monthly
+enabled_events:
+  - event.trend.buyback_rise
+  - event.trend.financialization
+parameter_overrides:
+  - parameter_id: param.buyback.buyback_propensity
+    field: schedule
+    note: >
+      Buyback propensity should be interpreted as regime-scoped and rising over
+      time rather than as a timeless constant.
+  - parameter_id: param.buyback.reinvestment_rate
+    field: historical_range
+    note: >
+      Reinvestment behavior should be assessed relative to the financialization
+      regime rather than as an invariant cross-era constant.
+evidence_ids: []

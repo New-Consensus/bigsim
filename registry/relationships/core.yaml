@@ -1,0 +1,112 @@
+registry_type: relationships
+id: registry.relationships.core
+version: 0.1.0
+slice: core
+status: assumption
+last_updated: "2026-04-28"
+description: >
+  Starter relationship registry covering the highest-priority persistent links
+  that should be modeled explicitly rather than only implied through fields,
+  rules, or flows.
+relationships:
+  - id: relationship.household.membership
+    name: Household Membership
+    status: assumption
+    description: >
+      Persistent many-to-one membership link connecting an individual to a
+      household container for pooled finances, caregiving, and housing status.
+    source_entity_classes:
+      - individual
+    target_entity_classes:
+      - household
+    cardinality: many_to_one
+    fields:
+      - id: field.relationship.household_membership.start_month
+        type: int
+        units: month_index
+        role: state
+      - id: field.relationship.household_membership.role
+        type: string
+        units: enum
+        role: state
+
+  - id: relationship.labor.employment
+    name: Employment Relationship
+    status: assumption
+    description: >
+      Persistent worker-employer link carrying job tenure, pay terms, and labor
+      status transitions across the job search and separation process.
+    source_entity_classes:
+      - individual
+    target_entity_classes:
+      - firm
+    cardinality: many_to_one
+    fields:
+      - id: field.relationship.employment.start_month
+        type: int
+        units: month_index
+        role: state
+      - id: field.relationship.employment.wage
+        type: float64
+        units: usd_per_month
+        role: income
+      - id: field.relationship.employment.status
+        type: string
+        units: enum
+        role: state
+    linked_rules:
+      - rule.labor.job_search_matching
+      - rule.labor.layoff_throttling
+      - rule.labor.reservation_wage_decay
+    linked_flows:
+      - flow.private_firm_to_household.wage
+      - flow.contractor_firm_to_household.wage
+      - flow.household_state_transition.labor_status
+
+  - id: relationship.housing.tenancy
+    name: Tenancy Relationship
+    status: assumption
+    description: >
+      Persistent renter-landlord link carrying monthly rent obligation,
+      delinquency state, and eviction exposure.
+    source_entity_classes:
+      - household
+    target_entity_classes:
+      - landlord
+    cardinality: many_to_one
+    fields:
+      - id: field.relationship.tenancy.monthly_rent
+        type: float64
+        units: usd_per_month
+        role: income
+      - id: field.relationship.tenancy.months_delinquent
+        type: int
+        units: months
+        role: duration
+
+  - id: relationship.finance.mortgage_obligation
+    name: Mortgage Obligation
+    status: assumption
+    description: >
+      Persistent borrower-lender claim link carrying principal balance, payment
+      schedule, delinquency, and foreclosure eligibility state.
+    source_entity_classes:
+      - household
+      - landlord
+    target_entity_classes:
+      - commercialbank
+      - mbspool
+    cardinality: many_to_one
+    fields:
+      - id: field.relationship.mortgage.principal_balance
+        type: float64
+        units: usd
+        role: balance
+      - id: field.relationship.mortgage.payment_due
+        type: float64
+        units: usd_per_month
+        role: obligation
+      - id: field.relationship.mortgage.months_delinquent
+        type: int
+        units: months
+        role: duration
