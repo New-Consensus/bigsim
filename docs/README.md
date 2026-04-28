@@ -1,6 +1,6 @@
 # BigSim Docs Index
 
-Audited on 2026-04-27.
+Audited on 2026-04-28.
 
 This file explains how to read the documentation set in its current state.
 
@@ -34,6 +34,7 @@ These are the best entry points for understanding the project right now.
 |---|---|---|
 | `ARCHITECTURE.md` | Active | Canonical vocabulary, model-definition terminology, and current architecture direction. |
 | `architecture/model-structure-and-realism-audit-plan.md` | Active | Detailed plan for normalizing registry structure, adding relationships/regimes/interventions, and preparing the full realism audit. |
+| `architecture/SESSION-HANDOFF-2026-04-28.md` | Active handoff | Restart note for the registry-normalization and realism-audit preparation work completed on 2026-04-28. |
 | `PARAMETER_METADATA_SYSTEM_SPEC.md` | Active | Metadata-system reference for controls and linked evidence. |
 | `../README.md` | Active | Repo-wide mission and current operating mode. |
 
