@@ -4,15 +4,18 @@ version: 0.1.0
 runtime_group: credit
 slice: credit
 status: mixed
-last_updated: '2026-03-03'
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/credit_params.yaml
 parameters:
   - id: param.credit.max_single_loan
     name: Max Single Loan
     type: float64
+    value_shape: scalar
     default: 2075000
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: usd
     description: |
       Maximum size of a loan to any single firm from the central bank.
@@ -48,8 +51,11 @@ parameters:
   - id: param.credit.max_loan_to_value
     name: Max Loan To Value
     type: float64
+    value_shape: scalar
     default: 0.8
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Maximum loan-to-value ratio for central bank lending.
@@ -85,16 +91,19 @@ parameters:
   - id: param.credit.spread
     name: Spread
     type: float64
-    default: 0.02
+    value_shape: scalar
+    default: 0.005
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Spread added to base rate for central bank lending.
-    verdict: 🔴
+    verdict: 🟢
     last_audited: '2026-02-27'
     web_verified: '2026-02-28'
     audit_note: |
-      CRITICAL: The 2% spread is 4-8× higher than historical reality (0.25-0.50%). This would make central bank lending prohibitively expensive and undermine the lender-of-last-resort function. Recommend changing to 0.005 (50 bps) to match historical practice.
+      Corrected from 0.02 (200bp) to 0.005 (50bp) to match historical Fed discount window spread of 25-50bp above fed funds rate.
     historical_range:
       - 0.0025
       - 0.0075
@@ -111,9 +120,9 @@ parameters:
       - FRED series DPCREDIT (Discount Window Primary Credit Rate)
       - FRED series MPCREDIT (Monthly Primary Credit Rate)
       - 'Federal Reserve Bank of St. Louis: ''History of Discount Window Stigma'''
-    value: 0.02
+    value: 0.005
     value_note: |
-      Lending rate = base rate + 2% spread. Central bank charges above the policy rate to discourage excessive borrowing.
+      Lending rate = base rate + 0.5% (50bp) spread. Matches historical Fed discount window primary credit spread of 25-50bp above fed funds rate.
     consumed_by_rules:
       - rule.banking.central_bank_lending
     linked_flows: []
@@ -123,8 +132,11 @@ parameters:
   - id: param.credit.deposit_spread
     name: Deposit Spread
     type: float64
+    value_shape: scalar
     default: 0.01
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Spread subtracted from base rate for bank deposits at central bank.
@@ -160,8 +172,11 @@ parameters:
   - id: param.credit.reserve_ratio
     name: Reserve Ratio
     type: float64
+    value_shape: scalar
     default: 0.1
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Fraction of deposits that banks must hold as reserves.
@@ -197,8 +212,11 @@ parameters:
   - id: param.credit.capital_requirement
     name: Capital Requirement
     type: float64
+    value_shape: scalar
     default: 0.08
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Minimum capital ratio as fraction of risk-weighted assets.
@@ -235,8 +253,11 @@ parameters:
   - id: param.credit.initial_bank_capital
     name: Initial Bank Capital
     type: float64
+    value_shape: scalar
     default: 2075000
     class: initial_condition
+    time_behavior: initial_only
+    audit_method: anchor_1986
     units: usd
     description: |
       Starting capital for commercial banks.

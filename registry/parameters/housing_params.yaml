@@ -11,8 +11,11 @@ parameters:
   - id: param.housing.rent_to_income_target
     name: Rent To Income Target
     type: float64
+    value_shape: scalar
     default: 0.3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Target rent as fraction of household income.
@@ -47,8 +50,11 @@ parameters:
   - id: param.housing.max_rent_increase
     name: Max Rent Increase
     type: float64
+    value_shape: scalar
     default: 0.01
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Maximum monthly rent increase.
@@ -83,8 +89,11 @@ parameters:
   - id: param.housing.max_rent_decrease
     name: Max Rent Decrease
     type: float64
+    value_shape: scalar
     default: 0.005
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Maximum monthly rent decrease.
@@ -119,8 +128,11 @@ parameters:
   - id: param.housing.vacancy_target
     name: Vacancy Target
     type: float64
+    value_shape: scalar
     default: 0.05
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Target vacancy rate for housing market.
@@ -155,8 +167,11 @@ parameters:
   - id: param.housing.construction_rate
     name: Construction Rate
     type: float64
+    value_shape: scalar
     default: 0.002
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       New housing units constructed per month (as fraction of stock).
@@ -192,8 +207,11 @@ parameters:
   - id: param.housing.operating_cost_rate
     name: Operating Cost Rate
     type: float64
+    value_shape: scalar
     default: 0.3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Landlord operating costs as fraction of rent.
@@ -229,8 +247,11 @@ parameters:
   - id: param.housing.landlord_share
     name: Landlord Share
     type: float64
+    value_shape: scalar
     default: 0.3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Fraction of households who are landlords.

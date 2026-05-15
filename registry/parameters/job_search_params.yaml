@@ -11,8 +11,11 @@ parameters:
   - id: param.job_search.employed_search_prob
     name: Employed Search Prob
     type: float64
+    value_shape: scalar
     default: 0.05
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction_per_month
     description: |
       Controls how often employed workers quietly look for a better job. This is the "window shopping" rate — at 5%, about 1 in 20 workers are always browsing for better opportunities. Job switching is the main way workers negotiate higher wages.
@@ -40,8 +43,11 @@ parameters:
   - id: param.job_search.unemployed_search_prob
     name: Unemployed Search Prob
     type: float64
+    value_shape: scalar
     default: 0.92
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction_per_month
     description: |
       Controls how aggressively unemployed workers look for work. At 92%, most unemployed people are actively searching, matching the fact that not everyone does formal job search (some rely on informal networks, take time off, or give up temporarily).
@@ -67,8 +73,11 @@ parameters:
   - id: param.job_search.search_sample_size
     name: Search Sample Size
     type: int
+    value_shape: scalar
     default: 3
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: count
     description: |
       How many job offers a worker considers before deciding whether to accept one or stay with their current employer.
@@ -93,8 +102,11 @@ parameters:
   - id: param.job_search.quit_threshold
     name: Quit Threshold
     type: float64
+    value_shape: scalar
     default: 0.08
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: dimensionless
     description: |
       Minimum pay bump needed to make someone leave their current job. This represents the friction and uncertainty costs of switching.
@@ -118,8 +130,11 @@ parameters:
   - id: param.job_search.min_tenure_to_quit
     name: Min Tenure To Quit
     type: int
+    value_shape: scalar
     default: 1
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: months
     description: |
       Waiting period before workers can quit their job. Models the reality that new hires often leave quickly if the job doesn't meet expectations.
@@ -142,8 +157,11 @@ parameters:
   - id: param.job_search.wage_posting_adjustment
     name: Wage Posting Adjustment
     type: float64
+    value_shape: scalar
     default: 0.005
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction_per_month
     description: |
       Caps how fast firms can change their job offer wages each month. Models the real-world wage stickiness where firms rarely adjust posted wages.
@@ -166,8 +184,11 @@ parameters:
   - id: param.job_search.target_turnover
     name: Target Turnover
     type: float64
+    value_shape: scalar
     default: 0.02
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       The "normal" quit rate the model aims for. This is the baseline turnover that defines a healthy, functioning labor market.
@@ -200,8 +221,11 @@ parameters:
   - id: param.job_search.turnover_ema_alpha
     name: Turnover Ema Alpha
     type: float64
+    value_shape: scalar
     default: 0.15
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       Controls how quickly the measured turnover rate responds to changes. Higher values make the labor market more responsive; lower values smooth out noise.
@@ -227,8 +251,11 @@ parameters:
   - id: param.job_search.raise_existing_wages
     name: Raise Existing Wages
     type: bool
+    value_shape: boolean
     default: false
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: boolean
     description: |
       Whether firms boost pay for current employees when they raise starting wages. Setting to false captures wage compression.
@@ -257,8 +284,11 @@ parameters:
   - id: param.job_search.existing_wage_catch_up
     name: Existing Wage Catch Up
     type: float64
+    value_shape: scalar
     default: 0.03
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: fraction_per_month
     description: |
       Controls how fast existing employee wages drift toward new posting levels. This models the gradual wage compression that occurs as market wages rise but existing employees get periodic raises.

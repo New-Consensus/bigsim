@@ -11,8 +11,11 @@ parameters:
   - id: param.foreclosure.fire_sale_price_impact
     name: Fire Sale Price Impact
     type: float64
+    value_shape: scalar
     default: 0.001
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_foreclosure
     description: |
       Price impact of each individual foreclosure on the housing price index. Foreclosures create "fire sales" that depress neighborhood prices, which can push other underwater homeowners into default.
@@ -51,8 +54,11 @@ parameters:
   - id: param.foreclosure.max_monthly_price_impact
     name: Max Monthly Price Impact
     type: float64
+    value_shape: scalar
     default: 0.02
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Caps the total monthly price impact from fire sales, preventing unrealistic single-month price drops during extreme events.
@@ -88,8 +94,11 @@ parameters:
   - id: param.foreclosure.reo_liquidation_rate
     name: Reo Liquidation Rate
     type: float64
+    value_shape: scalar
     default: 0.1
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Rate at which banks liquidate their REO (Real Estate Owned) inventory. Higher rates clear inventory faster but at greater discounts.
@@ -127,8 +136,11 @@ parameters:
   - id: param.foreclosure.reo_discount
     name: Reo Discount
     type: float64
+    value_shape: scalar
     default: 0.35
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Discount at which REO properties are sold relative to market value. Foreclosed homes typically sell at significant discounts due to condition, vacancy, and buyer leverage.

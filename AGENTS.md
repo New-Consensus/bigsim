@@ -108,8 +108,9 @@ When a realism-affecting claim is uncertain, search the web and record the sourc
 For the current repo shape, these are the main useful checks:
 
 1. `node scripts/registry/build-unified-index.js`
-2. `npm --prefix dashboard run build`
-3. `npm --prefix dashboard run lint`
+2. `node scripts/registry/build-audit-manifest.js`
+3. `npm --prefix dashboard run build`
+4. `npm --prefix dashboard run lint`
 
 Notes:
 
@@ -120,7 +121,7 @@ Notes:
 
 For docs-only edits, also run:
 
-4. `git diff --check`
+5. `git diff --check`
 
 ## Documentation Priorities
 
@@ -139,3 +140,32 @@ If you find old docs that still describe Julia as current, treat that as drift a
 - Push regularly; do not let important work sit locally for long.
 - Use descriptive commit messages such as `docs: unify repo direction around rust and model-definition-first`.
 - If the task spans multiple distinct doc rewrites or code changes, split them into logically separate commits where possible.
+
+## Production Deployment (Linode)
+
+This project runs on a shared Linode server with many other projects.
+
+### Legacy Simulation API
+
+- **PM2 process:** `econsim-api`
+- **Tech:** existing deployed process may still be Julia-era; do not treat it as current architecture
+- **Repo on server:** `/home/zack/repos/bigsim`
+
+### Dashboard
+- **Domain:** sim.newconsensus.ai
+- **PM2 process:** `econsim-dashboard`
+- **Port:** 3876 — do NOT change this
+- **Tech:** Next.js
+- **Repo on server:** `/home/zack/repos/bigsim/dashboard`
+
+**CRITICAL: This server hosts many other websites and services. Do NOT:**
+- Modify nginx configs for other sites
+- Change ports used by other PM2 processes
+- Install system-level packages without asking
+- Touch anything outside this repo's directory
+
+**Other sites on the same server (do not interfere):**
+newconsensus.com (:3111), crashlab.org (:3471), news.newconsensus.com (:3050), newconsensus.ai/zmd (:3001), us.newconsensus.ai (:3000), and others.
+
+**To deploy dashboard:** `pm2 restart econsim-dashboard` (after building)
+**To deploy API:** `pm2 restart econsim-api` only when explicitly asked

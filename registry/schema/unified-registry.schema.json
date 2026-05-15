@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://beforeit-sim.local/registry/schema/unified-registry.schema.json",
+  "$id": "https://bigsim.local/registry/schema/unified-registry.schema.json",
   "title": "Unified Registry Artifact",
   "description": "Schema for unified registry YAML artifacts, including both collection-style and singleton-style records.",
   "type": "object",
@@ -202,6 +202,45 @@
       "type": "string",
       "pattern": "^(param|rule|flow|ev|inv|event|scenario|entity|field|phase|relationship|regime|intervention)\\."
     },
+    "valueShape": {
+      "type": "string",
+      "enum": [
+        "scalar",
+        "boolean",
+        "enum",
+        "vector",
+        "distribution",
+        "lookup_table",
+        "response_curve",
+        "text_prompt",
+        "nested_ref"
+      ]
+    },
+    "timeBehavior": {
+      "type": "string",
+      "enum": [
+        "initial_only",
+        "static",
+        "scheduled",
+        "event_mutable",
+        "regime_scoped",
+        "endogenous_reference"
+      ]
+    },
+    "auditMethod": {
+      "type": "string",
+      "enum": [
+        "anchor_1986",
+        "historical_band",
+        "scheduled_series",
+        "distribution_match",
+        "cross_sectional_share",
+        "structural_assumption",
+        "behavioral_literature",
+        "behavioral_eval",
+        "simulation_knob"
+      ]
+    },
     "entityArtifactIdString": {
       "type": "string",
       "pattern": "^(registry\\.)?entity\\."
@@ -304,13 +343,41 @@
     },
     "parameterRecord": {
       "type": "object",
-      "required": ["id", "name", "type", "default", "status"],
+      "required": ["id", "name", "type", "default"],
       "properties": {
         "id": { "$ref": "#/$defs/recordIdString" },
         "name": { "type": "string" },
         "type": { "type": "string" },
+        "value_shape": { "$ref": "#/$defs/valueShape" },
         "default": {},
+        "class": { "type": "string" },
+        "time_behavior": { "$ref": "#/$defs/timeBehavior" },
+        "audit_method": { "$ref": "#/$defs/auditMethod" },
+        "units": { "type": "string" },
         "status": { "type": "string" },
+        "verdict": { "type": "string" },
+        "last_audited": { "type": "string" },
+        "audit_status": { "type": "string" },
+        "audit_note": { "type": "string" },
+        "audit_notes": { "type": "string" },
+        "sources": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "source_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/recordIdString" }
+        },
+        "historical_range": {
+          "type": "array"
+        },
+        "schedule": {
+          "type": "object"
+        },
+        "time_varying_schedule": {
+          "type": "object"
+        },
+        "data_kind": { "type": "string" },
         "consumed_by_rules": {
           "type": "array",
           "items": { "$ref": "#/$defs/recordIdString" }

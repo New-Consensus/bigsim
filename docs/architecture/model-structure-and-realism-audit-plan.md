@@ -338,6 +338,19 @@ Suggested manifest fields:
 
 Because the audit should not begin as thousands of one-off searches. It should begin as a declared inventory with explicit work types.
 
+### Implementation checkpoint: 2026-05-15
+
+The first manifest builder now lives at `scripts/registry/build-audit-manifest.js` and writes `registry/audit-manifest.json`.
+
+The first explicit control-record metadata pilot covers:
+
+- labor and wages: `wage`, `labor_force`, `job_search`
+- fiscal transfers: `transfer`
+- housing: `housing`, `housing_market`, `foreclosure`
+- banking and credit: `banking`, `credit`
+
+For those pilot domains, parameter records declare `value_shape`, `time_behavior`, and `audit_method` directly. The manifest builder still infers these fields for the rest of the registry so the first audit queue can cover all current records while making explicit coverage visible.
+
 ## Source Tiers For The Audit
 
 Recommended source order:

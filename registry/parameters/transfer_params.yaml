@@ -4,15 +4,18 @@ version: 0.1.0
 runtime_group: transfer
 slice: transfer
 status: mixed
-last_updated: '2026-03-03'
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/transfer_params.yaml
 parameters:
   - id: param.transfer.eitc_enabled
     name: Eitc Enabled
     type: bool
+    value_shape: boolean
     default: true
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       Enable/disable EITC program.
@@ -41,15 +44,18 @@ parameters:
     value: true
     consumed_by_rules: []
     linked_flows:
-      - flow.government_to_household.eitc
+      - flow.government_to_household.transfer_program
     linked_invariants: []
     evidence_ids: []
     source_ref: transfer_params.yaml#eitc_enabled
   - id: param.transfer.eitc_income_threshold
     name: Eitc Income Threshold
     type: float64
+    value_shape: scalar
     default: 0.8
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Income threshold for EITC eligibility.
@@ -84,8 +90,11 @@ parameters:
   - id: param.transfer.eitc_max_benefit_rate
     name: Eitc Max Benefit Rate
     type: float64
+    value_shape: scalar
     default: 0.008
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Maximum EITC benefit as fraction of median wage.
@@ -120,8 +129,11 @@ parameters:
   - id: param.transfer.eitc_phase_out_start
     name: Eitc Phase Out Start
     type: float64
+    value_shape: scalar
     default: 0.4
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Income at which EITC benefit begins phasing out.
@@ -155,8 +167,11 @@ parameters:
   - id: param.transfer.eitc_phase_out_rate
     name: Eitc Phase Out Rate
     type: float64
+    value_shape: scalar
     default: 0.2
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Rate at which EITC benefit phases out.
@@ -190,8 +205,11 @@ parameters:
   - id: param.transfer.eitc_phase_in_rate
     name: Eitc Phase In Rate
     type: float64
+    value_shape: scalar
     default: 0.3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Rate at which EITC benefit phases in.
@@ -225,8 +243,11 @@ parameters:
   - id: param.transfer.snap_enabled
     name: Snap Enabled
     type: bool
+    value_shape: boolean
     default: true
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       Enable/disable SNAP program.
@@ -254,15 +275,18 @@ parameters:
     value: true
     consumed_by_rules: []
     linked_flows:
-      - flow.government_to_household.snap
+      - flow.government_to_household.transfer_program
     linked_invariants: []
     evidence_ids: []
     source_ref: transfer_params.yaml#snap_enabled
   - id: param.transfer.snap_income_threshold
     name: Snap Income Threshold
     type: float64
+    value_shape: scalar
     default: 0.5
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Income threshold for SNAP eligibility.
@@ -297,8 +321,11 @@ parameters:
   - id: param.transfer.snap_max_benefit
     name: Snap Max Benefit
     type: float64
+    value_shape: scalar
     default: 0.08
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Maximum SNAP benefit as fraction of median wage.
@@ -332,8 +359,11 @@ parameters:
   - id: param.transfer.snap_benefit_reduction_rate
     name: Snap Benefit Reduction Rate
     type: float64
+    value_shape: scalar
     default: 0.3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Rate at which SNAP benefit reduces with income.
@@ -367,8 +397,11 @@ parameters:
   - id: param.transfer.snap_recession_multiplier
     name: Snap Recession Multiplier
     type: float64
+    value_shape: scalar
     default: 0.15
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       SNAP spending increase per percentage point of unemployment above baseline.
@@ -403,8 +436,11 @@ parameters:
   - id: param.transfer.snap_baseline_unemployment
     name: Snap Baseline Unemployment
     type: float64
+    value_shape: scalar
     default: 0.05
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: unemployment_rate
     description: |
       Unemployment rate considered baseline for SNAP calculation.
@@ -439,8 +475,11 @@ parameters:
   - id: param.transfer.medicaid_enabled
     name: Medicaid Enabled
     type: bool
+    value_shape: boolean
     default: true
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       Enable/disable Medicaid program.
@@ -468,15 +507,18 @@ parameters:
     value: true
     consumed_by_rules: []
     linked_flows:
-      - flow.government_to_household.medicaid
+      - flow.government_to_household.transfer_program
     linked_invariants: []
     evidence_ids: []
     source_ref: transfer_params.yaml#medicaid_enabled
   - id: param.transfer.medicaid_income_threshold
     name: Medicaid Income Threshold
     type: float64
+    value_shape: scalar
     default: 0.55
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Income threshold for Medicaid eligibility.
@@ -511,8 +553,11 @@ parameters:
   - id: param.transfer.medicaid_consumption_boost
     name: Medicaid Consumption Boost
     type: float64
+    value_shape: scalar
     default: 0.05
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Consumption boost for Medicaid-eligible households.
@@ -544,3 +589,78 @@ parameters:
     linked_invariants: []
     evidence_ids: []
     source_ref: transfer_params.yaml#medicaid_consumption_boost
+
+  # === FICA Parameters ===
+  - id: param.transfer.fica_employee_rate
+    name: FICA Employee Rate
+    type: float64
+    value_shape: scalar
+    default: 0.062
+    class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
+    units: fraction
+    description: |
+      Employee FICA withholding rate (Social Security 6.2%). Applied to wages up to the Social Security wage base.
+    verdict: 🟢
+    last_audited: '2026-03-04'
+    historical_range:
+      - 0.06
+      - 0.062
+    historical_range_note: |
+      FICA employee rate has been 6.2% since 1990. Temporarily reduced to 4.2% in 2011-2012 (payroll tax holiday).
+      Source: SSA contribution and benefit base history.
+    tolerance: 0
+    data_kind: range_empirical
+    impact: |
+      If too high: reduces take-home pay. If too low: underfunds Social Security.
+    sources:
+      - Social Security Administration. Contribution and Benefit Base History.
+      - IRS. Publication 15 — Employer's Tax Guide.
+    value: 0.062
+    value_note: |
+      Employee pays 6.2% of wages (up to wage base) for Social Security. This has been stable since 1990.
+    consumed_by_rules:
+      - rule.taxation.fica_withholding
+    linked_flows:
+      - flow.household_to_government.fica
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#fica_employee_rate
+
+  - id: param.transfer.fica_employer_rate
+    name: FICA Employer Rate
+    type: float64
+    value_shape: scalar
+    default: 0.062
+    class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
+    units: fraction
+    description: |
+      Employer FICA match rate (Social Security 6.2%). Employer matches employee contribution.
+    verdict: 🟢
+    last_audited: '2026-03-04'
+    historical_range:
+      - 0.06
+      - 0.062
+    historical_range_note: |
+      Employer FICA rate has matched the employee rate at 6.2% since 1990. Combined employer+employee = 12.4%.
+      Source: SSA contribution and benefit base history.
+    tolerance: 0
+    data_kind: range_empirical
+    impact: |
+      If too high: increases labor costs. If too low: underfunds Social Security.
+    sources:
+      - Social Security Administration. Contribution and Benefit Base History.
+      - IRS. Publication 15 — Employer's Tax Guide.
+    value: 0.062
+    value_note: |
+      Employer pays matching 6.2% for Social Security. Combined employee+employer = 12.4% total payroll tax.
+    consumed_by_rules:
+      - rule.taxation.fica_employer_match
+    linked_flows:
+      - flow.firm_to_government.fica
+    linked_invariants: []
+    evidence_ids: []
+    source_ref: transfer_params.yaml#fica_employer_rate

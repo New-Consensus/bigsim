@@ -11,8 +11,11 @@ parameters:
   - id: param.labor_force.init_caregiver_rate
     name: Init Caregiver Rate
     type: float64
+    value_shape: scalar
     default: 0.07
     class: initial_condition
+    time_behavior: initial_only
+    audit_method: anchor_1986
     units: fraction
     description: |
       Initial fraction of workers who start as caregivers (stay-at-home parents or eldercare providers).
@@ -42,8 +45,11 @@ parameters:
   - id: param.labor_force.init_discouraged_rate
     name: Init Discouraged Rate
     type: float64
+    value_shape: scalar
     default: 0.0025
     class: initial_condition
+    time_behavior: initial_only
+    audit_method: anchor_1986
     units: fraction
     description: |
       Initial fraction who gave up job hunting (discouraged workers). These are people who want jobs but stopped searching because they believe no work is available.
@@ -72,8 +78,11 @@ parameters:
   - id: param.labor_force.employed_to_caregiver
     name: Employed To Caregiver
     type: float64
+    value_shape: scalar
     default: 0.005
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Rate at which employed workers leave the labor force for caregiving.
@@ -104,8 +113,11 @@ parameters:
   - id: param.labor_force.caregiver_to_unemployed
     name: Caregiver To Unemployed
     type: float64
+    value_shape: scalar
     default: 0.025
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Rate at which caregivers re-enter the workforce as unemployed (actively searching).
@@ -136,8 +148,11 @@ parameters:
   - id: param.labor_force.unemployed_to_discouraged_base
     name: Unemployed To Discouraged Base
     type: float64
+    value_shape: scalar
     default: 0.025
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Baseline rate at which unemployed workers become discouraged.
@@ -168,8 +183,11 @@ parameters:
   - id: param.labor_force.unemployed_to_discouraged_6mo
     name: Unemployed To Discouraged 6mo
     type: float64
+    value_shape: scalar
     default: 0.04
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Rate at which workers who have been unemployed for 6+ months become discouraged.
@@ -200,8 +218,11 @@ parameters:
   - id: param.labor_force.unemployed_to_discouraged_12mo
     name: Unemployed To Discouraged 12mo
     type: float64
+    value_shape: scalar
     default: 0.08
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Rate at which workers who have been unemployed for 12+ months become discouraged. This models the strong scarring effect of prolonged unemployment.
@@ -232,8 +253,11 @@ parameters:
   - id: param.labor_force.discouraged_to_unemployed_base
     name: Discouraged To Unemployed Base
     type: float64
+    value_shape: scalar
     default: 0.015
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Baseline rate at which discouraged workers re-enter unemployment (active job search).
@@ -264,8 +288,11 @@ parameters:
   - id: param.labor_force.discouraged_to_unemployed_boom
     name: Discouraged To Unemployed Boom
     type: float64
+    value_shape: scalar
     default: 0.05
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Rate at which discouraged workers re-enter unemployment during economic booms (low unemployment).
@@ -296,8 +323,11 @@ parameters:
   - id: param.labor_force.discouraged_to_unemployed_random
     name: Discouraged To Unemployed Random
     type: float64
+    value_shape: scalar
     default: 0.005
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Random baseline rate at which discouraged workers spontaneously return to job search, regardless of economic conditions.
@@ -327,8 +357,11 @@ parameters:
   - id: param.labor_force.feasible_lfpr_floor
     name: Feasible Lfpr Floor
     type: float64
+    value_shape: scalar
     default: 0.45
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: fraction
     description: |
       Minimum acceptable labor force participation rate. Prevents the simulation from drifting into unrealistic low participation.
@@ -360,8 +393,11 @@ parameters:
   - id: param.labor_force.feasible_lfpr_floor_emergency
     name: Feasible Lfpr Floor Emergency
     type: float64
+    value_shape: scalar
     default: 0.4
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: fraction
     description: |
       Emergency floor for LFPR during severe crises.
@@ -391,8 +427,11 @@ parameters:
   - id: param.labor_force.feasible_lfpr_ceiling
     name: Feasible Lfpr Ceiling
     type: float64
+    value_shape: scalar
     default: 0.8
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: fraction
     description: |
       Maximum acceptable labor force participation rate.
@@ -422,8 +461,11 @@ parameters:
   - id: param.labor_force.feasible_u3_ceiling
     name: Feasible U3 Ceiling
     type: float64
+    value_shape: scalar
     default: 0.3
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: fraction
     description: |
       Maximum acceptable unemployment rate (U-3).
@@ -455,8 +497,11 @@ parameters:
   - id: param.labor_force.feasibility_feedback_gain
     name: Feasibility Feedback Gain
     type: float64
+    value_shape: scalar
     default: 8
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       Controls how strongly the model dampens transitions when approaching feasibility bounds.
@@ -482,8 +527,11 @@ parameters:
   - id: param.labor_force.max_layoff_rate
     name: Max Layoff Rate
     type: float64
+    value_shape: scalar
     default: 0.015
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Maximum fraction of employees a firm can lay off in a single month.
@@ -514,8 +562,11 @@ parameters:
   - id: param.labor_force.contractor_layoff_dampening
     name: Contractor Layoff Dampening
     type: float64
+    value_shape: scalar
     default: 0.7
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: dimensionless
     description: |
       Multiplier for layoff rate for government contractor firms.

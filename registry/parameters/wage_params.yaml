@@ -11,8 +11,11 @@ parameters:
   - id: param.wage.base_wage
     name: Base Wage
     type: float64
+    value_shape: scalar
     default: 1961
     class: initial_condition
+    time_behavior: initial_only
+    audit_method: anchor_1986
     units: usd_per_month
     description: |
       The baseline "normal" wage level in the economy. Used as a reference point when calculating average wages and as a fallback when no one is employed. This is an initial condition — set to 1986 levels at sim start, then wages grow endogenously through COLA, job switching, and labor market dynamics. After 40 years, real wages should have grown modestly (~14-21%), matching the sluggish real wage growth that characterized the post-1986 US economy.
@@ -49,8 +52,11 @@ parameters:
   - id: param.wage.min_wage
     name: Min Wage
     type: float64
+    value_shape: scalar
     default: 559.45
     class: time_varying_exogenous
+    time_behavior: scheduled
+    audit_method: scheduled_series
     units: usd_per_month
     description: |
       Legal wage floor. No firm in the simulation can pay less than this. The 16-year freeze from 2009 to present is one of the most significant features of the modern US labor market — it means the real floor on wages has been steadily eroding while nominal wages at the top grew.
@@ -86,8 +92,11 @@ parameters:
   - id: param.wage.wage_adjustment_speed
     name: Wage Adjustment Speed
     type: float64
+    value_shape: scalar
     default: 0.02
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction_per_month
     description: |
       Controls how quickly firms adjust wages toward market equilibrium in response to labor market conditions.
@@ -112,8 +121,11 @@ parameters:
   - id: param.wage.max_wage_increase
     name: Max Wage Increase
     type: float64
+    value_shape: scalar
     default: 0.007
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction_per_month
     description: |
       Maximum allowed wage increase in a single month. Prevents unrealistic wage explosions during boom periods.
@@ -137,8 +149,11 @@ parameters:
   - id: param.wage.max_wage_decrease
     name: Max Wage Decrease
     type: float64
+    value_shape: scalar
     default: 0.001
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction_per_month
     description: |
       Maximum allowed wage decrease in a single month. Captures the strong downward nominal wage rigidity observed in real economies.
@@ -161,8 +176,11 @@ parameters:
   - id: param.wage.downward_stickiness
     name: Downward Stickiness
     type: float64
+    value_shape: scalar
     default: 0.7
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: dimensionless
     description: |
       Controls asymmetry between upward and downward wage adjustment. In real economies, wages are famously "sticky downward" — firms would rather fire people than cut everyone's pay. This parameter captures that asymmetry.
@@ -188,8 +206,11 @@ parameters:
   - id: param.wage.reservation_premium
     name: Reservation Premium
     type: float64
+    value_shape: scalar
     default: 1.05
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: dimensionless
     description: |
       The "what's it worth to make me move?" factor — how much more an employed worker needs to be offered before switching jobs.
@@ -212,8 +233,11 @@ parameters:
   - id: param.wage.reservation_decay_rate
     name: Reservation Decay Rate
     type: float64
+    value_shape: scalar
     default: 0.005
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction_per_month
     description: |
       Controls how quickly unemployed workers lower their expectations. This models the realistic behavior where the long-term unemployed gradually accept lower wages.
@@ -235,8 +259,11 @@ parameters:
   - id: param.wage.target_cola_monthly
     name: Target Cola Monthly
     type: float64
+    value_shape: scalar
     default: 0.0015
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction_per_month
     description: |
       Target monthly COLA (Cost-of-Living Adjustment) rate. This models institutional wage floors — union contracts, Social Security COLA, federal employee raises — that create baseline wage growth even in equilibrium.
@@ -259,8 +286,11 @@ parameters:
   - id: param.wage.cola_severe_slack_threshold
     name: Cola Severe Slack Threshold
     type: float64
+    value_shape: scalar
     default: 0.1
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: simulation_knob
     units: fraction
     description: |
       Unemployment rate above which COLA is minimized (at cola_severe_slack_rate).
@@ -279,8 +309,11 @@ parameters:
   - id: param.wage.cola_severe_slack_rate
     name: Cola Severe Slack Rate
     type: float64
+    value_shape: scalar
     default: 0.3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       Fraction of normal COLA applied when unemployment exceeds cola_severe_slack_threshold.
@@ -299,8 +332,11 @@ parameters:
   - id: param.wage.cola_scaling_threshold
     name: Cola Scaling Threshold
     type: float64
+    value_shape: scalar
     default: 0.045
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction
     description: |
       Unemployment rate above which COLA starts scaling down from full to severe-slack levels.
@@ -322,8 +358,11 @@ parameters:
   - id: param.wage.cola_scaling_coefficient
     name: Cola Scaling Coefficient
     type: float64
+    value_shape: scalar
     default: 0.7
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       A tuning knob for how quickly the institutional wage floor (COLA) fades as unemployment rises. No direct real-world measurement — this is calibrated to produce realistic wage-inflation dynamics across the business cycle.
@@ -342,8 +381,11 @@ parameters:
   - id: param.wage.cola_scaling_range
     name: Cola Scaling Range
     type: float64
+    value_shape: scalar
     default: 0.04
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       Controls the range over which COLA interpolates between full and severe-slack rates.
@@ -372,8 +414,11 @@ parameters:
   - id: param.wage.cola_margin_threshold
     name: Cola Margin Threshold
     type: float64
+    value_shape: scalar
     default: 0.05
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: structural_assumption
     units: fraction
     description: |
       Profit margin threshold above which firms apply full COLA. Unprofitable or barely profitable firms get reduced COLA.

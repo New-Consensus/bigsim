@@ -1,5 +1,5 @@
 {
-  "name": "beforeit-sim",
+  "name": "bigsim",
   "private": true,
   "workspaces": [
     "dashboard"
@@ -9,6 +9,7 @@
     "build": "cd dashboard && bun run build",
     "start": "cd dashboard && bun run start",
     "lint": "cd dashboard && bun run lint",
-    "registry:build-index": "node scripts/registry/build-unified-index.js"
+    "registry:build-index": "node scripts/registry/build-unified-index.js",
+    "registry:build-audit-manifest": "node scripts/registry/build-audit-manifest.js"
   }
 }

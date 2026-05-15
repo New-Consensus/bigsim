@@ -11,8 +11,11 @@ parameters:
   - id: param.housing_market.base_appreciation
     name: Base Appreciation
     type: float64
+    value_shape: scalar
     default: 0.045
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_year
     description: |
       Long-run annual home price appreciation rate.
@@ -48,8 +51,11 @@ parameters:
   - id: param.housing_market.appreciation_volatility
     name: Appreciation Volatility
     type: float64
+    value_shape: scalar
     default: 0.004
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: fraction_per_month
     description: |
       Monthly standard deviation of home price changes.
@@ -82,8 +88,11 @@ parameters:
   - id: param.housing_market.homeownership_rate
     name: Homeownership Rate
     type: float64
+    value_shape: scalar
     default: 0.65
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Target fraction of households who own homes.
@@ -121,8 +130,11 @@ parameters:
   - id: param.housing_market.initial_ltv_mean
     name: Initial Ltv Mean
     type: float64
+    value_shape: scalar
     default: 0.8
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Mean loan-to-value ratio for new mortgages.
@@ -157,8 +169,11 @@ parameters:
   - id: param.housing_market.initial_ltv_std
     name: Initial Ltv Std
     type: float64
+    value_shape: scalar
     default: 0.1
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Standard deviation of initial LTV distribution.
@@ -191,8 +206,11 @@ parameters:
   - id: param.housing_market.ltv_seasoning_rate
     name: Ltv Seasoning Rate
     type: float64
+    value_shape: scalar
     default: 0.002
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Monthly rate of LTV reduction from principal payments.
@@ -225,8 +243,11 @@ parameters:
   - id: param.housing_market.bubble_growth_threshold
     name: Bubble Growth Threshold
     type: float64
+    value_shape: scalar
     default: 0.12
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_year
     description: |
       Annual price growth rate above which bubble detection activates.
@@ -260,8 +281,11 @@ parameters:
   - id: param.housing_market.bubble_years_trigger
     name: Bubble Years Trigger
     type: int
+    value_shape: scalar
     default: 4
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: years
     description: |
       Years of above-threshold growth needed to flag bubble.
@@ -294,8 +318,11 @@ parameters:
   - id: param.housing_market.price_to_income_bubble
     name: Price To Income Bubble
     type: float64
+    value_shape: scalar
     default: 5.5
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: dimensionless
     description: |
       Price-to-income ratio threshold for bubble detection.
@@ -330,8 +357,11 @@ parameters:
   - id: param.housing_market.crash_prob_base
     name: Crash Prob Base
     type: float64
+    value_shape: scalar
     default: 0.002
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: probability_per_month
     description: |
       Monthly crash probability when housing is in bubble territory.
@@ -364,8 +394,11 @@ parameters:
   - id: param.housing_market.crash_duration_years_min
     name: Crash Duration Years Min
     type: float64
+    value_shape: scalar
     default: 3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: years
     description: |
       Minimum duration of housing crash/recovery cycle.
@@ -398,8 +431,11 @@ parameters:
   - id: param.housing_market.crash_duration_years_max
     name: Crash Duration Years Max
     type: float64
+    value_shape: scalar
     default: 5
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: years
     description: |
       Maximum duration of housing crash/recovery cycle.
@@ -431,8 +467,11 @@ parameters:
   - id: param.housing_market.crash_magnitude_mean
     name: Crash Magnitude Mean
     type: float64
+    value_shape: scalar
     default: -0.2
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Mean housing price decline during crash.
@@ -466,8 +505,11 @@ parameters:
   - id: param.housing_market.crash_magnitude_std
     name: Crash Magnitude Std
     type: float64
+    value_shape: scalar
     default: 0.05
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: fraction
     description: |
       Standard deviation of crash magnitude.
@@ -499,8 +541,11 @@ parameters:
   - id: param.housing_market.crash_floor
     name: Crash Floor
     type: float64
+    value_shape: scalar
     default: -0.3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Maximum (most severe) housing price decline.
@@ -534,8 +579,11 @@ parameters:
   - id: param.housing_market.recovery_years
     name: Recovery Years
     type: float64
+    value_shape: scalar
     default: 5
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: years
     description: |
       Expected years to recover to pre-crash price levels.
@@ -567,8 +615,11 @@ parameters:
   - id: param.housing_market.wealth_effect_mpc
     name: Wealth Effect Mpc
     type: float64
+    value_shape: scalar
     default: 0.07
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_dollar
     description: |
       Marginal propensity to consume from housing wealth changes.
@@ -603,8 +654,11 @@ parameters:
   - id: param.housing_market.wealth_effect_loss_mult
     name: Wealth Effect Loss Mult
     type: float64
+    value_shape: scalar
     default: 1.3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: dimensionless
     description: |
       Asymmetry multiplier for negative housing wealth effects.
@@ -638,8 +692,11 @@ parameters:
   - id: param.housing_market.mortgage_rate
     name: Mortgage Rate
     type: float64
+    value_shape: scalar
     default: 0.065
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_year
     description: |
       Baseline 30-year fixed mortgage interest rate.
@@ -677,8 +734,11 @@ parameters:
   - id: param.housing_market.mortgage_term_years
     name: Mortgage Term Years
     type: int
+    value_shape: scalar
     default: 30
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: years
     description: |
       Mortgage term in years.
@@ -711,8 +771,11 @@ parameters:
   - id: param.housing_market.foreclosure_months
     name: Foreclosure Months
     type: int
+    value_shape: scalar
     default: 12
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: months
     description: |
       Months of mortgage delinquency before foreclosure initiates.
@@ -747,8 +810,11 @@ parameters:
   - id: param.housing_market.home_purchase_rate
     name: Home Purchase Rate
     type: float64
+    value_shape: scalar
     default: 0.008
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: fraction_per_month
     description: |
       Monthly rate at which renters transition to homeowners.
@@ -782,8 +848,11 @@ parameters:
   - id: param.housing_market.min_employment_months_to_buy
     name: Min Employment Months To Buy
     type: int
+    value_shape: scalar
     default: 6
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: months
     description: |
       Minimum employment duration for mortgage eligibility.
@@ -817,8 +886,11 @@ parameters:
   - id: param.housing_market.housing_turnover_rate
     name: Housing Turnover Rate
     type: float64
+    value_shape: scalar
     default: 0.004
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction_per_month
     description: |
       Monthly rate of homeowner turnover (sell and rebuy).
@@ -853,8 +925,11 @@ parameters:
   - id: param.housing_market.base_price_to_income
     name: Base Price To Income
     type: float64
+    value_shape: scalar
     default: 3
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: dimensionless
     description: |
       Target price-to-income ratio for housing valuation.
@@ -888,8 +963,11 @@ parameters:
   - id: param.housing_market.min_down_payment_pct
     name: Min Down Payment Pct
     type: float64
+    value_shape: scalar
     default: 0.2
     class: fixed_exogenous
+    time_behavior: static
+    audit_method: historical_band
     units: fraction
     description: |
       Minimum down payment as fraction of home price.
@@ -923,8 +1001,11 @@ parameters:
   - id: param.housing_market.speculation_momentum
     name: Speculation Momentum
     type: float64
+    value_shape: scalar
     default: 0
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       Strength of speculation/momentum in housing prices.
@@ -957,8 +1038,11 @@ parameters:
   - id: param.housing_market.momentum_persistence
     name: Momentum Persistence
     type: float64
+    value_shape: scalar
     default: 0.9
     class: simulation_knob
+    time_behavior: static
+    audit_method: simulation_knob
     units: dimensionless
     description: |
       How long housing momentum persists.
