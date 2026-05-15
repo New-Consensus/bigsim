@@ -3,12 +3,13 @@ id: registry.parameters.landlord_mbs_params
 version: 0.1.0
 runtime_group: landlord_mbs
 slice: landlord_mbs
-status: mixed
-last_updated: '2026-03-03'
+status: planned
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/landlord_mbs_params.yaml
 parameters:
   - id: param.landlord_mbs.small_landlord_share
+    status: planned
     name: Small Landlord Share
     type: float64
     default: 0.51
@@ -39,15 +40,14 @@ parameters:
     value: 0.51
     value_note: |
       Share of rental units owned by small landlords (1-4 units). ~51% of rental stock, down from ~55% in 1986. Small landlords are more vulnerable to cash flow stress.
-    consumed_by_rules:
-      - rule.landlord.distress
-    linked_flows:
-      - flow.household_to_landlord.rent
-      - flow.landlord_to_bank.mortgage
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by landlord behavior rules when landlord behavioral differentiation is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: landlord_mbs_params.yaml#small_landlord_share
   - id: param.landlord_mbs.institutional_share
+    status: planned
     name: Institutional Share
     type: float64
     default: 0.23
@@ -78,14 +78,14 @@ parameters:
     value: 0.23
     value_note: |
       Share of rental units owned by institutional landlords (50+ units). Grew from ~15% in 1986 to ~23% by 2024. The post-2008 institutional buying wave was significant.
-    consumed_by_rules:
-      - rule.landlord.behavior
-    linked_flows:
-      - flow.household_to_landlord.rent
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by landlord behavior rules when landlord behavioral differentiation is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: landlord_mbs_params.yaml#institutional_share
   - id: param.landlord_mbs.rent_downward_stickiness
+    status: planned
     name: Rent Downward Stickiness
     type: float64
     default: 0.05
@@ -116,14 +116,14 @@ parameters:
     value: 0.05
     value_note: |
       Maximum monthly rent reduction when vacancy is high. 5% is typical for small landlords; institutional may hold out longer and reduce less (2-3%).
-    consumed_by_rules:
-      - rule.landlord.rent_setting
-    linked_flows:
-      - flow.household_to_landlord.rent
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by landlord behavior rules when landlord behavioral differentiation is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: landlord_mbs_params.yaml#rent_downward_stickiness
   - id: param.landlord_mbs.vacancy_tolerance
+    status: planned
     name: Vacancy Tolerance
     type: float64
     default: 0.08
@@ -154,13 +154,14 @@ parameters:
     value: 0.08
     value_note: |
       Vacancy rate threshold for rent reduction. Landlords tolerate ~8% vacancy before reducing rent. Small landlords: 3-6 months; institutional: 6-12 months.
-    consumed_by_rules:
-      - rule.landlord.rent_setting
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by landlord behavior rules when landlord behavioral differentiation is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: landlord_mbs_params.yaml#vacancy_tolerance
   - id: param.landlord_mbs.eviction_rate
+    status: planned
     name: Eviction Rate
     type: float64
     default: 0.03
@@ -191,13 +192,14 @@ parameters:
     value: 0.03
     value_note: |
       Annual eviction rate among renters. ~3% of renters are evicted each year. Evictions spike during recessions and financial crises.
-    consumed_by_rules:
-      - rule.landlord.eviction
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by landlord behavior rules when landlord behavioral differentiation is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: landlord_mbs_params.yaml#eviction_rate
   - id: param.landlord_mbs.agency_mbs_share
+    status: planned
     name: Agency Mbs Share
     type: float64
     default: 0.68
@@ -228,15 +230,14 @@ parameters:
     value: 0.68
     value_note: |
       Share of outstanding mortgages funded via agency MBS (Fannie, Freddie, Ginnie). Grew from ~46% in 1990 to ~68% by 2024. Banks originate but don't hold most mortgages.
-    consumed_by_rules:
-      - rule.mbs.securitization
-    linked_flows:
-      - flow.bank_to_mbs.mortgage_sale
-      - flow.mbs_to_investor.mbs_cash_flow
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by MBS securitization rules when MBS mechanics subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: landlord_mbs_params.yaml#agency_mbs_share
   - id: param.landlord_mbs.mbs_default_transmission
+    status: planned
     name: Mbs Default Transmission
     type: float64
     default: 0.15
@@ -267,10 +268,9 @@ parameters:
     value: 0.15
     value_note: |
       How much of MBS underlying mortgage default flows through to MBS holders. Agency MBS: low transmission (gov't backstop). Private-label: high transmission (first-loss position).
-    consumed_by_rules:
-      - rule.mbs.default_loss
-    linked_flows:
-      - flow.mbs_to_pension.default_loss
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by MBS securitization rules when MBS mechanics subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: landlord_mbs_params.yaml#mbs_default_transmission

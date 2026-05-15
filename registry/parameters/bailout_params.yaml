@@ -4,7 +4,7 @@ version: 0.1.0
 runtime_group: bailout
 slice: bailout
 status: mixed
-last_updated: '2026-03-03'
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/bailout_params.yaml
 parameters:
@@ -37,7 +37,7 @@ parameters:
       - Federal Reserve. H.8 banking assets data.
     value: 0.05
     value_note: |
-      Banks with >5% market share are "Tier 1" Too Big To Fail institutions. Based on US market structure: JPM, BofA, Wells Fargo, and Citi each have 5%+ share. These "四大" banks are systemically important and receive full government support.
+      Banks with >5% market share are "Tier 1" Too Big To Fail institutions. In the 14-bank model: JPMorgan (16%), BofA (11%), Wells Fargo (9%), and Citi (7%) qualify. These 4 banks are systemically important and receive full government support.
     consumed_by_rules:
       - rule.fed.bank_bailout
     linked_flows:
@@ -74,7 +74,7 @@ parameters:
       - FDIC. Summary of Deposits — bank market shares.
     value: 0.02
     value_note: |
-      Banks with 2-5% market share are "Tier 2" — significant but not systemically critical. Examples: US Bank, PNC, Truist. These receive partial support (80% coverage) or forced merger.
+      Banks with 2-5% market share are "Tier 2" — significant but not systemically critical. In the 14-bank model: US Bancorp (4%), PNC (3%), Truist (3%), Goldman Sachs (3%), Morgan Stanley (3%). These receive partial support (80% coverage) or forced merger.
     consumed_by_rules:
       - rule.fed.bank_bailout
     linked_flows:
@@ -220,7 +220,7 @@ parameters:
       - FDIC. Failed bank list (2008-2023).
     value: 0
     value_note: |
-      Tier 3 banks (<2% market share) receive no bailout — they are resolved through FDIC receivership. This is the normal process for small banks. Historical: hundreds of small banks failed in 2008-2010 without government support.
+      Tier 3 banks (<2% market share) receive no bailout — they are resolved through FDIC receivership. In the 14-bank model: TD Bank (2%), Capital One (2%), BNY Mellon (2%), State Street (2%), and Regional Banks (33%) are Tier 3. Historical: hundreds of small banks failed in 2008-2010 without government support.
     consumed_by_rules:
       - rule.fed.bank_bailout
     linked_flows:

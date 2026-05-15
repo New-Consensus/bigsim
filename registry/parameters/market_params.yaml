@@ -218,6 +218,7 @@ parameters:
     value: 0.1
     value_note: |
       Floor for MPC on investment income (dividends). Even with investment income, households maintain some liquidity preference.
+    code_sync_note: "Registry value (0.10) is correct per empirical MPC literature; Julia code still has old value 0.30"
     consumed_by_rules:
       - rule.household.consumption
     linked_flows: []

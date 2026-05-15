@@ -1,47 +1,53 @@
 # CommercialBank Entity Specification
 #
 # Design decisions from entity-specification.md:
-# - Decision #11: Banks: 5 big + 1 community sector = 6 total, no merger modeling
+# - Decision #11 (updated): 13 named banks + 1 community sector = 14 total
 
 registry_type: entity
 id: registry.entity.commercialbank
-version: 0.3.0
+version: 0.4.0
 name: CommercialBank
 description: >
-  Commercial bank entity. 5 individually-modeled big banks (systemic risk, TBTF dynamics)
-  plus 1 aggregate community banking sector (thousands of small banks as one entity).
-  Total: 6 agents (Decision #11).
-  No merger modeling — unnecessary historical detail.
+  Commercial bank entity. 13 individually-modeled named banks plus 1 aggregate
+  community/regional banking sector (thousands of small banks as one entity).
+  Total: 14 agents. Banks are assigned to 3 tiers based on market share for
+  bailout and regulatory purposes. Forced merger mechanics available for
+  failing Tier 2/3 banks.
   Future: model credit/debt exposure to AI companies for crash scenarios.
 layout: struct
-scale_description: 6 banks
-scale_notes: "5 big banks (JPMorgan, Bank of America, Wells Fargo, Citibank, Goldman Sachs) + 1 community sector"
-last_updated: '2026-03-03'
+scale_description: 14 banks
+scale_notes: |
+  13 named banks + 1 regional/community aggregate:
+  Tier 1 (TBTF, >=5% share): JPMorgan (16%), Bank of America (11%), Wells Fargo (9%), Citibank (7%)
+  Tier 2 (Significant, 2-5%): US Bancorp (4%), PNC (3%), Truist (3%), Goldman Sachs (3%), Morgan Stanley (3%)
+  Tier 3 (Can fail, <2%): TD Bank (2%), Capital One (2%), BNY Mellon (2%), State Street (2%), Regional Banks (33%)
+last_updated: '2026-03-04'
 source_refs:
   - docs/architecture/entity-specification.md#1.4
   - docs/architecture/entity-specification.md#DECIDED-Firms-Banks-Foreign-Sector-Government
 
-# Design decision (Decision #11):
-# - 5 big banks individually modeled (systemic risk, TBTF dynamics)
-# - 1 community banking sector (aggregate of thousands of small banks)
-# - No merger modeling
+# Design decision (Decision #11, updated):
+# - 13 named banks individually modeled (top 13 US banks by assets)
+# - 1 regional/community banking sector (aggregate of thousands of small banks)
+# - 3-tier system: Tier 1 (TBTF, >=5%), Tier 2 (Significant, 2-5%), Tier 3 (Can fail, <2%)
+# - Forced merger mechanics for failing Tier 2/3 banks
 
 fields:
   # === Core identifiers ===
   - field: id
     type: u8
     kind: config
-    default: 1-6
-    description: Bank identifier (1-5 = big banks, 6 = community sector)
+    default: 1-14
+    description: Bank identifier (1-13 = named banks, 14 = regional/community sector)
     soa: false
 
   - field: bank_type
-    type: "enum(BigBank, CommunitySector)"
+    type: "enum(NamedBank, CommunitySector)"
     kind: config
-    default: BigBank
+    default: NamedBank
     description: >
-      Bank type. BigBank: individually-modeled major bank.
-      CommunitySector: aggregate of thousands of small community banks.
+      Bank type. NamedBank: individually-modeled major bank (13 total).
+      CommunitySector: aggregate of thousands of small community/regional banks.
     soa: false
 
   - field: name

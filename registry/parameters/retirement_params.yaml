@@ -3,12 +3,13 @@ id: registry.parameters.retirement_params
 version: 0.1.0
 runtime_group: retirement
 slice: retirement
-status: mixed
-last_updated: '2026-03-03'
+status: planned
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/retirement_params.yaml
 parameters:
   - id: param.retirement.db_enrollment_rate
+    status: planned
     name: Db Enrollment Rate
     type: float64
     default: 0.09
@@ -39,14 +40,15 @@ parameters:
     value: 0.09
     value_note: |
       Fraction of private-sector workers with DB pension coverage. Collapsed from ~38% in 1986 to ~9% by 2024. The DB->DC shift is one of the biggest structural changes in retirement.
-    consumed_by_rules:
-      - rule.individual.retirement_enrollment
-    linked_flows:
-      - flow.firm_to_retirement.db_contribution
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by retirement enrollment rules when retirement subsystem is implemented"
+    linked_flows: []
+    linked_flows_note: "Will link to flow.firm_to_retirement.db_contribution when retirement subsystem is implemented"
     linked_invariants: []
     evidence_ids: []
     source_ref: retirement_params.yaml#db_enrollment_rate
   - id: param.retirement.dc_enrollment_rate
+    status: planned
     name: Dc Enrollment Rate
     type: float64
     default: 0.5
@@ -77,14 +79,15 @@ parameters:
     value: 0.5
     value_note: |
       Fraction of private-sector workers with 401(k)/DC coverage. Grew from ~20% in 1986 to ~50% by 2024. Mirrors the DB decline.
-    consumed_by_rules:
-      - rule.individual.retirement_enrollment
-    linked_flows:
-      - flow.firm_to_retirement.dc_contribution
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by retirement enrollment rules when retirement subsystem is implemented"
+    linked_flows: []
+    linked_flows_note: "Will link to flow.firm_to_retirement.dc_contribution when retirement subsystem is implemented"
     linked_invariants: []
     evidence_ids: []
     source_ref: retirement_params.yaml#dc_enrollment_rate
   - id: param.retirement.contribution_rate_401k
+    status: planned
     name: Contribution Rate 401k
     type: float64
     default: 0.06
@@ -115,14 +118,15 @@ parameters:
     value: 0.06
     value_note: |
       Employee 401(k) contribution as fraction of wages. Median is ~6% including employer match. Typical employee-only is ~4-5%; with match reaches ~6%.
-    consumed_by_rules:
-      - rule.individual.retirement_contribution
-    linked_flows:
-      - flow.individual_to_retirement.contribution
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by retirement contribution rules when retirement subsystem is implemented"
+    linked_flows: []
+    linked_flows_note: "Will link to flow.individual_to_retirement.contribution when retirement subsystem is implemented"
     linked_invariants: []
     evidence_ids: []
     source_ref: retirement_params.yaml#contribution_rate_401k
   - id: param.retirement.employer_match_rate
+    status: planned
     name: Employer Match Rate
     type: float64
     default: 0.04
@@ -153,14 +157,15 @@ parameters:
     value: 0.04
     value_note: |
       Employer 401(k) match as fraction of wages. Typical match is 50% of employee contributions up to 6% of wages (i.e., 3% employer). Some employers match 100% up to higher limits.
-    consumed_by_rules:
-      - rule.firm.retirement_match
-    linked_flows:
-      - flow.firm_to_retirement.match
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by retirement match rules when retirement subsystem is implemented"
+    linked_flows: []
+    linked_flows_note: "Will link to flow.firm_to_retirement.match when retirement subsystem is implemented"
     linked_invariants: []
     evidence_ids: []
     source_ref: retirement_params.yaml#employer_match_rate
   - id: param.retirement.funded_ratio_public
+    status: planned
     name: Funded Ratio Public
     type: float64
     default: 0.85
@@ -191,13 +196,14 @@ parameters:
     value: 0.85
     value_note: |
       Average funded ratio for public pension plans (assets/liabilities). Has declined from ~95% in 1986 to ~85% currently. The underfunding crisis is a major fiscal risk for state/local governments.
-    consumed_by_rules:
-      - rule.government.pension_funding
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by pension funding rules when retirement subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: retirement_params.yaml#funded_ratio_public
   - id: param.retirement.retirement_assets_total
+    status: planned
     name: Retirement Assets Total
     type: float64
     default: 44000000000000
@@ -228,10 +234,10 @@ parameters:
     value: 44000000000000
     value_note: |
       Total US retirement assets (DB + DC + IRA). $44 trillion as of 2024. Grew from ~$2.4 trillion in 1986.
-    consumed_by_rules:
-      - rule.retirement.market_impact
-    linked_flows:
-      - flow.retirement_to_stock.investment
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by retirement market impact rules when retirement subsystem is implemented"
+    linked_flows: []
+    linked_flows_note: "Will link to flow.retirement_to_stock.investment when retirement subsystem is implemented"
     linked_invariants: []
     evidence_ids: []
     source_ref: retirement_params.yaml#retirement_assets_total

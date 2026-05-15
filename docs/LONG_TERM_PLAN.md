@@ -1,4 +1,4 @@
-# BeforeIT-Sim Long-Term Improvement Plan
+# BigSim Long-Term Improvement Plan
 
 **Generated**: 2026-02-23
 **Plan Version**: 2

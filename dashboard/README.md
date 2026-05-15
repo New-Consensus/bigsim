@@ -12,7 +12,7 @@ From the repo root:
 npm --prefix dashboard run dev
 ```
 
-Then open `http://localhost:3000` unless your local Next.js config chooses a different port.
+Then open `http://localhost:3876` by default. `dashboard/scripts/dev.sh` uses port `3876` unless `PORT` is set.
 
 ## What It Does Today
 

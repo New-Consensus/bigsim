@@ -8,7 +8,7 @@
 
 registry_type: entity
 id: registry.entity.landlord
-version: 0.2.0
+version: 0.3.0
 name: Landlord
 description: >
   Landlord/REIT entity. Rental property ownership and management.
@@ -18,7 +18,7 @@ description: >
 layout: struct_of_arrays
 scale_description: "Up to ~10 million"
 scale_notes: "Small landlords (1-4 units) ~51% of rental stock; Mid-size (5-49 units) ~26%; Institutional (50+) ~23%"
-last_updated: '2026-03-03'
+last_updated: '2026-03-04'
 source_refs:
   - docs/architecture/entity-specification.md#1.9
   - docs/architecture/entity-spec-expansion-v2.md#1-LandlordREIT-UPGRADED-from-P2-to-P1
@@ -28,6 +28,11 @@ source_refs:
 # - Rent stickiness: asymmetric — rents go up with market, resist coming down
 # - Vacancy tolerance: SmallIndividual 3-6 months, REIT 6-12 months
 # - SmallIndividual/MidSize link to household_id; Institutional/REIT are standalone
+#
+# NOTE: Behavioral differentiation by landlord type is status: planned.
+# Currently all landlords use the same parameters. Type-specific vacancy tolerance,
+# rent stickiness, and eviction behavior will be implemented when the landlord
+# behavioral differentiation subsystem is added.
 
 fields:
   # === Core identifiers ===

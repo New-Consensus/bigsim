@@ -6,7 +6,7 @@ Burst compute infrastructure for running CrashLab economic simulations on Hetzne
 
 ```bash
 # 1. One-time setup (installs hcloud CLI, configures API token & SSH keys)
-cd ~/repos/beforeit-sim/cloud
+cd ~/repos/bigsim/cloud
 ./setup-hetzner.sh
 
 # 2. Run simulations
@@ -22,7 +22,7 @@ cd ~/repos/beforeit-sim/cloud
 │              │   provision  │  192GB RAM        │
 │  run-cloud-  │ ──────────── │                   │
 │  sim.sh      │              │  Julia 1.12       │
-│              │  run N seeds │  beforeit-sim     │
+│              │  run N seeds │  bigsim     │
 │              │ ──────────── │                   │
 │              │              │  seed_1 ─┐        │
 │              │   results    │  seed_2  │parallel│

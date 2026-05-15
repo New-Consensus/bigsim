@@ -1,7 +1,7 @@
 # BigSim Entity Specification
 
 **Version:** 1.1  
-**Target:** Rust rewrite of beforeit-sim  
+**Target:** Rust rewrite of BigSim
 **Scale:** 130M individuals (full US population)  
 **Start:** 1986, monthly steps, 40+ simulated years
 

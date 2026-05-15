@@ -1,4 +1,4 @@
-# claude.md — BeforeIT Economic Simulator
+# claude.md — BigSim Economic Simulator
 
 ## Project Overview
 
@@ -8,7 +8,7 @@ Agent-Based Model (ABM) economic simulator in Julia. Simulates ~10,000 household
 
 ```bash
 export PATH="/home/zack/.juliaup/bin:$PATH"
-cd /home/zack/repos/beforeit-sim
+cd /home/zack/repos/bigsim
 
 # Run the main 40-year simulation test
 julia --project=. scripts/scenarios/test_phase1_quick.jl
@@ -105,3 +105,32 @@ Run these after relevant changes:
 2. `julia --project=. test/test_runtime_parameters.jl`
 3. `julia --project=. test/test_baseline_regression.jl`
 4. `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
+
+
+## ⚠️ Production Deployment (Linode)
+
+This project runs on a shared Linode server with many other projects.
+
+### Simulation API
+- **PM2 process:** `econsim-api`
+- **Tech:** Julia
+- **Repo on server:** `/home/zack/repos/bigsim`
+
+### Dashboard
+- **Domain:** sim.newconsensus.ai
+- **PM2 process:** `econsim-dashboard`
+- **Port:** 3876 — do NOT change this
+- **Tech:** Next.js
+- **Repo on server:** `/home/zack/repos/bigsim/dashboard`
+
+**CRITICAL: This server hosts many other websites and services. Do NOT:**
+- Modify nginx configs for other sites
+- Change ports used by other PM2 processes
+- Install system-level packages without asking
+- Touch anything outside this repo's directory
+
+**Other sites on the same server (do not interfere):**
+newconsensus.com (:3111), crashlab.org (:3471), news.newconsensus.com (:3050), newconsensus.ai/zmd (:3001), us.newconsensus.ai (:3000), and others.
+
+**To deploy dashboard:** `pm2 restart econsim-dashboard` (after building)
+**To deploy API:** `pm2 restart econsim-api`

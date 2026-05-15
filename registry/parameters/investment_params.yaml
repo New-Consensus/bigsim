@@ -290,6 +290,7 @@ parameters:
     value: 0.6
     value_note: |
       60% of investment from retained earnings. Academic literature shows internal financing comprises 50-70% of total financing for US corporations. Updated from erroneous 8% value.
+    code_sync_note: "Registry value (0.60) is correct per academic sources; Julia code still has old value 0.08"
     consumed_by_rules: []
     linked_flows: []
     linked_invariants: []

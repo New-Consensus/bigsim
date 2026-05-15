@@ -1,7 +1,0 @@
-# Copy this file to create a profile:
-#   cp config/parameter_profiles/template.yaml config/parameter_profiles/<name>.yaml
-#
-# Example usage:
-#   PROFILE=<name> julia --project=. scripts/scenarios/run_parameter_profile.jl
-
-{}

@@ -22,7 +22,7 @@ phase_time() {
 }
 
 GITHUB_REPO="New-Consensus/crashlab-simulator"
-REPO_DIR="/root/beforeit-sim"
+REPO_DIR="/root/bigsim"
 
 # ── 1. System packages ─────────────────────────────────────────────────────
 phase "System Packages"

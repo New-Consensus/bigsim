@@ -3,12 +3,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const ENTITY_SPEC_PATH = '/home/zack/repos/beforeit-sim/docs/architecture/entity-specification.md';
-const OCCUPATIONS_PATH = '/home/zack/repos/beforeit-sim/data/calibration/processed/occupations.csv';
-const INDUSTRIES_PATH = '/home/zack/repos/beforeit-sim/data/calibration/processed/industries.csv';
-const INDUSTRY_OCCUPATION_MIX_PATH = '/home/zack/repos/beforeit-sim/data/calibration/processed/industry_occupation_mix.csv';
-const PARAMS_PATH = '/home/zack/repos/beforeit-sim/dashboard/public/data/parameters.json';
-const OUTPUT_PATH = '/home/zack/repos/beforeit-sim/dashboard/public/data/datamodel.json';
+const ENTITY_SPEC_PATH = '/home/zack/repos/bigsim/docs/architecture/entity-specification.md';
+const OCCUPATIONS_PATH = '/home/zack/repos/bigsim/data/calibration/processed/occupations.csv';
+const INDUSTRIES_PATH = '/home/zack/repos/bigsim/data/calibration/processed/industries.csv';
+const INDUSTRY_OCCUPATION_MIX_PATH = '/home/zack/repos/bigsim/data/calibration/processed/industry_occupation_mix.csv';
+const PARAMS_PATH = '/home/zack/repos/bigsim/dashboard/public/data/parameters.json';
+const OUTPUT_PATH = '/home/zack/repos/bigsim/dashboard/public/data/datamodel.json';
 
 interface EntityProperty {
   field: string;

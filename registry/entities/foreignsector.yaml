@@ -9,15 +9,20 @@
 
 registry_type: entity
 id: registry.entity.foreignsector
-version: 0.2.0
+version: 0.3.0
 name: ForeignSector
+status: planned
+implementation_note: |
+  The economy is currently closed (no trade or capital flows). This entity spec documents the
+  design for when trade is added. All fields below are aspirational — no simulation code
+  currently reads or writes these values.
 description: >
   Foreign sector entity. Trade + capital flows calibrated from BEA balance of payments.
   Trade deficit ~2-5% of GDP. Capital inflows (FDI, portfolio, Treasury) offset current account deficit.
   Homogeneous good: foreign sector consumes and contributes to same "units" as domestic.
 layout: struct
 scale_description: 1 foreignsector
-last_updated: '2026-03-03'
+last_updated: '2026-03-04'
 source_refs:
   - docs/architecture/entity-specification.md#1.11
   - docs/architecture/entity-specification.md#DECIDED-Firms-Banks-Foreign-Sector-Government

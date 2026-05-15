@@ -3,12 +3,13 @@ id: registry.parameters.concentration_params
 version: 0.1.0
 runtime_group: concentration
 slice: concentration
-status: mixed
-last_updated: '2026-03-03'
+status: planned
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/concentration_params.yaml
 parameters:
   - id: param.concentration.concentration_index
+    status: planned
     name: Concentration Index
     type: float64
     default: 0.4
@@ -39,14 +40,14 @@ parameters:
     value: 0.4
     value_note: |
       Normalized HHI proxy for economy-wide concentration. Top 4 firm revenue share grew from ~25% in 1986 to ~40% by 2024. Key drivers: tech giants, M&A waves, globalization, regulatory capture.
-    consumed_by_rules:
-      - rule.firm.competition
-      - rule.firm.pricing
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by firm competition and pricing rules when market concentration subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: concentration_params.yaml#concentration_index
   - id: param.concentration.barriers_to_entry
+    status: planned
     name: Barriers To Entry
     type: float64
     default: 0.35
@@ -77,13 +78,14 @@ parameters:
     value: 0.35
     value_note: |
       Barriers to entry as a fraction. Higher in tech (network effects, data advantages) than in services. Has increased as regulation and scale advantages grew.
-    consumed_by_rules:
-      - rule.firm.entry
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by firm entry rules when market concentration subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: concentration_params.yaml#barriers_to_entry
   - id: param.concentration.pricing_power
+    status: planned
     name: Pricing Power
     type: float64
     default: 1.15
@@ -114,14 +116,14 @@ parameters:
     value: 1.15
     value_note: |
       Markup multiplier over marginal cost. Firm-level markups have increased from ~1.18 in 1986 to ~1.45 by 2024. The 1.15 default is for a typical concentrated sector.
-    consumed_by_rules:
-      - rule.firm.pricing
-    linked_flows:
-      - flow.firm_to_household.profit
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by firm pricing rules when market concentration subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: concentration_params.yaml#pricing_power
   - id: param.concentration.winner_take_all
+    status: planned
     name: Winner Take All
     type: float64
     default: 0.3
@@ -152,13 +154,14 @@ parameters:
     value: 0.3
     value_note: |
       Fraction of sector profits captured by top firm. Higher in tech (network effects) than in traditional sectors. Winner-take-all dynamics have intensified with digital platforms.
-    consumed_by_rules:
-      - rule.firm.competition
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by firm competition rules when market concentration subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: concentration_params.yaml#winner_take_all
   - id: param.concentration.top_quartile_threshold
+    status: planned
     name: Top Quartile Threshold
     type: float64
     default: 0.25
@@ -188,8 +191,8 @@ parameters:
     value: 0.25
     value_note: |
       Market share threshold (top 25% of firms) above which firms gain significant pricing power. Firms above this threshold can exercise market power.
-    consumed_by_rules:
-      - rule.firm.pricing
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by firm pricing rules when market concentration subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []

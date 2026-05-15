@@ -36,7 +36,7 @@ DEPLOY_KEY_PATH="$HOME/.ssh/crashlab-deploy"
 TOKEN_FILE="$HOME/.config/hcloud/hetzner-token"
 HCLOUD_SSH_KEY_NAME="crashlab-cloud"
 IMAGE="ubuntu-24.04"
-RESULTS_BASE="$HOME/repos/beforeit-sim/cloud/results"
+RESULTS_BASE="$HOME/repos/bigsim/cloud/results"
 SERVER_IP=""
 SERVER_CREATED=false
 
@@ -261,7 +261,7 @@ MAX_PARALLEL=$REMOTE_CORES
 info "Remote server has $REMOTE_CORES cores"
 
 # Create results directory on remote
-remote "mkdir -p /root/beforeit-sim/results"
+remote "mkdir -p /root/bigsim/results"
 
 # Build the runner script on the remote
 # This launches seeds in parallel batches
@@ -277,7 +277,7 @@ SEEDS=\$1
 HOUSEHOLDS=\$2
 MAX_PARALLEL=\$3
 
-cd /root/beforeit-sim
+cd /root/bigsim
 mkdir -p results
 
 echo \"Starting \$SEEDS seeds with \$HOUSEHOLDS households (max \$MAX_PARALLEL parallel)\"
@@ -347,11 +347,11 @@ mkdir -p "$LOCAL_RESULTS"
 info "Downloading results to $LOCAL_RESULTS..."
 
 # Download result files
-scp $SSH_OPTS -r "root@${SERVER_IP}:/root/beforeit-sim/results/" "$LOCAL_RESULTS/" 2>/dev/null || true
+scp $SSH_OPTS -r "root@${SERVER_IP}:/root/bigsim/results/" "$LOCAL_RESULTS/" 2>/dev/null || true
 
 # Download logs too
 mkdir -p "$LOCAL_RESULTS/logs"
-scp $SSH_OPTS "root@${SERVER_IP}:/root/beforeit-sim/results/seed_*.log" "$LOCAL_RESULTS/logs/" 2>/dev/null || true
+scp $SSH_OPTS "root@${SERVER_IP}:/root/bigsim/results/seed_*.log" "$LOCAL_RESULTS/logs/" 2>/dev/null || true
 
 RESULT_COUNT=$(find "$LOCAL_RESULTS" -name "*.json" 2>/dev/null | wc -l || echo 0)
 LOG_COUNT=$(find "$LOCAL_RESULTS/logs" -name "*.log" 2>/dev/null | wc -l || echo 0)

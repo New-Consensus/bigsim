@@ -3,12 +3,13 @@ id: registry.parameters.healthcare_params
 version: 0.1.0
 runtime_group: healthcare
 slice: healthcare
-status: mixed
-last_updated: '2026-03-03'
+status: planned
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/healthcare_params.yaml
 parameters:
   - id: param.healthcare.healthcare_cost_share
+    status: planned
     name: Healthcare Cost Share
     type: float64
     default: 0.18
@@ -39,14 +40,14 @@ parameters:
     value: 0.18
     value_note: |
       Fraction of household income going to healthcare (premiums, out-of-pocket, insurance). Grew from ~10% in 1986 to ~18% by 2024. This is a major burden on household budgets.
-    consumed_by_rules:
-      - rule.household.budget
-    linked_flows:
-      - flow.household_to_healthcare.provider
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by household budget rules when healthcare subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: healthcare_params.yaml#healthcare_cost_share
   - id: param.healthcare.employer_health_cost
+    status: planned
     name: Employer Health Cost
     type: float64
     default: 15000
@@ -77,14 +78,14 @@ parameters:
     value: 15000
     value_note: |
       Annual employer cost per employee for family health coverage. Grew from ~$2,000 in 1986 to ~$15,000 in 2024. This is a major component of total compensation.
-    consumed_by_rules:
-      - rule.firm.labor_cost
-    linked_flows:
-      - flow.firm_to_healthcare.provider
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by firm labor cost rules when healthcare subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: healthcare_params.yaml#employer_health_cost
   - id: param.healthcare.uninsured_rate
+    status: planned
     name: Uninsured Rate
     type: float64
     default: 0.08
@@ -115,13 +116,14 @@ parameters:
     value: 0.08
     value_note: |
       Fraction of non-elderly adults without health insurance. Dropped from ~15% pre-ACA to ~8% post-ACA, then stabilized. The ACA (2010) was the major policy intervention.
-    consumed_by_rules:
-      - rule.individual.coverage
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by individual coverage rules when healthcare subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: healthcare_params.yaml#uninsured_rate
   - id: param.healthcare.individual_market_premium_ratio
+    status: planned
     name: Individual Market Premium Ratio
     type: float64
     default: 1.5
@@ -152,10 +154,9 @@ parameters:
     value: 1.5
     value_note: |
       Individual market premiums are ~50% higher than employer-sponsored coverage per equivalent benefits. This is due to adverse selection, administrative costs, and lack of group purchasing power.
-    consumed_by_rules:
-      - rule.individual.coverage
-    linked_flows:
-      - flow.individual_to_healthcare.provider
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by individual coverage rules when healthcare subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: healthcare_params.yaml#individual_market_premium_ratio

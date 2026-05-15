@@ -3,12 +3,13 @@ id: registry.parameters.gig_economy_params
 version: 0.1.0
 runtime_group: gig_economy
 slice: gig_economy
-status: mixed
-last_updated: '2026-03-03'
+status: planned
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/gig_economy_params.yaml
 parameters:
   - id: param.gig_economy.platform_availability
+    status: planned
     name: Platform Availability
     type: float64
     default: 1
@@ -39,14 +40,14 @@ parameters:
     value: 1
     value_note: |
       Gig platform availability as fraction of full saturation. Platforms didn't exist before 2010; reached full availability (~1.0) by 2020. This is the key time-varying parameter.
-    consumed_by_rules:
-      - rule.individual.gig_entry
-    linked_flows:
-      - flow.individual_to_individual.gig_income
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by gig economy rules when gig economy subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: gig_economy_params.yaml#platform_availability
   - id: param.gig_economy.gig_wage_ratio
+    status: planned
     name: Gig Wage Ratio
     type: float64
     default: 0.6
@@ -77,14 +78,14 @@ parameters:
     value: 0.6
     value_note: |
       Gig worker income as fraction of equivalent W-2 employment. Typically 50-70% due to no benefits, variable hours, and platform commissions (20-30%).
-    consumed_by_rules:
-      - rule.individual.gig_income
-    linked_flows:
-      - flow.individual_to_individual.gig_income
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by gig economy rules when gig economy subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: gig_economy_params.yaml#gig_wage_ratio
   - id: param.gig_economy.gig_saturation_factor
+    status: planned
     name: Gig Saturation Factor
     type: float64
     default: 1
@@ -114,13 +115,14 @@ parameters:
     value: 1
     value_note: |
       Supply/demand balance in gig markets. At 1.0, market is balanced. Below 1.0, too many workers chasing too few gigs (saturation). Above 1.0, labor shortage in gig sector.
-    consumed_by_rules:
-      - rule.individual.gig_earnings
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by gig economy rules when gig economy subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: gig_economy_params.yaml#gig_saturation_factor
   - id: param.gig_economy.gig_benefits_coverage
+    status: planned
     name: Gig Benefits Coverage
     type: float64
     default: 0
@@ -151,8 +153,8 @@ parameters:
     value: 0
     value_note: |
       Fraction of gig workers with employer-provided benefits. Currently ~0% since most gig workers are independent contractors. This is a major difference from W-2 employment.
-    consumed_by_rules:
-      - rule.individual.benefits
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by gig economy rules when gig economy subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []

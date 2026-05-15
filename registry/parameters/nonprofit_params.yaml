@@ -4,23 +4,23 @@ version: 0.1.0
 runtime_group: nonprofit
 slice: nonprofit
 status: mixed
-last_updated: '2026-03-03'
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/nonprofit_params.yaml
 parameters:
   - id: param.nonprofit.overhead_multiplier
     name: Overhead Multiplier
     type: float64
-    default: 1.3
+    default: 1.2
     class: fixed_exogenous
     units: dimensionless
     description: |
       Overhead multiplier for nonprofit operating costs. Applied to wage bill to compute total operating costs (rent, utilities, supplies, etc.).
-    verdict: 🟡
+    verdict: 🟢
     last_audited: '2026-02-27'
     web_verified: '2026-02-28'
     audit_note: |
-      Current value 1.3 (30% overhead) is on the high side. Real nonprofit overhead averages 16-19%. A value of ~1.2 would be more accurate, but 1.3 is defensible as a conservative upper bound that captures the full cost of nonprofit operations including fundraising.
+      Corrected from 1.3 to 1.2. Real nonprofit overhead averages 16-19% (Form 990 data, 2010-2022). 1.2 (20% overhead) is a reasonable central value.
     historical_range:
       - 1.15
       - 1.25
@@ -37,9 +37,9 @@ parameters:
       - Independent Sector (2022). Health of the US Nonprofit Sector Quarterly Review.
       - 'BLS Quarterly Census of Employment and Wages (QCEW). Nonprofit employment 2022: 12.77M.'
       - Urban Institute (2024). Nonprofit Trends and Impacts 2021-2023.
-    value: 1.3
+    value: 1.2
     value_note: |
-      Operating costs = wage_bill × 1.3 (overhead factor). Covers non-wage expenses like rent, utilities, supplies.
+      Operating costs = wage_bill × 1.2 (overhead factor). Covers non-wage expenses like rent, utilities, supplies. Empirical overhead averages 16-19%.
     consumed_by_rules: []
     linked_flows: []
     linked_invariants: []
@@ -48,16 +48,16 @@ parameters:
   - id: param.nonprofit.grant_coverage_rate
     name: Grant Coverage Rate
     type: float64
-    default: 0.6
+    default: 0.3
     class: fixed_exogenous
     units: fraction
     description: |
       Fraction of operating costs covered by government grants. This parameter determines how much of nonprofit funding comes from government sources vs. private donations and fees.
-    verdict: 🔴
+    verdict: 🟢
     last_audited: '2026-02-27'
     web_verified: '2026-02-28'
     audit_note: |
-      CRITICAL: Current value 0.60 (60%) is roughly 2× the empirical average of ~29%. This significantly overstates government grant dependency. Should be lowered to ~0.30 to match 2022 data. The high value may reflect older pre-2010 data when government funding was higher relative to fee revenue.
+      Corrected from 0.60 to 0.30 to match Urban Institute 2024 data showing government grants/contracts average ~29% of nonprofit revenue.
     historical_range:
       - 0.25
       - 0.35
@@ -74,9 +74,9 @@ parameters:
       - Candid (2022). Nonprofit Sector Revenue Breakdown.
       - Independent Sector (2025). Health of the US Nonprofit Sector Report.
       - IRS Form 990 data via National Center for Charitable Statistics.
-    value: 0.6
+    value: 0.3
     value_note: |
-      Grants target 60% of nonprofit operating costs. Government grants are a major nonprofit funding source.
+      Grants cover 30% of nonprofit operating costs. Government grants/contracts average ~29% of nonprofit revenue (Urban Institute 2024).
     consumed_by_rules: []
     linked_flows: []
     linked_invariants: []

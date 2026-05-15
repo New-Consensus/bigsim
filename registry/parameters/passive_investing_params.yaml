@@ -3,12 +3,13 @@ id: registry.parameters.passive_investing_params
 version: 0.1.0
 runtime_group: passive_investing
 slice: passive_investing
-status: mixed
-last_updated: '2026-03-03'
+status: planned
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/passive_investing_params.yaml
 parameters:
   - id: param.passive_investing.passive_share
+    status: planned
     name: Passive Share
     type: float64
     default: 0.5
@@ -39,15 +40,14 @@ parameters:
     value: 0.5
     value_note: |
       Fraction of equity fund assets invested in passive/index funds. Grew from ~1% in 1986 to ~50% by 2024. This fundamentally changes how capital flows to stocks.
-    consumed_by_rules:
-      - rule.stock_market.passive_flows
-      - rule.retirement_fund.allocation
-    linked_flows:
-      - flow.retirement_to_stock.passive_buy
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by passive flow and retirement allocation rules when passive investing subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: passive_investing_params.yaml#passive_share
   - id: param.passive_investing.passive_inflow_rate
+    status: planned
     name: Passive Inflow Rate
     type: float64
     default: 0.05
@@ -78,14 +78,14 @@ parameters:
     value: 0.05
     value_note: |
       Annual rate of net inflows to passive funds as fraction of existing passive AUM. Currently ~5% per year, as passive continues to gain share from active.
-    consumed_by_rules:
-      - rule.stock_market.passive_flows
-    linked_flows:
-      - flow.retirement_to_stock.passive_buy
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by passive flow rule when passive investing subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: passive_investing_params.yaml#passive_inflow_rate
   - id: param.passive_investing.active_valuation_sensitivity
+    status: planned
     name: Active Valuation Sensitivity
     type: float64
     default: 0.3
@@ -116,10 +116,9 @@ parameters:
     value: 0.3
     value_note: |
       Active fund selling sensitivity to valuation. Active managers can sell when valuations are high (bubbles) and buy when cheap. As passive grows, this stabilizing force diminishes.
-    consumed_by_rules:
-      - rule.stock_market.price_discovery
-    linked_flows:
-      - flow.stock_market_to_firm.active_allocation
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by price discovery rule when passive investing subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: passive_investing_params.yaml#active_valuation_sensitivity

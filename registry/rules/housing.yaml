@@ -3,7 +3,7 @@ id: registry.rules.housing
 version: 0.1.0
 slice: housing
 status: mixed
-last_updated: "2026-03-03"
+last_updated: "2026-03-04"
 source_refs:
   - .archive/julia-v1/registry/data/rules.yaml
   - .archive/julia-v1/econsim/types/housing.jl
@@ -17,9 +17,10 @@ rules:
     intent: Collects renter payments, updates rent growth, and records landlord income under vacancy-sensitive pricing.
     function_path: .archive/julia-v1/econsim/types/housing.jl::collect_rent!
     reads_params:
-      - param.housing.rent_to_income_ratio
-      - param.housing.rent_growth_cap
-      - param.housing.vacancy_rent_sensitivity
+      - param.housing.rent_to_income_target
+      - param.housing.max_rent_increase
+      - param.housing.max_rent_decrease
+      - param.housing.vacancy_target
     reads_entities:
       - entity.household
       - entity.housingmarket

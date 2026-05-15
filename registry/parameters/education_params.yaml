@@ -3,12 +3,13 @@ id: registry.parameters.education_params
 version: 0.1.0
 runtime_group: education
 slice: education
-status: mixed
-last_updated: '2026-03-03'
+status: planned
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/education_params.yaml
 parameters:
   - id: param.education.tuition_growth_rate
+    status: planned
     name: Tuition Growth Rate
     type: float64
     default: 0.03
@@ -39,14 +40,14 @@ parameters:
     value: 0.03
     value_note: |
       Real annual tuition growth above inflation. Tuition has tripled in real terms since 1986, growing ~3% per year above CPI. This drives student debt accumulation.
-    consumed_by_rules:
-      - rule.university.tuition
-    linked_flows:
-      - flow.individual_to_university.tuition
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by university tuition rules when education subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: education_params.yaml#tuition_growth_rate
   - id: param.education.graduation_rate_4yr
+    status: planned
     name: Graduation Rate 4yr
     type: float64
     default: 0.6
@@ -77,13 +78,14 @@ parameters:
     value: 0.6
     value_note: |
       Fraction of first-time, full-time students graduating in 4 years from a 4-year institution. Varies significantly: ~80% at elite private, ~40% at public flagship, ~20% at community college (2-year program).
-    consumed_by_rules:
-      - rule.university.graduation
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by university graduation rules when education subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: education_params.yaml#graduation_rate_4yr
   - id: param.education.enrollment_rate_recession
+    status: planned
     name: Enrollment Rate Recession
     type: float64
     default: 1.3
@@ -114,13 +116,14 @@ parameters:
     value: 1.3
     value_note: |
       Enrollment multiplier during recessions. When unemployment rises above 7%, enrollment spikes as workers seek retraining. Post-2008 enrollment increased ~30%.
-    consumed_by_rules:
-      - rule.university.enrollment
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by university enrollment rules when education subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: education_params.yaml#enrollment_rate_recession
   - id: param.education.student_debt_per_graduate
+    status: planned
     name: Student Debt Per Graduate
     type: float64
     default: 30000
@@ -151,15 +154,14 @@ parameters:
     value: 30000
     value_note: |
       Average student debt at graduation for bachelor's degree. Grew from ~$8,000 in 1986 to ~$30,000 in 2024. This is a major financial burden for young households.
-    consumed_by_rules:
-      - rule.individual.student_debt
-    linked_flows:
-      - flow.bank_to_individual.student_loan
-      - flow.individual_to_bank.student_loan_repayment
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by individual student debt rules when education subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: education_params.yaml#student_debt_per_graduate
   - id: param.education.degree_wage_premium
+    status: planned
     name: Degree Wage Premium
     type: float64
     default: 0.5
@@ -190,14 +192,14 @@ parameters:
     value: 0.5
     value_note: |
       Bachelor's degree holders earn ~50% more than high school graduates. This "college wage premium" has been stable at 40-60% since 1980, despite tuition increases.
-    consumed_by_rules:
-      - rule.individual.education_wage
-    linked_flows:
-      - flow.firm_to_household.wage
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by individual education wage rules when education subsystem is implemented"
+    linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: education_params.yaml#degree_wage_premium
   - id: param.education.for_profit_share
+    status: planned
     name: For Profit Share
     type: float64
     default: 0.1
@@ -228,8 +230,8 @@ parameters:
     value: 0.1
     value_note: |
       Share of enrollment at for-profit colleges. Grew from ~3% in 1990 to ~10% by 2010, then declined to ~8% post-2015. For-profits target displaced workers and military veterans.
-    consumed_by_rules:
-      - rule.university.enrollment
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by university enrollment rules when education subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []

@@ -4,11 +4,15 @@ version: 0.1.0
 runtime_group: buyback
 slice: buyback
 status: mixed
-last_updated: '2026-03-03'
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/buyback_params.yaml
 parameters:
   - id: param.buyback.buyback_propensity
+    status: planned
+    implementation_note: |
+      Current simulation uses aggregate BUYBACK_RATE_SCHEDULE (0.5%/yr 1986 -> 5.0%/yr 2018)
+      applied at the stock market level. Firm-level buyback_propensity is planned but not yet implemented.
     name: Buyback Propensity
     type: float64
     default: 0.6
@@ -86,45 +90,14 @@ parameters:
     linked_invariants: []
     evidence_ids: []
     source_ref: buyback_params.yaml#reinvestment_rate
-  - id: param.buyback.dividend_payout_ratio
-    name: Dividend Payout Ratio
-    type: float64
-    default: 0.3
-    class: fixed_exogenous
-    units: fraction
-    description: |
-      Fraction of profit paid as dividends to shareholders.
-    verdict: 🟢
-    last_audited: '2026-03-01'
-    web_verified: '2026-03-01'
-    audit_note: |
-      Well-documented. The 30% is at the low end but reasonable for current environment.
-    historical_range:
-      - 0.25
-      - 0.45
-    historical_range_note: |
-      Dividend payout ratios for S&P 500 have been relatively stable: - 1980s-1990s: 40-50% - 2000s: 30-40% - 2010s-2020s: 30-40% The shift from dividends to buybacks is the key structural change. Source: S&P Global; NYU Stern; Federal Reserve.
-    tolerance: 0.08
-    tolerance_note: |
-      8% tolerance captures variation across sectors and time. Utilities and REITs pay higher dividends; growth tech companies pay lower.
-    data_kind: range_empirical
-    impact: |
-      If too high: Less profit for reinvestment or buybacks. If too low: Shareholders receive less income, may prefer buybacks.
-    sources:
-      - S&P Global. S&P 500 Dividend Yield and Payout Data.
-      - Federal Reserve. Flow of Funds — Corporate Dividend Payments.
-      - NYU Stern School of Business. Corporate Payout Data.
-    value: 0.3
-    value_note: |
-      Fraction of profit paid as dividends. Has been relatively stable at 30-40% of earnings. Unlike buybacks, dividends are more stable and predictable — they don't fluctuate with stock price.
-    consumed_by_rules:
-      - rule.firm.profit_allocation
-    linked_flows:
-      - flow.firm_to_household.dividend
-    linked_invariants: []
-    evidence_ids: []
-    source_ref: buyback_params.yaml#dividend_payout_ratio
+  # NOTE: param.buyback.dividend_payout_ratio (0.30) removed — duplicates
+  # param.investment.dividend_rate (0.40) which is the canonical dividend parameter.
+  # The investment_params version is used by the simulation code.
+
   - id: param.buyback.buyback_price_multiplier
+    status: planned
+    implementation_note: |
+      Firm-level buyback price signaling is planned. Currently buybacks use the aggregate schedule.
     name: Buyback Price Multiplier
     type: float64
     default: 1.05

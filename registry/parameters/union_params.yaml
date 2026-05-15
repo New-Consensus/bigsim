@@ -3,12 +3,13 @@ id: registry.parameters.union_params
 version: 0.1.0
 runtime_group: union
 slice: union
-status: mixed
-last_updated: '2026-03-03'
+status: planned
+last_updated: '2026-03-04'
 source_refs:
   - config/param_metadata/union_params.yaml
 parameters:
   - id: param.union.union_density_private
+    status: planned
     name: Union Density Private
     type: float64
     default: 0.06
@@ -39,15 +40,15 @@ parameters:
     value: 0.06
     value_note: |
       Fraction of private-sector workers unionized. Declined from ~15% in 1986 to ~6% by 2024. Key factors: globalization, deindustrialization, right-to-work laws, aggressive employer anti-union campaigns.
-    consumed_by_rules:
-      - rule.firm.union_wage
-      - rule.firm.layoff_friction
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by union wage and layoff friction rules when union dynamics subsystem is implemented"
     linked_flows:
       - flow.firm_to_household.wage
     linked_invariants: []
     evidence_ids: []
     source_ref: union_params.yaml#union_density_private
   - id: param.union.union_density_public
+    status: planned
     name: Union Density Public
     type: float64
     default: 0.33
@@ -77,14 +78,15 @@ parameters:
     value: 0.33
     value_note: |
       Fraction of public-sector workers unionized. Remained relatively stable at ~33-36% since 1986, unlike private sector collapse. Teachers, police, fire, and civil service have strong unions.
-    consumed_by_rules:
-      - rule.government.union_wage
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by government union wage rule when union dynamics subsystem is implemented"
     linked_flows:
       - flow.government_to_household.wage
     linked_invariants: []
     evidence_ids: []
     source_ref: union_params.yaml#union_density_public
   - id: param.union.union_wage_premium
+    status: planned
     name: Union Wage Premium
     type: float64
     default: 0.15
@@ -115,14 +117,15 @@ parameters:
     value: 0.15
     value_note: |
       Union workers earn ~15% more than equivalent non-union workers. This "union premium" has been stable over time but is declining as union density falls.
-    consumed_by_rules:
-      - rule.firm.union_wage
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by union wage rule when union dynamics subsystem is implemented"
     linked_flows:
       - flow.firm_to_household.wage
     linked_invariants: []
     evidence_ids: []
     source_ref: union_params.yaml#union_wage_premium
   - id: param.union.layoff_friction_union
+    status: planned
     name: Layoff Friction Union
     type: float64
     default: 1.5
@@ -153,13 +156,14 @@ parameters:
     value: 1.5
     value_note: |
       Union contracts increase layoff friction by 50%. Union workers have seniority protections, require notice, and may have recall rights. This makes it harder to downsize unionized workforces.
-    consumed_by_rules:
-      - rule.firm.layoff_friction
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by layoff friction rule when union dynamics subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []
     source_ref: union_params.yaml#layoff_friction_union
   - id: param.union.union_decline_rate
+    status: planned
     name: Union Decline Rate
     type: float64
     default: 0.03
@@ -189,8 +193,8 @@ parameters:
     value: 0.03
     value_note: |
       Annual rate of private-sector union decline. ~3% per year compounds to the observed decline from 15% to 6% over 40 years. This is a structural trend parameter.
-    consumed_by_rules:
-      - rule.labor_market.union_decline
+    consumed_by_rules: []
+    implementation_note: "Will be consumed by union decline rule when union dynamics subsystem is implemented"
     linked_flows: []
     linked_invariants: []
     evidence_ids: []

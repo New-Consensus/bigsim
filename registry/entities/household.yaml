@@ -11,7 +11,7 @@
 
 registry_type: entity
 id: registry.entity.household
-version: 0.2.0
+version: 0.3.0
 name: Household
 description: >
   Household container for Individuals. Pooled finances, consumption decisions.
@@ -20,7 +20,7 @@ description: >
 layout: struct_of_arrays
 scale_description: "Up to ~130 million"
 scale_notes: "Households grow as population grows; matches Individual count"
-last_updated: '2026-03-03'
+last_updated: '2026-03-04'
 source_refs:
   - docs/architecture/entity-specification.md#1.2
   - docs/architecture/entity-specification.md#DECIDED-Demographics--Household-Formation
@@ -138,12 +138,7 @@ fields:
     soa: true
 
   # === Housing - Renter ===
-  - field: rent_tier
-    type: RentTier
-    kind: state
-    default: standard
-    description: premium/standard/budget
-    soa: true
+  # NOTE: rent_tier field removed — no params, no rules, no initialization use it.
 
   - field: back_rent_owed
     type: f64

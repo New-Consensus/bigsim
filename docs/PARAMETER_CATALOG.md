@@ -3,8 +3,8 @@
 This file is the operator guide for calibration experiments.
 It is intentionally **not** the source of exact defaults.
 
-- Exact defaults and struct fields: `/Users/zvxy/repos/beforeit-sim/docs/parameter-reference.md` (generated)
-- Generator: `/Users/zvxy/repos/beforeit-sim/scripts/generate_parameter_reference.jl`
+- Exact defaults and struct fields: `/home/zack/repos/bigsim/docs/parameter-reference.md` (generated)
+- Generator: `/home/zack/repos/bigsim/scripts/generate_parameter_reference.jl`
 - Freshness check: `CHECK=1 julia --project=. scripts/generate_parameter_reference.jl`
 
 ## Role Separation
@@ -14,9 +14,9 @@ It is intentionally **not** the source of exact defaults.
 
 ## YAML-First Workflow
 
-1. Edit `/Users/zvxy/repos/beforeit-sim/config/parameters.yaml` for baseline tuning.
-2. For named variants, create `/Users/zvxy/repos/beforeit-sim/config/parameter_profiles/<name>.yaml`.
-3. For scheduled interventions, use `/Users/zvxy/repos/beforeit-sim/config/regimes/<name>.yaml`.
+1. Edit `/home/zack/repos/bigsim/config/parameters.yaml` for baseline tuning.
+2. For named variants, create `/home/zack/repos/bigsim/config/parameter_profiles/<name>.yaml`.
+3. For scheduled interventions, use `/home/zack/repos/bigsim/config/regimes/<name>.yaml`.
 4. Run baseline checks and multi-seed validation before promoting changes.
 
 Runtime merge order is:

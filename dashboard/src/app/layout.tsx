@@ -94,9 +94,9 @@ function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/data-model" className="hover:text-white transition flex items-center gap-2">
+                <Link href="/registry" className="hover:text-white transition flex items-center gap-2">
                   <Network className="w-4 h-4" />
-                  Data Model
+                  Registry
                 </Link>
               </li>
             </ul>
