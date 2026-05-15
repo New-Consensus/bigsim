@@ -2,9 +2,12 @@ export interface RegistryParameter {
   id: string;
   name?: string;
   type?: string;
+  value_shape?: string;
   default?: unknown;
   units?: string;
   class?: string;
+  time_behavior?: string;
+  audit_method?: string;
   status?: string;
   description?: string;
   audit?: {
@@ -26,6 +29,7 @@ export interface RegistryParameter {
   tolerance?: number;
   tolerance_note?: string;
   data_kind?: string;
+  source_ids?: string[];
   source_ref?: string;
   consumed_by_rules?: string[];
   linked_rules?: string[];

@@ -79,6 +79,24 @@ function ParamDetail({
               <div className="font-mono text-[var(--nc-dark)]">{param.type}</div>
             </div>
           )}
+          {param.value_shape && (
+            <div>
+              <div className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Value Shape</div>
+              <div className="font-mono text-[var(--nc-dark)]">{param.value_shape.replace(/_/g, " ")}</div>
+            </div>
+          )}
+          {param.time_behavior && (
+            <div>
+              <div className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Time Behavior</div>
+              <div className="font-mono text-[var(--nc-dark)]">{param.time_behavior.replace(/_/g, " ")}</div>
+            </div>
+          )}
+          {param.audit_method && (
+            <div>
+              <div className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Audit Method</div>
+              <div className="font-mono text-[var(--nc-dark)]">{param.audit_method.replace(/_/g, " ")}</div>
+            </div>
+          )}
           {param.historical_range && param.historical_range.length === 2 && (
             <div>
               <div className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Range</div>
