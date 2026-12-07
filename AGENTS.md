@@ -141,31 +141,16 @@ If you find old docs that still describe Julia as current, treat that as drift a
 - Use descriptive commit messages such as `docs: unify repo direction around rust and model-definition-first`.
 - If the task spans multiple distinct doc rewrites or code changes, split them into logically separate commits where possible.
 
-## Production Deployment (Linode)
-
-This project runs on a shared Linode server with many other projects.
-
-### Legacy Simulation API
-
-- **PM2 process:** `econsim-api`
-- **Tech:** existing deployed process may still be Julia-era; do not treat it as current architecture
-- **Repo on server:** `/home/zack/repos/bigsim`
+## Production Deployment
 
 ### Dashboard
-- **Domain:** sim.newconsensus.ai
-- **PM2 process:** `econsim-dashboard`
-- **Port:** 3876 — do NOT change this
+- **Domain:** sim.newconsensus.ai (nginx on the shared Linode front door proxies to corpus-db)
+- **Runs on corpus-db** as the user service `bigsim-dashboard.service` (`next start`)
+- **Port:** 3876, bound to corpus-db's tailnet address `100.71.53.127` — do NOT change this
 - **Tech:** Next.js
-- **Repo on server:** `/home/zack/repos/bigsim/dashboard`
+- **Repo on server:** `/home/exzackley/repos/bigsim/dashboard`
 
-**CRITICAL: This server hosts many other websites and services. Do NOT:**
-- Modify nginx configs for other sites
-- Change ports used by other PM2 processes
-- Install system-level packages without asking
-- Touch anything outside this repo's directory
+corpus-db and the Linode front door both host many other services. Do not modify nginx configs for other sites, change ports other services use, install system-level packages without asking, or touch anything outside this repo's directory.
 
-**Other sites on the same server (do not interfere):**
-newconsensus.com (:3111), crashlab.org (:3471), news.newconsensus.com (:3050), newconsensus.ai/zmd (:3001), us.newconsensus.ai (:3000), and others.
-
-**To deploy dashboard:** `pm2 restart econsim-dashboard` (after building)
+**To deploy dashboard:** build, then `systemctl --user restart bigsim-dashboard`
 **To deploy API:** `pm2 restart econsim-api` only when explicitly asked
