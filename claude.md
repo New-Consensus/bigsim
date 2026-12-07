@@ -119,4 +119,3 @@ Run these after relevant changes:
 corpus-db and the Linode front door both host many other services. Do not modify nginx configs for other sites, change ports other services use, install system-level packages without asking, or touch anything outside this repo's directory.
 
 **To deploy dashboard:** build, then `systemctl --user restart bigsim-dashboard`
-**To deploy API:** `pm2 restart econsim-api`
